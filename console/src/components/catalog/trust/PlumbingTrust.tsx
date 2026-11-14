@@ -5,17 +5,20 @@
 // accent eyebrow on its accent-bar, "Someone answers, every hour of" running into the giant
 // numeral, the lede, then the town chips (pills that tint and lift on hover; a two-column grid on
 // a phone). Ground is accent2's soft tint. Reads extensions.serviceArea; hidden when empty.
+// The headline and "24/7" show only when the client's own hours say 24/7 (lib/openAllHours.ts);
+// otherwise they are left out and the eyebrow, lede and towns stand alone (Xander, 2026-11-14).
 // Every colour is a palette token. Fixed design, no skin.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { openAllHours } from '@/lib/openAllHours';
 
 export const meta = {
   id: 'plumbing-trust',
   category: 'trust',
   label: 'Plumbing / Centred coverage',
-  consumes: ['extensions.serviceArea'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['extensions.serviceArea', 'extensions.hours'],
+  sharedDeps: ['@/lib/editable', '@/lib/openAllHours'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -23,6 +26,8 @@ export const meta = {
 export default function PlumbingTrust({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
   if (!towns.length) return null;
+  // Every plumbing site used to promise 24/7 here, whatever its hours.
+  const allHours = openAllHours(content.extensions.hours);
 
   return (
     <section className="bg-[color:var(--accent-2-soft)] py-14 text-center lg:py-[88px]">
@@ -31,12 +36,16 @@ export default function PlumbingTrust({ content = CONTENT }: { content?: SiteCon
           <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
           Coverage
         </div>
-        <h2 className="mt-3.5 font-heading text-[clamp(30px,3.4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink">
-          Someone answers, every hour of
-        </h2>
-        <div className="mt-1.5 font-heading text-[clamp(56px,8vw,96px)] font-extrabold leading-none tracking-[-0.04em] text-accent">
-          24/7
-        </div>
+        {allHours && (
+          <>
+            <h2 className="mt-3.5 font-heading text-[clamp(30px,3.4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink">
+              Someone answers, every hour of
+            </h2>
+            <div className="mt-1.5 font-heading text-[clamp(56px,8vw,96px)] font-extrabold leading-none tracking-[-0.04em] text-accent">
+              24/7
+            </div>
+          </>
+        )}
         <p className="mx-auto mt-[18px] max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
           Not on the list? Call. We&apos;ll tell you straight whether we can get to you.
         </p>
