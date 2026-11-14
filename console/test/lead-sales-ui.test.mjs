@@ -1,0 +1,188 @@
+// The lead card's sales tool: the instant site preview (Xander, 2026-11-14, mockup v3.3 approved).
+//
+// What it must do, and what each test holds:
+//   - preview a lead as the first trade chip with a template, else HVAC (Q3);
+//   - show the lead's real facts, photos and reviews, the template's placeholders everywhere else,
+//     and never a preset's claims as the lead's own (Q4: "since 2009", "NATE-certified",
+//     "4.9★ from 180+ verified reviews", "24/7", "30-year warranty", "$150");
+//   - give every service one mock service page and every town one mock town page;
+//   - change nothing on the lead: the preview's placeholders and mock town content are never saved,
+//     exported or carried over (no save or export path imports it);
+//   - show a review only once it is complete and ticked, with no stars when it has no rating;
+//   - use the approved words: the review form's are Intake › Reviews' own, never reworded.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildLeadPreview, previewVertical, stripClaims, townName, inSentence } from '../src/lib/lead-preview.ts';
+import { REVIEW_FORM, PREVIEW, TOOL, CARD, PHOTO_REASON, restrictedBanner } from '../src/lib/lead-sales-ui-copy.ts';
+import { LEAD_TRADE_VERTICALS } from '../src/lib/leadTypes.ts';
+import { presetFor } from '../src/lib/verticals.ts';
+
+globalThis.React = React;
+
+const SRC = fileURLToPath(new URL('../src', import.meta.url));
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+
+const BARE = { id: 'l1', receivedAt: 1, source: 'form', stage: 'new', name: 'Luis Rivera', businessName: 'Rivera Heating & Air', phone: '(407) 555-0142', planInterest: 'growth', activity: [] };
+
+const FULL = {
+  ...BARE,
+  websiteUrl: 'https://riveraheatingair.com/',
+  mainTown: 'Kissimmee, FL',
+  serviceTowns: ['St. Cloud, FL', 'Celebration'],
+  trades: [{ kind: 'custom', label: 'Pool service' }, { kind: 'vertical', id: 'hvac' }, { kind: 'vertical', id: 'plumbing' }],
+  services: ['Water Heater Repair'],
+  scanAllowedAt: 1,
+  scan: {
+    at: 1, url: 'https://riveraheatingair.com/', pages: ['https://riveraheatingair.com/'], photosChecked: 3,
+    facts: {
+      tagline: { value: 'Cool homes. Honest prices.', sourceUrl: 'https://riveraheatingair.com/' },
+      established: { value: 'Since 2011', sourceUrl: 'https://riveraheatingair.com/about' },
+      license: { value: 'CAC1800000', sourceUrl: 'https://riveraheatingair.com/about' },
+    },
+    services: [
+      { value: 'AC Repair', sourceUrl: 'https://riveraheatingair.com/services' },
+      { value: 'Duct Cleaning', sourceUrl: 'https://riveraheatingair.com/services' },
+    ],
+    serviceTowns: [],
+  },
+  scanDismissed: ['service:Duct Cleaning'],
+  photos: [{ url: 'https://riveraheatingair.com/img/van.jpg', sourcePage: 'https://riveraheatingair.com/', width: 1600, height: 1000, contentType: 'image/jpeg', alt: 'Our van' }],
+  reviews: [
+    { id: 'r1', q: 'Luis had our AC running by dinner.', a: 'Maria G.', stars: 0, source: 'google', sourceUrl: 'https://g.co/kgs/abc', town: 'Kissimmee, FL', verbatim: true },
+    { id: 'r2', q: 'Not ticked yet.', a: 'Tom R.', stars: 5, source: 'client', verbatim: false },
+  ],
+};
+
+test('a lead previews as its first trade chip with a template, else HVAC', () => {
+  assert.equal(previewVertical(FULL), 'hvac');
+  assert.equal(previewVertical({ trades: [{ kind: 'custom', label: 'Pool service' }, { kind: 'vertical', id: 'roofing' }] }), 'roofing');
+  assert.equal(previewVertical({ trades: [{ kind: 'custom', label: 'Pool service' }] }), 'hvac');
+  assert.equal(previewVertical({}), 'hvac');
+});
+
+test('the preview changes nothing on the lead', () => {
+  const before = JSON.stringify(FULL);
+  buildLeadPreview(FULL);
+  assert.equal(JSON.stringify(FULL), before);
+});
+
+test('the lead’s real facts are in, dismissed ones and unticked reviews are not', () => {
+  const p = buildLeadPreview(FULL);
+  const c = p.content;
+  assert.equal(c.brand.name, 'Rivera Heating & Air');
+  assert.match(c.brand.phone, /555.0142/);
+  assert.equal(c.brand.tagline, 'Cool homes. Honest prices.');
+  assert.deepEqual(c.extensions.serviceArea, ['Kissimmee', 'St. Cloud', 'Celebration']);
+  assert.deepEqual(p.services.map((s) => s.name), ['Water Heater Repair', 'AC Repair']);
+  assert.ok(!JSON.stringify(c.services).includes('Duct Cleaning'), 'a dismissed scanned service is left out');
+  const reviews = c.testimonials.items.filter((t) => t.q);
+  assert.equal(reviews.length, 1, 'only the complete, ticked review shows');
+  assert.equal(reviews[0].stars, 0, 'a review with no rating shows no stars');
+  assert.equal(reviews[0].town, 'Kissimmee');
+  assert.equal(c.images.hero.portrait, FULL.photos[0].url, 'their photo, hotlinked');
+});
+
+test('every service has the one mock service page, every town the one mock town page', () => {
+  const p = buildLeadPreview(FULL);
+  assert.deepEqual(p.content.servicePages, p.services.map((s) => s.slug));
+  assert.deepEqual(p.content.areaPages.map((a) => a.town), ['Kissimmee', 'St. Cloud', 'Celebration']);
+  assert.ok(p.content.nav.some((n) => n.href === '/areas' && n.label === PREVIEW.areas));
+  const ac = p.content.services.items.find((s) => s.t === 'AC Repair');
+  assert.equal(ac.page.intro, 'Rivera Heating & Air offers AC repair in Kissimmee and nearby towns. Call (407) 555-0142 to book.');
+  const water = p.content.services.items.find((s) => s.t === 'Water Heater Repair');
+  assert.equal(water.d, PREVIEW.askAbout('Water Heater Repair'), 'a service with no template match');
+  assert.equal(p.content.areaCopy[p.towns[1].slug].intro, 'Rivera Heating & Air works in St. Cloud. Call (407) 555-0142 to book a visit.');
+});
+
+test('a lead with almost nothing on file gets the template’s services and no sample identity', () => {
+  const p = buildLeadPreview(BARE);
+  const preset = presetFor('hvac');
+  assert.deepEqual(p.services.map((s) => s.name), preset.services.items.map((s) => s.t));
+  assert.ok(p.services.every((s) => !s.real));
+  const text = JSON.stringify(p.content);
+  assert.ok(!/555-0100|Your HVAC Co|owner@yourhvaccompany/.test(text), 'no sample business identity');
+  assert.equal(p.content.testimonials.items.filter((t) => t.q).length, 0, 'never sample reviews');
+});
+
+test('no preset claim reaches any trade’s preview (Q4)', () => {
+  const CLAIMS = /since 2009|18\+|NATE|4\.9|180\+|340|24\/7|30-year|\$150|100%|price-lock|guarantee|warranty/i;
+  for (const id of LEAD_TRADE_VERTICALS) {
+    const c = buildLeadPreview({ ...BARE, trades: [{ kind: 'vertical', id }] }).content;
+    const prose = JSON.stringify({ a: c.announcement, h: c.hero, ab: c.about, f: c.finalCta });
+    assert.ok(!CLAIMS.test(prose), `${id}: ${prose.match(new RegExp(`.{30}(${CLAIMS.source}).{20}`, 'i'))?.[0]}`);
+  }
+});
+
+test('a claim the lead backs stays, with the lead’s own value', () => {
+  const c = { hero: { sub: 'Fast repairs. Keeping your city’s homes comfortable since 2009.' }, about: { body: 'Licensed and insured techs.' } };
+  assert.equal(stripClaims(c, { year: '2011', town: 'Kissimmee', licensed: true }).hero.sub, 'Fast repairs. Keeping Kissimmee’s homes comfortable since 2011.');
+  assert.equal(stripClaims(c, { year: '', town: 'Kissimmee', licensed: false }).hero.sub, 'Fast repairs.');
+  assert.equal(stripClaims(c, { year: '', town: '', licensed: true }).about.body, 'Licensed and insured techs.');
+  assert.equal(stripClaims(c, { year: '', town: '', licensed: false }).about.body, '');
+});
+
+test('helpers: a town as a visitor says it, a service inside a sentence', () => {
+  assert.equal(townName('Kissimmee, FL'), 'Kissimmee');
+  assert.equal(townName('St. Cloud, FL 34769'), 'St. Cloud');
+  assert.equal(townName('Celebration'), 'Celebration');
+  assert.equal(inSentence('AC Installation & Service'), 'AC installation & service');
+});
+
+test('the mock service and town pages render through the template’s own components', async () => {
+  const { default: Header } = await import('../src/components/catalog/pageHeader/HvacServiceHeader.tsx');
+  const { default: TownHeader } = await import('../src/components/catalog/pageHeader/HvacTownHeader.tsx');
+  const p = buildLeadPreview(FULL);
+  const ac = p.services.find((s) => s.name === 'AC Repair');
+  const svc = renderToStaticMarkup(React.createElement(Header, { content: p.content, serviceSlug: ac.slug }));
+  assert.match(svc, /AC Repair/);
+  assert.match(svc, /offers AC repair in Kissimmee/);
+  const town = renderToStaticMarkup(React.createElement(TownHeader, { content: p.content, townSlug: p.towns[1].slug }));
+  assert.match(town, /HVAC/);
+  assert.match(town, /St\. Cloud/);
+  assert.match(town, /works in St\. Cloud/);
+});
+
+test('nothing that saves, exports or carries over imports the preview', () => {
+  const offenders = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) { walk(full); continue; }
+      if (!/\.(ts|tsx)$/.test(name)) continue;
+      const rel = relative(SRC, full).replace(/\\/g, '/');
+      if (rel.startsWith('components/leads/') || rel === 'lib/lead-preview.ts') continue;
+      if (/lead-preview/.test(readFileSync(full, 'utf8'))) offenders.push(rel);
+    }
+  };
+  walk(SRC);
+  assert.deepEqual(offenders, []);
+});
+
+test('the review form uses Intake › Reviews’ own words', () => {
+  const intake = read('components/wizard/intake/ReviewsStep.tsx');
+  const intakeLib = read('lib/review-draft.ts');
+  const words = [
+    REVIEW_FORM.source, REVIEW_FORM.link, REVIEW_FORM.name, REVIEW_FORM.text, REVIEW_FORM.tick, REVIEW_FORM.saved,
+    REVIEW_FORM.newReview, REVIEW_FORM.edit, REVIEW_FORM.remove, REVIEW_FORM.notRecorded, ...Object.values(REVIEW_FORM.sourceLabel),
+  ];
+  for (const w of words) assert.ok(intake.includes(w), `"${w}" is not in ReviewsStep.tsx`);
+  assert.ok(intake.includes(REVIEW_FORM.draft.trim().replace(/: $/, ':')), 'draft status line');
+  assert.ok(intakeLib.includes('the word-for-word tick'));
+});
+
+test('the approved words, as approved (spot check of the lines a lead sees)', () => {
+  assert.equal(PREVIEW.sample, 'Sample site, built from what we know. Not live yet.');
+  assert.equal(PREVIEW.askAbout('Duct Cleaning'), 'Ask us about Duct Cleaning.');
+  assert.equal(TOOL.preview, 'Preview their site');
+  assert.equal(CARD.addNew, '+ Add new');
+  assert.equal(CARD.townPlaceholder, 'Town, ST');
+  assert.equal(PHOTO_REASON['too-small'], 'too small');
+  assert.equal(restrictedBanner('ME', 'mainTown'), 'Main town is in Maine. No clients in Maine, Utah or California for now.');
+  const copy = read('lib/lead-sales-ui-copy.ts').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/[–—]/.test(copy), 'no dashes in the copy');
+});

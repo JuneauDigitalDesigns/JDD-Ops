@@ -1,0 +1,263 @@
+/**
+ * The lead's instant site preview (sales tool, Xander 2026-11-14, mockup v3.3): the trade's template
+ * with the lead's real facts, photos and reviews in it, and the template's placeholders everywhere
+ * else. Pure and client-safe; the full-screen preview (components/leads/preview) renders it.
+ *
+ * Free and instant on purpose: no repo, no Vercel, no onboard.js and no AI. Nothing here is saved,
+ * exported or carried over. The REAL layer is `leadSitePatch` / `leadFacts` (lib/leadFacts.ts, the
+ * same definition conversion uses), so the preview shows exactly what would carry. Everything this
+ * file adds on top is preview-only:
+ *   - every service gets a page (one mock service page, opened with that service's name), and every
+ *     town gets a town page, whatever the local SEO gates would say about a real client;
+ *   - the service and town page intros (S66, S68) and "Ask us about {service}." (S64);
+ *   - the lead's photos, hotlinked from their own site (never downloaded here).
+ *
+ * The Studio's own merge (`effectiveContent`) does the rest, so a preset's sample identity, rating,
+ * badges, stats and eyebrow never show as the lead's (Q4: claims hidden unless theirs). The few
+ * claims left in the preset's prose (a founding year, a certification, "24/7") are cut by
+ * `stripClaims` below unless the lead's own facts back them.
+ */
+import { serviceSlug, townSlugs } from '@jdd/schema';
+import type { SiteContent } from '@/data/site';
+import { presetFor, VERTICALS } from '@/lib/verticals';
+import { effectiveContent } from '@/lib/effectiveContent';
+import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { establishedYear, leadFacts, leadSitePatch, reviewComplete } from '@/lib/leadFacts';
+import { LEAD_TRADE_VERTICALS, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
+import { PREVIEW } from '@/lib/lead-sales-ui-copy';
+
+export const DEFAULT_PREVIEW_VERTICAL: LeadTradeVertical = 'hvac';
+
+/** The template a lead previews as: the first trade chip that has one, else HVAC (Q3). */
+export function previewVertical(lead: Pick<QueuedLead, 'trades'>): LeadTradeVertical {
+  for (const t of lead.trades ?? []) {
+    if (t?.kind === 'vertical' && (LEAD_TRADE_VERTICALS as readonly string[]).includes(t.id)) return t.id;
+  }
+  return DEFAULT_PREVIEW_VERTICAL;
+}
+
+/** The label a vertical goes by ("HVAC", "Lawn Care"). */
+export function verticalLabel(id: string): string {
+  return VERTICALS.find((v) => v.id === id)?.label ?? id;
+}
+
+/** "Kissimmee, FL" → "Kissimmee": the site names a town the way a visitor says it. */
+export function townName(raw: string): string {
+  const s = raw.replace(/\s+/g, ' ').trim();
+  const m = /^(.*?),\s*[A-Za-z]{2}(\s+\d{5}(-\d{4})?)?$/.exec(s);
+  return (m ? m[1] : s).trim();
+}
+
+/** A service name inside a sentence: lowercased, except a word in capitals (AC, HVAC), the same
+ *  rule as the town pages' "About our {service} service". */
+export function inSentence(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((w) => (/[A-Z]{2,}/.test(w) && w === w.toUpperCase() ? w : w.toLowerCase()))
+    .join(' ');
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/**
+ * Preset prose that states a fact about the business: a year, a count of years, a certification,
+ * a licence or insurance, 24/7 cover, a rating. A sentence (or list item) carrying one is cut unless
+ * the lead backs it; a founding year the lead has is put in place of the preset's.
+ */
+const CLAIM = /(\bsince (19|20)\d\d|\b\d+\+? years?\b|\b\d+-year\b|\byears serving|\bnate\b|\bcertified|\b24\/7|\d\.\d\s*★|★|\bverified reviews?|\bprice-lock|\bguarantee|\bwarranty|\b100%|\$\d)/i;
+/** Licence and insurance claims: kept only when the lead has a licence on file. */
+const LICENCE = /\b(licensed|insured)\b/i;
+
+function stripText(text: string, year: string, town: string, licensed: boolean): string {
+  const withTown = town ? text.replace(/\byour city(['’]s)?/gi, (_m, s) => `${town}${s ?? ''}`) : text;
+  const sentences = withTown.match(/[^.!?]+[.!?]*\s*/g) ?? [withTown];
+  return sentences
+    .map((s) => {
+      if (year && /\bsince (19|20)\d\d\b/i.test(s)) return s.replace(/\bsince (19|20)\d\d\b/i, `since ${year}`);
+      return CLAIM.test(s) || (!licensed && LICENCE.test(s)) ? '' : s;
+    })
+    .join('')
+    .trim();
+}
+
+/** Cut preset claims from the marketing prose. Brand, reviews, services and routing are left alone. */
+export function stripClaims(content: SiteContent, opts: { year: string; town: string; licensed: boolean }): SiteContent {
+  const c = JSON.parse(JSON.stringify(content)) as SiteContent & Record<string, unknown>;
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string') return stripText(v, opts.year, opts.town, opts.licensed);
+    if (Array.isArray(v)) {
+      return v.map(walk).filter((x) => x !== '');
+    }
+    if (v && typeof v === 'object') {
+      const o: Record<string, unknown> = {};
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) o[k] = walk(x);
+      return o;
+    }
+    return v;
+  };
+  for (const key of ['announcement', 'hero', 'about', 'finalCta', 'cta', 'contact'] as const) {
+    if (c[key] !== undefined) c[key] = walk(c[key]) as never;
+  }
+  // Pillars and reducers are cards: a card whose title or text made a claim goes whole.
+  const about = c.about as { pillars?: { t?: string; d?: string }[] } | undefined;
+  if (about?.pillars) about.pillars = about.pillars.filter((p) => p.t && p.d);
+  return c;
+}
+
+export interface PreviewService {
+  name: string;
+  slug: string;
+  /** True when the lead has it (typed or scanned); false for the template's own services. */
+  real: boolean;
+}
+
+export interface PreviewTown {
+  town: string;
+  slug: string;
+}
+
+export interface LeadPreview {
+  vertical: LeadTradeVertical;
+  templateLabel: string;
+  /** Preview-only content. Never saved, exported or carried over. */
+  content: SiteContent;
+  services: PreviewService[];
+  towns: PreviewTown[];
+  /** Text the lead gave us, for "Mark what's real". */
+  realText: string[];
+  /** The lead's own photo URLs (hotlinked). */
+  realImages: string[];
+  counts: { facts: number; photos: number; reviews: number; towns: number; services: number };
+}
+
+export function buildLeadPreview(lead: QueuedLead): LeadPreview {
+  const vertical = previewVertical(lead);
+  const preset = presetFor(vertical);
+  const view = leadFacts(lead);
+  const { facts } = view;
+
+  // The real layer, as conversion would write it, less what this file places itself.
+  const patch = leadSitePatch(lead);
+  delete patch['services.items'];
+  delete patch['extensions.serviceArea'];
+  delete patch['testimonials.items'];
+
+  const name = facts.name?.value ?? '';
+  const mainRaw = facts.mainTown?.value ?? '';
+  const townList: string[] = [];
+  for (const t of [mainRaw, ...view.serviceTowns.map((f) => f.value)].map(townName).filter(Boolean)) {
+    if (!townList.some((x) => x.toLowerCase() === t.toLowerCase())) townList.push(t);
+  }
+  const mainTown = townList[0] ?? '';
+  if (townList.length) patch['extensions.serviceArea'] = townList;
+
+  // Reviews: complete and ticked only, with their own stars (none when none were given).
+  const reviews = view.reviews.filter(reviewComplete);
+  const items = reviews.map((r) => ({
+    q: r.q,
+    a: r.a,
+    r: '',
+    company: null,
+    stars: typeof r.stars === 'number' && r.stars > 0 ? r.stars : 0,
+    source: r.source,
+    sourceUrl: r.sourceUrl ?? '',
+    date: r.date ?? '',
+    town: townList.find((t) => t.toLowerCase() === townName(r.town ?? '').toLowerCase()) ?? '',
+  }));
+  if (items.length) patch['testimonials.items'] = items;
+
+  let content = effectiveContent(vertical, null, null, patch);
+  const year = facts.established ? establishedYear(facts.established.value) : '';
+  content = stripClaims(content, { year, town: mainTown, licensed: Boolean(facts.license) });
+
+  // Services: the lead's, each keeping a matching template card's words, else S64.
+  const presetItems = (preset.services?.items ?? []) as unknown as Record<string, unknown>[];
+  const leadServices = view.services.map((f) => f.value);
+  const taken: string[] = [];
+  const base: Record<string, unknown>[] = leadServices.length
+    ? leadServices.map((t) => {
+        const match = presetItems.find((p) => {
+          const a = norm(String(p.t ?? ''));
+          const b = norm(t);
+          return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
+        });
+        return { ...(match ?? { d: PREVIEW.askAbout(t), tag: '', image: null, priceFrom: null }), t, slug: undefined, page: undefined };
+      })
+    : presetItems.map((p) => ({ ...p, slug: undefined, page: undefined }));
+  const phone = content.brand?.phone ?? '';
+  const serviceItems = base.map((item, i) => {
+    const slug = serviceSlug({ t: item.t }, taken);
+    taken.push(slug);
+    const t = String(item.t ?? '');
+    const intro = name && phone ? PREVIEW.serviceIntro(name, inSentence(t), mainTown, phone) : '';
+    return { ...item, t, n: String(i + 1).padStart(2, '0'), slug, ...(intro ? { page: { intro } } : {}) };
+  });
+  content = {
+    ...content,
+    services: { ...content.services, items: serviceItems as unknown as SiteContent['services']['items'] },
+  };
+  const services: PreviewService[] = serviceItems.map((s) => ({ name: String(s.t), slug: s.slug, real: leadServices.length > 0 }));
+
+  // Towns: every town gets a page, with the S68 intro.
+  const slugs = townSlugs(content);
+  const area = (content.extensions?.serviceArea ?? []) as string[];
+  const towns: PreviewTown[] = area.map((town, i) => ({ town, slug: slugs[i] }));
+  const areaCopy: Record<string, { intro: string }> = {};
+  if (name && phone) for (const t of towns) areaCopy[t.slug] = { intro: PREVIEW.townIntro(name, t.town, phone) };
+
+  // Their photos, hotlinked: the hero first, then the about picture.
+  const photos = view.photos;
+  const realImages = photos.map((p) => p.url);
+  if (photos.length) {
+    content = {
+      ...content,
+      images: {
+        ...content.images,
+        hero: { ...content.images?.hero, portrait: photos[0].url, slides: photos.slice(0, 3).map((p) => ({ url: p.url, alt: p.alt })) },
+        about: { ...content.images?.about, ...(photos[1] ? { feature: photos[1].url } : {}) },
+      } as SiteContent['images'],
+    };
+  }
+  content = fillImagePlaceholders(content, vertical).content;
+
+  const nav = [
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services' },
+    ...(towns.length ? [{ label: PREVIEW.areas, href: '/areas' }] : []),
+    { label: 'About', href: '/about' },
+    { label: 'Contact', href: '/contact' },
+  ];
+  content = {
+    ...content,
+    nav,
+    servicePages: services.map((s) => s.slug),
+    areaPages: towns.map((t) => ({ town: t.town, slug: t.slug, spokes: [] })),
+    areaCopy,
+  } as SiteContent;
+
+  const realText = [
+    name,
+    facts.phone ? content.brand?.phone ?? '' : '',
+    facts.email?.value ?? '',
+    facts.address?.value ?? '',
+    facts.tagline?.value ?? '',
+    facts.license?.value ?? '',
+    facts.hours?.value ?? '',
+    year,
+    ...townList,
+    ...(leadServices.length ? leadServices : []),
+    ...items.flatMap((r) => [r.q, r.a]),
+  ].filter((s) => s && s.length >= 2);
+
+  const factCount = Object.keys(facts).length + view.serviceTowns.length + view.services.length;
+  return {
+    vertical,
+    templateLabel: verticalLabel(vertical),
+    content,
+    services,
+    towns,
+    realText,
+    realImages,
+    counts: { facts: factCount, photos: photos.length, reviews: items.length, towns: townList.length, services: leadServices.length },
+  };
+}

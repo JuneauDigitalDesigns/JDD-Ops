@@ -6,7 +6,11 @@
 // includes, and the objections with the answer that meets each one. One search box looks across
 // all three, because mid-call you know what they just said, not which tab it lives in.
 //
-// Keys, while the panel is open: / jumps to search, 1 2 3 switch tabs, Esc clears the search and
+// The Site preview tab (2026-11-14) comes first: their website and its scan, reviews, and the
+// full-screen site preview (SitePreviewTab, preview/LeadSitePreview). Its words are in
+// lib/lead-sales-ui-copy.ts.
+//
+// Keys, while the panel is open: / jumps to search, 1 to 4 switch tabs, Esc clears the search and
 // then closes the panel. Esc is caught in the capture phase so the lead modal underneath doesn't
 // close in the same keypress, except while a field in the lead card itself is being edited, where
 // Esc belongs to that field.
@@ -28,7 +32,13 @@ import {
   User,
   X,
 } from '@phosphor-icons/react';
-import type { PlanInterest } from '@/lib/leadTypes';
+import dynamic from 'next/dynamic';
+import type { PlanInterest, QueuedLead } from '@/lib/leadTypes';
+import SitePreviewTab from './SitePreviewTab';
+import type { SalesPatch } from './BusinessTab';
+
+/** The full-screen preview pulls in the whole template catalog, so it loads only when opened. */
+const LeadSitePreview = dynamic(() => import('./preview/LeadSitePreview'), { ssr: false });
 import {
   CALC_UI,
   CATEGORIES,
@@ -67,7 +77,7 @@ function readTab(): SalesTab {
   } catch {
     /* storage blocked */
   }
-  return 'objections';
+  return 'preview';
 }
 
 function writeTab(tab: SalesTab) {
@@ -105,18 +115,28 @@ function Hi({ text, q }: { text: string; q: string }) {
 }
 
 interface SalesToolProps {
+  /** The lead the tool is open beside: the Site preview tab reads and edits it. */
+  lead: QueuedLead;
   planInterest: PlanInterest | null;
   /** Set the lead's plan. Same toggle as the plan pills: picking the current plan clears it. */
   onSetPlan: (plan: PlanInterest | null) => void;
+  /** Save sales-tool fields on the lead (PATCH /api/leads). */
+  onPatch: (patch: SalesPatch) => Promise<void>;
+  /** Take the server's copy of the lead after a scan. */
+  onReplace: (lead: QueuedLead) => void;
   onAddToCalendar: () => void;
   onClose: () => void;
   /** Too narrow to sit beside the lead: lay the panel over its right side instead. */
   overlay: boolean;
 }
 
-export default function SalesTool({ planInterest, onSetPlan, onAddToCalendar, onClose, overlay }: SalesToolProps) {
+export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onReplace, onAddToCalendar, onClose, overlay }: SalesToolProps) {
   const reduce = useReducedMotion();
   const [tab, setTabState] = useState<SalesTab>(readTab);
+  /** The full-screen site preview. While it's open, its own keys win (Esc closes it, not this). */
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewOpenRef = useRef(false);
+  previewOpenRef.current = previewOpen;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ObjectionCategory | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(DEFAULT_OBJECTION);
@@ -148,6 +168,7 @@ export default function SalesTool({ planInterest, onSetPlan, onAddToCalendar, on
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (previewOpenRef.current) return;
       const el = e.target as HTMLElement | null;
       const inTool = Boolean(el && rootRef.current?.contains(el));
       const typing = Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));
@@ -170,7 +191,7 @@ export default function SalesTool({ planInterest, onSetPlan, onAddToCalendar, on
         searchRef.current?.select();
         return;
       }
-      const n = ['1', '2', '3'].indexOf(e.key);
+      const n = TABS.findIndex((_, i) => String(i + 1) === e.key);
       if (n >= 0) {
         setQuery('');
         setTab(TABS[n].id);
@@ -342,6 +363,8 @@ export default function SalesTool({ planInterest, onSetPlan, onAddToCalendar, on
             planInterest={planInterest}
             onSetPlan={onSetPlan}
           />
+        ) : tab === 'preview' ? (
+          <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={() => setPreviewOpen(true)} />
         ) : tab === 'system' ? (
           <SystemView flashId={flashId} />
         ) : tab === 'plans' ? (
@@ -380,6 +403,7 @@ export default function SalesTool({ planInterest, onSetPlan, onAddToCalendar, on
       </div>
 
       <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
+      {previewOpen && <LeadSitePreview lead={lead} onClose={() => setPreviewOpen(false)} />}
     </motion.aside>
   );
 }
