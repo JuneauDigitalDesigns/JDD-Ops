@@ -11,6 +11,7 @@
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'hvac-reviews',
@@ -35,6 +36,7 @@ function Stars({ count, size }: { count: number; size: number }) {
 }
 
 function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
+  const stars = reviewStars(t); // its own rating, or no stars row
   return (
     <figure
       className={`shadow-brand-1 relative flex flex-col rounded-[16px] border border-rule bg-bg transition-[border-color,box-shadow] duration-300 hover:border-[color:var(--accent-2-strong)] hover:shadow-brand-2 ${
@@ -49,11 +51,13 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
           &ldquo;
         </span>
       )}
-      <div className="relative">
-        <Stars count={t.stars || 5} size={15} />
-      </div>
+      {stars && (
+        <div className="relative">
+          <Stars count={stars} size={15} />
+        </div>
+      )}
       <blockquote
-        className={`relative text-ink ${
+        className={`relative text-ink ${stars ? '' : '!mt-0 '}${
           featured
             ? 'mt-5 max-w-[26ch] text-[22px] font-medium leading-[1.35] tracking-[-0.012em] lg:text-[clamp(22px,2.2vw,30px)]'
             : 'mt-3.5 flex-1 text-[15.5px] leading-[1.6]'

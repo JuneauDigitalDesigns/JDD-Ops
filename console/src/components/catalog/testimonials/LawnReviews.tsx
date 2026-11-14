@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
@@ -26,6 +27,7 @@ export const meta = {
 type Item = SiteContent['testimonials']['items'][number];
 
 function Quote({ t, i, avatar, featured }: { t: Item; i: number; avatar: string | undefined; featured: boolean }) {
+  const stars = reviewStars(t); // its own rating, or no stars row
   const size = featured ? 'h-[52px] w-[52px] text-[21px]' : 'h-11 w-11 text-[18px]';
   return (
     <figure
@@ -42,11 +44,13 @@ function Quote({ t, i, avatar, featured }: { t: Item; i: number; avatar: string 
           &ldquo;
         </span>
       )}
-      <div className="relative text-[15px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
-        {'★'.repeat(t.stars || 5)}
-      </div>
+      {stars && (
+        <div className="relative text-[15px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
+          {'★'.repeat(stars)}
+        </div>
+      )}
       <blockquote
-        className={`relative text-ink ${
+        className={`relative text-ink ${stars ? '' : '!mt-0 '}${
           featured
             ? 'mt-5 max-w-[26ch] text-[22px] font-medium leading-[1.35] tracking-[-0.012em] lg:text-[clamp(22px,2.2vw,30px)]'
             : 'mt-3.5 flex-1 text-[15.5px] leading-[1.6]'

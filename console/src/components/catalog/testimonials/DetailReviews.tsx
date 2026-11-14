@@ -13,6 +13,7 @@
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
@@ -67,12 +68,14 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
               key={t.a || i}
               className="flex flex-col rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7"
             >
-              <div className="flex gap-0.5 text-accent" aria-hidden="true">
-                {Array.from({ length: 5 }, (_, j) => (
-                  <Star key={j} size={15} weight="fill" className={j < (t.stars || 5) ? '' : 'opacity-25'} />
-                ))}
-              </div>
-              <blockquote className="mt-4 flex-1 font-heading text-[18px] font-medium leading-[1.55] tracking-[-0.012em] text-ink sm:text-[19px]">
+              {reviewStars(t) && (
+                <div className="mb-4 flex gap-0.5 text-accent" aria-hidden="true">
+                  {Array.from({ length: reviewStars(t)! }, (_, j) => (
+                    <Star key={j} size={15} weight="fill" />
+                  ))}
+                </div>
+              )}
+              <blockquote className="flex-1 font-heading text-[18px] font-medium leading-[1.55] tracking-[-0.012em] text-ink sm:text-[19px]">
                 <E p={`testimonials.items.${i}.q`}>{t.q}</E>
               </blockquote>
               <figcaption className="mt-6 flex items-center gap-[13px] border-t border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] pt-5">

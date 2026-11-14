@@ -31,6 +31,14 @@ interface Proposal {
   service?: string;
   status: 'open' | 'approved' | 'declined' | 'asked';
   missing?: Array<'shared-facts' | 'service-page'>;
+  /** The page-addition stage (2026-11-14) and what the route worked out for it. */
+  stage: Stage;
+  stageAt?: string;
+  decidedAt?: string;
+  clientDecline?: { at: string; reason: string | null };
+  facts: { photos: number; reviews: number } | null;
+  needed: number | null;
+  noReply: boolean;
   evidence: {
     impressions: number;
     clicks: number;
@@ -38,14 +46,17 @@ interface Proposal {
     signal?: { calls: number; leads: number };
   };
 }
+type Stage = 'review' | 'waiting' | 'received' | 'building' | 'live' | 'not-now' | 'paused' | 'cancelled' | 'merged';
 interface Data {
+  googleAccount?: string | null;
+  health: { state: 'failed' | 'zero' } | null;
   property: string | null;
   verifiedAt: string | null;
   proposals: Proposal[];
   services: Array<{ slug: string; name: string }>;
   sharedFacts: Record<string, number>;
 }
-type Decision = 'approved' | 'declined' | 'asked';
+type Decision = 'approved' | 'declined' | 'asked' | 'resume' | 'cancel';
 
 const STEP_ORDER: StepName[] = ['token', 'file', 'verify', 'list', 'sitemap', 'owner'];
 
@@ -98,7 +109,10 @@ export default function SearchSection() {
         proposals: body.proposals ?? [],
         services: body.services ?? [],
         sharedFacts: body.sharedFacts ?? {},
+        health: body.health ?? null,
       });
+      // Pre-fill the owner field from the intake's "Client’s Google account" (never overwrites typing).
+      if (body.googleAccount) setOwner((o) => o || (body.googleAccount as string));
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
     }
@@ -165,11 +179,29 @@ export default function SearchSection() {
       })()
     : [];
 
-  const open = (data?.proposals ?? []).filter((p) => p.status === 'open' || decided[p.id]);
+  // In review, every page JDD approved and not yet finished, and live or cancelled pages for 30 days.
+  const recent = (p: Proposal) => Date.now() - Date.parse(p.stageAt ?? p.decidedAt ?? '1970-01-01') < 30 * 86_400_000;
+  const open = (data?.proposals ?? []).filter(
+    (p) =>
+      decided[p.id] ||
+      p.stage === 'review' ||
+      p.stage === 'waiting' ||
+      p.stage === 'received' ||
+      p.stage === 'paused' ||
+      p.stage === 'building' ||
+      ((p.stage === 'live' || p.stage === 'cancelled') && recent(p)),
+  );
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-8 py-8 lg:px-10">
       <SectionHeader title={SC.section} />
+
+      {data?.health && (
+        <div role="alert" className="mb-4 flex flex-col gap-1 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--danger)', background: 'var(--danger-glow)' }}>
+          <strong className="text-sm text-fg">{SC.healthTitle}</strong>
+          <span className="text-xs text-fg2">{data.health.state === 'zero' ? SC.healthZero : SC.healthFailed}</span>
+        </div>
+      )}
 
       {loadError && (
         <p role="alert" className="mb-4 text-sm" style={{ color: 'var(--danger)' }}>
@@ -278,12 +310,43 @@ export default function SearchSection() {
                   <h3 className="m-0 text-base font-semibold text-fg">{heading}</h3>
                   {done === 'approved' ? (
                     <Pill tone="ok">{SC.approvedPill}</Pill>
+                  ) : done ? null : p.stage !== 'review' && SC.stagePill[p.stage] ? (
+                    <Pill tone={p.stage === 'paused' || p.stage === 'cancelled' ? 'off' : p.stage === 'waiting' ? 'warn' : 'ok'}>{SC.stagePill[p.stage]}</Pill>
                   ) : (
                     <Pill tone={p.kind === 'spoke' ? 'ok' : p.kind === 'fold' ? 'off' : 'warn'}>{SC.kind[p.kind]}</Pill>
                   )}
+                  {!done && p.noReply && <Pill tone="danger">{SC.noReply}</Pill>}
                 </div>
 
-                {done ? (
+                {!done && p.stage !== 'review' ? (
+                  <>
+                    {p.stage === 'waiting' && p.needed !== null && (
+                      <p className="m-0 text-xs text-fg3">{SC.askedOn(new Date(p.stageAt ?? p.decidedAt ?? Date.now()), p.needed)}</p>
+                    )}
+                    {p.stage === 'received' && p.facts && <p className="m-0 text-sm text-fg">{SC.clientSent(p.facts.photos, p.facts.reviews)}</p>}
+                    {p.stage === 'paused' && p.clientDecline && (
+                      <>
+                        <p className="m-0 text-sm text-fg">{SC.clientDeclined(new Date(p.clientDecline.at))}</p>
+                        {p.clientDecline.reason && <p className="m-0 text-xs text-fg3">“{p.clientDecline.reason}”</p>}
+                      </>
+                    )}
+                    {decideError[p.id] && (
+                      <p role="alert" className="m-0 text-sm" style={{ color: 'var(--danger)' }}>
+                        {decideError[p.id]}
+                      </p>
+                    )}
+                    {p.stage === 'paused' && (
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button type="button" className="btn btn-primary" disabled={busy === p.id} onClick={() => void decide(p, 'resume')}>
+                          {SC.resume}
+                        </button>
+                        <button type="button" className="btn" disabled={busy === p.id} onClick={() => void decide(p, 'cancel')}>
+                          {SC.cancel}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : done ? (
                   <p className="m-0 text-sm text-fg">
                     {done === 'approved'
                       ? p.kind === 'fold'
@@ -291,7 +354,11 @@ export default function SearchSection() {
                         : SC.approved(service, p.town)
                       : done === 'asked'
                         ? SC.asked
-                        : SC.setAside}
+                        : done === 'resume'
+                          ? SC.stagePill.waiting
+                          : done === 'cancel'
+                            ? SC.stagePill.cancelled
+                            : SC.setAside}
                   </p>
                 ) : (
                   <>

@@ -21,7 +21,8 @@ export interface SearchProfile {
   property: string | null;
   verifiedAt: string | null;
   mainCity: string;
-  towns: Array<{ name: string; slug: string; hub: boolean; qualifies: boolean; facts: number }>;
+  towns: Array<{ name: string; slug: string; hub: boolean; qualifies: boolean; facts: number; kinds?: string[] }>;
+  state?: string;
   services: Array<{ slug: string; name: string; terms: string[]; page: boolean }>;
   sharedFacts: Record<string, number>;
   spokes: Array<{ town: string; service: string; since: string }>;

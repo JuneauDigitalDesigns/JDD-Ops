@@ -32,6 +32,8 @@ test('the main city is named and never a hub (L4); a town with 3 facts of 2 kind
   assert.equal(byName.Clermont.hub, false);
   assert.equal(byName.Minneola.hub, true);
   assert.equal(byName.Minneola.facts, 3);
+  assert.deepEqual(byName.Minneola.kinds, ['job', 'review'], 'the portal wizard counts kinds too');
+  assert.equal(p.state, 'FL', 'for the photo-town GPS pre-select');
   assert.equal(byName['Winter Garden'].slug, 'winter-garden');
   assert.deepEqual(p.sharedFacts, { 'Minneola|ac-repair': 2 });
 });

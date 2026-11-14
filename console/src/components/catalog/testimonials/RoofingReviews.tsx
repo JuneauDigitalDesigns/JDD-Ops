@@ -17,6 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'roofing-reviews',
@@ -55,10 +56,12 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
           <div className={`rv-stagger ${review ? '' : 'mx-auto max-w-[760px]'}`}>
             {items.map((t, i) => (
               <div key={t.a || i} className="mb-7 border-l-[3px] border-accent py-1 pl-5 last:mb-0 sm:pl-[26px]">
-                <div className="text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
-                  {'★'.repeat(t.stars || 5)}
-                </div>
-                <p className="mt-3 font-heading text-[clamp(19px,1.8vw,22px)] font-medium leading-[1.5] tracking-[-0.012em] text-ink">
+                {reviewStars(t) && (
+                  <div className="mb-3 text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
+                    {'★'.repeat(reviewStars(t)!)}
+                  </div>
+                )}
+                <p className="font-heading text-[clamp(19px,1.8vw,22px)] font-medium leading-[1.5] tracking-[-0.012em] text-ink">
                   &ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;
                 </p>
                 <div className="mt-3.5 text-[13.5px] font-semibold text-inkSoft">
