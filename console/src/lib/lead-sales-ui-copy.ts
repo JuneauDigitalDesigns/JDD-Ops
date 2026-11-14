@@ -77,6 +77,8 @@ export const TOOL = {
   kept: (k: number) => `${k} kept`, // S47
   photosNote: 'The preview loads these straight from their site. Nothing is downloaded.', // S50
   leftOut: (n: number, parts: string) => `${n} more left out: ${parts}.`, // S51
+  // S51 with none kept: "5 left out", not "0 kept · 5 more left out" (Xander, 2026-11-14).
+  leftOutNoneKept: (n: number, parts: string) => `${n} left out: ${parts}.`,
   allDropped: (site: string) => `No photos kept: most of them wouldn’t load from ${site}.`, // S86
   reviews: 'Reviews',
   saved: (n: number) => `${n} saved`, // S52
@@ -87,6 +89,11 @@ export const TOOL = {
   // S55: facts, photos, reviews, towns, services; one of each is "1 review", not "1 reviews".
   count: (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`,
 } as const;
+
+/** The photo line: S51 beside kept photos; with none kept, "{n} left out" and no "0 kept" tag. */
+export function photoLeftOutLine(kept: number, n: number, parts: string): string {
+  return kept > 0 ? TOOL.leftOut(n, parts) : TOOL.leftOutNoneKept(n, parts);
+}
 
 /** S45: the fact field names, by scan field. */
 export const FACT_LABEL: Record<string, string> = {

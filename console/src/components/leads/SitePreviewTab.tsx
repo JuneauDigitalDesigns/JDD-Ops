@@ -17,7 +17,7 @@ import { REVIEW_SOURCES, type ReviewSource } from '@jdd/schema';
 import { draftMissing, type ReviewDraft } from '@/lib/review-draft';
 import { leadFacts, reviewComplete } from '@/lib/leadFacts';
 import { SCAN_ERROR_TEXT } from '@/lib/leadSalesCopy';
-import { FACT_LABEL, PHOTO_REASON, REVIEW_FORM, TOOL } from '@/lib/lead-sales-ui-copy';
+import { FACT_LABEL, PHOTO_REASON, REVIEW_FORM, TOOL, photoLeftOutLine } from '@/lib/lead-sales-ui-copy';
 import { buildLeadPreview } from '@/lib/lead-preview';
 import { LEAD_SCAN_FIELDS, type LeadReview, type QueuedLead } from '@/lib/leadTypes';
 import { reviewStars } from '@/lib/reviewStars';
@@ -301,7 +301,7 @@ export default function SitePreviewTab({
               <div className="mt-1 flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <h4 className="text-[13px] font-bold">{TOOL.photos}</h4>
-                  <span className={TAG} style={{ borderColor: 'var(--rule)', color: 'var(--fg-3)', background: 'var(--surface)' }}>{TOOL.kept(photos.length)}</span>
+                  {photos.length > 0 && <span className={TAG} style={{ borderColor: 'var(--rule)', color: 'var(--fg-3)', background: 'var(--surface)' }}>{TOOL.kept(photos.length)}</span>}
                 </div>
                 {photos.length > 0 && (
                   <div className="grid grid-cols-3 gap-2">
@@ -327,7 +327,7 @@ export default function SitePreviewTab({
                 {unreliable ? (
                   <p className="text-[11.5px] text-fg3">{TOOL.allDropped(siteName(scan.url))}</p>
                 ) : reasonLine ? (
-                  <p className="text-[11.5px] text-fg3">{TOOL.leftOut(rejected.length, reasonLine)}</p>
+                  <p className="text-[11.5px] text-fg3">{photoLeftOutLine(photos.length, rejected.length, reasonLine)}</p>
                 ) : null}
                 {photos.length > 0 && <p className="text-[11.5px] text-fg3">{TOOL.photosNote}</p>}
               </div>

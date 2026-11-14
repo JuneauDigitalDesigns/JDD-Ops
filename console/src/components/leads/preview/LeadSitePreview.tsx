@@ -13,7 +13,9 @@
 //   /areas                  the template's "Areas we serve" index
 //   /areas/<slug>           the one mock town page, with that town's name
 // The nav's "Areas" item opens a menu of the lead's towns on a computer width; on a phone it opens
-// the index. tel:, mailto:, outside links and forms do nothing.
+// the index. Both list the towns as the template's areasIndex does: the main city links home (L4)
+// and has no mock page. Every link is a fresh page, as on the live site, so an open phone menu
+// closes even on a link to the page it is on. tel:, mailto:, outside links and forms do nothing.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -23,6 +25,7 @@ import { composePage } from '@/app/c/[slug]/build/compose-page';
 import { verticalServicePage, verticalTemplateFor } from '@/app/c/[slug]/build/vertical-templates';
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
+import { areasIndex } from '@/lib/townLinks';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
 
@@ -89,6 +92,8 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   const comp = useMemo<SiteComposition | null>(() => vt?.build() ?? null, [vt]);
 
   const [route, setRoute] = useState<Route>({ kind: 'home' });
+  // Bumped by every link: the page is drawn anew, as a live site reloads it (the phone menu closes).
+  const [visit, setVisit] = useState(0);
   const [device, setDevice] = useState<Device>('desk');
   const [mark, setMark] = useState(false);
   const [areasMenu, setAreasMenu] = useState<{ left: number; top: number } | null>(null);
@@ -125,6 +130,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     }
     return null;
   }, [comp, vt, route, model, vertical]);
+
+  // The computer Areas menu: the Areas page's own list (main city home, each other town its page).
+  const areasMenuTowns = useMemo(() => areasIndex(content), [content]);
 
   const nodes = useMemo(() => (page && comp ? composePage(page, comp.chrome, categories, content) : []), [page, comp, categories, content]);
 
@@ -175,6 +183,7 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
 
   function go(next: Route) {
     setRoute(next);
+    setVisit((v) => v + 1);
   }
 
   function onClickCapture(e: ReactMouseEvent<HTMLDivElement>) {
@@ -226,7 +235,7 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
         <div data-lp-skip="" className="bg-[#14120c] px-3 py-1.5 text-center text-[11.5px] font-medium text-[#f4ecd8]">
           {PREVIEW.sample}
         </div>
-        {nodes.map((n) => <div key={`${page?.route ?? ''}-${n.key}`}>{n.node}</div>)}
+        {nodes.map((n) => <div key={`${visit}-${page?.route ?? ''}-${n.key}`}>{n.node}</div>)}
         {areasMenu && (
           <div
             data-lp-areas=""
@@ -236,11 +245,15 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
           >
             <div className="px-3 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-inkSoft">{PREVIEW.areasWeServe}</div>
             <ul>
-              {model.towns.map((t) => (
-                <li key={t.slug}>
-                  <a href={`/areas/${t.slug}`} className="block whitespace-nowrap rounded-[8px] px-3 py-[10px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-bgSoft hover:text-accent">
-                    {t.town}
-                  </a>
+              {areasMenuTowns.map((t) => (
+                <li key={t.town}>
+                  {t.href ? (
+                    <a href={t.href} className="block whitespace-nowrap rounded-[8px] px-3 py-[10px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-bgSoft hover:text-accent">
+                      {t.town}
+                    </a>
+                  ) : (
+                    <span className="block whitespace-nowrap px-3 py-[10px] text-[14.5px] font-semibold text-inkSoft">{t.town}</span>
+                  )}
                 </li>
               ))}
             </ul>

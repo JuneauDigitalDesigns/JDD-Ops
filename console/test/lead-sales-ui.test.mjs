@@ -18,7 +18,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLeadPreview, previewVertical, stripClaims, townName, inSentence } from '../src/lib/lead-preview.ts';
-import { REVIEW_FORM, PREVIEW, TOOL, CARD, PHOTO_REASON, restrictedBanner } from '../src/lib/lead-sales-ui-copy.ts';
+import { REVIEW_FORM, PREVIEW, TOOL, CARD, PHOTO_REASON, restrictedBanner, photoLeftOutLine } from '../src/lib/lead-sales-ui-copy.ts';
+import { areasIndex } from '../src/lib/townLinks.ts';
 import { LEAD_TRADE_VERTICALS } from '../src/lib/leadTypes.ts';
 import { presetFor } from '../src/lib/verticals.ts';
 
@@ -96,16 +97,16 @@ test('the lead’s real facts are in, dismissed ones and unticked reviews are no
   assert.equal(c.images.hero.portrait, FULL.photos[0].url, 'their photo, hotlinked');
 });
 
-test('every service has the one mock service page, every town the one mock town page', () => {
+test('every service has the one mock service page, every town but the main one the one mock town page', () => {
   const p = buildLeadPreview(FULL);
   assert.deepEqual(p.content.servicePages, p.services.map((s) => s.slug));
-  assert.deepEqual(p.content.areaPages.map((a) => a.town), ['Kissimmee', 'St. Cloud', 'Celebration']);
+  assert.deepEqual(p.content.areaPages.map((a) => a.town), ['St. Cloud', 'Celebration']);
   assert.ok(p.content.nav.some((n) => n.href === '/areas' && n.label === PREVIEW.areas));
   const ac = p.content.services.items.find((s) => s.t === 'AC Repair');
   assert.equal(ac.page.intro, 'Rivera Heating & Air offers AC repair in Kissimmee and nearby towns. Call (407) 555-0142 to book.');
   const water = p.content.services.items.find((s) => s.t === 'Water Heater Repair');
   assert.equal(water.d, PREVIEW.askAbout('Water Heater Repair'), 'a service with no template match');
-  assert.equal(p.content.areaCopy[p.towns[1].slug].intro, 'Rivera Heating & Air works in St. Cloud. Call (407) 555-0142 to book a visit.');
+  assert.equal(p.content.areaCopy[p.towns[0].slug].intro, 'Rivera Heating & Air works in St. Cloud. Call (407) 555-0142 to book a visit.');
 });
 
 test('a lead with almost nothing on file gets the template’s services and no sample identity', () => {
@@ -161,7 +162,7 @@ test('the mock service and town pages render through the template’s own compon
   const svc = renderToStaticMarkup(React.createElement(Header, { content: p.content, serviceSlug: ac.slug }));
   assert.match(svc, /AC Repair/);
   assert.match(svc, /offers AC repair in Kissimmee/);
-  const town = renderToStaticMarkup(React.createElement(TownHeader, { content: p.content, townSlug: p.towns[1].slug }));
+  const town = renderToStaticMarkup(React.createElement(TownHeader, { content: p.content, townSlug: p.towns[0].slug }));
   assert.match(town, /HVAC/);
   assert.match(town, /St\. Cloud/);
   assert.match(town, /works in St\. Cloud/);
@@ -244,4 +245,36 @@ test('a new review in the Sales tool starts with no rating, like the intake’s'
   const drafts = tab.match(/\{ id: newId\(\), [^}]*\}/g) ?? [];
   assert.equal(drafts.length, 2, 'the first draft and the one New review starts');
   for (const d of drafts) assert.match(d, /stars: 0,/, d);
+});
+
+// Xander, 2026-11-14, after #118: with no photo kept the tool read "0 kept · 5 more left out".
+test('with no photo kept, the photo line reads "{n} left out" and there is no "0 kept" tag', () => {
+  assert.equal(photoLeftOutLine(0, 5, 'too small, a logo or icon'), '5 left out: too small, a logo or icon.');
+  assert.equal(photoLeftOutLine(2, 5, 'too small'), TOOL.leftOut(5, 'too small'), 'S51 unchanged beside kept photos');
+  assert.equal(TOOL.leftOut(5, 'too small'), '5 more left out: too small.');
+  const tab = read('components/leads/SitePreviewTab.tsx');
+  assert.match(tab, /photoLeftOutLine\(photos\.length, rejected\.length, reasonLine\)/);
+  assert.ok(!/TOOL\.leftOut\(/.test(tab), 'the tab picks the line through photoLeftOutLine');
+  assert.match(tab, /photos\.length > 0 && <span[^>]*>\{TOOL\.kept\(photos\.length\)\}/, 'the kept tag shows only with kept photos');
+});
+
+// L4, and Xander 2026-11-14 after #118: the main city links home and never gets a mock town page.
+// The phone view's Areas page already did (the template's areasIndex); the computer menu opened one.
+test('the main town goes Home from the computer Areas menu, as from the Areas page', () => {
+  const p = buildLeadPreview(FULL);
+  assert.ok(!p.towns.some((t) => t.town === 'Kissimmee'), 'no mock page for the main town');
+  const index = areasIndex(p.content);
+  assert.deepEqual(index.map((t) => [t.town, t.href]), [['Kissimmee', '/'], ['St. Cloud', `/areas/${p.towns[0].slug}`], ['Celebration', `/areas/${p.towns[1].slug}`]]);
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  assert.match(preview, /areasIndex\(content\)/, 'the menu is the Areas page\'s own list');
+  assert.ok(!/model\.towns\.map\(/.test(preview), 'the menu is not drawn from the mock town pages');
+});
+
+// Found clicking through (2026-11-14): on a phone, tapping Areas on the Areas page left the menu
+// open. A live site reloads the page on every link, which closes it; the preview only swapped
+// pages when the page changed, so a link to the page already shown kept the open menu.
+test('every link in the preview is a fresh page, so the phone menu closes on the page it is on', () => {
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  assert.match(preview, /setVisit\(\(v\) => v \+ 1\)/);
+  assert.match(preview, /key=\{`\$\{visit\}-\$\{page\?\.route \?\? ''\}-\$\{n\.key\}`\}/);
 });
