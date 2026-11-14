@@ -96,10 +96,22 @@ export function largestInSrcset(srcset: string): string {
   return best;
 }
 
+/**
+ * The absolute http(s) URL an image source names, or null to skip it entirely: inline (data:),
+ * blob: and any other scheme. A skipped source is neither a candidate nor refused, so it never
+ * shows as left out.
+ *
+ * CSS in a style attribute quotes its url() with &quot; or &#39;, so after decoding a source can
+ * arrive wrapped in quotes (sometimes backslash-escaped). Those are stripped first, so `new URL`
+ * reads the real scheme and the http(s) check skips everything else. Left on, `"data:…` resolved
+ * as a relative path on the site, was fetched, and showed as a photo that wouldn't load (found in
+ * the UI click-through, 2026-11-14).
+ */
 function absolute(raw: string, base: string): string | null {
-  if (!raw || raw.startsWith('data:') || raw.startsWith('blob:')) return null;
+  const s = raw.trim().replace(/^(?:\\?["'])+|(?:\\?["'])+$/g, '').trim();
+  if (!s) return null;
   try {
-    const u = new URL(raw, base);
+    const u = new URL(s, base);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
     u.hash = '';
     return u.toString();
