@@ -117,3 +117,12 @@ test('each step shows its client facts, tagged Client, with Keep and Remove', as
   assert.match(store, /if \(JSON\.stringify\(again\) !== JSON\.stringify\(current\)\) continue;/);
   assert.doesNotMatch(store, /\.del\(/);
 });
+
+test('a kept job description stays in view, tagged Client, with nothing written to content', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const path = await import('node:path');
+  const ui = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src/components/wizard/intake/ClientFacts.tsx'), 'utf8');
+  assert.match(ui, /i\.kind === 'job' && i\.status === 'accepted'/);
+  assert.deepEqual(keepWrites(content, clientFactItems([record])[3]), {});
+});

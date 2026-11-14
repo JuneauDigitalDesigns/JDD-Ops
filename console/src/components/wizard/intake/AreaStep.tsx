@@ -8,7 +8,8 @@
  * site mirrors the profile. Profiles are only ones that exist (no placeholders); the footer and
  * the structured data's sameAs read them (client-seo).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { PROFILE_KINDS, TOP_TOWNS_MAX, type ProfileKind } from '@jdd/schema';
 import { Trash, ArrowSquareOut } from '@phosphor-icons/react';
 import { townPageRows, toggleTopTown, isSourceUrl, addTownNote, type TownNote } from '@/lib/intake-towns';
@@ -259,8 +260,58 @@ export default function AreaStep({
           <p className="px-3.5 py-2.5 text-2xs leading-relaxed text-uiFg3">
             Only profiles that exist. Shown in the footer and listed in the site&apos;s structured data.
           </p>
+          <GoogleAccountField />
         </Card>
       </div>
     </div>
+  );
+}
+
+/**
+ * The client's Google account, added as an owner when JDD sets up Search Console (W8 label, W124
+ * help, approved 2026-11-14). An email, so it is saved to the console-only search-console.json via
+ * its own route, never to site.ts or the draft (lib/search-console-settings.ts). Saved when the
+ * field is left; a failed save shows the autosave's "Not saved".
+ */
+function GoogleAccountField() {
+  const params = useParams<{ slug?: string }>();
+  const slug = typeof params?.slug === 'string' ? params.slug : '';
+  const [value, setValue] = useState('');
+  const [saved, setSaved] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!slug) return;
+    let live = true;
+    fetch(`/api/build/search-console-settings?slug=${encodeURIComponent(slug)}`)
+      .then((r) => r.json())
+      .then((d: { googleAccount?: string }) => { if (live) { setValue(d.googleAccount ?? ''); setSaved(d.googleAccount ?? ''); } })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [slug]);
+
+  async function save() {
+    if (!slug || value.trim() === saved.trim()) return;
+    const r = await fetch('/api/build/search-console-settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ slug, googleAccount: value }),
+    }).catch(() => null);
+    if (r?.ok) { setSaved(value); setFailed(false); } else setFailed(true);
+  }
+
+  return (
+    <label className="block border-t border-uiCardRule/50 px-3.5 py-3">
+      <span className={FIELD_LABEL}>Client&apos;s Google account</span>
+      <input
+        type="email"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => { if (e.key === 'Enter') void save(); }}
+        className={`${INPUT} h-7 text-[12.5px]`}
+      />
+      <span className="mt-1 block text-2xs text-uiFg3">Added as an owner when you set up Search Console.</span>
+      {failed && <span role="alert" className="mt-1 block text-2xs text-danger">Not saved</span>}
+    </label>
   );
 }

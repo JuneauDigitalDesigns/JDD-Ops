@@ -70,9 +70,12 @@ export function ClientFactRows({
   decide: (item: ClientFactItem, status: 'accepted' | 'rejected') => Promise<string | null>;
 }) {
   const pending = items.filter((i) => i.status === 'pending');
+  // A kept job description writes nothing to content (no field holds client job text), so it stays
+  // in view here, tagged Client, for the operator to use (the Search Console session, 2026-11-14).
+  const keptJobs = items.filter((i) => i.kind === 'job' && i.status === 'accepted');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (!pending.length) return null;
+  if (!pending.length && !keptJobs.length) return null;
 
   async function act(item: ClientFactItem, status: 'accepted' | 'rejected') {
     setBusy(item.id);
@@ -108,6 +111,15 @@ export function ClientFactRows({
           <button type="button" disabled={busy !== null} onClick={() => act(item, 'rejected')} className="btn btn-sm shrink-0 disabled:opacity-50">
             {REMOVE_LABEL}
           </button>
+        </div>
+      ))}
+      {keptJobs.map((item) => (
+        <div key={`kept:${item.id}`} className="flex items-start gap-2.5 rounded-lg border border-uiCardRule/70 bg-panel px-2.5 py-2">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] leading-snug text-uiInk">{item.kind === 'job' ? item.text : ''}</span>
+            <span className="mt-0.5 block font-chromeMono text-[11px] text-uiFg3">{item.town}</span>
+          </span>
+          <Tag tone="teal">{CLIENT_TAG}</Tag>
         </div>
       ))}
       {error && <p role="alert" className="text-2xs text-danger">{error}</p>}
