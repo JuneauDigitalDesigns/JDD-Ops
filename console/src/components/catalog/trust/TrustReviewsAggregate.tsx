@@ -44,6 +44,8 @@ export default function TrustReviewsAggregate({
   // Real certifications only — trustBadges first, then the notable-clients logos.
   const certs = (extensions?.trustBadges?.length ? extensions.trustBadges : trust?.logos) ?? [];
 
+  const certLabel = trust?.label?.trim() ?? '';
+
   // No real rating AND no real certifications → nothing true to show.
   if (!review && certs.length === 0) return null;
 
@@ -67,9 +69,13 @@ export default function TrustReviewsAggregate({
           </>
         ) : (
           <>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              <E p="trust.label">{trust?.label ?? 'Certified & accredited'}</E>
-            </p>
+            {/* The client's own label, or no line: it used to fall back to "Certified & accredited",
+                a claim no client fact backed (Xander, 2026-11-14). */}
+            {certLabel && (
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                <E p="trust.label">{certLabel}</E>
+              </p>
+            )}
             {/* Cert chips render as plain mirrors — they're edited in their canonical component
                 (TrustBadges / brand drawer), so wrapping them again here would double the <E> path. */}
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5">

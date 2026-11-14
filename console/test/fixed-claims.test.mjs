@@ -28,6 +28,16 @@ const decode = (t) =>
   t.replace(/&rsquo;|&apos;|&#39;/g, "'").replace(/&mdash;/g, '—').replace(/&ndash;/g, '–')
     .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ');
 
+/** Two words, however they're joined: a space ("word word"), punctuation then a space ("word,
+ *  word"), or a joiner with or without spaces ("word & word", "word · word", "word/word",
+ *  "word + word", "word | word", "word - word"). It keeps lone identifiers out. It used to be
+ *  /[a-z] [a-z]/ alone, so "Licensed & insured" (six spots, 2026-11-14) and "Certified &
+ *  accredited" were never checked. */
+const JOINED_WORDS = /[a-z](?:[,.;:!?]? |\s*[&·+/|–—-]\s*)[a-z]/i;
+/** An import specifier or a path ("@/lib/insured", "./ui"), which "word/word" would otherwise
+ *  catch: never visible copy. */
+const MODULE_PATH = /^[@.\w-]*\/[\w./@-]*$/;
+
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -54,7 +64,7 @@ export function fixedCopyClaims() {
     for (const raw of runs) {
       const text = decode(raw.replace(/\s+/g, ' ').trim());
       const shortJsx = jsx.has(text) && text.length < 8;
-      if (!shortJsx && (text.length < 8 || !/[a-z] [a-z]/i.test(text))) continue;
+      if (!shortJsx && (text.length < 8 || !JOINED_WORDS.test(text) || MODULE_PATH.test(text))) continue;
       const claims = claimsIn(text);
       if (claims.length) out.push({ file: relative(CATALOG, file).replace(/\\/g, '/'), claims, text });
     }
@@ -80,6 +90,10 @@ export const WIRED_TO_FACT = new Map([
   ['trust/PlumbingTrust.tsx|24/7', 'extensions.hours'],
   // Its headline, a claim since "every hour" counts as 24/7 (2026-11-14), sits in the same branch.
   ['trust/PlumbingTrust.tsx|Someone answers, every hour of', 'extensions.hours'],
+  // Rendered only when isInsured(content), the intake's insured tick (lib/insured.ts, 2026-11-14);
+  // otherwise the line says "Licensed". insured-claim.test.mjs renders both sides of each.
+  ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
+    'footer/DetailFooter.tsx', 'hero/HvacHero.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {
@@ -114,4 +128,21 @@ test("row 3: the emergency bar shows only the client's announcement, hidden with
   const s = readFileSync(join(CATALOG, 'nav/NavEmergencyBar.tsx'), 'utf8');
   assert.ok(!stripComments(s).includes('24/7 emergency service'), 'the 24/7 fallback is back');
   assert.ok(s.includes('{msg && ('), 'the bar must hide without an announcement');
+});
+
+test('the scanner sees words joined by "&", "·", "/", "+", "|", a dash or a comma, and skips paths', () => {
+  // "Licensed & insured" (six spots) and "Certified & accredited" were missed until 2026-11-14.
+  for (const t of ['Licensed & insured', 'Certified & accredited', 'Licensed · insured', 'Licensed/insured',
+    'Licensed + insured', 'Licensed | insured', 'Licensed - insured', 'Licensed, bonded']) {
+    assert.ok(JOINED_WORDS.test(t), t);
+  }
+  for (const p of ['@/lib/insured', './ui', '@phosphor-icons/react']) assert.ok(MODULE_PATH.test(p), p);
+  assert.ok(!MODULE_PATH.test('Licensed/insured techs'));
+});
+
+test('every wired claim is still seen by the scanner (an entry the scanner cannot see guards nothing)', () => {
+  // The six "Licensed & insured" entries would have been invisible under the old "word word" filter.
+  const found = new Set(fixedCopyClaims().map((c) => `${c.file}|${c.text}`));
+  const stale = [...WIRED_TO_FACT.keys()].filter((k) => !found.has(k));
+  assert.deepEqual(stale, [], `not seen, remove or fix:\n${stale.join('\n')}`);
 });
