@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deepMerge } from '@jdd/ui/merge';
 import { presetFor } from '../src/lib/verticals.ts';
-import { copyRisks } from '../src/lib/copyRisks.ts';
+import { claimsIn, copyRisks } from '../src/lib/copyRisks.ts';
 
 const draft = JSON.parse(readFileSync(new URL('./fixtures/copy-brief/tracewell-draft.json', import.meta.url), 'utf8'));
 const preset = presetFor('hvac');
@@ -83,4 +83,28 @@ test('SEO title and description are scanned, canonical and ids are not', () => {
   const paths = copyRisks(c, preset).unsupportedClaims.map((x) => x.path);
   assert.ok(paths.includes('seo.title') && paths.includes('seo.description'));
   assert.ok(!paths.some((p) => p === 'seo.canonical' || p === 'seo.googleAnalyticsId'));
+});
+
+// "Every hour" is the 24/7 promise too (Xander, 2026-11-14). PlumbingTrust's headline,
+// "Someone answers, every hour of", passed the checker because only the "24/7" under it was a claim.
+
+test('"every hour" and its close variants are a 24/7 claim', () => {
+  for (const t of [
+    'Someone answers, every hour of',
+    'Someone answers every hour of the day.',
+    'We pick up every hour of every day.',
+    'Plumbers on call at every hour.',
+    'Every hour, every day, a real person answers.',
+  ]) assert.ok(claimsIn(t).includes('24/7'), t);
+});
+
+test('"every hour" in copy is flagged for a weekday client, and supported by 24/7 hours', () => {
+  const c = site();
+  c.hero.sub = 'Someone answers every hour of the day.';
+  assert.ok(flagged(c).has('hero.sub'));
+  const imported = structuredClone(draft.imported);
+  imported.extensions.hours = { all: 'Open 24/7' };
+  const ok = site(imported);
+  ok.hero.sub = 'Someone answers every hour of the day.';
+  assert.ok(!flagged(ok).has('hero.sub'));
 });

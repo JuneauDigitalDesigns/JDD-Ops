@@ -8,7 +8,7 @@
  * Preset and counts as missing. The rows are BUSINESS_GROUPS from lib/intake-todo.ts, the same
  * list Still to do checks. Services, area, profiles and reviews each have their own step.
  */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { CopyBrief } from '@jdd/schema';
 import type { SiteContent } from '@/data/site';
 import type { SetField } from '@/components/fields';
@@ -19,7 +19,7 @@ import { sourceOf, isSupplied, type SourceContext } from '@/lib/intake-sources';
 import { BUSINESS_GROUPS } from '@/lib/intake-todo';
 import type { VerticalId } from '@/lib/verticals';
 import VerticalPicker from '@/app/c/[slug]/build/VerticalPicker';
-import { Card, FactRow, SourceChip } from './ui';
+import { Card, FactRow, InsuredTick, SourceChip } from './ui';
 import JsonHatch from './JsonHatch';
 
 type Update = (mutate: (brief: CopyBrief) => CopyBrief) => void;
@@ -99,19 +99,24 @@ export default function BusinessStep({
             <Card key={g.id} title={g.title} right={<span className="font-chromeMono text-2xs text-uiFg3">{done} / {g.fields.length}</span>}>
               <div className="divide-y divide-uiCardRule/40">
                 {g.fields.map((f) => (
-                  <FactRow
-                    key={f.path}
-                    path={f.path}
-                    label={f.label}
-                    value={getPath(content, f.path)}
-                    source={sourceOf(sources, f.path)}
-                    optional={f.optional}
-                    list={f.list}
-                    open={open === f.path}
-                    onOpen={() => setOpen(f.path)}
-                    onClose={() => setOpen(null)}
-                    onSave={(v) => setField(f.path, v)}
-                  />
+                  <Fragment key={f.path}>
+                    <FactRow
+                      path={f.path}
+                      label={f.label}
+                      value={getPath(content, f.path)}
+                      source={sourceOf(sources, f.path)}
+                      optional={f.optional}
+                      list={f.list}
+                      open={open === f.path}
+                      onOpen={() => setOpen(f.path)}
+                      onClose={() => setOpen(null)}
+                      onSave={(v) => setField(f.path, v)}
+                    />
+                    {/* The insured tick sits under the License row (lib/insured.ts, 2026-11-14). */}
+                    {f.path === 'brand.license' && (
+                      <InsuredTick value={getPath(content, 'extensions.insured')} onSave={(v) => setField('extensions.insured', v)} />
+                    )}
+                  </Fragment>
                 ))}
               </div>
             </Card>

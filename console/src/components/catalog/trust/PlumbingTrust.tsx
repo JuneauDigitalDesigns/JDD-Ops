@@ -6,7 +6,7 @@
 // numeral, the lede, then the town chips (pills that tint and lift on hover; a two-column grid on
 // a phone). Ground is accent2's soft tint. Reads extensions.serviceArea; hidden when empty.
 // The headline and "24/7" show only when the client's own hours say 24/7 (lib/openAllHours.ts);
-// otherwise they are left out and the eyebrow, lede and towns stand alone (Xander, 2026-11-14).
+// otherwise the heading is "Areas we serve" over the same lede and towns (Xander, 2026-11-14).
 // Every colour is a palette token. Fixed design, no skin.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -23,6 +23,8 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
+const HEADING = 'mt-3.5 font-heading text-[clamp(30px,3.4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink';
+
 export default function PlumbingTrust({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
   if (!towns.length) return null;
@@ -36,15 +38,18 @@ export default function PlumbingTrust({ content = CONTENT }: { content?: SiteCon
           <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
           Coverage
         </div>
-        {allHours && (
+        {allHours ? (
           <>
-            <h2 className="mt-3.5 font-heading text-[clamp(30px,3.4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink">
+            <h2 className={HEADING}>
               Someone answers, every hour of
             </h2>
             <div className="mt-1.5 font-heading text-[clamp(56px,8vw,96px)] font-extrabold leading-none tracking-[-0.04em] text-accent">
               24/7
             </div>
           </>
+        ) : (
+          // Xander's approved heading (2026-11-14): the section keeps one h2 without the 24/7 line.
+          <h2 className={HEADING}>Areas we serve</h2>
         )}
         <p className="mx-auto mt-[18px] max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
           Not on the list? Call. We&apos;ll tell you straight whether we can get to you.

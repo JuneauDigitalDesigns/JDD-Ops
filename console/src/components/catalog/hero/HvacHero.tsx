@@ -26,6 +26,7 @@
 import { PhoneCall, Check, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { isInsured } from '@/lib/insured';
 import { ratingStars } from '@/lib/reviewStars';
 import { LeadForm } from '@/lib/LeadForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
@@ -40,10 +41,10 @@ export const meta = {
   label: 'HVAC / Standard hero',
   consumes: [
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
-    'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'brand.license',
+    'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured',
     'extensions.reviewBadge', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/insured'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -160,7 +161,8 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
 
           {license && (
             <p className="mt-4 text-[13px] font-medium tracking-[0.02em] text-onInkSoft">
-              Licensed &amp; insured · <E p="brand.license">{license}</E>
+              {/* "& insured" only for a client marked insured (lib/insured.ts, 2026-11-14). */}
+              {isInsured(content) ? 'Licensed & insured' : 'Licensed'} · <E p="brand.license">{license}</E>
             </p>
           )}
         </div>

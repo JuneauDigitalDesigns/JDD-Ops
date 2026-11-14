@@ -140,10 +140,11 @@ test('no preset claim reaches any trade’s preview (Q4)', () => {
 });
 
 test('a claim the lead backs stays, with the lead’s own value', () => {
-  const c = { hero: { sub: 'Fast repairs. Keeping your city’s homes comfortable since 2009.' }, about: { body: 'Licensed and insured techs.' } };
+  // A licence backs "licensed", never "insured" (Xander, 2026-11-14; test/insured-claim.test.mjs).
+  const c = { hero: { sub: 'Fast repairs. Keeping your city’s homes comfortable since 2009.' }, about: { body: 'Licensed techs. Licensed and insured techs.' } };
   assert.equal(stripClaims(c, { year: '2011', town: 'Kissimmee', licensed: true }).hero.sub, 'Fast repairs. Keeping Kissimmee’s homes comfortable since 2011.');
   assert.equal(stripClaims(c, { year: '', town: 'Kissimmee', licensed: false }).hero.sub, 'Fast repairs.');
-  assert.equal(stripClaims(c, { year: '', town: '', licensed: true }).about.body, 'Licensed and insured techs.');
+  assert.equal(stripClaims(c, { year: '', town: '', licensed: true }).about.body, 'Licensed techs.');
   assert.equal(stripClaims(c, { year: '', town: '', licensed: false }).about.body, '');
 });
 
