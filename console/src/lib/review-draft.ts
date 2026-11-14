@@ -9,6 +9,7 @@
  * each further edit writes straight to it while it stays complete.
  */
 import { canonicalTown, type SiteContent, type ReviewSource } from '@jdd/schema';
+import { reviewStars } from '@/lib/reviewStars';
 
 type Review = SiteContent['testimonials']['items'][number];
 
@@ -30,7 +31,9 @@ export interface ReviewDraft {
 }
 
 export const EMPTY_DRAFT: ReviewDraft = {
-  source: 'google', sourceUrl: '', a: '', stars: 5, date: '', q: '', service: '', town: '', company: '', verbatim: false, index: null,
+  // No rating until the operator picks one: 0 is "none", and the site then draws no stars row
+  // (lib/reviewStars.ts). It used to start at 5, which saved a rating nobody gave.
+  source: 'google', sourceUrl: '', a: '', stars: 0, date: '', q: '', service: '', town: '', company: '', verbatim: false, index: null,
 };
 
 const NEEDS_LINK = new Set<string>(['google', 'yelp', 'facebook']);
@@ -73,7 +76,9 @@ export function draftFromReview(t: Review, index: number, content?: unknown): Re
     source: (t.source as ReviewSource | undefined) ?? '',
     sourceUrl: t.sourceUrl ?? '',
     a: t.a ?? '',
-    stars: t.stars || 5,
+    // Its own rating, or 0 (none). A fallback to 5 here wrote a 5 into every unrated review the
+    // operator opened and saved, such as one the client sent through the portal wizard.
+    stars: reviewStars(t) ?? 0,
     date: t.date ?? '',
     q: t.q ?? '',
     service: t.service ?? '',

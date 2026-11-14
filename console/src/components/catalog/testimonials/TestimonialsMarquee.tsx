@@ -11,6 +11,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Quotes, Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
 export const meta = {
@@ -85,7 +86,8 @@ export default function TestimonialsMarquee({
             >
               <div>
                 <Quotes size={30} weight="fill" className="text-accent/30" aria-hidden="true" />
-                <div className="mt-3"><StarRow count={t.stars ?? 5} /></div>
+                {/* Its own rating, or no stars row: never an invented five. */}
+                {reviewStars(t) && <div className="mt-3"><StarRow count={reviewStars(t)!} /></div>}
                 <p className={`mt-3 leading-relaxed ${s.heading}`}>&ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;</p>
               </div>
               <div className="mt-6">

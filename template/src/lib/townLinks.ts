@@ -20,6 +20,7 @@
  * scorePage.ts counts exactly these, so nothing else is drawn in a page body.
  */
 import { primaryCity, serviceBySlug, servicePhoto, serviceRefs, type ServiceRef } from '@/lib/serviceLinks';
+import { reviewStars } from '@/lib/reviewStars';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
@@ -127,13 +128,14 @@ export function townJobs(content: unknown, town: string, serviceSlug?: string): 
     }));
 }
 
-export type TownReview = { q: string; a: string; path: string };
+/** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. */
+export type TownReview = { q: string; a: string; path: string; stars: number | null };
 /** The town's reviews (a spoke's: of that service too). A review counts only with words. */
 export function townReviews(content: unknown, town: string, serviceSlug?: string): TownReview[] {
   return arr(obj(obj(content).testimonials).items)
     .map((raw, i) => ({ r: obj(raw), i }))
     .filter(({ r }) => tagged(content, town, r) && str(r.q) !== '' && ofService(serviceSlug, r))
-    .map(({ r, i }) => ({ q: str(r.q), a: str(r.a), path: `testimonials.items.${i}` }));
+    .map(({ r, i }) => ({ q: str(r.q), a: str(r.a), path: `testimonials.items.${i}`, stars: reviewStars(r) }));
 }
 
 export type TownNote = { text: string; url: string; path: string };

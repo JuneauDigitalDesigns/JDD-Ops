@@ -309,12 +309,14 @@ export default function PlumbingServiceDetail({ content = CONTENT, serviceSlug }
                   <span className="pointer-events-none absolute right-[30px] top-[-2px] font-heading text-[140px] font-extrabold leading-none text-[color:var(--accent-2-soft)]" aria-hidden="true">
                     &rdquo;
                   </span>
-                  <div className="relative flex" aria-hidden="true">
-                    {Array.from({ length: 5 }, (_, j) => (
-                      <Star key={j} size={15} weight="fill" className="text-[color:var(--star)]" />
-                    ))}
-                  </div>
-                  <blockquote className="relative mt-5 max-w-[26ch] text-[19px] font-medium leading-[1.35] tracking-[-0.012em] text-ink sm:text-[22px] lg:text-[clamp(22px,2.2vw,28px)]">
+                  {review.stars && (
+                    <div className="relative mb-5 flex" aria-hidden="true">
+                      {Array.from({ length: review.stars }, (_, j) => (
+                        <Star key={j} size={15} weight="fill" className="text-[color:var(--star)]" />
+                      ))}
+                    </div>
+                  )}
+                  <blockquote className="relative max-w-[26ch] text-[19px] font-medium leading-[1.35] tracking-[-0.012em] text-ink sm:text-[22px] lg:text-[clamp(22px,2.2vw,28px)]">
                     <E p={`${review.path}.q`}>{review.q}</E>
                   </blockquote>
                   <figcaption className="relative mt-8 flex items-center gap-3">

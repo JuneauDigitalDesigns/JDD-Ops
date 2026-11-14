@@ -320,8 +320,8 @@ export default function LawnServiceDetail({ content = CONTENT, serviceSlug }: { 
               >
                 &ldquo;
               </span>
-              <div className="relative text-[15px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</div>
-              <blockquote className="relative mt-5 max-w-[30ch] text-[22px] font-medium leading-[1.35] tracking-[-0.012em] text-ink lg:text-[clamp(22px,2.2vw,28px)]">
+              {review.stars && <div className="relative text-[15px] tracking-[2px] text-[color:var(--star)] mb-5" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
+              <blockquote className="relative max-w-[30ch] text-[22px] font-medium leading-[1.35] tracking-[-0.012em] text-ink lg:text-[clamp(22px,2.2vw,28px)]">
                 <E p={`${review.path}.q`}>{review.q}</E>
               </blockquote>
               <figcaption className="mt-8 flex items-center gap-3">
