@@ -243,6 +243,8 @@ export default function DangerSection() {
               exists={s.portalData.records == null ? null : s.portalData.records > 0}
               detail={s.portalData.detail}
             />
+            {/* Page additions (2026-11-14, W125): shown when there is something to clear. */}
+            {(s.pageAdditions?.records ?? 0) > 0 && <span className="text-xs text-fg2">{SC.teardownPageAdditions}</span>}
             {/* L11: JDD leaves each Search Console property it holds for this site (W42). */}
             {(s.searchConsole?.properties ?? []).map((p) => (
               <span key={p} className="text-xs text-fg2">

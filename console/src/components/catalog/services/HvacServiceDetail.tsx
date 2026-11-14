@@ -297,8 +297,8 @@ export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { 
               {review && (
                 <figure className="shadow-brand-1 relative flex flex-col justify-center rounded-[16px] border border-rule bg-bg p-7 lg:p-10">
                   <span className="pointer-events-none absolute right-[30px] top-[18px] font-heading text-[140px] font-semibold leading-[0.8] text-[color:var(--accent-2-soft)]" aria-hidden="true">&ldquo;</span>
-                  <div className="relative tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</div>
-                  <blockquote className="relative mt-5 max-w-[30ch] text-[clamp(20px,2vw,26px)] font-medium leading-[1.4] tracking-[-0.012em] text-ink">
+                  {review.stars && <div className="relative tracking-[2px] text-[color:var(--star)] mb-5" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
+                  <blockquote className="relative max-w-[30ch] text-[clamp(20px,2vw,26px)] font-medium leading-[1.4] tracking-[-0.012em] text-ink">
                     <E p={`${review.path}.q`}>{review.q}</E>
                   </blockquote>
                   <figcaption className="mt-7 flex items-center gap-3">

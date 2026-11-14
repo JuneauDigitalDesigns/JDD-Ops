@@ -288,3 +288,44 @@ test('an enterprise teardown clears every site’s inbox read set, and no other 
   for (const k of mine) assert.ok(!kv.store.has(k), `read set survived teardown: ${k}`);
   for (const k of theirs) assert.ok(kv.store.has(k), `another client’s read set was deleted: ${k}`);
 });
+
+// ── Page additions (2026-11-14, W125): teardown clears the site's Search Console records ────────
+import { purgeSearchConsoleSiteData } from '../lib/teardown-ops.js';
+
+const SEO_OWN = [
+  `jdd:seo:profile:v1:${ACCT}:acme`,
+  `jdd:seo:day:v1:${ACCT}:acme:2026-11-01`,
+  `jdd:seo:cursor:v1:${ACCT}:acme`,
+  `jdd:seo:signals:v1:${ACCT}:acme`,
+  `jdd:seo:proposal:v1:${ACCT}:acme:spoke:minneola:ac-repair`,
+  `jdd:seo:proposal:index:v1:${ACCT}:acme`,
+  `jdd:seo:proposed:v1:${ACCT}:acme:2026-11`,
+  `jdd:seo:clientfacts:v1:${ACCT}:acme:spoke:minneola:ac-repair`,
+  `jdd:seo:clientfacts:index:v1:${ACCT}:acme`,
+];
+const SEO_OTHERS = [
+  `jdd:seo:profile:v1:${ACCT}:acme-2`,
+  `jdd:seo:proposal:v1:${ACCT}:acme-2:spoke:minneola:ac-repair`,
+  `jdd:seo:profile:v1:${OTHER}:acme`,
+  'jdd:seo:health:v1',
+  'jdd:seo:runs:v1',
+  `portal:lead:v1:${ACCT}:acme:lead1`,
+];
+
+test('teardown clears exactly this site\'s page proposals, notices, client facts and Search Console data', async () => {
+  const kv = fakeUpstash({ keys: [...SEO_OWN, ...SEO_OTHERS] });
+  const preview = await purgeSearchConsoleSiteData({ ...BASE, accountEmail: OWNER, dryRun: true, fetchImpl: kv.impl });
+  assert.equal(preview.keys.length, SEO_OWN.length);
+  assert.equal(kv.deleted.length, 0, 'a preview deletes nothing');
+  const res = await purgeSearchConsoleSiteData({ ...BASE, accountEmail: OWNER, fetchImpl: kv.impl });
+  assert.equal(res.outcome, 'deleted');
+  assert.deepEqual([...kv.deleted].sort(), [...SEO_OWN].sort());
+  assert.deepEqual([...kv.store].sort(), [...SEO_OTHERS].sort(), 'a sibling site, another account, the job-wide keys and portal data stay');
+});
+
+test('without an account the Search Console purge touches nothing', async () => {
+  const kv = fakeUpstash({ keys: SEO_OWN });
+  const res = await purgeSearchConsoleSiteData({ ...BASE, fetchImpl: kv.impl });
+  assert.equal(res.outcome, 'skipped');
+  assert.equal(kv.deleted.length, 0);
+});

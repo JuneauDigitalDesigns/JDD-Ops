@@ -21,6 +21,7 @@ import { appendAudit } from '@/lib/audit';
 import { buildTeardownPlan, readAllEnvLocalVerbatim } from '@/lib/teardownPlan';
 import { a2pTeardownCreds, loadA2pTeardown } from '@/lib/a2pTeardown';
 import { leaveSearchConsoleProperty } from '@/lib/searchConsole';
+import { SC } from '@/lib/searchConsoleCopy';
 import {
   createArchiveRecord,
   writeArchiveRecord,
@@ -337,6 +338,20 @@ export async function POST(req: Request) {
               siteSlug: site.siteSlug,
               accountEmail: plan.portal.email ?? siteEnv.PORTAL_ACCOUNT_EMAIL,
               ingestToken: siteEnv.LEAD_INGEST_TOKEN,
+            }),
+          );
+        }
+
+        // ── Phase 1c: page additions (2026-11-14, W125) — proposals, the client's notices on them,
+        //    the facts they sent, and the site's Search Console records. Never another site's.
+        for (const site of plan.sites) {
+          const siteEnv = ctx.sites.find((s) => s.slug === site.siteSlug)?.env ?? {};
+          await runStep(record, `${SC.teardownPageAdditions} (${site.siteSlug})`, () =>
+            ops.purgeSearchConsoleSiteData({
+              kvUrl: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
+              kvToken: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
+              siteSlug: site.siteSlug,
+              accountEmail: plan.portal.email ?? siteEnv.PORTAL_ACCOUNT_EMAIL,
             }),
           );
         }

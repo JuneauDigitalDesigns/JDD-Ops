@@ -12,6 +12,7 @@
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'plumbing-reviews',
@@ -26,6 +27,7 @@ export const meta = {
 type Item = SiteContent['testimonials']['items'][number];
 
 function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
+  const stars = reviewStars(t); // its own rating, or no stars row
   return (
     <figure
       className={`shadow-brand-1 relative flex flex-col overflow-hidden rounded-[20px] border border-rule bg-bg transition-[border-color,box-shadow] duration-300 hover:border-[color:var(--accent-2)] hover:shadow-[0_2px_6px_rgba(16,33,46,0.08),0_14px_30px_-12px_rgba(16,33,46,0.24)] ${
@@ -40,13 +42,15 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
       >
         &rdquo;
       </span>
-      <div className="relative flex" aria-hidden="true">
-        {Array.from({ length: 5 }, (_, j) => (
-          <Star key={j} size={15} weight="fill" className={`text-[color:var(--star)] ${j < (t.stars || 5) ? '' : 'opacity-25'}`} />
-        ))}
-      </div>
+      {stars && (
+        <div className="relative flex" aria-hidden="true">
+          {Array.from({ length: stars }, (_, j) => (
+            <Star key={j} size={15} weight="fill" className="text-[color:var(--star)]" />
+          ))}
+        </div>
+      )}
       <blockquote
-        className={`relative text-ink ${
+        className={`relative text-ink ${stars ? '' : '!mt-0 '}${
           featured
             ? 'mt-5 max-w-[26ch] text-[19px] font-medium leading-[1.35] tracking-[-0.012em] sm:text-[22px] lg:text-[clamp(22px,2.2vw,30px)]'
             : 'mt-3.5 flex-1 text-[15.5px] leading-[1.6]'

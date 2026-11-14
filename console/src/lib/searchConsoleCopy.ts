@@ -69,14 +69,37 @@ export const SC = {
   notNow: 'Not now', // W37
   ask: 'Ask the client for facts', // W37
   approved: (service: string, town: string) =>
-    `Approved. ${service} in ${town} is a draft in the Studio. It needs its facts, copy and review before it can be exported.`, // W38
+    `Approved. ${service} in ${town} is a draft in the Studio. It needs its copy and review before it can be exported.`, // W129, replaces W38
   approvedFold: (service: string, town: string) => `Approved. ${service} in ${town} will merge into the ${town} page at the next export.`, // W39
-  asked: 'Marked as asked. It won’t be proposed again for 90 days.', // W40
+  asked: 'Sent to the client. Their portal now asks for the photos and reviews this page needs.', // W128, replaces W40
   setAside: 'Set aside. It won’t be proposed again for 90 days.', // W41
 
   teardownLeaves: (property: string) => `Google Search Console: JDD leaves ${property}`, // W42
   teardownLeftBehind: (property: string) =>
     `The client stays an owner of ${property} for a while, until they verify it with their own Google account. Send them the note below.`, // W43
+
+  // Page additions (2026-11-14, W113–W125).
+  healthTitle: 'Search Console sign-in needs attention.', // W113
+  healthZero:
+    "The nightly job read nothing for any site 2 nights running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114
+  healthFailed:
+    "The nightly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114, failed-run variant
+  stagePill: {
+    waiting: 'WAITING FOR FACTS', // W115
+    received: 'FACTS RECEIVED', // W118
+    paused: 'PAUSED', // W120
+    building: 'BEING BUILT', // W123
+    live: 'LIVE', // W123
+    cancelled: 'CANCELLED', // W123
+  } as Record<string, string>,
+  noReply: 'NO REPLY IN 14 DAYS', // W116
+  askedOn: (at: Date, needed: number) => `Asked on ${day(at)}. ${needed} more needed.`, // W117
+  clientSent: (photos: number, reviews: number) =>
+    `The client sent ${plural(photos, 'photo', 'photos')} and ${plural(reviews, 'review', 'reviews')}. Check them in Build › Intake, marked Client.`, // W119
+  clientDeclined: (at: Date) => `The client said they don't want this page, on ${day(at)}.`, // W121
+  resume: 'Resume', // W122
+  cancel: 'Cancel', // W122
+  teardownPageAdditions: 'Page proposals, client notices and waiting or paused pages for this client', // W125
 
   noteTitle: 'Your Google Search Console data', // W50
   copyNote: 'Copy note', // W52
