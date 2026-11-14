@@ -159,7 +159,8 @@ function asDraft(r: LeadReview): ReviewDraft {
     source: r.source ?? '',
     sourceUrl: r.sourceUrl ?? '',
     a: r.a ?? '',
-    stars: r.stars || 5,
+    // 0 is "no rating" and carries as 0: a review without a rating never gains five stars.
+    stars: Number.isInteger(r.stars) && r.stars >= 0 && r.stars <= 5 ? r.stars : 0,
     date: r.date ?? '',
     q: r.q ?? '',
     service: '',

@@ -141,6 +141,11 @@ test('reviews keep the word-for-word tick: a ticked one carries with its source,
   assert.ok(!JSON.stringify(seeded()).includes('Great crew.'), 'an unticked review carried over');
 });
 
+test('a review with no rating carries with no stars, never a default five', () => {
+  const lead = { ...LEAD, reviews: [{ id: 'r', q: 'Honest quote, no rating given.', a: 'Lee M.', stars: 0, source: 'client', verbatim: true }] };
+  assert.equal(leadSitePatch(lead)['testimonials.items'][0].stars, 0);
+});
+
 test('placeholders never carry: the new-card name, sample identity, sample towns and sample quotes', () => {
   const placeholderLead = {
     ...LEAD,

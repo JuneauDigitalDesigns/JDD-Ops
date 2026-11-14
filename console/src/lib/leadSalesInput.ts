@@ -75,8 +75,9 @@ function reviews(v: unknown): LeadReview[] | null {
     const id = text(r?.id, 64);
     const q = typeof r?.q === 'string' && r.q.length <= 3000 ? r.q.trim() : null;
     const a = typeof r?.a === 'string' && r.a.length <= 120 ? r.a.trim() : null;
-    const stars = Number(r?.stars);
-    if (!id || q === null || a === null || !Number.isInteger(stars) || stars < 1 || stars > 5) return null;
+    // 0 (or absent) is "no rating": the review shows no stars, never a default of 5.
+    const stars = r?.stars === undefined || r?.stars === null ? 0 : Number(r.stars);
+    if (!id || q === null || a === null || !Number.isInteger(stars) || stars < 0 || stars > 5) return null;
     if (!(REVIEW_SOURCES as readonly unknown[]).includes(r.source)) return null;
     if (typeof r.verbatim !== 'boolean') return null;
     const review: LeadReview = { id, q, a, stars, source: r.source as LeadReview['source'], verbatim: r.verbatim };
@@ -148,7 +149,7 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
   }
   if (body.reviews !== undefined) {
     const r = reviews(body.reviews);
-    if (!r) return { ok: false, error: 'reviews must be a list of reviews (id, q, a, stars 1-5, source, verbatim).' };
+    if (!r) return { ok: false, error: 'reviews must be a list of reviews (id, q, a, stars 0-5 (0 = no rating), source, verbatim).' };
     patch.reviews = r;
     if (JSON.stringify(r) !== JSON.stringify(existing.reviews ?? [])) activity.push({ kind: 'review', text: SALES_ACTIVITY.reviewsUpdated });
   }
