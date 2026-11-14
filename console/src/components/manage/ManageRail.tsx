@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useSearchParams, useSelectedLayoutSegment } from 'next/navigation';
 import type { Icon } from '@phosphor-icons/react';
 import {
@@ -55,9 +56,25 @@ export default function ManageRail({
 }: {
   badges?: Partial<Record<ManageSection['id'], number>>;
 }) {
-  const { ctx, domains } = useManage();
+  const { ctx, domains, site: viewedSite } = useManage();
   const active = useSelectedLayoutSegment();
   const params = useSearchParams();
+
+  // Pages that need JDD on the Search item (2026-11-14): paused by the client, facts received,
+  // or no reply in 14 days. A number only; it disappears on 0 or any failure.
+  const [searchCount, setSearchCount] = useState(0);
+  useEffect(() => {
+    if (ctx.pendingOnboarding || ctx.awaitingOnboarding) return;
+    let live = true;
+    fetch(`/api/manage/search-console/attention?slug=${encodeURIComponent(ctx.slug)}&site=${encodeURIComponent(viewedSite.slug)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<{ count?: number }>) : { count: 0 }))
+      .then((j) => live && setSearchCount(Number(j.count) || 0))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [ctx.slug, ctx.pendingOnboarding, ctx.awaitingOnboarding, viewedSite.slug, active]);
+  const allBadges = searchCount > 0 ? { ...badges, search: searchCount } : badges;
 
   // Both kinds of not-yet-onboarded client get the same rail: Overview open, the rest locked,
   // no Danger row (there is no infrastructure to tear down).
@@ -112,7 +129,7 @@ export default function ManageRail({
             trailing={locked ? <Lock size={11} style={{ color: 'var(--fg-3)' }} /> : undefined}
             active={isActive}
             href={`/c/${ctx.slug}/manage/${section.id}${qs}`}
-            badge={badges[section.id]}
+            badge={allBadges[section.id]}
           />
         );
       })}
