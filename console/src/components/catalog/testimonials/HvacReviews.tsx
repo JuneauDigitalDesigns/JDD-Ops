@@ -11,7 +11,7 @@
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { reviewStars } from '@/lib/reviewStars';
+import { ratingStars, reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'hvac-reviews',
@@ -88,6 +88,8 @@ export default function HvacReviews({ content = CONTENT }: { content?: SiteConte
   const items = testimonials.items.filter((t) => t.q?.trim()).slice(0, 3);
   if (!items.length) return null;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
   const [first, ...rest] = items;
 
   return (
@@ -107,7 +109,7 @@ export default function HvacReviews({ content = CONTENT }: { content?: SiteConte
             <div className="mt-6 flex items-center justify-center gap-4">
               <span className="font-heading text-[56px] font-semibold leading-none text-ink">{review.rating}</span>
               <span className="flex flex-col items-start gap-1">
-                <Stars count={Math.round(review.rating)} size={22} />
+                {badgeStars && <Stars count={badgeStars.filled} size={22} />}
                 <span className="text-[13.5px] font-semibold text-inkSoft">Based on {review.count}+ verified reviews</span>
               </span>
             </div>
