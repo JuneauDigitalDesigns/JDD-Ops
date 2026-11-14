@@ -44,13 +44,24 @@ test('the approved strings, word for word', () => {
   assert.equal(SC.townFacts('Groveland'), 'People search for Groveland, but it has too few facts for a page of its own. It needs 3 facts of 2 kinds: job photos, reviews or sourced notes.'); // W35
   assert.equal(SC.foldBody('Minneola'), 'Merging folds it into the Minneola page, with a permanent redirect.'); // W36
   assert.deepEqual([SC.approve, SC.notNow, SC.ask], ['Approve', 'Not now', 'Ask the client for facts']); // W37
-  assert.equal(SC.approved('AC Repair', 'Minneola'), 'Approved. AC Repair in Minneola is a draft in the Studio. It needs its facts, copy and review before it can be exported.'); // W38
+  // W38 replaced by W129 and W40 by W128 (approved 2026-11-14): Approve now means the facts are there.
+  assert.equal(SC.approved('AC Repair', 'Minneola'), 'Approved. AC Repair in Minneola is a draft in the Studio. It needs its copy and review before it can be exported.'); // W129
   assert.equal(SC.approvedFold('Duct Cleaning', 'Minneola'), 'Approved. Duct Cleaning in Minneola will merge into the Minneola page at the next export.'); // W39
-  assert.equal(SC.asked, 'Marked as asked. It won’t be proposed again for 90 days.'); // W40
+  assert.equal(SC.asked, 'Sent to the client. Their portal now asks for the photos and reviews this page needs.'); // W128
   assert.equal(SC.setAside, 'Set aside. It won’t be proposed again for 90 days.'); // W41
   assert.equal(SC.teardownLeaves('https://www.acmeair.com/'), 'Google Search Console: JDD leaves https://www.acmeair.com/'); // W42
   assert.equal(SC.teardownLeftBehind('https://www.acmeair.com/'),
     'The client stays an owner of https://www.acmeair.com/ for a while, until they verify it with their own Google account. Send them the note below.'); // W43
+  assert.equal(SC.healthTitle, 'Search Console sign-in needs attention.'); // W113
+  assert.equal(SC.healthZero, "The nightly job read nothing for any site 2 nights running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env."); // W114
+  assert.equal(SC.healthFailed, "The nightly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env."); // W114 (failed run)
+  assert.deepEqual(SC.stagePill, { waiting: 'WAITING FOR FACTS', received: 'FACTS RECEIVED', paused: 'PAUSED', building: 'BEING BUILT', live: 'LIVE', cancelled: 'CANCELLED' }); // W115, W118, W120, W123
+  assert.equal(SC.noReply, 'NO REPLY IN 14 DAYS'); // W116
+  assert.equal(SC.askedOn(new Date('2026-11-13T15:00:00Z'), 2), 'Asked on 13 Nov 2026. 2 more needed.'); // W117
+  assert.equal(SC.clientSent(2, 1), 'The client sent 2 photos and 1 review. Check them in Build › Intake, marked Client.'); // W119
+  assert.equal(SC.clientDeclined(new Date('2026-11-14T15:00:00Z')), "The client said they don't want this page, on 14 Nov 2026."); // W121
+  assert.deepEqual([SC.resume, SC.cancel], ['Resume', 'Cancel']); // W122
+  assert.equal(SC.teardownPageAdditions, 'Page proposals, client notices and waiting or paused pages for this client'); // W125
   assert.equal(SC.noteTitle, 'Your Google Search Console data'); // W50
   assert.equal(SC.copyNote, 'Copy note'); // W52
 });

@@ -5,16 +5,17 @@ import { decideProposal, type Decision } from '@/lib/seoProposals';
 import { appendAudit } from '@/lib/audit';
 
 /**
- * Phase 3: the operator decides one proposal: Approve (a spoke, or a merge-back), Not now
- * (declined) or Ask the client for facts (asked). Approving a spoke only adds it to the site's
- * approved list for the Studio; it still needs facts, copy, review and an export. Nothing here
- * publishes anything.
+ * Phase 3: the operator decides one proposal: Approve (a page whose facts are enough, or a
+ * merge-back), Not now (declined), or Ask the client for facts (asked: approves the page and opens
+ * the client's portal wizard); and, for a page the client paused, Resume or Cancel (2026-11-14).
+ * Approving only lists a spoke for the Studio; it still needs its facts, copy, review and an
+ * export. Nothing here publishes anything.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Body = { slug?: string; site?: string; id?: string; decision?: string };
-const DECISIONS = new Set<string>(['approved', 'declined', 'asked']);
+const DECISIONS = new Set<string>(['approved', 'declined', 'asked', 'resume', 'cancel']);
 const ID = /^(spoke|town|fold):[a-z0-9-]+(:[a-z0-9-]+)?$/;
 
 export async function POST(req: Request) {

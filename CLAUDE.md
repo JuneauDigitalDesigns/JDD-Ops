@@ -711,6 +711,17 @@ the recorded responses are `test/fixtures/google/`.
   what the agency's nightly job knows about a site: towns, hubs, services and their terms, spokes.
   Published on verify, refreshed after every export of a verified site.
 
+**Page additions (2026-11-14, W60–W130 approved).** A proposal record carries a `stage` the
+client's portal notice follows: review → waiting (Ask the client for facts: approves the page and
+opens the client's facts wizard) → received → building → live, plus not-now, paused (the client's
+"I don't want this page"; Resume or Cancel in /manage › Search), cancelled and merged.
+`lib/search-approvals.js` `applyDecision` sets it; `stageOf` and `factsNeeded` mirror the agency's
+`app/lib/page-additions.ts` and share its test cases. "Live" is set only when the last export's
+routes ledger lists the page and the live site serves it. Paused and cancelled spokes are left out
+of the Studio and the export (`readApprovedSpokesFor`). Client-sent facts live at
+`jdd:seo:clientfacts:v1:{acct}:{slug}:{id}`; the console writes back only each item's `status` and
+`decidedAt`. Teardown clears a site's `jdd:seo:*` records (`purgeSearchConsoleSiteData`).
+
 ## Never wire a client to a master resource
 
 A client must own its Airtable base and its own clone of the post-call Make scenario. Sharing

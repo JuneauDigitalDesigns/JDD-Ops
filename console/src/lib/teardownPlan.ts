@@ -60,6 +60,8 @@ export interface TeardownPlanSite {
    * and the Vercel project is gone by the time teardown leaves them. null = could not check.
    */
   searchConsole: { properties: string[] | null };
+  /** Page proposals, client notices and waiting or paused pages (W125), counted by a dry run. null = could not count. */
+  pageAdditions: { records: number | null };
 }
 
 export interface TeardownPlan {
@@ -208,6 +210,16 @@ export async function buildTeardownPlan(slug: string): Promise<TeardownPlan> {
     const gscProperties = hasGoogle ? await jddPropertiesFor(gscHosts) : null;
     if (hasGoogle && gscProperties === null) warnings.push(`Google Search Console could not be checked for ${site.slug}.`);
 
+    const searchProbe = hasKv
+      ? await ops.purgeSearchConsoleSiteData({
+          kvUrl: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
+          kvToken: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
+          siteSlug: site.slug,
+          accountEmail: env.PORTAL_ACCOUNT_EMAIL,
+          dryRun: true,
+        })
+      : null;
+
     const portalData = {
       records: portalProbe && portalProbe.outcome !== 'failed' && portalProbe.keys ? portalProbe.keys.length : null,
       detail: portalProbe?.message ?? 'KV not configured — portal data could not be counted.',
@@ -238,6 +250,7 @@ export async function buildTeardownPlan(slug: string): Promise<TeardownPlan> {
       },
       portalData,
       searchConsole: { properties: gscProperties },
+      pageAdditions: { records: searchProbe && searchProbe.outcome !== 'failed' && searchProbe.keys ? searchProbe.keys.length : null },
     });
   }
 

@@ -60,6 +60,14 @@ interface TeardownOpsModule {
    * Purge one site's leads, CRM records and ingest token from KV. `dryRun` counts without
    * deleting — the preview uses it so the operator sees how many records go before confirming.
    */
+  /** Page proposals, client notices and Search Console data for one site (2026-11-14, W125). */
+  purgeSearchConsoleSiteData(args: {
+    kvUrl: string | undefined;
+    kvToken: string | undefined;
+    siteSlug: string;
+    accountEmail: string | null | undefined;
+    dryRun?: boolean;
+  }): Promise<StepResult & { keys?: string[] }>;
   purgePortalSiteData(args: {
     kvUrl: string | undefined;
     kvToken: string | undefined;
