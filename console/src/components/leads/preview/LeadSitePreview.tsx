@@ -15,7 +15,7 @@
 // The nav's "Areas" item opens a menu of the lead's towns on a computer width; on a phone it opens
 // the index. tel:, mailto:, outside links and forms do nothing.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import PreviewFrame from '@/app/c/[slug]/build/PreviewFrame';
 import { buildCategories } from '@/app/c/[slug]/build/categories';
@@ -92,7 +92,13 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   const [device, setDevice] = useState<Device>('desk');
   const [mark, setMark] = useState(false);
   const [areasMenu, setAreasMenu] = useState<{ left: number; top: number } | null>(null);
-  const siteRef = useRef<HTMLDivElement>(null);
+  const siteRef = useRef<HTMLDivElement | null>(null);
+  // The window of the frame the site is drawn in (a new one when Computer/Phone remounts the frame).
+  const [siteWin, setSiteWin] = useState<Window | null>(null);
+  const attachSite = useCallback((el: HTMLDivElement | null) => {
+    siteRef.current = el;
+    if (el) setSiteWin(el.ownerDocument.defaultView);
+  }, []);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -127,7 +133,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     : route.kind === 'town' ? model.towns.find((t) => t.slug === route.slug)?.town ?? ''
     : page?.label ?? '';
 
-  // Esc closes, before the sales tool or the lead card see it.
+  // Esc closes, before the sales tool or the lead card see it. The site runs in its own frame, and
+  // after a click in it the focus is the frame's body, so the frame's window listens too: the
+  // console window never sees that key, and neither does the site's wrapper (2026-11-14 click-through).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -136,9 +144,10 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
       if (areasMenu) setAreasMenu(null);
       else closeRef.current();
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [areasMenu]);
+    const wins = [window, ...(siteWin && siteWin !== window ? [siteWin] : [])];
+    for (const w of wins) w.addEventListener('keydown', onKey, true);
+    return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
+  }, [areasMenu, siteWin]);
 
   // Each page opens at its top.
   useEffect(() => {
@@ -207,12 +216,11 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   const frame = (
     <PreviewFrame brand={content.brand} mode="fluid">
       <div
-        ref={siteRef}
+        ref={attachSite}
         data-lp-site=""
         onClickCapture={onClickCapture}
         onMouseOverCapture={onMouseOverCapture}
         onSubmitCapture={(e) => e.preventDefault()}
-        onKeyDownCapture={(e) => { if (e.key === 'Escape') { e.preventDefault(); if (areasMenu) setAreasMenu(null); else closeRef.current(); } }}
         className="relative min-h-screen bg-bg font-sans text-ink"
       >
         <div data-lp-skip="" className="bg-[#14120c] px-3 py-1.5 text-center text-[11.5px] font-medium text-[#f4ecd8]">

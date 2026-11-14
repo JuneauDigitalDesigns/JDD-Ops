@@ -111,12 +111,22 @@ export function stripClaims(content: SiteContent, opts: { year: string; town: st
     }
     return v;
   };
-  for (const key of ['announcement', 'hero', 'about', 'finalCta', 'cta', 'contact'] as const) {
+  // Every section of template prose. The footer, FAQ, trust strip and services intro were found
+  // in the 2026-11-14 click-through ("Licensed plumbing contractor … 24/7 emergency response" in
+  // the footer). Service cards are cut in buildLeadPreview, which knows their names.
+  const PROSE = ['announcement', 'hero', 'about', 'finalCta', 'cta', 'contact', 'trust', 'faq', 'footer'] as const;
+  for (const key of PROSE) {
     if (c[key] !== undefined) c[key] = walk(c[key]) as never;
   }
-  // Pillars and reducers are cards: a card whose title or text made a claim goes whole.
+  const services = c.services as unknown as Record<string, unknown> | undefined;
+  if (services) {
+    for (const [k, v] of Object.entries(services)) if (typeof v === 'string') services[k] = walk(v);
+  }
+  // Pillars and FAQ entries are cards: a card whose title or text made a claim goes whole.
   const about = c.about as { pillars?: { t?: string; d?: string }[] } | undefined;
   if (about?.pillars) about.pillars = about.pillars.filter((p) => p.t && p.d);
+  const faq = c.faq as { items?: { q?: string; a?: string }[] } | undefined;
+  if (faq?.items) faq.items = faq.items.filter((f) => f.q && f.a);
   return c;
 }
 
@@ -208,6 +218,8 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     const slug = serviceSlug({ t: item.t }, taken);
     taken.push(slug);
     const t = String(item.t ?? '');
+    // A template card's words, less any claim ("24/7 emergency tarping"); nothing left, S64.
+    item.d = stripText(String(item.d ?? ''), year, mainTown, Boolean(facts.license)) || PREVIEW.askAbout(t);
     const intro = name && phone ? PREVIEW.serviceIntro(name, inSentence(t), mainTown, phone) : '';
     return { ...item, t, n: String(i + 1).padStart(2, '0'), slug, ...(intro ? { page: { intro } } : {}) };
   });

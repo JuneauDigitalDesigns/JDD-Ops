@@ -209,11 +209,11 @@ export default function SitePreviewTab({
   const preview = useMemo(() => buildLeadPreview(lead), [lead]);
   const c = preview.counts;
   const using = [
-    c.facts ? TOOL.count(c.facts, 'facts') : '',
-    c.photos ? TOOL.count(c.photos, 'photos') : '',
-    c.reviews ? TOOL.count(c.reviews, 'reviews') : '',
-    c.towns ? TOOL.count(c.towns, 'towns') : '',
-    c.services ? TOOL.count(c.services, 'services') : '',
+    c.facts ? TOOL.count(c.facts, 'fact', 'facts') : '',
+    c.photos ? TOOL.count(c.photos, 'photo', 'photos') : '',
+    c.reviews ? TOOL.count(c.reviews, 'review', 'reviews') : '',
+    c.towns ? TOOL.count(c.towns, 'town', 'towns') : '',
+    c.services ? TOOL.count(c.services, 'service', 'services') : '',
   ].filter(Boolean);
 
   return (

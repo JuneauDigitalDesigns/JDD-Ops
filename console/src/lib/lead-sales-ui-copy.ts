@@ -84,7 +84,8 @@ export const TOOL = {
   preview: 'Preview their site', // S54
   using: 'Using:', // S55
   usingTemplate: (t: string) => `${t} template`, // S55
-  count: (n: number, what: string) => `${n} ${what}`, // S55: facts, photos, reviews, towns, services
+  // S55: facts, photos, reviews, towns, services; one of each is "1 review", not "1 reviews".
+  count: (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`,
 } as const;
 
 /** S45: the fact field names, by scan field. */

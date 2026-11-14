@@ -71,7 +71,8 @@ function AddBox({ label, placeholder, onAdd }: { label: string; placeholder?: st
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') { e.preventDefault(); commit(); }
-          if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); setDraft(''); }
+          // preventDefault is what the card checks; see LeadModal's Esc listener.
+          if (e.key === 'Escape') { e.preventDefault(); setOpen(false); setDraft(''); }
         }}
         onBlur={() => { if (!draft.trim()) setOpen(false); }}
         className="h-7 min-w-0 flex-1 rounded-[7px] border border-rule bg-transparent px-2 text-xs"

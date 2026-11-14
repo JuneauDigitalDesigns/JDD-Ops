@@ -108,7 +108,7 @@ function EditField({
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') { e.preventDefault(); commit(); }
-            if (e.key === 'Escape') { setEditing(false); setDraft(value ?? ''); }
+            if (e.key === 'Escape') { e.preventDefault(); setEditing(false); setDraft(value ?? ''); }
           }}
           className="w-full rounded-[6px] border border-rule bg-transparent px-2 py-1 text-xs"
         />
@@ -235,8 +235,11 @@ export default function LeadModal({
   }, [lead.notes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // A box inside the card that uses Esc itself (an inline edit, "+ Add new") marks it handled.
+    // stopPropagation can't keep it from here: the app's React root is the document, the same
+    // node this listens on (2026-11-14 click-through: Esc in an empty town box closed the card).
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       tryClose();
     };
     document.addEventListener('keydown', onKey);

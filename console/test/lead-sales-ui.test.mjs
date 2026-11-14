@@ -121,11 +121,21 @@ test('a lead with almost nothing on file gets the template’s services and no s
 test('no preset claim reaches any trade’s preview (Q4)', () => {
   // The ownership claims and the "24/7 Emergency Service" card were found in the click-through.
   const CLAIMS = /since 2009|18\+|NATE|4\.9|180\+|340|24\/7|30-year|\$150|100%|price-lock|guarantee|warranty|veteran-owned|family-owned/i;
+  // The footer, FAQ, trust strip and service descriptions were found in the second click-through, so
+  // this reads every section a visitor sees, not a list of the ones we thought of. Brand and reviews
+  // are the lead's own words, and SEO never shows.
+  const LICENCE = /\b(licensed|insured|certified)\b/i;
   for (const id of LEAD_TRADE_VERTICALS) {
     const c = buildLeadPreview({ ...BARE, trades: [{ kind: 'vertical', id }] }).content;
-    const prose = JSON.stringify({ a: c.announcement, h: c.hero, ab: c.about, f: c.finalCta, s: c.services.items.map((s) => s.t) });
+    const { brand, testimonials, seo, images, ...shown } = c;
+    const prose = JSON.stringify(shown).replace(/https?:[^"]*/g, ''); // photo addresses carry digits
     assert.ok(!CLAIMS.test(prose), `${id}: ${prose.match(new RegExp(`.{30}(${CLAIMS.source}).{20}`, 'i'))?.[0]}`);
+    assert.ok(!LICENCE.test(prose), `${id}: ${prose.match(new RegExp(`.{30}(${LICENCE.source}).{20}`, 'i'))?.[0]}`);
   }
+  // Nothing visible was emptied out: a service card that was all claim keeps its name and S64.
+  const roofing = buildLeadPreview({ ...BARE, trades: [{ kind: 'vertical', id: 'roofing' }] }).content;
+  assert.ok(roofing.services.items.every((s) => s.d), 'every service card has words');
+  assert.ok(roofing.faq.items.every((f) => f.q && f.a), 'no FAQ entry without its question and answer');
 });
 
 test('a claim the lead backs stays, with the lead’s own value', () => {
@@ -171,6 +181,35 @@ test('nothing that saves, exports or carries over imports the preview', () => {
   };
   walk(SRC);
   assert.deepEqual(offenders, []);
+});
+
+// Both shipped in #118 and were found clicking through (2026-11-14). The app's React root is the
+// document, so a box's stopPropagation never kept Esc from the card's own document listener: Esc in
+// an empty "+ Add new" box closed the whole card. And the preview's site runs in its own frame, so
+// after a click in it Esc reached neither the console window nor the site's wrapper.
+test('Esc closes only the box it was pressed in, and closes the preview after a click inside it', () => {
+  const modal = read('components/leads/LeadModal.tsx');
+  assert.match(modal, /e\.key !== 'Escape' \|\| e\.defaultPrevented\) return;\s*tryClose\(\)/);
+  for (const rel of ['components/leads/LeadModal.tsx', 'components/leads/BusinessTab.tsx']) {
+    const src = read(rel);
+    const handlers = src.match(/if \(e\.key === 'Escape'\) \{[^}]*\}/g) ?? [];
+    assert.ok(handlers.length > 0, `${rel} has an Esc handler`);
+    for (const h of handlers) assert.match(h, /e\.preventDefault\(\)/, `${rel}: ${h}`);
+  }
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  assert.match(preview, /setSiteWin\(el\.ownerDocument\.defaultView\)/);
+  assert.match(preview, /\[window, \.\.\.\(siteWin && siteWin !== window \? \[siteWin\] : \[\]\)\]/);
+  assert.match(preview, /w\.addEventListener\('keydown', onKey, true\)/);
+});
+
+// Found clicking through (2026-11-14): one saved review read "Using: … 1 reviews".
+test('the Using line counts one of a thing in the singular', () => {
+  assert.equal(TOOL.count(1, 'review', 'reviews'), '1 review');
+  assert.equal(TOOL.count(2, 'review', 'reviews'), '2 reviews');
+  const tab = read('components/leads/SitePreviewTab.tsx');
+  for (const [one, many] of [['fact', 'facts'], ['photo', 'photos'], ['review', 'reviews'], ['town', 'towns'], ['service', 'services']]) {
+    assert.ok(tab.includes(`'${one}', '${many}'`), `${many} passes its singular`);
+  }
 });
 
 test('the review form uses Intake › Reviews’ own words', () => {
