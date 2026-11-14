@@ -78,6 +78,22 @@ test('PlumbingTrust: the 24/7 promise shows when the client\'s hours say 24/7', 
   }
 });
 
+// Without 24/7 the section lost its only heading (#121). Xander chose his approved "Areas we serve"
+// (2026-11-14), so the section keeps exactly one h2 either way.
+const h2s = (html) => [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => text(m[1]).trim());
+
+test('PlumbingTrust: without 24/7 the heading is "Areas we serve"', async () => {
+  for (const hours of NOT_247) {
+    assert.deepEqual(h2s(await render(site(hours))), ['Areas we serve'], JSON.stringify(hours));
+  }
+});
+
+test('PlumbingTrust: with 24/7 the heading is the 24/7 headline, and only that', async () => {
+  for (const hours of SAYS_247) {
+    assert.deepEqual(h2s(await render(site(hours))), ['Someone answers, every hour of'], JSON.stringify(hours));
+  }
+});
+
 test('PlumbingTrust: still hidden with no towns', async () => {
   const c = site({ all: 'Open 24/7' });
   c.extensions.serviceArea = [];

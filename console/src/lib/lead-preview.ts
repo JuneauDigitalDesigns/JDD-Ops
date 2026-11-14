@@ -82,8 +82,11 @@ const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-
  * the lead backs it; a founding year the lead has is put in place of the preset's.
  */
 const CLAIM = /(\bsince (19|20)\d\d|\b\d+\+? years?\b|\b\d+-year\b|\byears serving|\bnate\b|\bcertified|\b24\/7|\d\.\d\s*★|★|\bverified reviews?|\bprice-lock|\bguarantee|\bwarranty|\b100%|\$\d|\b(veteran|family|woman|women|minority|locally)[- ]owned\b|\bowner[- ]operated\b)/i;
-/** Licence and insurance claims: kept only when the lead has a licence on file. */
-const LICENCE = /\b(licensed|insured)\b/i;
+/** Licence claims: kept only when the lead has a licence on file. */
+const LICENCE = /\blicensed\b/i;
+/** Insurance claims: always cut. A licence says nothing about insurance, and a lead has no
+ *  insurance fact (only a client's intake tick, extensions.insured, does; 2026-11-14). */
+const INSURED = /\binsured\b/i;
 
 function stripText(text: string, year: string, town: string, licensed: boolean): string {
   const withTown = town ? text.replace(/\byour city(['’]s)?/gi, (_m, s) => `${town}${s ?? ''}`) : text;
@@ -91,7 +94,7 @@ function stripText(text: string, year: string, town: string, licensed: boolean):
   return sentences
     .map((s) => {
       if (year && /\bsince (19|20)\d\d\b/i.test(s)) return s.replace(/\bsince (19|20)\d\d\b/i, `since ${year}`);
-      return CLAIM.test(s) || (!licensed && LICENCE.test(s)) ? '' : s;
+      return CLAIM.test(s) || INSURED.test(s) || (!licensed && LICENCE.test(s)) ? '' : s;
     })
     .join('')
     .trim();

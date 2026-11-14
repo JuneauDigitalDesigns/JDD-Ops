@@ -78,6 +78,8 @@ export const WIRED_TO_FACT = new Map([
   // Rendered only inside `allHours &&`, i.e. when the client's own hours say 24/7
   // (lib/openAllHours.ts). plumbing-no-invented-247.test.mjs renders both sides.
   ['trust/PlumbingTrust.tsx|24/7', 'extensions.hours'],
+  // Its headline, a claim since "every hour" counts as 24/7 (2026-11-14), sits in the same branch.
+  ['trust/PlumbingTrust.tsx|Someone answers, every hour of', 'extensions.hours'],
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {

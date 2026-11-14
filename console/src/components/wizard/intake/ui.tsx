@@ -287,3 +287,27 @@ export function FactRow({
     </button>
   );
 }
+
+/**
+ * The client is insured: one tick, saved as `extensions.insured` (true or false). The Business step
+ * shows it directly under the License row. The site says "Licensed & insured" beside the license
+ * number only when this is ticked (lib/insured.ts); a license alone says nothing about insurance.
+ * Label and hint approved word for word by Xander, 2026-11-14. Not a checklist fact: unticked is an
+ * answer, so it never counts as missing.
+ */
+export function InsuredTick({ value, onSave }: { value: unknown; onSave: (v: boolean) => void }) {
+  return (
+    <label className="grid min-h-[46px] cursor-pointer grid-cols-[16px_118px_minmax(0,1fr)] items-center gap-2 px-3.5 py-2 transition-colors hover:bg-uiSurface">
+      <input
+        type="checkbox"
+        data-field-path="extensions.insured"
+        checked={value === true}
+        onChange={(e) => onSave(e.target.checked)}
+        className="h-4 w-4"
+        style={{ accentColor: 'var(--accent)' }}
+      />
+      <span className="text-[12.5px] text-uiFg2">Insured</span>
+      <span className="text-2xs leading-snug text-uiFg3">{'Ticked: the site says "Licensed & insured" beside the license number'}</span>
+    </label>
+  );
+}

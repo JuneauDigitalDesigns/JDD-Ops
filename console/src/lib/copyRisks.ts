@@ -43,10 +43,12 @@ const CLAIMS: Array<{ claim: string; re: RegExp; support?: RegExp }> = [
   // "24/7" was caught. Support: the client's hours, where the onboarding wizard writes "Open 24/7"
   // or, when the emergency box is ticked, "Emergency calls answered 24/7" (juneau-digital-designs
   // wizard/model.ts hoursLine, into extensions.hours.all), plus the 24/7 stat it derives from them.
+  // "Every hour" (of the day, of every day) is the same promise (Xander, 2026-11-14): PlumbingTrust's
+  // "Someone answers, every hour of" passed while only the "24/7" under it counted.
   {
     claim: '24/7',
-    re: /\b24\/7\b|\b24 hours\b|\baround the clock\b|\bday (or|and) night\b|\bany ?time\b|\bnights?,? (and|or|&) weekends?\b|\bafter[- ]hours\b/i,
-    support: /\b24\/7\b|\b24 hours\b|\b24h\b|around the clock|all day|\bday (or|and) night\b|\bnights?,? (and|or|&) weekends?\b|\bafter[- ]hours\b/i,
+    re: /\b24\/7\b|\b24 hours\b|\baround the clock\b|\bday (or|and) night\b|\bany ?time\b|\bnights?,? (and|or|&) weekends?\b|\bafter[- ]hours\b|\bevery hour\b/i,
+    support: /\b24\/7\b|\b24 hours\b|\b24h\b|around the clock|all day|\bday (or|and) night\b|\bnights?,? (and|or|&) weekends?\b|\bafter[- ]hours\b|\bevery hour\b/i,
   },
   // Emergency service is its own promise, not only a 24/7 one: "Emergency HVAC service" and
   // "Emergency help" were in that run too. The wizard's emergency tick is what supports it.
@@ -127,6 +129,9 @@ export function factsText(content: unknown): string {
     else if (v && typeof v === 'object') Object.values(v as Json).forEach(collect);
   };
   collect([brand.license, brand.established, c.extensions, meta.brandDirection, obj(c.about).stats, services, obj(c.trust).logos]);
+  // The intake's insured tick (lib/insured.ts, 2026-11-14) is a boolean, which collect skips, and
+  // it is the only fact that supports an "insured" claim.
+  if (obj(c.extensions).insured === true) values.push('insured');
   return values.join('\n');
 }
 
