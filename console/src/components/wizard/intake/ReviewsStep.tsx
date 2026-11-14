@@ -23,6 +23,7 @@ import { realReviews } from '@/lib/intake-todo';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { EMPTY_DRAFT, applyDraft, draftFromReview, draftMissing, type ReviewDraft } from '@/lib/review-draft';
 import { Card, Tag, SourceChip, INPUT, FIELD_LABEL } from './ui';
+import { ClientFactRows, useClientFacts } from './ClientFacts';
 
 type Review = SiteContent['testimonials']['items'][number];
 
@@ -48,6 +49,8 @@ export default function ReviewsStep({
   // A review's town is one of the client's own (local SEO, 2026-11-12): that is what puts it on
   // the town's page, and on the town + service page when its service matches too.
   const towns = townChoices(content.extensions?.serviceArea);
+  // Reviews a client sent from the portal wizard (lib/client-facts.ts).
+  const clientFacts = useClientFacts();
   const badge = content.extensions?.reviewBadge ?? null;
   const ratingSource = sourceOf(sources, 'extensions.reviewBadge');
 
@@ -104,6 +107,14 @@ export default function ReviewsStep({
 
       <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.25fr)] 2xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.25fr)_minmax(0,.85fr)]">
         <Card title="Saved" right={<span className="font-chromeMono text-2xs text-uiFg3">{saved.length}</span>} bodyClassName="flex flex-col">
+          <div className="px-3.5 pt-3 empty:hidden">
+            <ClientFactRows
+              items={clientFacts.items.filter((f) => f.kind === 'review')}
+              content={content}
+              setField={setField}
+              decide={clientFacts.decide}
+            />
+          </div>
           {saved.length === 0 ? (
             <div className="m-3.5 rounded-lg border border-dashed border-uiCardRule bg-uiSurface/50 p-3.5">
               <p className="text-[13.5px] font-semibold text-uiInk">Reviews section hidden</p>

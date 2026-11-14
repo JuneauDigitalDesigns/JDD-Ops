@@ -17,6 +17,7 @@ import type { SiteContent } from '@/data/site';
 import type { SetField } from '@/components/fields';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { Card, ChipListEditor, SourceChip, Tag, INPUT, FIELD_LABEL } from './ui';
+import { ClientFactRows, useClientFacts, CLIENT_TAG } from './ClientFacts';
 
 const KIND_LABEL: Record<ProfileKind, string> = {
   google: 'Google', facebook: 'Facebook', yelp: 'Yelp', bbb: 'BBB', angi: 'Angi',
@@ -42,6 +43,8 @@ export default function AreaStep({
   const top = ((ext as { topTowns?: string[] | null }).topTowns ?? []) as string[];
   const notes = ((ext as { townNotes?: TownNote[] | null }).townNotes ?? []) as TownNote[];
   const rows = townPageRows(content);
+  // Photos and job descriptions a client sent for a town page, which has no service.
+  const clientFacts = useClientFacts();
   const [noteDraft, setNoteDraft] = useState<TownNote>({ town: '', text: '', sourceUrl: '' });
   const nextNotes = addTownNote(content, notes, noteDraft);
   const canAdd = nextNotes !== null;
@@ -118,6 +121,13 @@ export default function AreaStep({
               </ul>
             </div>
           )}
+
+          <ClientFactRows
+            items={clientFacts.items.filter((f) => f.kind !== 'review' && !f.service)}
+            content={content}
+            setField={setField}
+            decide={clientFacts.decide}
+          />
 
           <fieldset>
             <legend className={FIELD_LABEL}>
