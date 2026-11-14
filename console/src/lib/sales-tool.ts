@@ -45,8 +45,10 @@ export const UI = {
 /** The demo receptionist a prospect can ring. Mirrors the agency's app/data/demo-line.ts. */
 export const DEMO_LINE = '(930) 222-1343';
 
-export type SalesTab = 'system' | 'plans' | 'objections';
+export type SalesTab = 'preview' | 'system' | 'plans' | 'objections';
 export const TABS: { id: SalesTab; label: string }[] = [
+  // S35, approved 2026-11-14 (lib/lead-sales-ui-copy.ts): the lead's site preview, first.
+  { id: 'preview', label: 'Site preview' },
   { id: 'system', label: 'System' },
   { id: 'plans', label: 'Plans' },
   { id: 'objections', label: 'Objections' },

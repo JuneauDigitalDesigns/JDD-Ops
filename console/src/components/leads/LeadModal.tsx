@@ -1,18 +1,28 @@
 'use client';
-// One lead, opened.
+// One lead, opened (redesigned 2026-11-14, mockup "Lead Card and Site Preview" v3.3, approved by
+// Xander).
 //
-// Two-column layout: left = act (contact info, editable), right = context (call, notes, activity).
-// Stage is drag-only — no selector here. Field edits auto-save on blur and are diffed into the
-// activity trail so corrections stay auditable.
+// Header: the business, then who, the phone (a tel: link, so a phone opens its dialer, with a copy
+// icon beside it), the source and when. Top right: Close on call and Add to calendar, with Copy
+// signup link under them. No overflow menu: Delete lead sits at the foot of Overview, as before.
+// Body: four tabs by what we know (Overview, Business, Call for call leads, Activity). The sales
+// tool opens from a tab on the card's right edge.
+//
+// Stage is drag-only. Field edits auto-save on blur and are diffed into the activity trail.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, CalendarPlus, CaretDown, CaretUp, Copy, EnvelopeSimple, Phone, X } from '@phosphor-icons/react';
+import { CalendarPlus, Copy, EnvelopeSimple, Phone, Warning, X } from '@phosphor-icons/react';
 import { LEAD_SOURCE_SHORT } from '@/lib/lead-meta';
 import type { DemoCall, PlanInterest, QueuedLead } from '@/lib/leadTypes';
 import { absoluteTime, relativeTime } from '@/lib/relativeTime';
+import { leadFacts, leadRestrictedState, restrictedStateIn } from '@/lib/leadFacts';
+import { reviewComplete } from '@/lib/leadFacts';
+import { CARD, restrictedBanner } from '@/lib/lead-sales-ui-copy';
+import { previewVertical, verticalLabel } from '@/lib/lead-preview';
 import { SOURCE_ICON } from './LeadCard';
 import SalesTool from './SalesTool';
+import BusinessTab, { type SalesPatch } from './BusinessTab';
 
 const PLAN_LABEL: Record<string, string> = {
   starter: 'Starter',
@@ -20,7 +30,7 @@ const PLAN_LABEL: Record<string, string> = {
   enterprise: 'Enterprise',
 };
 
-type ModalPatch = {
+export type ModalPatch = SalesPatch & {
   notes?: string;
   lostReason?: string;
   name?: string;
@@ -30,6 +40,8 @@ type ModalPatch = {
   trade?: string | null;
   planInterest?: PlanInterest | null;
 };
+
+type Tab = 'overview' | 'business' | 'call' | 'activity';
 
 function formatDuration(ms: number | null): string {
   if (ms == null || !Number.isFinite(ms)) return '—';
@@ -96,7 +108,7 @@ function EditField({
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') { e.preventDefault(); commit(); }
-            if (e.key === 'Escape') { setEditing(false); setDraft(value ?? ''); }
+            if (e.key === 'Escape') { e.preventDefault(); setEditing(false); setDraft(value ?? ''); }
           }}
           className="w-full rounded-[6px] border border-rule bg-transparent px-2 py-1 text-xs"
         />
@@ -129,10 +141,11 @@ function EditField({
 }
 
 /**
- * Below this width the modal and the sales tool don't fit side by side (790 + 16 + 480, plus the
- * gutters), so the tool lays itself over the modal's right side instead.
+ * Below this width the modal and the sales tool don't fit side by side (790 + 40 + 480, plus the
+ * gutters), so the tool lays itself over the modal's right side instead. The 40px gap leaves room
+ * for the card's edge tab.
  */
-const SIDE_BY_SIDE_MIN_PX = 1180;
+const SIDE_BY_SIDE_MIN_PX = 1210;
 
 /** Three pill buttons for plan interest. Clicking the active pill clears it. */
 function PlanPills({
@@ -163,13 +176,15 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, call, siteUrl, onClose, onPatch, onDelete, onAddToCalendar, startEditing,
+  lead, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing,
 }: {
   lead: QueuedLead;
   call: DemoCall | null;
   siteUrl: string;
   onClose: () => void;
   onPatch: (patch: ModalPatch) => Promise<void>;
+  /** The server's copy of this lead after a scan (POST /api/leads/scan returns the whole lead). */
+  onReplace: (lead: QueuedLead) => void;
   onDelete: (id: string) => Promise<void>;
   /** Navigate to /calendar with this lead's details prefilled. Board owns navigation. */
   onAddToCalendar: () => void;
@@ -179,12 +194,12 @@ export default function LeadModal({
   const [notes, setNotes] = useState(lead.notes ?? '');
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [signupCopied, setSignupCopied] = useState(false);
-  const [callExpanded, setCallExpanded] = useState(true);
   const [lostInput, setLostInput] = useState(false);
   const [lostDraft, setLostDraft] = useState(lead.lostReason ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [closeBlocked, setCloseBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>('overview');
   /** The sales tool, open beside this lead. Its own tab and search state live inside it. */
   const [toolOpen, setToolOpen] = useState(false);
   const [toolOverlay, setToolOverlay] = useState(false);
@@ -202,6 +217,7 @@ export default function LeadModal({
     setLostInput(false);
     setConfirmDelete(false);
     setCloseBlocked(false);
+    setTab('overview');
   }, [lead.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // `lead.notes` can change while this modal is open (a refresh, another tab). Pick that up, but
@@ -219,8 +235,11 @@ export default function LeadModal({
   }, [lead.notes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // A box inside the card that uses Esc itself (an inline edit, "+ Add new") marks it handled.
+    // stopPropagation can't keep it from here: the app's React root is the document, the same
+    // node this listens on (2026-11-14 click-through: Esc in an empty town box closed the card).
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       tryClose();
     };
     document.addEventListener('keydown', onKey);
@@ -244,7 +263,7 @@ export default function LeadModal({
     el.style.height = `${Math.min(el.scrollHeight, 192)}px`;
   }
 
-  useEffect(() => { resizeNotes(); }, [notes]);
+  useEffect(() => { resizeNotes(); }, [notes, tab]);
 
   useEffect(() => {
     const mq = window.matchMedia(`(max-width: ${SIDE_BY_SIDE_MIN_PX - 1}px)`);
@@ -280,6 +299,32 @@ export default function LeadModal({
   // hides until there is something to render.
   const hasName = Boolean(lead.name?.trim());
   const hasPhone = Boolean(lead.phone?.trim());
+  const activeTab: Tab = tab === 'call' && !fromCall ? 'overview' : tab;
+
+  // ME / UT / CA (held off 2026-11-09): the main town first, else anything scanned.
+  const banner = useMemo(() => {
+    const fromMain = restrictedStateIn(lead.mainTown ?? '');
+    if (fromMain) return restrictedBanner(fromMain, 'mainTown');
+    const any = leadRestrictedState(lead);
+    return any ? restrictedBanner(any, 'scan') : null;
+  }, [lead]);
+
+  const onFile = useMemo(() => {
+    const v = leadFacts(lead);
+    return {
+      template: verticalLabel(previewVertical(lead)),
+      towns: (v.facts.mainTown ? 1 : 0) + v.serviceTowns.length,
+      photos: v.photos.length,
+      reviews: v.reviews.filter(reviewComplete).length,
+    };
+  }, [lead]);
+
+  const TABS: { id: Tab; label: string; count?: number }[] = [
+    { id: 'overview', label: CARD.tabs.overview },
+    { id: 'business', label: CARD.tabs.business },
+    ...(fromCall ? [{ id: 'call' as const, label: CARD.tabs.call }] : []),
+    { id: 'activity', label: CARD.tabs.activity, count: lead.activity.length },
+  ];
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
@@ -292,21 +337,24 @@ export default function LeadModal({
       {/* The modal and the sales tool share one row. The row itself lets clicks through to the
           backdrop, so clicking beside the panels still closes the lead. */}
       <div
-        className={`pointer-events-none relative flex w-full justify-center gap-4 ${
+        className={`pointer-events-none relative flex w-full justify-center ${toolOpen && !toolOverlay ? 'gap-10' : ''} ${
           toolOpen ? `h-[86vh]${toolOverlay ? ' max-w-[840px]' : ''}` : ''
         }`}
+      >
+      <div
+        className={`pointer-events-auto relative flex max-h-[86vh] w-full ${
+          toolOpen && !toolOverlay ? 'h-full min-w-0 max-w-[790px] flex-1' : 'max-w-[840px]'
+        }${toolOpen && toolOverlay ? ' h-full' : ''}`}
       >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`${lead.businessName} — lead`}
-        className={`panel pointer-events-auto relative flex max-h-[86vh] w-full flex-col overflow-hidden ${
-          toolOpen && !toolOverlay ? 'h-full min-w-0 max-w-[790px] flex-1' : 'max-w-[840px]'
-        }${toolOpen && toolOverlay ? ' h-full' : ''}`}
+        className="panel relative flex w-full flex-col overflow-hidden"
       >
         {/* ── Header ── */}
         <div className="flex items-start gap-3 border-b border-rule px-5 py-4">
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <h2 className="truncate font-display text-xl font-semibold leading-none tracking-tightish">
               {lead.businessName}
             </h2>
@@ -314,6 +362,28 @@ export default function LeadModal({
               {hasName && (
                 <>
                   <span>{lead.name}</span>
+                  <span className="text-fg3">·</span>
+                </>
+              )}
+              {hasPhone && (
+                <>
+                  <span className="flex items-center gap-1.5">
+                    <a
+                      href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}
+                      className="flex items-center gap-1 font-semibold text-fg hover:underline"
+                    >
+                      <Phone size={11} weight="fill" /> {lead.phone}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={copyPhone}
+                      title={CARD.copyPhone}
+                      aria-label={CARD.copyPhone}
+                      className="flex items-center gap-1 rounded-[5px] border border-rule px-1 py-px text-[10.5px] text-fg3 hover:text-fg"
+                    >
+                      {phoneCopied ? CARD.copied : <Copy size={11} />}
+                    </button>
+                  </span>
                   <span className="text-fg3">·</span>
                 </>
               )}
@@ -327,15 +397,53 @@ export default function LeadModal({
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={tryClose}
-            aria-label="Close"
-            className="ml-auto shrink-0 rounded p-1 text-fg3 hover:text-fg"
-          >
-            <X size={16} />
-          </button>
+          <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+            <div className="flex items-center gap-2">
+              {/* Close on a call: order, terms, payment link, setup. The wizard opens at the
+                  first unfinished step, so this is also Resume for a close left part-way.
+                  It is the ONLY way a lead becomes a client here: the old manual convert made
+                  a client with no payment and no onboarding steps sent, which Xander ruled a
+                  gap, not a feature (2026-11-03). */}
+              {!converted && !isLost && (
+                <Link href={`/leads/${lead.id}/close`} className="btn btn-sm btn-primary">
+                  Close on call
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={onAddToCalendar}
+                className="btn btn-sm"
+                style={{ background: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                title="Schedule a meeting with this lead"
+              >
+                <CalendarPlus size={13} /> Add to calendar
+              </button>
+              <button
+                type="button"
+                onClick={tryClose}
+                aria-label="Close"
+                className="shrink-0 rounded p-1 text-fg3 hover:text-fg"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={copySignup}
+              className="mr-8 text-[11.5px] text-fg3 underline underline-offset-2 hover:text-fg"
+              title={lead.planInterest ? `Copies ${lead.planInterest} agreement link` : 'Copies pricing link'}
+            >
+              {signupCopied ? CARD.copiedLink : lead.planInterest ? CARD.copySignup : CARD.copyPricing}
+            </button>
+          </div>
         </div>
+
+        {/* ── Maine, Utah, California ── */}
+        {banner && (
+          <div className="flex items-center gap-2 border-b border-rule px-5 py-2 text-xs font-medium" style={{ background: 'var(--warn-glow)', color: '#6b4510' }}>
+            <Warning size={13} weight="fill" /> {banner}
+          </div>
+        )}
 
         {/* ── Lost banner ── */}
         {isLost && (
@@ -384,264 +492,167 @@ export default function LeadModal({
           </div>
         )}
 
-        {/* ── Two-column body ── */}
+        {/* ── Tabs ── */}
+        <div className="flex gap-0.5 border-b border-rule px-3.5" role="tablist" aria-label={lead.businessName}>
+          {TABS.map((t) => {
+            const on = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(t.id)}
+                className="relative flex items-center gap-1.5 px-2.5 pb-2.5 pt-2.5 text-[13px] font-medium transition-colors"
+                style={{ color: on ? 'var(--fg)' : 'var(--fg-3)' }}
+              >
+                {t.label}
+                {t.count !== undefined && <span className="mono text-[10.5px] text-fg3">{t.count}</span>}
+                {on && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-sm" style={{ background: 'var(--accent-2)' }} />}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ── Body ── */}
         <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="grid grid-cols-2 gap-x-5 px-5 py-4">
-
-            {/* ── LEFT: act ── */}
-            <div className="flex flex-col gap-5">
-
-              {/* Actions. The two phone controls stay out of the way until there is a number
-                  to dial — an empty primary button is a worse answer than no button. */}
-              <div className="flex flex-wrap items-center gap-2">
-                {hasPhone && (
-                  <>
-                    <a
-                      href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}
-                      className="btn btn-sm btn-primary"
-                    >
-                      <Phone size={13} weight="fill" /> {lead.phone}
-                    </a>
-                    <button type="button" onClick={copyPhone} className="btn btn-sm">
-                      <Copy size={13} /> {phoneCopied ? 'Copied' : 'Copy'}
-                    </button>
-                  </>
-                )}
-                {/* Close on a call: order, terms, payment link, setup. The wizard opens at the
-                    first unfinished step, so this is also Resume for a close left part-way.
-                    It is the ONLY way a lead becomes a client here: the old manual convert made
-                    a client with no payment and no onboarding steps sent, which Xander ruled a
-                    gap, not a feature (2026-11-03). */}
-                {!converted && !isLost && (
-                  <Link href={`/leads/${lead.id}/close`} className="btn btn-sm btn-primary">
-                    Close on call
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setToolOpen((o) => !o)}
-                  aria-pressed={toolOpen}
-                  className="btn btn-sm btn-accent"
-                  style={toolOpen ? { background: 'var(--accent-glow)' } : undefined}
-                >
-                  <BookOpen size={13} /> Sales tool
-                </button>
-                <button
-                  type="button"
-                  onClick={onAddToCalendar}
-                  className="btn btn-sm"
-                  title="Schedule a meeting with this lead"
-                >
-                  <CalendarPlus size={13} /> Add to calendar
-                </button>
-                <button
-                  type="button"
-                  onClick={copySignup}
-                  className="btn btn-sm"
-                  title={
-                    lead.planInterest
-                      ? `Copies ${lead.planInterest} agreement link`
-                      : 'Copies pricing link'
-                  }
-                >
-                  <Copy size={13} /> {signupCopied ? 'Copied!' : 'Copy signup link'}
-                </button>
-              </div>
-
-              {/* Contact Info */}
-              <section>
-                <h3 className="meta mb-3">Contact Info</h3>
-                <div className="flex flex-col gap-3">
-                  <EditField
-                    key={`business-${lead.id}`}
-                    label="Business"
-                    value={lead.businessName}
-                    autoEdit={startEditing === 'businessName'}
-                    onSave={(v) => { if (v) run({ businessName: v }); }}
-                  />
-                  <EditField
-                    label="Name"
-                    value={lead.name}
-                    onSave={(v) => { if (v) run({ name: v }); }}
-                  />
-                  <EditField
-                    label="Phone"
-                    value={lead.phone}
-                    type="tel"
-                    onSave={(v) => { if (v) run({ phone: v }); }}
-                  />
-                  <EditField
-                    label="Email"
-                    value={lead.email}
-                    type="email"
-                    missingLabel="Add email"
-                    onSave={(v) => run({ email: v })}
-                  />
-                  <EditField
-                    label="Trade"
-                    value={lead.trade}
-                    missingLabel="Add trade"
-                    onSave={(v) => run({ trade: v })}
-                  />
-                  <div>
-                    <div className="mb-1.5 text-2xs text-fg3">Plan</div>
-                    <PlanPills
-                      value={lead.planInterest}
-                      onChange={(p) => run({ planInterest: p })}
-                    />
-                  </div>
-                </div>
-              </section>
-
-              {/* What they said */}
-              {lead.note && (
-                <section>
-                  <h3 className="meta mb-2">What they said</h3>
-                  <p className="whitespace-pre-wrap rounded-[10px] border border-rule p-3 text-xs leading-relaxed text-fg2">
-                    {lead.note}
-                  </p>
-                </section>
-              )}
-
-              {/* Won client slug */}
-              {lead.convertedSlug && (
-                <p className="text-xs" style={{ color: 'var(--ok)' }}>
-                  Became a client — <span className="mono">{lead.convertedSlug}</span>
-                </p>
-              )}
-
-              {/* Delete */}
-              <div className="pt-1">
-                {confirmDelete ? (
-                  <div className="flex flex-col gap-2 rounded-[10px] border border-rule p-3">
-                    <p className="text-xs text-fg2">This is permanent — are you sure?</p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={busy}
-                        style={{ color: 'var(--danger)' }}
-                        onClick={() => onDelete(lead.id)}
-                      >
-                        Delete
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => setConfirmDelete(false)}
-                      >
-                        Cancel
-                      </button>
+          <div className="px-5 py-4">
+            {activeTab === 'overview' && (
+              <div className="grid grid-cols-2 gap-x-5">
+                <div className="flex flex-col gap-5">
+                  <section>
+                    <h3 className="meta mb-3">Contact Info</h3>
+                    <div className="flex flex-col gap-3">
+                      <EditField
+                        key={`business-${lead.id}`}
+                        label="Business"
+                        value={lead.businessName}
+                        autoEdit={startEditing === 'businessName'}
+                        onSave={(v) => { if (v) run({ businessName: v }); }}
+                      />
+                      <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
+                      <EditField label="Phone" value={lead.phone} type="tel" onSave={(v) => { if (v) run({ phone: v }); }} />
+                      <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
                     </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="text-xs hover:underline"
-                    style={{ color: 'var(--danger)', opacity: 0.55 }}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    Delete lead
-                  </button>
-                )}
-              </div>
-            </div>
+                  </section>
 
-            {/* ── RIGHT: context ── */}
-            <div className="flex flex-col gap-5">
+                  <section>
+                    <div className="mb-1.5 text-2xs text-fg3">Plan</div>
+                    <PlanPills value={lead.planInterest} onChange={(p) => run({ planInterest: p })} />
+                  </section>
 
-              {/* Call section (call leads only) */}
-              {fromCall && (
-                <section>
-                  <div className="mb-2 flex items-center">
-                    <h3 className="meta">The call</h3>
-                    <button
-                      type="button"
-                      onClick={() => setCallExpanded((p) => !p)}
-                      className="ml-auto rounded p-0.5 text-fg3 hover:text-fg"
-                      aria-label={callExpanded ? 'Collapse call section' : 'Expand call section'}
-                    >
-                      {callExpanded ? <CaretUp size={12} /> : <CaretDown size={12} />}
-                    </button>
-                  </div>
-                  {callExpanded && (
-                    call ? (
-                      <div className="flex flex-col gap-3 rounded-[10px] border border-rule p-3">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg2">
-                          <span>{formatDuration(call.durationMs)}</span>
-                          {call.outcome && (
-                            <><span className="text-fg3">·</span><span>{call.outcome}</span></>
-                          )}
-                          {call.disconnectionReason && (
-                            <><span className="text-fg3">·</span><span className="text-fg3">{call.disconnectionReason}</span></>
-                          )}
+                  {lead.note && (
+                    <section>
+                      <h3 className="meta mb-2">What they said</h3>
+                      <p className="whitespace-pre-wrap rounded-[10px] border border-rule p-3 text-xs leading-relaxed text-fg2">
+                        {lead.note}
+                      </p>
+                    </section>
+                  )}
+
+                  {lead.convertedSlug && (
+                    <p className="text-xs" style={{ color: 'var(--ok)' }}>
+                      Became a client — <span className="mono">{lead.convertedSlug}</span>
+                    </p>
+                  )}
+
+                  <div className="pt-1">
+                    {confirmDelete ? (
+                      <div className="flex flex-col gap-2 rounded-[10px] border border-rule p-3">
+                        <p className="text-xs text-fg2">This is permanent — are you sure?</p>
+                        <div className="flex gap-2">
+                          <button type="button" className="btn btn-sm" disabled={busy} style={{ color: 'var(--danger)' }} onClick={() => onDelete(lead.id)}>
+                            Delete
+                          </button>
+                          <button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(false)}>
+                            Cancel
+                          </button>
                         </div>
-                        {call.recordingUrl ? (
-                          // eslint-disable-next-line jsx-a11y/media-has-caption
-                          <audio controls preload="none" src={call.recordingUrl} className="w-full" />
-                        ) : (
-                          <p className="text-xs text-fg3">No recording on this call.</p>
-                        )}
-                        {call.summary && (
-                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg2">
-                            {call.summary}
-                          </p>
-                        )}
                       </div>
                     ) : (
-                      <p className="text-xs text-fg3">
-                        The call record for this lead isn&apos;t in the queue anymore.
-                      </p>
-                    )
-                  )}
-                </section>
-              )}
+                      <button type="button" className="text-xs hover:underline" style={{ color: 'var(--danger)', opacity: 0.55 }} onClick={() => setConfirmDelete(true)}>
+                        Delete lead
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-              {/* Notes */}
-              <section>
-                <h3 className="meta mb-2">Notes</h3>
-                <textarea
-                  ref={notesRef}
-                  value={notes}
-                  onChange={(e) => { setNotes(e.target.value); resizeNotes(); }}
-                  rows={fromCall ? 3 : 6}
-                  placeholder="What you learned, what you promised, what's next."
-                  className="w-full resize-none overflow-y-auto rounded-[8px] border border-rule bg-transparent p-2.5 text-xs leading-relaxed"
-                  style={{ maxHeight: '192px' }}
-                />
-                {notesDirty && (
-                  <button
-                    type="button"
-                    className="btn btn-sm mt-2"
-                    disabled={busy}
-                    onClick={() => run({ notes })}
-                  >
-                    Save notes
-                  </button>
+                <div className="flex flex-col gap-5">
+                  <section>
+                    <h3 className="meta mb-2">{CARD.onFile}</h3>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        [onFile.template, CARD.tileTemplate],
+                        [onFile.towns, CARD.tileTowns],
+                        [onFile.photos, CARD.tilePhotos],
+                        [onFile.reviews, CARD.tileReviews],
+                      ].map(([n, l]) => (
+                        <div key={String(l)} className="rounded-[9px] border border-rule px-2.5 py-2" style={{ background: 'var(--surface)' }}>
+                          <b className="block truncate font-display text-lg font-bold leading-none">{n}</b>
+                          <span className="text-[11px] text-fg3">{l}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section>
+                    <h3 className="meta mb-2">Notes</h3>
+                    <textarea
+                      ref={notesRef}
+                      value={notes}
+                      onChange={(e) => { setNotes(e.target.value); resizeNotes(); }}
+                      rows={6}
+                      placeholder="What you learned, what you promised, what's next."
+                      className="w-full resize-none overflow-y-auto rounded-[8px] border border-rule bg-transparent p-2.5 text-xs leading-relaxed"
+                      style={{ maxHeight: '192px' }}
+                    />
+                    {notesDirty && (
+                      <button type="button" className="btn btn-sm mt-2" disabled={busy} onClick={() => run({ notes })}>
+                        Save notes
+                      </button>
+                    )}
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'business' && <BusinessTab lead={lead} onPatch={(p) => { void run(p); }} />}
+
+            {activeTab === 'call' && (
+              <section className="max-w-[560px]">
+                <h3 className="meta mb-2">The call</h3>
+                {call ? (
+                  <div className="flex flex-col gap-3 rounded-[10px] border border-rule p-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg2">
+                      <span>{formatDuration(call.durationMs)}</span>
+                      {call.outcome && (<><span className="text-fg3">·</span><span>{call.outcome}</span></>)}
+                      {call.disconnectionReason && (<><span className="text-fg3">·</span><span className="text-fg3">{call.disconnectionReason}</span></>)}
+                    </div>
+                    {call.recordingUrl ? (
+                      // eslint-disable-next-line jsx-a11y/media-has-caption
+                      <audio controls preload="none" src={call.recordingUrl} className="w-full" />
+                    ) : (
+                      <p className="text-xs text-fg3">No recording on this call.</p>
+                    )}
+                    {call.summary && <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg2">{call.summary}</p>}
+                  </div>
+                ) : (
+                  <p className="text-xs text-fg3">The call record for this lead isn&apos;t in the queue anymore.</p>
                 )}
               </section>
+            )}
 
-              {/* Activity */}
-              <section>
-                <h3 className="meta mb-2">Activity</h3>
-                <ul
-                  className="flex flex-col gap-1.5 overflow-y-auto"
-                  style={{ maxHeight: '160px' }}
-                >
-                  {[...lead.activity].reverse().map((a, i) => (
-                    <li key={`${a.at}-${i}`} className="flex gap-2.5 text-xs">
-                      <span className="mono shrink-0 text-fg3" title={absoluteTime(a.at)}>
-                        {relativeTime(a.at)}
-                      </span>
-                      <span className="text-fg2">{a.text}</span>
-                    </li>
-                  ))}
-                  {lead.activity.length === 0 && (
-                    <li className="text-xs text-fg3">Nothing yet.</li>
-                  )}
-                </ul>
-              </section>
-            </div>
+            {activeTab === 'activity' && (
+              <ul className="flex flex-col gap-1.5">
+                {[...lead.activity].reverse().map((a, i) => (
+                  <li key={`${a.at}-${i}`} className="flex gap-2.5 text-xs">
+                    <span className="mono w-[64px] shrink-0 text-fg3" title={absoluteTime(a.at)}>{relativeTime(a.at)}</span>
+                    <span className="text-fg2">{a.text}</span>
+                  </li>
+                ))}
+                {lead.activity.length === 0 && <li className="text-xs text-fg3">Nothing yet.</li>}
+              </ul>
+            )}
           </div>
         </div>
 
@@ -649,28 +660,42 @@ export default function LeadModal({
         {closeBlocked && (
           <div className="flex items-center gap-3 border-t border-rule px-5 py-3">
             <p className="flex-1 text-xs text-fg2">Unsaved notes — discard?</p>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => { setNotes(lead.notes ?? ''); setCloseBlocked(false); onClose(); }}
-            >
+            <button type="button" className="btn btn-sm" onClick={() => { setNotes(lead.notes ?? ''); setCloseBlocked(false); onClose(); }}>
               Discard
             </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setCloseBlocked(false)}
-            >
+            <button type="button" className="btn btn-sm" onClick={() => setCloseBlocked(false)}>
               Keep editing
             </button>
           </div>
         )}
       </div>
 
+      {/* The sales tool's tab on the card's right edge. */}
+      {!(toolOpen && toolOverlay) && (
+        <button
+          type="button"
+          onClick={() => setToolOpen((o) => !o)}
+          aria-pressed={toolOpen}
+          aria-label={CARD.salesTool}
+          className="absolute -right-[31px] top-24 flex w-[31px] flex-col items-center rounded-r-[10px] border border-l-0 border-rule py-3.5 text-[12.5px] font-semibold"
+          style={{
+            background: toolOpen ? 'var(--panel)' : 'var(--accent)',
+            color: toolOpen ? 'var(--accent)' : 'var(--accent-ink)',
+            boxShadow: '6px 6px 18px -10px rgba(20,18,12,0.5)',
+          }}
+        >
+          <span style={{ writingMode: 'vertical-rl', letterSpacing: '0.03em' }}>{CARD.salesTool}</span>
+        </button>
+      )}
+      </div>
+
       {toolOpen && (
         <SalesTool
+          lead={lead}
           planInterest={lead.planInterest}
           onSetPlan={(p) => run({ planInterest: p })}
+          onPatch={(p) => run(p)}
+          onReplace={onReplace}
           onAddToCalendar={onAddToCalendar}
           onClose={() => setToolOpen(false)}
           overlay={toolOverlay}

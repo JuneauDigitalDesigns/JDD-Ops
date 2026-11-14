@@ -370,7 +370,10 @@ export default function LeadsView() {
             setOpenId(null);
             setFreshId(null);
           }}
-          onPatch={(p) => patch(openLead.id, p)}
+          // A sales-tool field may be null to clear it (websiteUrl, mainTown), which the lead type
+          // spells as absent; the optimistic merge and the server both read it that way.
+          onPatch={(p) => patch(openLead.id, p as Partial<QueuedLead> & Record<string, unknown>)}
+          onReplace={(next) => setLeads((prev) => prev.map((l) => (l.id === next.id ? next : l)))}
           onDelete={removeLead}
           onAddToCalendar={() => {
             const p = new URLSearchParams({ create: '1', leadId: openLead.id });
