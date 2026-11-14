@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { checkPhoto, photoCandidates, plausiblePhotoUrl, largestInSrcset } from '../src/lib/photoCheck.ts';
+import { checkPhoto, photoCandidates, scanImages, plausiblePhotoUrl, largestInSrcset } from '../src/lib/photoCheck.ts';
 import { runLeadScan } from '../src/lib/leadScan.ts';
 import { photoLike, flatGraphic, blurred, cutOut } from './helpers/synthetic-photos.mjs';
 
@@ -141,6 +141,46 @@ test('the scan keeps the good photos as URLs, in page order, and never fetches t
   assert.ok(!s.calls.some((u) => /logo|icons/.test(u)), 'a logo or icon was fetched');
   // URLs only: nothing about the bytes is stored.
   assert.deepEqual(Object.keys(photos[0]).sort(), ['alt', 'contentType', 'height', 'sourcePage', 'url', 'width']);
+});
+
+// Found in the UI click-through (2026-11-14): an inline image from the site's CSS was listed as a
+// candidate, fetched, and shown as left out because it "wouldn't load". CSS in a style attribute
+// quotes its url() with &quot; or &#39;, which decode to a leading quote, so the source no longer
+// started with "data:" and resolved as a relative path on the site.
+const INLINE_PAGE = `<html><head>
+  <style>.a{background:url("data:image/png;base64,iVBORw0KGgo=")}</style>
+  </head><body><h1>Acme Roofing</h1>
+  <div style="background-image:url(&quot;data:image/svg+xml;charset=utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27%3E%3C/svg%3E&quot;)"></div>
+  <div style="background: url(&#39;data:image/png;base64,AAAA&#39;) no-repeat"></div>
+  <div style="background-image:url(&quot;/p/hero.jpg&quot;)"></div>
+  <img src="DATA:image/gif;base64,R0lGODlhAQABAAAAACw=">
+  <img data-src="blob:https://acme.com/1b2c" src="javascript:void(0)">
+  <img src="about:blank"><img src="cid:part1"><img srcset="data:image/gif;base64,R0lGOD 1x">
+  </body></html>`;
+
+test('inline, data: and non-http(s) image sources are skipped entirely, never listed as left out', () => {
+  const { candidates, refused } = scanImages(INLINE_PAGE, 'https://acme.com/');
+  // The &quot;-quoted real photo still comes through, at its own path.
+  assert.deepEqual(candidates.map((c) => c.url), ['https://acme.com/p/hero.jpg']);
+  assert.deepEqual(refused, []);
+});
+
+test('the scan never fetches or reports an inline image', async () => {
+  const calls = [];
+  const hero = await photoLike(1600, 1067, { seed: 7 });
+  const fetch = async (url) => {
+    calls.push(url);
+    const u = new URL(url);
+    if (u.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { status: 200 });
+    if (u.pathname === '/') return new Response(INLINE_PAGE, { status: 200, headers: { 'content-type': 'text/html' } });
+    if (u.pathname === '/p/hero.jpg') return new Response(hero, { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    return new Response('not found', { status: 404 });
+  };
+  const { photos, photosRejected, scan } = await runLeadScan(LEAD, { fetch, extract: noFacts });
+  assert.deepEqual(photos.map((p) => p.url), ['https://acme.com/p/hero.jpg']);
+  assert.deepEqual(photosRejected, []);
+  assert.equal(scan.photosChecked, 1);
+  assert.ok(!calls.some((u) => /data:|%22|%27|blob|javascript|about|cid/i.test(u)), `fetched: ${calls.join(', ')}`);
 });
 
 test('messy retrieval returns no photos rather than the few that came through', async () => {
