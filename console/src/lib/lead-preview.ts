@@ -23,14 +23,30 @@ import { presetFor, VERTICALS } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
 import { establishedYear, leadFacts, leadSitePatch, reviewComplete } from '@/lib/leadFacts';
-import { LEAD_TRADE_VERTICALS, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
+import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 
 export const DEFAULT_PREVIEW_VERTICAL: LeadTradeVertical = 'hvac';
 
+const TRADE_VERTICALS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
+
+/**
+ * The trade chips a lead shows: its own, or, for a lead from before chips, its free-text `trade`
+ * read as one chip (a template's name or id, else a typed trade). Read only: nothing is saved until
+ * the operator changes a chip. The Business tab and the preview both read chips through this, so a
+ * lead whose old trade says "Plumbing" shows the Plumbing chip AND previews as plumbing.
+ */
+export function chipsFor(lead: Pick<QueuedLead, 'trades' | 'trade'>): LeadTrade[] {
+  if (lead.trades) return lead.trades;
+  const raw = (lead.trade ?? '').trim();
+  if (!raw) return [];
+  const v = TRADE_VERTICALS.find((c) => c.label.toLowerCase() === raw.toLowerCase() || c.id === raw.toLowerCase());
+  return [v ? { kind: 'vertical', id: v.id as LeadTradeVertical } : { kind: 'custom', label: raw }];
+}
+
 /** The template a lead previews as: the first trade chip that has one, else HVAC (Q3). */
-export function previewVertical(lead: Pick<QueuedLead, 'trades'>): LeadTradeVertical {
-  for (const t of lead.trades ?? []) {
+export function previewVertical(lead: Pick<QueuedLead, 'trades' | 'trade'>): LeadTradeVertical {
+  for (const t of chipsFor(lead)) {
     if (t?.kind === 'vertical' && (LEAD_TRADE_VERTICALS as readonly string[]).includes(t.id)) return t.id;
   }
   return DEFAULT_PREVIEW_VERTICAL;
@@ -64,7 +80,7 @@ const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-
  * a licence or insurance, 24/7 cover, a rating. A sentence (or list item) carrying one is cut unless
  * the lead backs it; a founding year the lead has is put in place of the preset's.
  */
-const CLAIM = /(\bsince (19|20)\d\d|\b\d+\+? years?\b|\b\d+-year\b|\byears serving|\bnate\b|\bcertified|\b24\/7|\d\.\d\s*★|★|\bverified reviews?|\bprice-lock|\bguarantee|\bwarranty|\b100%|\$\d)/i;
+const CLAIM = /(\bsince (19|20)\d\d|\b\d+\+? years?\b|\b\d+-year\b|\byears serving|\bnate\b|\bcertified|\b24\/7|\d\.\d\s*★|★|\bverified reviews?|\bprice-lock|\bguarantee|\bwarranty|\b100%|\$\d|\b(veteran|family|woman|women|minority|locally)[- ]owned\b|\bowner[- ]operated\b)/i;
 /** Licence and insurance claims: kept only when the lead has a licence on file. */
 const LICENCE = /\b(licensed|insured)\b/i;
 
@@ -183,7 +199,10 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
         });
         return { ...(match ?? { d: PREVIEW.askAbout(t), tag: '', image: null, priceFrom: null }), t, slug: undefined, page: undefined };
       })
-    : presetItems.map((p) => ({ ...p, slug: undefined, page: undefined }));
+    : presetItems
+        // A template service named for a claim ("24/7 Emergency Service") isn't offered as theirs.
+        .filter((p) => !CLAIM.test(String(p.t ?? '')))
+        .map((p) => ({ ...p, slug: undefined, page: undefined }));
   const phone = content.brand?.phone ?? '';
   const serviceItems = base.map((item, i) => {
     const slug = serviceSlug({ t: item.t }, taken);

@@ -65,6 +65,15 @@ test('a lead previews as its first trade chip with a template, else HVAC', () =>
   assert.equal(previewVertical({}), 'hvac');
 });
 
+// Found in the click-through (2026-11-14): a lead from before chips with trade "Plumbing" showed the
+// Plumbing chip picked on the Business tab and previewed as HVAC.
+test('a lead from before chips previews as its old free-text trade, the chip the card shows', () => {
+  assert.equal(previewVertical({ trade: 'Plumbing' }), 'plumbing');
+  assert.equal(previewVertical({ trade: 'lawn-care' }), 'lawn-care');
+  assert.equal(previewVertical({ trade: 'Pool service' }), 'hvac');
+  assert.equal(previewVertical({ trade: 'Plumbing', trades: [] }), 'hvac', 'chips, once set, win');
+});
+
 test('the preview changes nothing on the lead', () => {
   const before = JSON.stringify(FULL);
   buildLeadPreview(FULL);
@@ -102,7 +111,7 @@ test('every service has the one mock service page, every town the one mock town 
 test('a lead with almost nothing on file gets the template’s services and no sample identity', () => {
   const p = buildLeadPreview(BARE);
   const preset = presetFor('hvac');
-  assert.deepEqual(p.services.map((s) => s.name), preset.services.items.map((s) => s.t));
+  assert.deepEqual(p.services.map((s) => s.name), preset.services.items.map((s) => s.t).filter((t) => !/24\/7/.test(t)));
   assert.ok(p.services.every((s) => !s.real));
   const text = JSON.stringify(p.content);
   assert.ok(!/555-0100|Your HVAC Co|owner@yourhvaccompany/.test(text), 'no sample business identity');
@@ -110,10 +119,11 @@ test('a lead with almost nothing on file gets the template’s services and no s
 });
 
 test('no preset claim reaches any trade’s preview (Q4)', () => {
-  const CLAIMS = /since 2009|18\+|NATE|4\.9|180\+|340|24\/7|30-year|\$150|100%|price-lock|guarantee|warranty/i;
+  // The ownership claims and the "24/7 Emergency Service" card were found in the click-through.
+  const CLAIMS = /since 2009|18\+|NATE|4\.9|180\+|340|24\/7|30-year|\$150|100%|price-lock|guarantee|warranty|veteran-owned|family-owned/i;
   for (const id of LEAD_TRADE_VERTICALS) {
     const c = buildLeadPreview({ ...BARE, trades: [{ kind: 'vertical', id }] }).content;
-    const prose = JSON.stringify({ a: c.announcement, h: c.hero, ab: c.about, f: c.finalCta });
+    const prose = JSON.stringify({ a: c.announcement, h: c.hero, ab: c.about, f: c.finalCta, s: c.services.items.map((s) => s.t) });
     assert.ok(!CLAIMS.test(prose), `${id}: ${prose.match(new RegExp(`.{30}(${CLAIMS.source}).{20}`, 'i'))?.[0]}`);
   }
 });

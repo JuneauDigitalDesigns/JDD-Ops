@@ -13,8 +13,8 @@ import { VERTICALS } from '@/lib/verticals';
 import { leadFacts } from '@/lib/leadFacts';
 import { SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { CARD } from '@/lib/lead-sales-ui-copy';
-import { previewVertical, verticalLabel } from '@/lib/lead-preview';
-import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
+import { chipsFor, previewVertical, verticalLabel } from '@/lib/lead-preview';
+import { LEAD_TRADE_VERTICALS, type LeadTrade, type QueuedLead } from '@/lib/leadTypes';
 
 export type SalesPatch = {
   websiteUrl?: string | null;
@@ -29,15 +29,6 @@ export type SalesPatch = {
 };
 
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
-
-/** The chips a lead shows: its own, or, for a lead from before chips, its free-text trade read once. */
-export function chipsFor(lead: QueuedLead): LeadTrade[] {
-  if (lead.trades) return lead.trades;
-  const raw = (lead.trade ?? '').trim();
-  if (!raw) return [];
-  const v = TRADE_CHIPS.find((c) => c.label.toLowerCase() === raw.toLowerCase() || c.id === raw.toLowerCase());
-  return [v ? { kind: 'vertical', id: v.id as LeadTradeVertical } : { kind: 'custom', label: raw }];
-}
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
