@@ -13,6 +13,7 @@ import {
 import { LEAD_LABEL } from '@/lib/lead-meta';
 import { reconcileWon } from '@/lib/leadConversion';
 import { readOpsConfig } from '@/lib/opsConfig';
+import { parseSalesFields, type SalesBody } from '@/lib/leadSalesInput';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -99,7 +100,7 @@ const CONTACT_FIELD_LABEL: Record<string, string> = {
 };
 const CONTACT_FIELDS = Object.keys(CONTACT_FIELD_LABEL) as Array<keyof typeof CONTACT_FIELD_LABEL>;
 
-interface PatchBody {
+interface PatchBody extends SalesBody {
   id?: string;
   stage?: LeadStage;
   order?: number;
@@ -178,6 +179,11 @@ export async function PATCH(req: Request) {
     }
   }
 
+  // Sales-tool fields (website, towns, trades, reviews, photos, the scan tick): lib/leadSalesInput.ts.
+  const sales = parseSalesFields(body, existing);
+  if (!sales.ok) return NextResponse.json({ error: sales.error }, { status: 400 });
+  activities.push(...sales.activity);
+
   // Stage / notes activities (a pure reorder stays silent)
   if (body.stage !== undefined) {
     activities.push({
@@ -203,6 +209,7 @@ export async function PATCH(req: Request) {
       email: body.email,
       trade: body.trade,
       planInterest: body.planInterest as 'starter' | 'growth' | 'enterprise' | null | undefined,
+      ...sales.patch,
       activity: activities.length > 0 ? activities : undefined,
     });
     if (!updated) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });

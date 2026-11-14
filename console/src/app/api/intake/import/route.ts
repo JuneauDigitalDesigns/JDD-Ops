@@ -4,9 +4,16 @@ import { resolve } from 'node:path';
 import { getIntake, markIntakeImported } from '@/lib/intakeQueue';
 import { clientRecordsConfigured, markSlugOnboarded } from '@/lib/clientRecord';
 import { resolveRepoRoot, isValidSlug, writeClientIntake, type IntakeEnvelope } from '@/lib/export';
+import { loadIntake } from '@/lib/intake';
+import { mergeIntakeOverLead } from '@/lib/leadCarryover';
 
 // Claim a queued intake: write clients/<slug>/site.ts (the INTAKE envelope onboard.js reads)
 // and mark the queue item imported so it drops out of the Step 1 grid.
+//
+// Over an existing file it no longer replaces wholesale (sales tool, 2026-11-14): whatever the
+// lead carried over (`_meta.lead_facts`, lib/leadCarryover.ts) is kept wherever the onboarding
+// answers give no value of their own. The answers win everywhere they do. A file with no lead data
+// is replaced exactly as before.
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
@@ -33,7 +40,8 @@ export async function POST(req: Request) {
       );
     }
 
-    writeClientIntake(repoRoot, slug, item.intake as IntakeEnvelope);
+    const existing = existsSync(siteTsPath) ? await loadIntake(siteTsPath) : null;
+    writeClientIntake(repoRoot, slug, mergeIntakeOverLead(existing, item.intake as IntakeEnvelope));
     await markIntakeImported(id);
     // An intake in the queue is a submitted wizard, which is exactly what the Build/Onboard
     // gate waits for. This also unlocks a converted-lead shell that gets its real data by

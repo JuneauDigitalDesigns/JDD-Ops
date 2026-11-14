@@ -19,6 +19,8 @@
  * and a manual lead has no callId.
  */
 
+import type { ReviewSource } from '@jdd/schema';
+
 export type LeadStage = 'new' | 'qualified' | 'quoted' | 'won' | 'lost';
 export type LeadSource = 'form' | 'call' | 'manual';
 export type PlanInterest = 'starter' | 'growth' | 'enterprise';
@@ -63,6 +65,124 @@ export interface QueuedLead {
    * while this id cannot. Prefer this one when resolving; fall back to the slug.
    */
   clientRecordId?: string;
+
+  // ── Sales tool (2026-11-14) ─────────────────────────────────────────────────
+  // What the operator knows about the business, for the instant preview and, on conversion, the
+  // client's starting data (lib/leadCarryover.ts). All optional: older leads, and every lead the
+  // agency site writes, have none of them.
+
+  /** The business's current website, normalized to an absolute http(s) URL. */
+  websiteUrl?: string;
+  /** The town the business is based in. */
+  mainTown?: string;
+  /** The other towns it serves; the main town is not repeated here. */
+  serviceTowns?: string[];
+  /** Trade chips, in the order picked. The first vertical chip is the preview's template. */
+  trades?: LeadTrade[];
+  /**
+   * The operator's "owner allowed the scan" tick, as the epoch ms it was ticked. Absent means not
+   * allowed: the scan route refuses (lib/leadScan.ts).
+   */
+  scanAllowedAt?: number;
+  /** The last permitted scan's results. Replaced whole by the next scan. */
+  scan?: LeadScan;
+  /** Photos from the business's site that passed every check (lib/photoCheck.ts). URLs only. */
+  photos?: LeadPhoto[];
+  /** Reviews the operator typed in. Never scanned. */
+  reviews?: LeadReview[];
+  /** Services the operator typed on the card. Scanned ones stay in `scan.services`. */
+  services?: string[];
+  /**
+   * Scanned items the operator removed, by key: `fact:<field>`, `service:<value>`, `town:<value>`
+   * (values compared case-insensitively). Kept across rescans; dismissed items never carry over.
+   */
+  scanDismissed?: string[];
+  /** Images the last scan found and refused, with why. Replaced by each scan, at most 40. */
+  photosRejected?: LeadPhotoReject[];
+}
+
+/** Why a scanned image was not kept (lib/photoCheck.ts, lib/leadScan.ts). */
+export type PhotoRejectReason =
+  | 'logo-or-icon'
+  | 'robots'
+  | 'fetch-failed'
+  | 'wrong-type'
+  | 'too-small'
+  | 'too-large'
+  | 'aspect'
+  | 'transparent'
+  | 'not-a-photo'
+  | 'blurry'
+  | 'unreadable'
+  | 'duplicate'
+  | 'site-unreliable';
+
+export interface LeadPhotoReject {
+  url: string;
+  sourcePage: string;
+  reason: PhotoRejectReason;
+}
+
+/** The five vertical templates a trade chip can name. */
+export const LEAD_TRADE_VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing'] as const;
+export type LeadTradeVertical = (typeof LEAD_TRADE_VERTICALS)[number];
+
+/** A trade chip: one of the vertical templates, or a trade typed in. */
+export type LeadTrade = { kind: 'vertical'; id: LeadTradeVertical } | { kind: 'custom'; label: string };
+
+/** One scanned fact and the page it was read on. */
+export interface LeadFact {
+  value: string;
+  sourceUrl: string;
+}
+
+export const LEAD_SCAN_FIELDS = [
+  'name', 'phone', 'email', 'address', 'mainTown', 'tagline', 'license', 'established', 'hours',
+] as const;
+export type LeadScanField = (typeof LEAD_SCAN_FIELDS)[number];
+
+export interface LeadScan {
+  at: number;
+  /** The page the scan started from. */
+  url: string;
+  /** Every page that was read: robots.txt allowed each one. */
+  pages: string[];
+  facts: Partial<Record<LeadScanField, LeadFact>>;
+  serviceTowns: LeadFact[];
+  services: LeadFact[];
+  /** How many candidate photos were looked at; `photos` on the lead holds the ones that passed. */
+  photosChecked: number;
+}
+
+/**
+ * A photo on the business's own site that passed every check. Stored as its URL: the preview
+ * hotlinks it, and it is downloaded only on conversion (lib/leadPhotos.ts).
+ */
+export interface LeadPhoto {
+  url: string;
+  /** The page it was found on. */
+  sourcePage: string;
+  width: number;
+  height: number;
+  contentType: string;
+  /** The page's own alt text, or ''. */
+  alt: string;
+}
+
+/** A review the operator typed in from a real profile. `verbatim` is the word-for-word tick. */
+export interface LeadReview {
+  id: string;
+  q: string;
+  a: string;
+  stars: number;
+  source: ReviewSource;
+  sourceUrl?: string;
+  /** ISO date (YYYY-MM-DD or YYYY-MM). */
+  date?: string;
+  town?: string;
+  /** Service slug, if the review is about one. */
+  service?: string;
+  verbatim: boolean;
 }
 
 /**

@@ -4,6 +4,8 @@ import { intakeQueueConfigured, listPendingIntakes } from './intakeQueue';
 import { patchLead, type QueuedLead } from './leadQueue';
 import { clientRecordsConfigured, ensureClientRecord } from './clientRecord';
 import { slugify } from './slugify';
+import { resolveRepoRoot } from './export';
+import { carryLeadIntoClient } from './leadCarryoverIo';
 
 /**
  * Close the loop between the funnel and the client roster.
@@ -44,12 +46,18 @@ import { slugify } from './slugify';
  * falls back to the lead's, and when neither exists no record is created — the lead is
  * still marked won, and the backfill or onboard.js will create the record from disk later.
  * Marking a won deal won should never be blocked on an address nobody collected.
+ *
+ * Carryover (sales tool, 2026-11-14): when clients/<slug>/site.ts exists, the lead's real facts,
+ * photos and ticked reviews fill whatever it has no value for (lib/leadCarryoverIo.ts). Onboarding
+ * answers already there are never overwritten. The name-slug heuristic below passes
+ * `carryOver: false`: a guessed match may be another business, and must not write into its file.
  */
 export async function convertLead(
   lead: QueuedLead,
   slug: string,
-  opts: { email?: string; siteSlugs?: string[] } = {},
+  opts: { email?: string; siteSlugs?: string[]; carryOver?: boolean } = {},
 ): Promise<QueuedLead | null> {
+  if (opts.carryOver !== false) await carryLeadSafely(lead, slug);
   const email = (opts.email ?? lead.email ?? '').trim();
 
   let clientRecordId: string | undefined;
@@ -73,6 +81,15 @@ export async function convertLead(
       text: `Converted to client — ${slug}${clientRecordId ? '' : ' (no email on file, record deferred)'}`,
     },
   });
+}
+
+/** Carryover never blocks a conversion: a failure is logged and the conversion goes on. */
+export async function carryLeadSafely(lead: QueuedLead, slug: string): Promise<void> {
+  try {
+    await carryLeadIntoClient(resolveRepoRoot(), slug, lead);
+  } catch (e) {
+    console.error('[leadConversion] carryover failed', e);
+  }
 }
 
 /**
@@ -115,7 +132,7 @@ export async function reconcileWon(leads: QueuedLead[]): Promise<QueuedLead[]> {
     // Route through convertLead so the heuristic and the explicit action write the same
     // shape. The record work only runs for a lead that actually matched, preserving the
     // zero-writes-on-a-settled-funnel property: `candidates` already excludes won/lost.
-    const updated = await convertLead(lead, hit);
+    const updated = await convertLead(lead, hit, { carryOver: false });
     if (updated) updates.set(lead.id, updated);
   }
 

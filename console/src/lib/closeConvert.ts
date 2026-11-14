@@ -1,7 +1,7 @@
 import 'server-only';
 import { isOrderPaid, type OperatorOrder } from '@jdd/schema';
 import { getLead } from './leadQueue';
-import { convertLead } from './leadConversion';
+import { carryLeadSafely, convertLead } from './leadConversion';
 import { resolveRepoRoot, seedClientFolder } from './export';
 import { agencyOrders } from './salesOrders';
 import { appendAudit } from './audit';
@@ -52,6 +52,8 @@ export async function convertPaidOrder(order: OperatorOrder): Promise<{ ok: bool
   if (!lead) {
     steps.push({ id: 'lead', ok: false, detail: 'The lead no longer exists.' });
   } else if (lead.convertedSlug === slug) {
+    // A rerun: the lead's facts fill anything still empty (a first run that stopped part way).
+    await carryLeadSafely(lead, slug);
     steps.push({ id: 'lead', ok: true, detail: 'Moved to Clients' });
   } else {
     const updated = await convertLead(lead, slug, { email: order.client.email });
