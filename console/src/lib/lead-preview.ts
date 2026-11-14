@@ -25,6 +25,7 @@ import { fillImagePlaceholders } from '@/data/image-placeholders';
 import { establishedYear, leadFacts, leadSitePatch, reviewComplete } from '@/lib/leadFacts';
 import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
+import { primaryCity } from '@/lib/serviceLinks';
 
 export const DEFAULT_PREVIEW_VERTICAL: LeadTradeVertical = 'hvac';
 
@@ -229,10 +230,14 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
   };
   const services: PreviewService[] = serviceItems.map((s) => ({ name: String(s.t), slug: s.slug, real: leadServices.length > 0 }));
 
-  // Towns: every town gets a page, with the S68 intro.
+  // Towns: every town but the main city gets a page, with the S68 intro. The main city links home
+  // (L4), from the Areas page and the computer Areas menu alike, so it never gets a mock town page.
   const slugs = townSlugs(content);
   const area = (content.extensions?.serviceArea ?? []) as string[];
-  const towns: PreviewTown[] = area.map((town, i) => ({ town, slug: slugs[i] }));
+  const home = primaryCity(content).toLowerCase();
+  const towns: PreviewTown[] = area
+    .map((town, i) => ({ town, slug: slugs[i] }))
+    .filter((t) => t.town.toLowerCase() !== home);
   const areaCopy: Record<string, { intro: string }> = {};
   if (name && phone) for (const t of towns) areaCopy[t.slug] = { intro: PREVIEW.townIntro(name, t.town, phone) };
 
