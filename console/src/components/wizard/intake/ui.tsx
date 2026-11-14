@@ -35,6 +35,7 @@ const CHIP_STYLE: Record<FactSource, { bg: string; fg: string; border?: string }
   form: { bg: 'rgba(31,111,120,.12)', fg: '#1a5d65' },
   close: { bg: 'transparent', fg: 'var(--ui-fg-2)', border: '1px solid var(--ui-rule-strong)' },
   console: { bg: 'var(--ui-surface-2)', fg: 'var(--ui-fg-2)' },
+  lead: { bg: 'rgba(31,111,120,.06)', fg: '#1a5d65', border: '1px solid rgba(31,111,120,.35)' },
   preset: { bg: 'var(--warn-glow)', fg: '#7d500f' },
   notGiven: { bg: 'transparent', fg: '#7d500f', border: '1px dashed rgba(200,132,42,.7)' },
   notAsked: { bg: 'transparent', fg: 'var(--ui-fg-3)', border: '1px dashed var(--ui-rule-strong)' },
@@ -44,6 +45,8 @@ const SOURCE_TITLE: Record<FactSource, string> = {
   form: "Supplied by the client's onboarding form",
   close: 'Supplied at the sales-call close',
   console: 'Entered in the console',
+  // Approved word for word by Xander, 2026-11-14.
+  lead: 'Carried over from the lead card when the lead became a client',
   preset: "The vertical preset's placeholder: not this client's value",
   notGiven: 'Asked on the onboarding form and left blank',
   notAsked: 'Never asked: this client predates the question',

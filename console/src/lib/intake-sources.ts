@@ -1,11 +1,14 @@
 /**
  * Where an intake value came from, for the intake's source chips and its Still to do list.
  *
- * Five answers, plus two kinds of empty:
+ * Six answers, plus two kinds of empty:
  *   form     — the client's onboarding form supplied it.
  *   close    — the sales-call close supplied it (a close seeds the business name, plan and
  *              industry onto the vertical preset; nothing else).
  *   console  — typed in the console (an operator edit).
+ *   lead     — carried over from the lead card and its permitted scan when the lead became this
+ *              client (lib/leadCarryover.ts), at a path `_meta.lead_facts` lists. Onboarding
+ *              answers replace it; it fills what they leave.
  *   preset   — showing the vertical preset's placeholder. Counts as missing: a placeholder is
  *              not a fact about this client.
  *   notGiven — empty, and `_meta.missing_fields` flags it: the form asked and it was left blank.
@@ -22,7 +25,22 @@ import { getPath } from '@/lib/merge';
 import { missingFields, isFieldFlagged } from '@/lib/flags';
 import type { SiteContent } from '@/data/site';
 
-export type FactSource = 'form' | 'close' | 'console' | 'preset' | 'notGiven' | 'notAsked';
+export type FactSource = 'form' | 'close' | 'console' | 'lead' | 'preset' | 'notGiven' | 'notAsked';
+
+/** The `_meta` key that lists the paths whose value came from the lead (lib/leadCarryover.ts). */
+export const LEAD_FACTS_KEY = 'lead_facts';
+
+/** The paths a site's `_meta.lead_facts` records, or []. */
+export function leadPaths(site: unknown): string[] {
+  const meta = (site as { _meta?: Record<string, unknown> } | null)?._meta ?? {};
+  const list = meta[LEAD_FACTS_KEY];
+  return Array.isArray(list) ? list.filter((p): p is string => typeof p === 'string' && p.length > 0) : [];
+}
+
+/** True when `path` is a lead path or sits beneath one. */
+export function isLeadPath(site: unknown, path: string): boolean {
+  return leadPaths(site).some((p) => path === p || path.startsWith(`${p}.`));
+}
 
 export interface SourceContext {
   /** What was merged and is shown: preset ← imported ← generated ← edits. */
@@ -70,14 +88,15 @@ export function sourceOf(ctx: SourceContext, path: string): FactSource {
   if (edited(ctx.edits, path)) return 'console';
   const fromImport = ctx.imported ? getPath(ctx.imported, path) : undefined;
   if (hasValue(fromImport) && !same(fromImport, getPath(ctx.preset, path))) {
+    if (isLeadPath(ctx.imported, path)) return 'lead';
     return seededByClose(ctx.imported) ? 'close' : 'form';
   }
   return 'preset';
 }
 
-/** Supplied by someone for this client: the form, the close or the console. */
+/** Supplied by someone for this client: the form, the close, the console or the lead. */
 export function isSupplied(source: FactSource): boolean {
-  return source === 'form' || source === 'close' || source === 'console';
+  return source === 'form' || source === 'close' || source === 'console' || source === 'lead';
 }
 
 /** Chip text. Neutral labels only (console copy rule). */
@@ -85,6 +104,8 @@ export const SOURCE_LABEL: Record<FactSource, string> = {
   form: 'Form',
   close: 'Close',
   console: 'Console',
+  // Approved word for word by Xander, 2026-11-14.
+  lead: 'Lead',
   preset: 'Preset',
   notGiven: 'Not given',
   notAsked: 'Not asked',

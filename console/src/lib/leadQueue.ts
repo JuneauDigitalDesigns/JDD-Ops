@@ -15,10 +15,11 @@ import { loadKvCredentials } from './opsSecrets';
 
 export type {
   LeadStage, LeadSource, PlanInterest, LeadActivity, QueuedLead, DemoCall,
+  LeadTrade, LeadFact, LeadScan, LeadPhoto, LeadReview, LeadPhotoReject, PhotoRejectReason,
 } from './leadTypes';
 export { LEAD_STAGES } from './leadTypes';
 
-import type { DemoCall, LeadStage, PlanInterest, QueuedLead } from './leadTypes';
+import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadStage, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
 
 let _redis: Redis | null = null;
 
@@ -109,6 +110,19 @@ export interface LeadPatch {
   email?: string | null;
   trade?: string | null;
   planInterest?: PlanInterest | null;
+  // Sales tool (2026-11-14). null clears an optional field; a list replaces the stored one whole.
+  websiteUrl?: string | null;
+  mainTown?: string | null;
+  serviceTowns?: string[];
+  trades?: LeadTrade[];
+  /** The "owner allowed the scan" tick as epoch ms; null clears it. */
+  scanAllowedAt?: number | null;
+  scan?: LeadScan;
+  photos?: LeadPhoto[];
+  reviews?: LeadReview[];
+  services?: string[];
+  scanDismissed?: string[];
+  photosRejected?: LeadPhotoReject[];
   /** Appended to the trail. Callers describe the change; this file timestamps it. Accepts one or many. */
   activity?: { kind: string; text: string } | { kind: string; text: string }[];
 }
@@ -143,6 +157,19 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.email !== undefined) next.email = patch.email === null ? undefined : patch.email;
   if (patch.trade !== undefined) next.trade = patch.trade === null ? undefined : patch.trade;
   if (patch.planInterest !== undefined) next.planInterest = patch.planInterest;
+  if (patch.websiteUrl !== undefined) next.websiteUrl = patch.websiteUrl ?? undefined;
+  if (patch.mainTown !== undefined) next.mainTown = patch.mainTown ?? undefined;
+  if (patch.serviceTowns !== undefined) next.serviceTowns = patch.serviceTowns;
+  if (patch.trades !== undefined) next.trades = patch.trades;
+  if (patch.scanAllowedAt !== undefined) next.scanAllowedAt = patch.scanAllowedAt ?? undefined;
+  if (patch.scan !== undefined) next.scan = patch.scan;
+  if (patch.photos !== undefined) next.photos = patch.photos;
+  if (patch.reviews !== undefined) next.reviews = patch.reviews;
+  if (patch.services !== undefined) next.services = patch.services;
+  if (patch.scanDismissed !== undefined) next.scanDismissed = patch.scanDismissed;
+  if (patch.photosRejected !== undefined) next.photosRejected = patch.photosRejected;
+  // Absent rather than undefined-valued, so the stored JSON stays the shape the site side writes.
+  for (const k of ['websiteUrl', 'mainTown', 'scanAllowedAt'] as const) if (next[k] === undefined) delete next[k];
   if (patch.activity) {
     const entries = Array.isArray(patch.activity) ? patch.activity : [patch.activity];
     for (const a of entries) {
