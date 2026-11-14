@@ -20,6 +20,7 @@ import { SCAN_ERROR_TEXT } from '@/lib/leadSalesCopy';
 import { FACT_LABEL, PHOTO_REASON, REVIEW_FORM, TOOL } from '@/lib/lead-sales-ui-copy';
 import { buildLeadPreview } from '@/lib/lead-preview';
 import { LEAD_SCAN_FIELDS, type LeadReview, type QueuedLead } from '@/lib/leadTypes';
+import { reviewStars } from '@/lib/reviewStars';
 import type { ScanErrorCode } from '@/lib/leadScan';
 import type { SalesPatch } from './BusinessTab';
 
@@ -59,7 +60,7 @@ function linkFor(raw: string): string {
 
 function asDraft(r: LeadReview): ReviewDraft {
   return {
-    source: r.source ?? '', sourceUrl: r.sourceUrl ?? '', a: r.a ?? '', stars: r.stars ?? 0, date: '', q: r.q ?? '',
+    source: r.source ?? '', sourceUrl: r.sourceUrl ?? '', a: r.a ?? '', stars: reviewStars(r) ?? 0, date: '', q: r.q ?? '',
     service: r.service ?? '', town: r.town ?? '', company: '', verbatim: r.verbatim === true, index: null,
   };
 }
@@ -163,7 +164,7 @@ export default function SitePreviewTab({
   // ── Reviews
   const reviews = lead.reviews ?? [];
   const [editId, setEditId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<LeadReview>(() => ({ id: newId(), q: '', a: '', stars: 5, source: 'google', verbatim: false }));
+  const [draft, setDraft] = useState<LeadReview>(() => ({ id: newId(), q: '', a: '', stars: 0, source: 'google', verbatim: false }));
   const [linkDraft, setLinkDraft] = useState('');
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const view = useMemo(() => leadFacts(lead), [lead]);
@@ -187,7 +188,7 @@ export default function SitePreviewTab({
   function startNew() {
     setEditId(null);
     setLinkDraft('');
-    setDraft({ id: newId(), q: '', a: '', stars: 5, source: 'google', verbatim: false });
+    setDraft({ id: newId(), q: '', a: '', stars: 0, source: 'google', verbatim: false });
   }
   function edit(r: LeadReview) {
     setEditId(r.id);

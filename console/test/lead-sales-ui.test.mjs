@@ -235,3 +235,13 @@ test('the approved words, as approved (spot check of the lines a lead sees)', ()
   const copy = read('lib/lead-sales-ui-copy.ts').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/[–—]/.test(copy), 'no dashes in the copy');
 });
+
+// The intake's editor starts a review with no rating (2026-11-14, no-invented-stars.test.mjs). The
+// Sales tool's form is that form, miniaturized, and started every new review at five stars: an
+// operator who never touched the stars saved a five-star rating nobody gave.
+test('a new review in the Sales tool starts with no rating, like the intake’s', () => {
+  const tab = read('components/leads/SitePreviewTab.tsx');
+  const drafts = tab.match(/\{ id: newId\(\), [^}]*\}/g) ?? [];
+  assert.equal(drafts.length, 2, 'the first draft and the one New review starts');
+  for (const d of drafts) assert.match(d, /stars: 0,/, d);
+});
