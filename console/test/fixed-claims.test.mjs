@@ -46,9 +46,15 @@ export function fixedCopyClaims() {
       ...[...src.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]),
       ...[...src.matchAll(/'([^'\n]{10,})'|"([^"\n]{10,})"/g)].map((m) => m[1] ?? m[2]),
     ];
+    // A short JSX text run is visible copy too: PlumbingTrust's lone giant "24/7" (2026-11-14) was
+    // under 8 characters with no "word word" run, so this skipped it and every plumbing site claimed
+    // 24/7. A JSX run that short is checked whatever it looks like; the filter stays for the rest,
+    // where it keeps class names and ids out.
+    const jsx = new Set([...src.matchAll(/>([^<>{}]+)</g)].map((m) => decode(m[1].replace(/\s+/g, ' ').trim())));
     for (const raw of runs) {
       const text = decode(raw.replace(/\s+/g, ' ').trim());
-      if (text.length < 8 || !/[a-z] [a-z]/i.test(text)) continue;
+      const shortJsx = jsx.has(text) && text.length < 8;
+      if (!shortJsx && (text.length < 8 || !/[a-z] [a-z]/i.test(text))) continue;
       const claims = claimsIn(text);
       if (claims.length) out.push({ file: relative(CATALOG, file).replace(/\\/g, '/'), claims, text });
     }
@@ -69,6 +75,9 @@ export const WIRED_TO_FACT = new Map([
   // Rendered only inside `radius ?`, i.e. when the client gave extensions.serviceRadiusMiles: a
   // mobile-service radius is the fact that "we come to you" states.
   ['trust/DetailTrust.tsx|We come to you,', 'extensions.serviceRadiusMiles'],
+  // Rendered only inside `allHours &&`, i.e. when the client's own hours say 24/7
+  // (lib/openAllHours.ts). plumbing-no-invented-247.test.mjs renders both sides.
+  ['trust/PlumbingTrust.tsx|24/7', 'extensions.hours'],
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {
