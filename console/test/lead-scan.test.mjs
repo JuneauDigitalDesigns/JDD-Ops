@@ -80,6 +80,11 @@ test('PATCH takes typed services and dismissal keys as whole lists, and refuses 
   assert.deepEqual(ok.patch.scanDismissed, ['fact:license', 'town:Davenport']);
   assert.equal(parseSalesFields({ scanDismissed: ['license'] }, BASE).ok, false);
   assert.equal(parseSalesFields({ services: [''] }, BASE).ok, false);
+  // A review with no rating is 0 stars (or absent, stored as 0); 6 is refused.
+  const review = { id: 'r', q: 'Q', a: 'A', source: 'client', verbatim: true };
+  assert.equal(parseSalesFields({ reviews: [{ ...review, stars: 0 }] }, BASE).patch.reviews[0].stars, 0);
+  assert.equal(parseSalesFields({ reviews: [review] }, BASE).patch.reviews[0].stars, 0);
+  assert.equal(parseSalesFields({ reviews: [{ ...review, stars: 6 }] }, BASE).ok, false);
   // Photos: removal only, never an addition.
   const lead = { ...BASE, photos: [{ url: 'https://a.com/1.jpg' }, { url: 'https://a.com/2.jpg' }] };
   assert.deepEqual(parseSalesFields({ photos: ['https://a.com/2.jpg', 'https://evil.com/x.jpg'] }, lead).patch.photos, [{ url: 'https://a.com/2.jpg' }]);

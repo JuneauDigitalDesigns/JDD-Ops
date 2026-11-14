@@ -174,6 +174,7 @@ export interface LeadReview {
   id: string;
   q: string;
   a: string;
+  /** 1-5, or 0 for no rating (shown without stars). */
   stars: number;
   source: ReviewSource;
   sourceUrl?: string;
