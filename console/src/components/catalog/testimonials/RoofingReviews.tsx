@@ -17,7 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { reviewStars } from '@/lib/reviewStars';
+import { ratingStars, reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'roofing-reviews',
@@ -34,6 +34,8 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
   const items = testimonials.items.filter((t) => t.q?.trim()).slice(0, 2);
   if (!items.length) return null;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
 
   return (
     <section className="py-14 lg:py-[88px]" style={{ background: 'color-mix(in srgb, var(--bg-soft) 70%, var(--rule))' }}>
@@ -48,7 +50,9 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
               <div className="mt-4 font-heading text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] text-[color:var(--accent-2)] tabular-nums lg:text-[80px]">
                 {review.rating}
               </div>
-              <div className="mt-3 text-[21px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</div>
+              {badgeStars && (
+                <div className="mt-3 text-[21px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></div>
+)}
               <div className="mt-2 text-[13.5px] text-onInkSoft">Based on {review.count}+ verified reviews</div>
             </div>
           )}

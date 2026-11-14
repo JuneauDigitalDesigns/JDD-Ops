@@ -12,7 +12,7 @@
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { reviewStars } from '@/lib/reviewStars';
+import { ratingStars, reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'plumbing-reviews',
@@ -81,6 +81,8 @@ export default function PlumbingReviews({ content = CONTENT }: { content?: SiteC
   const items = testimonials.items.filter((t) => t.q?.trim());
   if (!items.length) return null;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
   const [first, ...rest] = items.slice(0, 3);
 
   return (
@@ -102,7 +104,9 @@ export default function PlumbingReviews({ content = CONTENT }: { content?: SiteC
             <div className="shadow-brand-1 flex items-center gap-[14px] rounded-full border border-rule bg-bg px-[22px] py-3 sm:px-[26px] sm:py-[14px]">
               <span className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.02em] text-accent">{review.rating}</span>
               <span>
-                <span className="block text-[14px] leading-none tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</span>
+                {badgeStars && (
+                  <span className="block text-[14px] leading-none tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
+)}
                 <span className="mt-1 block text-[12.5px] font-semibold leading-none text-inkSoft">{review.count}+ verified reviews</span>
               </span>
             </div>

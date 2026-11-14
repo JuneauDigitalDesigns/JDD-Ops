@@ -11,7 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { reviewStars } from '@/lib/reviewStars';
+import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
@@ -87,6 +87,8 @@ export default function LawnReviews({ content = CONTENT }: { content?: SiteConte
   const items = testimonials.items.filter((t) => t.q?.trim()).slice(0, 3);
   if (!items.length) return null;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
   const avatars = images.testimonials?.avatars ?? [];
   const avatarAt = (i: number) => avatars[i % Math.max(avatars.length, 1)];
   const [first, ...rest] = items;
@@ -108,7 +110,9 @@ export default function LawnReviews({ content = CONTENT }: { content?: SiteConte
             <div className="shadow-brand-1 mt-[22px] inline-flex items-center gap-3.5 rounded-[18px] border border-rule bg-bg px-[26px] py-[14px]">
               <span className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.02em] text-accent">{review.rating}</span>
               <span className="flex flex-col items-start gap-0.5">
-                <span className="text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</span>
+                {badgeStars && (
+                  <span className="text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
+)}
                 <span className="text-[12.5px] font-semibold text-inkSoft">Based on {review.count}+ verified reviews</span>
               </span>
             </div>

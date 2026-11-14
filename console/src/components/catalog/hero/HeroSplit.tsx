@@ -23,6 +23,7 @@
 import { PhoneCall, CheckCircle, Star, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E, useEditing } from '@/lib/editable';
+import { ratingStars } from '@/lib/reviewStars';
 import { responsiveImage, responsivePicture } from '@/lib/img';
 import { LeadForm } from '@/lib/LeadForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
@@ -81,6 +82,8 @@ export default function HeroSplit({
   // URL) webpSrcSet is undefined and the responsiveImage fallback below renders instead.
   const heroPic = slide?.url ? responsivePicture(slide.url, { avif: true }) : null;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
 
   // Brand-tinted depth: a navy (accent2) shadow rather than a neutral grey one. color-mix keeps
   // it derived from the live token, so a per-section accent2 edit recolours the tiles' depth too.
@@ -138,11 +141,13 @@ export default function HeroSplit({
           {review && (
             /* Not LCP — staggers in. */
             <p className="hero-rise mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] font-bold" style={{ animationDelay: '0.05s' }}>
-              <span className="flex text-[color:var(--accent-200)]" aria-hidden="true">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <Star key={i} size={17} weight="fill" className={i < Math.round(review.rating) ? '' : 'opacity-25'} />
-                ))}
-              </span>
+              {badgeStars && (
+                <span className="flex text-[color:var(--accent-200)]" aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <Star key={i} size={17} weight="fill" className={i < badgeStars.filled ? '' : 'opacity-25'} />
+                  ))}
+                </span>
+              )}
               <span>{review.rating}</span>
               <span className="font-semibold text-onInkSoft">from {review.count}+ customer reviews</span>
             </p>

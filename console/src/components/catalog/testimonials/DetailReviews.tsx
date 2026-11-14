@@ -13,7 +13,7 @@
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { reviewStars } from '@/lib/reviewStars';
+import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
@@ -34,6 +34,8 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
   const items = testimonials.items.filter((t) => t.q?.trim());
   if (!items.length) return null;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
   const avatars = images.testimonials?.avatars ?? [];
 
   return (
@@ -51,7 +53,9 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
               <div className="mt-[18px] font-heading text-[60px] font-extrabold leading-none tracking-[-0.016em] text-accent sm:text-[72px]">
                 {review.rating}
               </div>
-              <div className="mt-1.5 text-[19px] tracking-[4px] text-accent" aria-hidden="true">★★★★★</div>
+              {badgeStars && (
+                <div className="mt-1.5 text-[19px] tracking-[4px] text-accent" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></div>
+)}
               <div
                 className="mt-3 text-[12px] font-bold uppercase leading-none tracking-[0.18em]"
                 style={{ color: 'color-mix(in srgb, var(--ink-soft) 70%, var(--bg))' }}

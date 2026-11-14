@@ -11,6 +11,7 @@
 import { Star, SealCheck } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { ratingStars } from '@/lib/reviewStars';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
 export const meta = {
@@ -38,6 +39,8 @@ export default function TrustReviewsAggregate({
   const s = skinClasses(skin);
   const { extensions, trust } = content;
   const review = extensions?.reviewBadge ?? null;
+  // The badge's stars are its real rating, rounded, the rest outlined; none without one.
+  const badgeStars = ratingStars(review?.rating);
   // Real certifications only — trustBadges first, then the notable-clients logos.
   const certs = (extensions?.trustBadges?.length ? extensions.trustBadges : trust?.logos) ?? [];
 
@@ -49,11 +52,13 @@ export default function TrustReviewsAggregate({
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-3 text-center">
         {review ? (
           <>
-            <div className="flex items-center gap-1 text-accent" aria-hidden="true">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={30} weight={i < Math.round(review.rating) ? 'fill' : 'regular'} />
-              ))}
-            </div>
+            {badgeStars && (
+              <div className="flex items-center gap-1 text-accent" aria-hidden="true">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} size={30} weight={i < badgeStars.filled ? 'fill' : 'regular'} />
+                ))}
+              </div>
+            )}
             <p className={`font-heading text-4xl font-bold ${s.heading}`}>{review.rating.toFixed(1)} out of 5</p>
             <p className={s.body}>
               Rated by <span className={`font-semibold ${s.heading}`}>{review.count}+</span>{' '}

@@ -26,6 +26,7 @@
 import { PhoneCall, Check, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { ratingStars } from '@/lib/reviewStars';
 import { LeadForm } from '@/lib/LeadForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
@@ -64,6 +65,8 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
 export default function HvacHero({ content = CONTENT }: { content?: SiteContent }) {
   const { hero, brand, extensions, images, _meta } = content;
   const review = extensions.reviewBadge;
+  // The badge's stars are its real rating, rounded, the rest faded; none without one.
+  const badgeStars = ratingStars(review?.rating);
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
@@ -106,7 +109,9 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
         <div className="max-w-[640px]">
           {review && (
             <div className="hero-rise flex items-center gap-[9px] text-[15px] font-bold text-onInk">
-              <span className="tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</span> {review.rating}
+              {badgeStars && (
+                <span className="tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
+)} {review.rating}
               <span className="font-semibold text-onInkSoft">from {review.count}+ verified reviews</span>
             </div>
           )}
