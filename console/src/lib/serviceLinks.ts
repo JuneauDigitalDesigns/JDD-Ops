@@ -4,7 +4,7 @@
  * KEEP IN STEP: this file is byte-identical in console/src/lib and template/src/lib, because the
  * catalog components import it in the Studio preview AND in every client repo
  * (console/test/service-pages.test.mjs). Client repos have no @jdd/schema dependency, so it reads
- * content structurally and imports nothing.
+ * content structurally and imports only its sibling lib/reviewStars.ts, which imports nothing.
  *
  * `serviceSlugs` and `primaryCity` repeat the console's gate (src/lib/servicePages.ts) on purpose:
  * that module can't ship to a client repo. The test runs both over the same content and fails if
@@ -14,6 +14,7 @@
  * slugs into `content.servicePages` (as it writes `nav`), and the Studio injects the same list into
  * its preview. A service not in that list is linked from nowhere (Xander, 2026-11-10).
  */
+import { reviewStars } from '@/lib/reviewStars';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
@@ -175,7 +176,8 @@ export function serviceQuestions(content: unknown, s: ServiceRef, max = 5): Serv
   return out;
 }
 
-export type ServiceReview = { q: string; a: string; r: string; path: string };
+/** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. */
+export type ServiceReview = { q: string; a: string; r: string; path: string; stars: number | null };
 export type ServicePhoto = { url: string; alt: string; title: string; meta: string; path: string };
 
 /**
@@ -189,7 +191,7 @@ export function serviceProof(content: unknown, s: ServiceRef): { reviews: Servic
   const reviews = arr(obj(c.testimonials).items)
     .map((raw, i) => ({ x: obj(raw), i }))
     .filter(({ x }) => str(x.service) === s.slug && str(x.q) !== '')
-    .map(({ x, i }) => ({ q: str(x.q), a: str(x.a), r: [str(x.company), str(x.r)].filter(Boolean).join(' · '), path: `testimonials.items.${i}` }));
+    .map(({ x, i }) => ({ q: str(x.q), a: str(x.a), r: [str(x.company), str(x.r)].filter(Boolean).join(' · '), path: `testimonials.items.${i}`, stars: reviewStars(x) }));
   const photos = arr(obj(c.work).projects)
     .map((raw, i) => ({ x: obj(raw), i }))
     .filter(({ x }) => str(x.service) === s.slug && str(obj(x.image).url) !== '' && str(obj(x.image).url) !== main)

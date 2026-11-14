@@ -324,8 +324,8 @@ export default function DetailServiceDetail({ content = CONTENT, serviceSlug }: 
             <div className="grid items-stretch gap-[22px]">
               {review && (
                 <figure className={`flex flex-col rounded-[12px] p-6 sm:p-7 lg:p-10 ${GLASS}`}>
-                  <div className="text-[17px] tracking-[3px] text-accent" aria-hidden="true">★★★★★</div>
-                  <blockquote className="mt-4 flex-1 font-heading text-[18px] font-medium leading-[1.55] tracking-[-0.012em] text-ink sm:text-[19px]">
+                  {review.stars && <div className="text-[17px] tracking-[3px] text-accent mb-4" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
+                  <blockquote className="flex-1 font-heading text-[18px] font-medium leading-[1.55] tracking-[-0.012em] text-ink sm:text-[19px]">
                     <E p={`${review.path}.q`}>{review.q}</E>
                   </blockquote>
                   <figcaption className={`mt-6 flex items-center gap-[13px] border-t pt-5 ${HAIR}`}>

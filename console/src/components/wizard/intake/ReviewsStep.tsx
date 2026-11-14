@@ -22,6 +22,7 @@ import type { SetField } from '@/components/fields';
 import { realReviews } from '@/lib/intake-todo';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { EMPTY_DRAFT, applyDraft, draftFromReview, draftMissing, type ReviewDraft } from '@/lib/review-draft';
+import { reviewStars } from '@/lib/reviewStars';
 import { Card, Tag, SourceChip, INPUT, FIELD_LABEL } from './ui';
 
 type Review = SiteContent['testimonials']['items'][number];
@@ -30,7 +31,7 @@ const SOURCE_LABEL: Record<ReviewSource, string> = {
   google: 'Google review', yelp: 'Yelp review', facebook: 'Facebook review', client: 'From the client', other: 'Other',
 };
 const NEEDS_LINK = new Set<ReviewSource>(['google', 'yelp', 'facebook']);
-const BLANK: Review = { q: '', a: '', r: '', company: null, stars: 5 };
+const BLANK: Review = { q: '', a: '', r: '', company: null, stars: 0 };
 
 export default function ReviewsStep({
   content, sources, setField, reviewDraft, onReviewDraftChange,
@@ -114,7 +115,8 @@ export default function ReviewsStep({
               {saved.map(({ t, i }) => (
                 <li key={i} className={`px-3.5 py-3 ${editing === i ? 'bg-uiSurface' : ''}`}>
                   <div className="flex items-center gap-2">
-                    <Stars n={t.stars || 5} />
+                    {/* Its own rating, or no stars: the site draws none for an unrated review either. */}
+                    {reviewStars(t) && <Stars n={reviewStars(t)!} />}
                     {t.source
                       ? <Tag tone="teal">{SOURCE_LABEL[t.source as ReviewSource] ?? t.source}</Tag>
                       : <Tag tone="warn">Source not recorded</Tag>}
@@ -174,7 +176,7 @@ export default function ReviewsStep({
               <legend className={FIELD_LABEL}>Stars</legend>
               <div className="flex">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" aria-label={`${n} star${n === 1 ? '' : 's'}`} aria-pressed={draft.stars === n} onClick={() => set({ stars: n })} className="p-0.5">
+                  <button key={n} type="button" aria-label={`${n} star${n === 1 ? '' : 's'}`} aria-pressed={draft.stars === n} onClick={() => set({ stars: draft.stars === n ? 0 : n })} className="p-0.5">
                     <Star size={20} weight="fill" style={{ color: n <= draft.stars ? 'var(--warn)' : 'var(--ui-rule-strong)' }} />
                   </button>
                 ))}
@@ -231,7 +233,7 @@ export default function ReviewsStep({
 
         <Card title="As it will read" className="hidden 2xl:flex" bodyClassName="space-y-3 p-3.5">
           <div className="space-y-2 rounded-xl border border-uiCardRule/70 bg-panel p-4">
-            <Stars n={draft.stars} />
+            {draft.stars > 0 && <Stars n={draft.stars} />}
             <p className="text-sm leading-relaxed text-uiFg2">{draft.q.trim() || <span className="italic text-uiFg3">Review text</span>}</p>
             <p className="text-[13px]">
               <b>{draft.a.trim() || 'Name'}</b>

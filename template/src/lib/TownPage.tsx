@@ -214,8 +214,9 @@ export function TownBody({
           {reviews.map((r) => (
             <li key={r.path}>
               <figure className={`m-0 h-full p-6 lg:p-8 ${look.card}`}>
-                <div className="tracking-[2px] text-[color:var(--star)]" aria-hidden="true">★★★★★</div>
-                <blockquote className="mt-4 text-[18px] font-medium leading-[1.5] text-ink">
+                {/* Its own rating, or no stars row: never an invented five. */}
+                {r.stars && <div className="mb-4 tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(r.stars)}</div>}
+                <blockquote className="text-[18px] font-medium leading-[1.5] text-ink">
                   <E p={`${r.path}.q`}>{r.q}</E>
                 </blockquote>
                 {r.a && (

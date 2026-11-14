@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowRight, Quotes, Star } from '@phosphor-icons/react';
 import { CONTENT } from '@/data/site';
 import type { SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { reviewStars } from '@/lib/reviewStars';
 
 export const meta = {
   id: 'testimonials-carousel',
@@ -94,7 +95,8 @@ export default function TestimonialsCarousel({ content = CONTENT }: { content?: 
               >
                 <div>
                   <Quotes size={32} weight="fill" className="text-accent/30" aria-hidden="true" />
-                  <div className="mt-3"><StarRow count={t.stars ?? 5} /></div>
+                  {/* Its own rating, or no stars row: never an invented five. */}
+                  {reviewStars(t) && <div className="mt-3"><StarRow count={reviewStars(t)!} /></div>}
                   <p className="mt-3 leading-relaxed text-ink">&ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;</p>
                 </div>
                 <div className="mt-6 flex items-center gap-3">

@@ -304,8 +304,8 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
           <div className="mx-auto grid max-w-[1120px] items-stretch gap-[22px] px-5 sm:px-6">
             {review && (
               <figure className="max-w-[60ch] self-center border-l-[3px] border-accent py-1 pl-[26px]">
-                <div className="text-[14px] tracking-[2px] text-[color:var(--accent-2)]" aria-hidden="true">★★★★★</div>
-                <blockquote className="mt-3 font-heading text-[clamp(19px,1.8vw,22px)] font-medium leading-[1.5] tracking-[-0.012em] text-ink">
+                {review.stars && <div className="text-[14px] tracking-[2px] text-[color:var(--accent-2)] mb-3" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
+                <blockquote className="font-heading text-[clamp(19px,1.8vw,22px)] font-medium leading-[1.5] tracking-[-0.012em] text-ink">
                   <E p={`${review.path}.q`}>{review.q}</E>
                 </blockquote>
                 {(review.a || review.r) && (
