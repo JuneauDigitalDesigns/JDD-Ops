@@ -27,6 +27,7 @@ import {
   type ServicePartId,
 } from '@/lib/service-parts';
 import { Card, ChipListEditor, ToggleChips, Tag, INPUT, SourceChip } from './ui';
+import { ClientFactRows, useClientFacts, CLIENT_TAG } from './ClientFacts';
 import { removalPlan, removalRows, removeService, serviceFromClient } from '@/lib/service-remove';
 import { addServiceItems } from '@/lib/service-structure';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
@@ -318,6 +319,8 @@ function GuidedService({
 }) {
   const base = `services.items.${index}`;
   const done = partsDone(content, index, slug);
+  // Photos and job descriptions the client sent for this service (lib/client-facts.ts).
+  const clientFacts = useClientFacts();
   const hint = servicePageHint(SERVICE_GATE, content, index);
   const area = townChoices(content.extensions?.serviceArea);
   const brandsCarried = content.extensions?.brandsCarried ?? [];
@@ -489,7 +492,16 @@ function GuidedService({
         )}
 
         {part === 'photos' && (
+          <ClientFactRows
+            items={clientFacts.items.filter((f) => f.kind !== 'review' && f.service === slug)}
+            content={content}
+            setField={setField}
+            decide={clientFacts.decide}
+          />
+        )}
+        {part === 'photos' && (
           <JobPhotos
+            keptUrls={clientFacts.keptPhotoUrls}
             name={item.t}
             photos={myPhotos}
             onAdd={(p) => {
@@ -701,8 +713,10 @@ function PreviewBlock({ on, title, lines, hl, cap }: { on: boolean; title: strin
 }
 
 function JobPhotos({
-  name, photos, onAdd, onCaption, onRemove, towns, onTown,
+  name, photos, onAdd, onCaption, onRemove, towns, onTown, keptUrls,
 }: {
+  /** Image urls of photos the client sent and the operator kept: tagged Client (W130). */
+  keptUrls?: Set<string>;
   name: string;
   photos: Array<{ p: Project; k: number }>;
   onAdd: (p: Project) => void;
@@ -765,6 +779,7 @@ function JobPhotos({
                   {towns.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </label>
+              {keptUrls?.has(url) && <Tag tone="teal">{CLIENT_TAG}</Tag>}
               <button type="button" aria-label="Remove photo" onClick={() => onRemove(k)} className="shrink-0 rounded p-1 text-uiFg3 hover:text-uiInk"><Trash size={13} /></button>
             </li>
           );
