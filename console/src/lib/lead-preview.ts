@@ -153,10 +153,6 @@ export interface LeadPreview {
   content: SiteContent;
   services: PreviewService[];
   towns: PreviewTown[];
-  /** Text the lead gave us, for "Mark what's real". */
-  realText: string[];
-  /** The lead's own photo URLs (hotlinked). */
-  realImages: string[];
   counts: { facts: number; photos: number; reviews: number; towns: number; services: number };
 }
 
@@ -246,7 +242,6 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
 
   // Their photos, hotlinked: the hero first, then the about picture.
   const photos = view.photos;
-  const realImages = photos.map((p) => p.url);
   if (photos.length) {
     content = {
       ...content,
@@ -274,20 +269,6 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     areaCopy,
   } as SiteContent;
 
-  const realText = [
-    name,
-    facts.phone ? content.brand?.phone ?? '' : '',
-    facts.email?.value ?? '',
-    facts.address?.value ?? '',
-    facts.tagline?.value ?? '',
-    facts.license?.value ?? '',
-    facts.hours?.value ?? '',
-    year,
-    ...townList,
-    ...(leadServices.length ? leadServices : []),
-    ...items.flatMap((r) => [r.q, r.a]),
-  ].filter((s) => s && s.length >= 2);
-
   const factCount = Object.keys(facts).length + view.serviceTowns.length + view.services.length;
   return {
     vertical,
@@ -295,8 +276,6 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     content,
     services,
     towns,
-    realText,
-    realImages,
     counts: { facts: factCount, photos: photos.length, reviews: items.length, towns: townList.length, services: leadServices.length },
   };
 }
