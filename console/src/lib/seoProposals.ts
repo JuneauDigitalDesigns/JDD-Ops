@@ -7,7 +7,7 @@ import { opsRoot } from './paths';
 import { loadKvCredentials } from './opsSecrets';
 
 /**
- * The console's side of Phase 3: read the nightly job's proposals for a site, and decide them.
+ * The console's side of Phase 3: read the weekly job's proposals for a site, and decide them.
  * Rules live in jdd-ops/lib/search-approvals.js; the proposals themselves in the agency's KV,
  * written by juneau-digital-designs app/lib/search-console-job.ts.
  */
@@ -159,7 +159,7 @@ export async function factsNeeded(proposal: SeoProposal, profile: unknown, facts
   return lib.factsNeeded({ proposal, profile, facts });
 }
 
-/** The nightly job's sign-in health (agency seo-store.ts `jdd:seo:health:v1`). */
+/** The weekly job's sign-in health (agency seo-store.ts `jdd:seo:health:v1`). */
 export interface SeoHealth {
   state: 'ok' | 'failed' | 'zero';
   lastRunAt: string;

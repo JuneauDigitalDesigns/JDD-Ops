@@ -12,7 +12,7 @@ import { SC } from '@/lib/searchConsoleCopy';
  *   - Google Search Console: JDD verifies this site's live address itself, submits the sitemap
  *     and adds the client's Google account (POST /api/manage/search-console/verify). A custom
  *     domain attached later is a new address that needs its own setup.
- *   - Proposed pages: the nightly job's proposals. Approve, Not now, Ask the client for facts
+ *   - Proposed pages: the weekly job's proposals. Approve, Not now, Ask the client for facts
  *     (POST /api/manage/search-console/decide). Approving only lists a spoke for the Studio; it
  *     still needs facts, copy, review and an export. Nothing here publishes a page.
  *

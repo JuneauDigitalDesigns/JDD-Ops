@@ -11,7 +11,7 @@ import { appendAudit } from '@/lib/audit';
 /**
  * L11: JDD verifies a site's Google Search Console property itself, then lists it, submits its
  * sitemap, adds the client's Google account as an owner, and publishes the site's search profile
- * for the agency's nightly job. The client grants nothing.
+ * for the agency's weekly job. The client grants nothing.
  *
  * The property is the host the site actually lives on, as Vercel reports it: the verified custom
  * domain when one is attached, else the vercel.app alias. A custom domain attached later is a NEW

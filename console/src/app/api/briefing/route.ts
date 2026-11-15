@@ -3,7 +3,6 @@ import { severityRank, type Finding, type ReconcileResult, type Severity, type T
 import { listClientContexts } from '@/lib/clients';
 import { reconcileStoreConfigured, getReconcileResults } from '@/lib/reconcileStore';
 import { clientRecordsConfigured, listClientRecords } from '@/lib/clientRecord';
-import { leadQueueConfigured, listLeads, listDemoCalls } from '@/lib/leadQueue';
 import { ticketQueueConfigured, listTickets } from '@/lib/ticketStore';
 import { needsAttention } from '@/lib/ticket-meta';
 import type { SiteMoney } from '@/lib/reconcile';
@@ -12,15 +11,19 @@ import { accountStoreConfigured, getAccount } from '@/lib/accountStore';
 import { fixturesIncludedByDefault } from '@/lib/fixtures';
 import { getFinanceOverview, type FinanceOverview } from '@/lib/financeOverview';
 import Stripe from 'stripe';
-import { callReconcile } from '@/lib/attention/sources/callReconcile';
+import { ATTENTION_SOURCES } from '@/lib/attention/registry';
+import { runAttentionSources } from '@/lib/attention/run';
+import type { AttentionRow } from '@/lib/attention/types';
 
 /**
- * The briefing: everything worth knowing across the whole roster, in one read.
+ * The briefing: the strip at the top of the console's home page (Needs attention + Money).
  *
- * READ-ONLY, and cheap on purpose. It reads cached sweep results, client records and the
- * lead queue — no vendor APIs at all. This is the console's front door, so it has to open
- * instantly and cost nothing; a front door that spends six vendor calls per client would
- * make starting work expensive in a way nothing on screen would explain.
+ * READ-ONLY, and cheap on purpose. It reads cached sweep results, client records, the ticket
+ * queue and the Needs attention sources (KV only), plus one Stripe subscription list. This is
+ * the console's front door, so it has to open fast and cost little; a front door that spends
+ * six vendor calls per client would make starting work expensive in a way nothing on screen
+ * would explain. The home page's card badges are a separate, smaller read (/api/home/counts),
+ * so they never wait on this one.
  *
  * The consequence is that everything here is as fresh as the last sweep, and the payload
  * says so per client. `staleSlugs` names the ones never swept, because a roster showing
@@ -59,15 +62,11 @@ export interface BriefingPayload {
    * Computed by `getFinanceOverview`, which reuses the same tax math /finances leads with.
    */
   finances: FinanceOverview;
-  funnel: {
-    leadsTotal: number;
-    leadsNew: number;
-    demoCalls7d: number;
-    wonAllTime: number;
-    /** call → lead conversion, as a percentage of demo calls that produced a lead. */
-    callToLeadPct: number | null;
-  };
-  stages: Record<string, number>;
+  /**
+   * Rows from every feature-owned source in lib/attention/registry.ts, already run: a source that
+   * couldn't be read is a grey "Couldn’t check {name}" row here, never a silent gap.
+   */
+  attention: AttentionRow[];
   /**
    * Support tickets needing an operator, surfaced prominently on the briefing because they are
    * day-to-day critical work. `needsAttention` is the open + waiting_on_client set, newest
@@ -84,24 +83,12 @@ export interface BriefingPayload {
   /** Same population as `staleSlugs`, with brand names — for a briefing UI that groups
    *  never-swept clients alongside real findings rather than listing bare slugs. */
   stale: { slug: string; brandName: string }[];
-  /**
-   * Client records in KV whose folder isn't on this machine — provisioned elsewhere, or
-   * torn down and left behind. They used to be silently folded into `stages`, which is why
-   * the stage totals didn't match `clientCount`.
-   */
-  recordsWithoutFolder: string[];
-  /**
-   * Clients on disk with no record, so no derived stage. With the field above this closes
-   * the accounting: clientCount === sum(stages) + foldersWithoutRecord.length.
-   */
-  foldersWithoutRecord: string[];
   checkedAt: number | null;
   /** Whether this payload's population includes `_`-prefixed fixtures. */
   includingFixtures: boolean;
 }
 
 const RENEW_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
-const DEMO_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Stop paginating eventually; 500 active subscriptions is far past this roster's scale. */
 const MAX_SUB_PAGES = 5;
@@ -261,69 +248,24 @@ export async function GET() {
     }
   }
 
-  // Client calls missing from their call log (the agency's missed-call reconcile). Interim: this
-  // moves into the Needs attention source registry when the console home lands. A KV failure is
-  // counted as unknown, never shown as all clear.
-  try {
-    for (const r of await callReconcile.read()) {
-      if (r.group.kind !== 'client') continue;
-      counts.red++;
-      issues.push({
-        id: r.id,
-        severity: 'red',
-        area: 'voice',
-        siteSlug: decodeURIComponent(r.href?.match(/[?&]site=([^&]+)/)?.[1] ?? r.group.slug),
-        title: r.title,
-        detail: r.detail,
-        slug: r.group.slug,
-        brandName: r.group.brandName,
-      });
-    }
-  } catch {
-    counts.unknown++;
-  }
-
   issues.sort(
     (a, b) => severityRank(a.severity) - severityRank(b.severity) || a.brandName.localeCompare(b.brandName),
   );
   money.renewingSoon.sort((a, b) => a.at - b.at);
 
-  // ── Stages + overage history, from the client records ────────────────────
+  // ── Overage history, from the client records ─────────────────────────────
   //
-  // Scoped to the SAME client list as everything else. Counting every record in KV made the
-  // stage totals disagree with clientCount, and the extra ones weren't noise — they are
-  // records whose folder isn't on this machine, which is its own situation and now gets
-  // named instead of quietly inflating a total.
-  const stages: Record<string, number> = {};
-  const recordsWithoutFolder: string[] = [];
-  const withRecord = new Set<string>();
+  // Scoped to the SAME client list as everything else, so a record whose folder isn't on this
+  // machine can't add to the Money panel's overage total. (The lifecycle stage counts and the
+  // record/folder reconciliation that also came from this loop left with the Funnel and
+  // Reconciliation panels, when the briefing moved onto the home page.)
   const subscribedSlugs = new Map<string, string>(); // subscriptionId → slug
   if (clientRecordsConfigured()) {
     for (const rec of await listClientRecords().catch(() => [])) {
-      if (!rec.slug || !knownSlugs.has(rec.slug)) {
-        if (rec.slug) recordsWithoutFolder.push(rec.slug);
-        continue;
-      }
-      withRecord.add(rec.slug);
-      stages[rec.stage] = (stages[rec.stage] ?? 0) + 1;
+      if (!rec.slug || !knownSlugs.has(rec.slug)) continue;
       for (const o of rec.ledger?.overages ?? []) money.overageBilledCents += o.billedCents;
     }
   }
-
-  /**
-   * Clients on disk with no record, so no derived stage.
-   *
-   * The counterpart to `recordsWithoutFolder`, and together they close the accounting:
-   *
-   *   clientCount === (sum of stages) + foldersWithoutRecord.length
-   *
-   * Without this the totals silently didn't add up — 6 clients, 4 stages, nothing stale —
-   * and the two missing ones were invisible rather than merely uncounted. In practice they
-   * are clients with no portal account, which `npm run link-portal` fixes.
-   */
-  const foldersWithoutRecord = clients
-    .map((c) => c.slug)
-    .filter((slug) => !withRecord.has(slug));
 
   // Every subscription id the console can tie to a client, for the attribution split below.
   // Sourced from the portal account records rather than the sweep cache, so a client that
@@ -341,35 +283,6 @@ export async function GET() {
   }
 
   const stripeFacts = await loadStripeFacts(subscribedSlugs);
-
-  // ── Funnel ───────────────────────────────────────────────────────────────
-  const funnel: BriefingPayload['funnel'] = {
-    leadsTotal: 0,
-    leadsNew: 0,
-    demoCalls7d: 0,
-    wonAllTime: 0,
-    callToLeadPct: null,
-  };
-
-  if (leadQueueConfigured()) {
-    const [leads, calls] = await Promise.all([
-      listLeads().catch(() => []),
-      listDemoCalls(200).catch(() => []),
-    ]);
-    funnel.leadsTotal = leads.length;
-    funnel.leadsNew = leads.filter((l) => l.stage === 'new').length;
-    funnel.wonAllTime = leads.filter((l) => l.stage === 'won').length;
-
-    const since = Date.now() - DEMO_WINDOW_MS;
-    const recent = calls.filter((c) => c.at >= since);
-    funnel.demoCalls7d = recent.length;
-
-    // Of the calls in the window, how many produced a lead card. Null rather than 0 when
-    // there were no calls — "0% of nothing" reads as a collapse in conversion.
-    funnel.callToLeadPct = recent.length
-      ? Math.round((recent.filter((c) => c.leadId).length / recent.length) * 100)
-      : null;
-  }
 
   // ── Tickets ────────────────────────────────────────────────────────────────
   // The prominent operator surface. listTickets is already newest-first, so the capped slice
@@ -392,18 +305,18 @@ export async function GET() {
   // KV failure leaves `configured: false` rather than breaking the briefing.
   const finances = await getFinanceOverview().catch(() => null);
 
+  // Every feature-owned Needs attention source, each read on its own (see lib/attention).
+  const attention = await runAttentionSources(ATTENTION_SOURCES);
+
   const payload: BriefingPayload = {
     issues,
     counts,
     money,
-    funnel,
-    stages,
+    attention,
     tickets,
     clientCount: clients.length,
     staleSlugs,
     stale,
-    recordsWithoutFolder,
-    foldersWithoutRecord,
     checkedAt: newestCheck,
     includingFixtures,
     stripe: stripeFacts,

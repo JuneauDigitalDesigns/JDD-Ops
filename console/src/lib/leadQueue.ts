@@ -206,3 +206,13 @@ export async function listDemoCalls(limit = 200): Promise<DemoCall[]> {
   }
   return out;
 }
+
+/**
+ * How many leads arrived after `sinceMs`, for the home page's Leads badge.
+ *
+ * One ZCOUNT on the index, which is scored by `receivedAt` — the same arrival rule as the board's
+ * "new" marker (lead-meta isUnseen), without reading a single lead record.
+ */
+export async function countLeadsSince(sinceMs: number): Promise<number> {
+  return getRedis().zcount(LEAD_INDEX, `(${sinceMs}`, '+inf');
+}

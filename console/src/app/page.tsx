@@ -1,17 +1,10 @@
 import HubView from '@/components/hub/HubView';
 
 /**
- * The console's front door is a card hub.
- *
- * It used to be the briefing — a dense triage screen you landed in before you'd decided what
- * you came to do. Before that it was a tool picker, then a Kanban board, then the client
- * roster; each front door organised around one job and forced that job on you at the door.
- *
- * The hub steps back from all of them: it is a starting place, one card per major section
- * (see components/hub/HubView), so the app reads as a web you begin from and walk through.
- * The briefing kept everything it had and moved to /briefing, reached from its own card; the
- * roster is at /clients, the funnel at /leads, and so on. The bar's breadcrumb carries you
- * back here (see components/shell/Breadcrumbs).
+ * The console's front door: the briefing as a strip (Needs attention, Money), then one card per
+ * section. See components/hub/HubView for how it got here and what it reads. /briefing redirects
+ * here; the roster is at /clients, leads at /leads, and so on, and the bar's breadcrumb (see
+ * components/shell/Breadcrumbs) carries you back.
  */
 export const dynamic = 'force-dynamic';
 

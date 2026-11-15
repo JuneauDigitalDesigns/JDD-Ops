@@ -969,7 +969,7 @@ export async function POST(req: Request) {
         }
 
         // L11/L12: a site JDD already verified in Search Console gets its search profile
-        // refreshed from what just shipped, so the nightly job sees new towns, hubs and spokes.
+        // refreshed from what just shipped, so the weekly job sees new towns, hubs and spokes.
         // Silent and best-effort: a KV problem never fails a deploy.
         if (pushed) await refreshSearchProfileAfterExport(slug).catch(() => null);
 
