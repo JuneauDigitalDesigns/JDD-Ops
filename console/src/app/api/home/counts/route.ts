@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { leadQueueConfigured, countLeadsSince } from '@/lib/leadQueue';
+import { leadQueueConfigured, countNewLeadsSince } from '@/lib/leadQueue';
 import { ticketQueueConfigured, countTicketsSince } from '@/lib/ticketStore';
 import { meetingQueueConfigured, countScheduledOn } from '@/lib/meetingQueue';
 import { isDay } from '@/lib/meetingTime';
@@ -9,8 +9,9 @@ import type { HomeCount, HomeCounts } from '@/lib/homeBadges';
  * The home page's card badges, in one small read.
  *
  * Separate from /api/briefing on purpose: the briefing reads Stripe and every client's records, and
- * the badges must not wait on that. This touches only three KV indexes — two ZCOUNTs and one day's
- * range of meetings — so its cost doesn't grow with the roster and it makes no vendor calls.
+ * the badges must not wait on that. It reads only the leads that arrived since the last visit (the
+ * badge counts those still in New), one ZCOUNT of tickets and one day's range of meetings, so its
+ * cost doesn't grow with the roster and it makes no vendor calls.
  *
  * The "since" stamps come from the browser (the boards write them to localStorage when you leave
  * them), so the server has no notion of a visit. A missing stamp is a first-ever visit: count
@@ -43,7 +44,7 @@ export async function GET(req: Request) {
   const day = url.searchParams.get('day') ?? '';
 
   const [leads, tickets, calendar] = await Promise.all([
-    leadsSince === null ? 0 : safely(leadQueueConfigured(), () => countLeadsSince(leadsSince)),
+    leadsSince === null ? 0 : safely(leadQueueConfigured(), () => countNewLeadsSince(leadsSince)),
     ticketsSince === null ? 0 : safely(ticketQueueConfigured(), () => countTicketsSince(ticketsSince)),
     isDay(day) ? safely(meetingQueueConfigured(), () => countScheduledOn(day)) : ('error' as const),
   ]);

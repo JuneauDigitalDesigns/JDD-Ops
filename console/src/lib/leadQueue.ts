@@ -20,7 +20,7 @@ export type {
 export { LEAD_STAGES } from './leadTypes';
 
 import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
-import { dueForClientCards, normaliseStage, stageMoveError, type MovableStage } from './leadStages';
+import { countsAsNewArrival, dueForClientCards, normaliseStage, stageMoveError, type MovableStage } from './leadStages';
 import { BOARD } from './lead-board-copy';
 
 /** A stage change the board's rules refuse (lib/leadStages.ts): a client moved, or a lead made one. */
@@ -279,11 +279,15 @@ export async function listDemoCalls(limit = 200): Promise<DemoCall[]> {
 }
 
 /**
- * How many leads arrived after `sinceMs`, for the home page's Leads badge.
- *
- * One ZCOUNT on the index, which is scored by `receivedAt` — the same arrival rule as the board's
- * "new" marker (lead-meta isUnseen), without reading a single lead record.
+ * How many leads still in New arrived after `sinceMs`, for the home page's Leads badge (Xander,
+ * 2026-11-15: only New leads, never one moved on or a stored won). The index is scored by
+ * `receivedAt`, so only the arrivals since the stamp are read, then each is held to the board's
+ * own rule (lib/leadStages.ts countsAsNewArrival).
  */
-export async function countLeadsSince(sinceMs: number): Promise<number> {
-  return getRedis().zcount(LEAD_INDEX, `(${sinceMs}`, '+inf');
+export async function countNewLeadsSince(sinceMs: number): Promise<number> {
+  const redis = getRedis();
+  const ids = await redis.zrange<string[]>(LEAD_INDEX, `(${sinceMs}`, '+inf', { byScore: true });
+  if (!ids.length) return 0;
+  const items = await Promise.all(ids.map((id) => redis.get<QueuedLead>(leadKey(id))));
+  return items.filter((l): l is QueuedLead => Boolean(l) && countsAsNewArrival(l as QueuedLead, sinceMs)).length;
 }
