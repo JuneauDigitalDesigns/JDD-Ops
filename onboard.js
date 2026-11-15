@@ -133,6 +133,7 @@ import { CALL_LOG_FIELDS } from './lib/call-log-fields.js';
 import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
+import { buildCallProfile, describeCallProfile, publishCallProfile } from './lib/call-profile.js';
 
 // Hard ceiling on a single AI call, in milliseconds.
 //
@@ -2585,6 +2586,9 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
     // the real run — which is the entire job of this branch.
     const baseSlug = /-\d+$/.test(siteSlug) ? siteSlug.replace(/-\d+$/, '') : siteSlug;
     dryLog(`would ensure the console client record for "${baseSlug}" → ${email}`);
+    dryLog(webOnly
+      ? `no call profile for "${siteSlug}": web-only, no receptionist`
+      : `would publish the call profile for "${siteSlug}" (agent, base, Site, clone hook) for the missed-call reconcile`);
     return;
   }
 
@@ -2694,7 +2698,43 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
     );
   }
 
+  await publishSiteCallProfile({ email, siteSlug, content, clientDir, webOnly });
+
   await ensureClientRecordForSite({ email, siteSlug, account });
+}
+
+/**
+ * Publish this site's call profile for the agency's missed-call reconcile (lib/call-profile.js).
+ *
+ * Runs after the portal link because the profile is scoped by the owning account. Refuses a
+ * master base or the master hook, and refuses when the master can't be resolved. Non-fatal: a
+ * missing profile only means the safety net doesn't cover this site yet, and the warning names the
+ * backfill that fixes it. The hook URL is never printed.
+ */
+async function publishSiteCallProfile({ email, siteSlug, content, clientDir, webOnly }) {
+  const env = readEnvLocal(clientDir);
+  const { profile, reason } = buildCallProfile({
+    accountEmail: email,
+    siteSlug,
+    label: content?.brand?.name,
+    env,
+    siteColumn: env.AIRTABLE_SITE_TAG || null,
+    webOnly,
+  });
+  if (!profile) {
+    console.log(`  No call profile for "${siteSlug}" (${reason})`);
+    return;
+  }
+  const res = await publishCallProfile(profile, { master: await resolveMasterResources() }).catch((e) => ({
+    written: false,
+    reason: `KV write failed (${e?.message ?? e})`,
+  }));
+  if (res.written) {
+    console.log(`  Published call profile for "${siteSlug}": ${describeCallProfile(profile)}`);
+  } else {
+    console.warn(`  ⚠ Call profile for "${siteSlug}" not published: ${res.reason}.`);
+    console.warn('    The missed-call reconcile will not cover this site until `npm run backfill-call-profiles -- --write`.');
+  }
 }
 
 /**

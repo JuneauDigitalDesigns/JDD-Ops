@@ -722,6 +722,38 @@ of the Studio and the export (`readApprovedSpokesFor`). Client-sent facts live a
 `jdd:seo:clientfacts:v1:{acct}:{slug}:{id}`; the console writes back only each item's `status` and
 `decidedAt`. Teardown clears a site's `jdd:seo:*` records (`purgeSearchConsoleSiteData`).
 
+## Missed-call reconcile (operator decision, 2026-11-15)
+
+A client's call reaches their log by one path: Retell's `call_analyzed` webhook → the client's
+own Make clone → their `Call Log` row → the agency's owner text. A missed webhook, or a clone Make
+deactivated after errors, loses the call with no error anywhere. So the agency checks every client
+every 15 minutes, in the same run as the demo-line reconcile (`/api/cron/reconcile-demo-calls`,
+`app/lib/client-call-reconcile.ts`).
+
+- **One gate.** "Should this call have a row?" is `shouldLogCall` in `@jdd/schema` (v1.35.0). It is
+  `shouldLog` in `lib/call-outcomes.js`, so `checkConnectedCallsOnly` holds the Make filter to it,
+  and the reconcile never replays a call the filter drops on purpose.
+- **The call profile.** The agency can't read `.env.local`, so jdd-ops publishes
+  `jdd:callprofile:v1:{acctScope}:{siteSlug}` (indexed in `jdd:callprofile:v1:index`):
+  - what it holds: the agent, the base and table, the enterprise `Site` value (`AIRTABLE_SITE_TAG`),
+    and the clone's webhook (`lib/call-profile.js`);
+  - who writes it: onboard.js after the portal link, every console export (best-effort), and
+    `npm run backfill-call-profiles` (previews unless `--write`);
+  - what it refuses: the master base, the master hook, or a master it can't resolve. The webhook
+    is a credential: it is never printed.
+- **Per site:** calls since the cursor (2 h overlap) that ended 30+ min ago → the gate → the row by
+  `Date` = `start_timestamp` to the ms (+ `Site` on enterprise; a blank `Site` counts as a match) →
+  a missing one is re-checked, then POSTed once as `{event: "call_analyzed", call}` (from get-call)
+  to the clone's hook, claimed per call_id with SET NX → still missing on a later run (10+ min) is
+  an alert at `jdd:callrecon:v1:alert:{acctScope}:{siteSlug}`, indexed in `jdd:callrecon:v1:alerts`.
+  A row turning up clears it; a call is watched for 14 days.
+- **No double texts:** the owner's text is once per Retell `call_id`, so a replay never re-texts.
+- **Limits:** Retell allows 30 requests per 10 s per account (`ratelimit-policy: 30;w=10`, measured
+  2026-11-15), so the reconcile paces itself to one request every 400 ms.
+- Tests replay responses recorded from `_e2e_test_growth`
+  (`scripts/record-reconcile-fixtures.mjs` in the agency repo). Never replay against a real client's
+  hook to test.
+
 ## Never wire a client to a master resource
 
 A client must own its Airtable base and its own clone of the post-call Make scenario. Sharing

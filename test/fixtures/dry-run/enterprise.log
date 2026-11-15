@@ -105,6 +105,7 @@
   [dry-run] would upsert site "fixture-enterprise-1" (plan enterprise, status live) into account orl@example.com
   [dry-run] any other sites already on that account would be preserved
   [dry-run] would ensure the console client record for "fixture-enterprise" → orl@example.com
+  [dry-run] would publish the call profile for "fixture-enterprise-1" (agent, base, Site, clone hook) for the missed-call reconcile
 
 [step 18 site 2/2] Create empty GitHub repo + use local repo at <ROOT>/clients/fixture-enterprise/site-2/repo
   [dry-run] would require local repo at <ROOT>/clients/fixture-enterprise/site-2/repo
@@ -194,6 +195,7 @@
   [dry-run] would upsert site "fixture-enterprise-2" (plan enterprise, status live) into account orl@example.com
   [dry-run] any other sites already on that account would be preserved
   [dry-run] would ensure the console client record for "fixture-enterprise" → orl@example.com
+  [dry-run] would publish the call profile for "fixture-enterprise-2" (agent, base, Site, clone hook) for the missed-call reconcile
 
 [step 33] Portal test login
 

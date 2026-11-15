@@ -40,12 +40,13 @@
     "console": "cd console && npm install && npm run dev",
     "preview": "cd console && npm install && npm run dev",
     "runbook": "cd console && npm install && npm run dev",
-    "repair-call-log": "node scripts/repair-call-log.js"
+    "repair-call-log": "node scripts/repair-call-log.js",
+    "backfill-call-profiles": "node scripts/backfill-call-profiles.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
     "@clerk/backend": "^3.5.0",
-    "@jdd/schema": "github:JuneauDigitalDesigns/jdd-schema#v1.34.0",
+    "@jdd/schema": "github:JuneauDigitalDesigns/jdd-schema#cd4694559951cda20ceaba4d870628c2484015aa",
     "@octokit/rest": "^21.0.2",
     "@upstash/redis": "^1.38.0",
     "airtable": "^0.12.2",

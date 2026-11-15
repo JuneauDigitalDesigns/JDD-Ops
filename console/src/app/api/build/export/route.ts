@@ -36,6 +36,7 @@ import { loadUiPinRules } from '@/lib/uiPinRules';
 import { loadSiteLayout } from '@/lib/siteLayout';
 import { loadSearchConsole } from '@/lib/searchConsoleLib';
 import { refreshSearchProfileAfterExport } from '@/lib/searchProfileStore';
+import { refreshCallProfileAfterExport } from '@/lib/callProfileStore';
 import { readApprovedSpokesFor } from '@/lib/approvedSpokesStore';
 import { unapprovedSpokeRoutes } from '@/lib/spokeApprovals';
 import { findMissingLocalImages } from '@/lib/imageRefs';
@@ -971,6 +972,10 @@ export async function POST(req: Request) {
         // refreshed from what just shipped, so the nightly job sees new towns, hubs and spokes.
         // Silent and best-effort: a KV problem never fails a deploy.
         if (pushed) await refreshSearchProfileAfterExport(slug).catch(() => null);
+
+        // The missed-call reconcile's view of this site (agent, base, clone hook), kept current.
+        // Same terms: best-effort, refuses a master base or hook, never fails a deploy.
+        if (pushed) await refreshCallProfileAfterExport(slug).catch(() => null);
 
         // The repo is now the source of truth; the draft is stale.
         deleteDraft(slug);
