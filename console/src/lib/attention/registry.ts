@@ -1,4 +1,5 @@
 import type { AttentionSource } from './types';
+import { callReconcile } from './sources/callReconcile';
 
 /**
  * Every feature-owned source for the home page's Needs attention list.
@@ -16,4 +17,7 @@ import type { AttentionSource } from './types';
  *   - throws when it can't read, never returns [] for "couldn't tell" (see run.ts);
  *   - carries a `name` approved word for word, shown as "Couldn’t check {name}".
  */
-export const ATTENTION_SOURCES: AttentionSource[] = [];
+export const ATTENTION_SOURCES: AttentionSource[] = [
+  // Client calls missing from their call log (the agency's missed-call reconcile).
+  callReconcile,
+];
