@@ -5,20 +5,16 @@
 // something subtly different in two places.
 
 import type { LeadSource, LeadStage } from './leadTypes';
+import { BOARD } from './lead-board-copy';
 
-export const LEAD_LABEL: Record<LeadStage, string> = {
-  new: 'New',
-  qualified: 'Qualified',
-  quoted: 'Quoted',
-  won: 'Won',
-  lost: 'Lost',
-};
+/** The stage names, from the board's approved words (lib/lead-board-copy.ts, L1 to L3). */
+export const LEAD_LABEL: Record<LeadStage, string> = BOARD.stage;
 
 export const LEAD_COLOR: Record<LeadStage, string> = {
   new: 'var(--accent)',
-  qualified: 'var(--accent)',
-  quoted: 'var(--warn)',
-  won: 'var(--ok)',
+  contacted: 'var(--accent)',
+  scheduled: 'var(--warn)',
+  client: 'var(--ok)',
   lost: 'var(--fg-3)',
 };
 
@@ -42,15 +38,6 @@ export const LEAD_SOURCE_SHORT: Record<LeadSource, string> = {
   manual: 'Added by hand',
 };
 
-/** The next action implied by each stage — what moves a lead out of the column. */
-export const LEAD_NEXT: Record<LeadStage, string> = {
-  new: '→ Qualify',
-  qualified: '→ Quote',
-  quoted: '→ Close',
-  won: 'Won',
-  lost: '',
-};
-
 /**
  * How long a lead may sit untouched before its card starts showing it.
  *
@@ -61,9 +48,9 @@ export const LEAD_NEXT: Record<LeadStage, string> = {
 export const LEAD_STALE_DAYS = 7;
 export const LEAD_STALE_MS = LEAD_STALE_DAYS * 24 * 60 * 60 * 1000;
 
-/** Stages where going quiet is a problem. A won or lost lead SHOULD sit still. */
+/** Stages where going quiet is a problem. A New client or a lost lead SHOULD sit still. */
 export function stageCanGoStale(stage: LeadStage): boolean {
-  return stage === 'new' || stage === 'qualified' || stage === 'quoted';
+  return stage === 'new' || stage === 'contacted' || stage === 'scheduled';
 }
 
 export function isStale(lead: { stage: LeadStage; updatedAt?: number; receivedAt: number }): boolean {
@@ -77,12 +64,12 @@ export const LEADS_LAST_SEEN_KEY = 'jdd:leads:lastSeenAt';
 /**
  * A lead that arrived after the operator last looked at the board.
  *
- * Exists because a lead from a call enters at `qualified`, not `new` — so the one place you
- * would think to look for it is the one place it never appears. Without an arrival marker the
- * only way to spot a new card is to already know which column it lands in.
+ * Every lead now enters at New, calls included (the agency's demo-call ingest writes `new`), but a
+ * card can be moved on before anyone looked at the board. Without an arrival marker the only way
+ * to spot a new card is to already know which column it lands in.
  *
  * Deliberately keyed off `receivedAt`, not `updatedAt`: this marks ARRIVAL, not activity. A
- * lead you dragged to Quoted yesterday is not news today.
+ * lead you dragged to Scheduled yesterday is not news today.
  *
  * A null `lastSeenAt` is a first-ever visit and marks NOTHING, rather than flagging the whole
  * board as new.

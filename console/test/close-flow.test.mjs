@@ -72,15 +72,14 @@ test('no UI or route reaches a convert endpoint except the paid close', () => {
   assert.deepEqual(callers, []);
 });
 
-test('only the paid close and the existing-client reconcile may call convertLead', () => {
-  // closeConvert: the wizard's Setup step and the Leads sweep, both after payment.
-  // leadConversion: defines it, and reconcileWon marks a lead won when a client folder already
-  // exists (a client who bought self-serve) — it never creates a client.
+test('only the paid close links a lead to its client (one funnel, 2026-11-15)', () => {
+  // closeConvert: the wizard's Setup step and the Leads sweep, both after payment. The simple
+  // convertLead and the name-match reconcileWon are gone (test/leads-board.test.mjs).
   const callers = sourceFiles(SRC)
-    .filter((f) => /\bconvertLead\(/.test(readFileSync(f, 'utf8')))
+    .filter((f) => /\b(convertLead|linkLeadToClient|markLeadClient)\(/.test(readFileSync(f, 'utf8')))
     .map(rel)
     .sort();
-  assert.deepEqual(callers, ['lib/closeConvert.ts', 'lib/leadConversion.ts']);
+  assert.deepEqual(callers, ['lib/closeConvert.ts', 'lib/leadQueue.ts']);
   assert.match(
     readFileSync(join(SRC, 'lib/closeConvert.ts'), 'utf8'),
     /if \(!isOrderPaid\(order\.status\)\)/,

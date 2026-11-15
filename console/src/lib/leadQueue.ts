@@ -19,7 +19,17 @@ export type {
 } from './leadTypes';
 export { LEAD_STAGES } from './leadTypes';
 
-import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadStage, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
+import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
+import { dueForClientCards, normaliseStage, stageMoveError, type MovableStage } from './leadStages';
+import { BOARD } from './lead-board-copy';
+
+/** A stage change the board's rules refuse (lib/leadStages.ts): a client moved, or a lead made one. */
+export class LeadStageError extends Error {}
+
+/** A stored lead as the 2026-11-15 board reads it: its stage mapped, its trail always a list. */
+function readLead(item: QueuedLead): QueuedLead {
+  return { ...item, stage: normaliseStage(item), activity: Array.isArray(item.activity) ? item.activity : [] };
+}
 
 let _redis: Redis | null = null;
 
@@ -73,14 +83,16 @@ export async function listLeads(): Promise<QueuedLead[]> {
       await redis.zrem(LEAD_INDEX, ids[i]).catch(() => {});
       continue;
     }
-    // Records written before `activity` existed would crash the modal's trail render.
-    out.push({ ...item, activity: Array.isArray(item.activity) ? item.activity : [] });
+    // Records written before `activity` existed would crash the modal's trail render, and ones
+    // written before 2026-11-15 carry the old stage names: readLead mends both.
+    out.push(readLead(item));
   }
   return out;
 }
 
 export async function getLead(id: string): Promise<QueuedLead | null> {
-  return getRedis().get<QueuedLead>(leadKey(id));
+  const item = await getRedis().get<QueuedLead>(leadKey(id));
+  return item ? readLead(item) : null;
 }
 
 /**
@@ -98,12 +110,11 @@ export async function createLead(rec: QueuedLead): Promise<void> {
 }
 
 export interface LeadPatch {
-  stage?: LeadStage;
+  /** Never `client`: only markLeadClient makes a New client. A client's stage never changes. */
+  stage?: MovableStage;
   order?: number;
   notes?: string;
   lostReason?: string;
-  convertedSlug?: string;
-  clientRecordId?: string;
   name?: string;
   businessName?: string;
   phone?: string;
@@ -138,9 +149,16 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   const prev = await redis.get<QueuedLead>(leadKey(id));
   if (!prev) return null;
 
+  if (patch.stage !== undefined) {
+    // Every route that writes a lead comes through here, so the board's rules hold for all of
+    // them: nothing but the conversion makes a New client, and a New client never moves.
+    const refused = stageMoveError(prev, patch.stage);
+    if (refused) throw new LeadStageError(refused);
+  }
+
   const now = Date.now();
   const next: QueuedLead = {
-    ...prev,
+    ...readLead(prev),
     activity: Array.isArray(prev.activity) ? [...prev.activity] : [],
     updatedAt: now,
   };
@@ -149,8 +167,6 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.order !== undefined) next.order = patch.order;
   if (patch.notes !== undefined) next.notes = patch.notes;
   if (patch.lostReason !== undefined) next.lostReason = patch.lostReason;
-  if (patch.convertedSlug !== undefined) next.convertedSlug = patch.convertedSlug;
-  if (patch.clientRecordId !== undefined) next.clientRecordId = patch.clientRecordId;
   if (patch.name !== undefined) next.name = patch.name;
   if (patch.businessName !== undefined) next.businessName = patch.businessName;
   if (patch.phone !== undefined) next.phone = patch.phone;
@@ -179,6 +195,61 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
 
   await redis.set(leadKey(id), next);
   return next;
+}
+
+/**
+ * Make a lead a New client. The close wizard's conversion is the only caller (lib/closeConvert.ts,
+ * after payment); no route, drag or name match may (test/leads-board.test.mjs). Stamps the moment,
+ * which starts the 24 hours before it moves to Client Lead Cards.
+ */
+export async function markLeadClient(
+  id: string,
+  link: { convertedSlug: string; clientRecordId?: string; activity: { kind: string; text: string } },
+): Promise<QueuedLead | null> {
+  const redis = getRedis();
+  const prev = await redis.get<QueuedLead>(leadKey(id));
+  if (!prev) return null;
+  const now = Date.now();
+  const next: QueuedLead = {
+    ...readLead(prev),
+    activity: [...(Array.isArray(prev.activity) ? prev.activity : []), { at: now, ...link.activity }],
+    stage: 'client',
+    convertedSlug: link.convertedSlug,
+    ...(link.clientRecordId ? { clientRecordId: link.clientRecordId } : {}),
+    becameClientAt: prev.becameClientAt ?? now,
+    updatedAt: now,
+  };
+  await redis.set(leadKey(id), next);
+  return next;
+}
+
+/**
+ * Move every New client converted more than 24 hours ago to Client Lead Cards. Run by the board's
+ * GET, so it happens when Leads loads, with no scheduled job; each lead is written once. Returns
+ * the leads as they now are, and the ones that moved on this call.
+ */
+export async function moveDueClientCards(
+  leads: QueuedLead[],
+  now = Date.now(),
+): Promise<{ leads: QueuedLead[]; moved: QueuedLead[] }> {
+  const due = leads.filter((l) => dueForClientCards(l, now));
+  if (!due.length) return { leads, moved: [] };
+  const redis = getRedis();
+  const moved: QueuedLead[] = [];
+  for (const lead of due) {
+    const prev = await redis.get<QueuedLead>(leadKey(lead.id));
+    if (!prev || !dueForClientCards(prev, now)) continue;
+    const next: QueuedLead = {
+      ...readLead(prev),
+      activity: [...(Array.isArray(prev.activity) ? prev.activity : []), { at: now, kind: 'client-cards', text: BOARD.movedActivity }],
+      clientCardsAt: now,
+      updatedAt: now,
+    };
+    await redis.set(leadKey(lead.id), next);
+    moved.push(next);
+  }
+  const byId = new Map(moved.map((l) => [l.id, l]));
+  return { leads: leads.map((l) => byId.get(l.id) ?? l), moved };
 }
 
 /** Hard-delete one lead: removes the item key and the index entry. Returns false if not found. */

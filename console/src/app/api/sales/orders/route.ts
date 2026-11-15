@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isLoopback } from '@/lib/loopback';
+import { zOperatorOrder } from '@jdd/schema';
 import { agencyOrders } from '@/lib/salesOrders';
+import { closeChipFor, type CloseChip } from '@/lib/closeSteps';
 import { appendAudit } from '@/lib/audit';
 
 export const runtime = 'nodejs';
@@ -29,9 +31,25 @@ export async function POST(req: Request) {
   return NextResponse.json(out.body, { status: out.status });
 }
 
-/** `?leadId=` — the lead's order, straight from the agency. */
+/**
+ * `?leadId=`: the lead's order, straight from the agency.
+ * `?open=1`: every close in progress, as the chip each lead's board card shows (lib/closeSteps.ts),
+ * in one request rather than one per card.
+ */
 export async function GET(req: Request) {
   if (!isLoopback(req)) return NextResponse.json({ error: 'Available on localhost only.' }, { status: 403 });
+  if (new URL(req.url).searchParams.get('open') === '1') {
+    const listed = await agencyOrders('?status=draft,terms-accepted,awaiting-payment,paid,fulfilled&unconverted=1');
+    if (listed.status >= 300) return NextResponse.json({ closes: {} });
+    const closes: Record<string, CloseChip> = {};
+    for (const raw of Array.isArray(listed.body.orders) ? listed.body.orders : []) {
+      const parsed = zOperatorOrder.safeParse(raw);
+      if (!parsed.success || !parsed.data.leadId) continue;
+      const chip = closeChipFor(parsed.data);
+      if (chip) closes[parsed.data.leadId] = chip;
+    }
+    return NextResponse.json({ closes });
+  }
   const leadId = new URL(req.url).searchParams.get('leadId')?.trim();
   if (!leadId) return NextResponse.json({ error: 'leadId is required.' }, { status: 400 });
   const out = await agencyOrders(`?leadId=${encodeURIComponent(leadId)}`);

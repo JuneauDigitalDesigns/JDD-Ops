@@ -220,7 +220,7 @@ export async function ensureClientRecord(
  *
  * Writes only when the stage actually moved — `applyStage` returns the same object
  * otherwise — so a sweep over a settled roster costs zero KV writes, the same property
- * `reconcileWon` was built with.
+ * the old lead name match was built with.
  */
 export async function refreshStage(
   record: ClientRecord,

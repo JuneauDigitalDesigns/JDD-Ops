@@ -18,7 +18,9 @@ import {
 } from '@/lib/meetingTypes';
 import { dayLabel, formatTime, isDay } from '@/lib/meetingTime';
 import { KIND_LABEL } from '@/lib/meeting-meta';
-import { patchLead } from '@/lib/leadQueue';
+import { getLead, patchLead } from '@/lib/leadQueue';
+import { stageAfterConfirmedEvent } from '@/lib/leadStages';
+import { LEAD_LABEL } from '@/lib/lead-meta';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -156,12 +158,20 @@ export async function POST(req: Request) {
 
   if (meeting.leadId) {
     try {
-      await patchLead(meeting.leadId, {
-        activity: {
+      // Add to calendar moves the lead to Scheduled (Xander, 2026-11-15), but only once the event
+      // is confirmed: created, and read back. A client (New client or Client Lead Cards) never
+      // moves, and neither does a lead already Scheduled (lib/leadStages.ts).
+      const confirmed = await getMeeting(meeting.id).catch(() => null);
+      const lead = await getLead(meeting.leadId);
+      const stage = lead ? stageAfterConfirmedEvent(lead, Boolean(confirmed)) : null;
+      const activity = [
+        {
           kind: 'meeting',
           text: `Meeting scheduled — ${dayLabel(meeting.day)}, ${formatTime(meeting.startMinutes)} (${KIND_LABEL[meeting.kind]})`,
         },
-      });
+        ...(stage ? [{ kind: 'stage', text: `Moved to ${LEAD_LABEL[stage]}` }] : []),
+      ];
+      if (lead) await patchLead(meeting.leadId, { ...(stage === 'scheduled' ? { stage } : {}), activity });
     } catch (e) {
       // Best-effort: the meeting is already created; a silent/missing lead must not fail the call.
       console.error('[/api/meetings] lead activity write failed', e);

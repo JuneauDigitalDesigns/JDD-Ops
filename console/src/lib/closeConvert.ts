@@ -1,7 +1,8 @@
 import 'server-only';
 import { isOrderPaid, type OperatorOrder } from '@jdd/schema';
-import { getLead } from './leadQueue';
-import { carryLeadSafely, convertLead } from './leadConversion';
+import { getLead, markLeadClient, type QueuedLead } from './leadQueue';
+import { clientRecordsConfigured, ensureClientRecord } from './clientRecord';
+import { carryLeadIntoClient } from './leadCarryoverIo';
 import { resolveRepoRoot, seedClientFolder } from './export';
 import { agencyOrders } from './salesOrders';
 import { appendAudit } from './audit';
@@ -56,7 +57,7 @@ export async function convertPaidOrder(order: OperatorOrder): Promise<{ ok: bool
     await carryLeadSafely(lead, slug);
     steps.push({ id: 'lead', ok: true, detail: 'Moved to Clients' });
   } else {
-    const updated = await convertLead(lead, slug, { email: order.client.email });
+    const updated = await linkLeadToClient(lead, slug, order.client.email);
     steps.push({ id: 'lead', ok: Boolean(updated), detail: updated ? 'Moved to Clients' : 'Could not update the lead.' });
   }
 
@@ -70,6 +71,45 @@ export async function convertPaidOrder(order: OperatorOrder): Promise<{ ok: bool
   const ok = steps.every((s) => s.ok);
   audit(order, ok, ok ? `Converted to client ${slug}` : `Convert of ${slug} incomplete`);
   return { ok, steps };
+}
+
+/**
+ * The lead's half of the conversion, and the only way a lead becomes a New client (Xander,
+ * 2026-11-15: one funnel, through the close wizard; the simple convert and the name match are
+ * gone). Private to the paid close above, which has already refused an unpaid order.
+ *
+ * Carryover first: the lead's real facts, photos and ticked reviews fill whatever the new
+ * clients/<slug>/site.ts has no value for (lib/leadCarryoverIo.ts); it never blocks the conversion.
+ * Then the link both ways (`clientRecordId` on the lead, `leadId` on the record, created
+ * idempotently, and only when there is an email to key it on), and the lead becomes a New client
+ * with the moment stamped.
+ */
+async function linkLeadToClient(lead: QueuedLead, slug: string, email: string | undefined): Promise<QueuedLead | null> {
+  await carryLeadSafely(lead, slug);
+  const address = (email ?? lead.email ?? '').trim();
+  let clientRecordId: string | undefined;
+  if (address && clientRecordsConfigured()) {
+    // `stage` here is the client record's own lifecycle field, not a lead stage.
+    const record = await ensureClientRecord({ email: address, slug, leadId: lead.id, stage: 'won' });
+    clientRecordId = record.id;
+  }
+  return markLeadClient(lead.id, {
+    convertedSlug: slug,
+    clientRecordId,
+    activity: {
+      kind: 'converted',
+      text: `Converted to client — ${slug}${clientRecordId ? '' : ' (no email on file, record deferred)'}`,
+    },
+  });
+}
+
+/** Carryover never blocks a conversion: a failure is logged and the conversion goes on. */
+async function carryLeadSafely(lead: QueuedLead, slug: string): Promise<void> {
+  try {
+    await carryLeadIntoClient(resolveRepoRoot(), slug, lead);
+  } catch (e) {
+    console.error('[closeConvert] carryover failed', e);
+  }
 }
 
 function audit(order: OperatorOrder, ok: boolean, summary: string) {

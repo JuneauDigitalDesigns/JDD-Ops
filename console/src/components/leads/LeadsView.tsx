@@ -3,9 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowsClockwise, CircleNotch, Plus } from '@phosphor-icons/react';
-import type { DemoCall, QueuedLead } from '@/lib/leadTypes';
+import { ArrowsClockwise, CircleNotch, Plus, X } from '@phosphor-icons/react';
+import type { DemoCall, LeadStage, QueuedLead } from '@/lib/leadTypes';
 import { LEADS_LAST_SEEN_KEY } from '@/lib/lead-meta';
+import { dropAction, inClientCards } from '@/lib/leadStages';
+import { BOARD } from '@/lib/lead-board-copy';
+import type { CloseChip } from '@/lib/closeSteps';
+import CloseDialog from './CloseDialog';
+import PhoneBoard from './PhoneBoard';
+import type { FaceExtras } from './LeadCard';
 import PageHeader from '@/components/shell/PageHeader';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
@@ -14,7 +20,9 @@ import LeadBoard from './LeadBoard';
 import LeadModal from './LeadModal';
 
 /**
- * The leads screen: the funnel, and the raw call feed behind it.
+ * Live Leads (board mockup v4, Xander 2026-11-15): the funnel, and the raw call feed behind it.
+ * Leads opens on the chooser (LeadsChooser); this is the first of its two views, and leads that
+ * became clients move from here to Client Lead Cards 24 hours after converting.
  *
  * Error discipline is copied deliberately from ClientIndex/PipelineView, because it is the
  * console's house rule and it matters most here: a failed refresh must NEVER replace the
@@ -35,14 +43,23 @@ export default function LeadsView() {
   /** The lead this session just created by hand — opens with its name field already live. */
   const [freshId, setFreshId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  /** New clients the last load moved to Client Lead Cards, for the one-line note (L39, L40). */
+  const [moved, setMoved] = useState<string[]>([]);
+  /** Lead id → client folder its name matches: signed up on its own (a hint, L24). */
+  const [signedUp, setSignedUp] = useState<Record<string, string>>({});
+  /** Lead id → its close in progress, from the open orders at the agency (L11, L12). */
+  const [closes, setCloses] = useState<Record<string, CloseChip>>({});
+  /** A card dropped on New client, waiting on the one-question dialog. */
+  const [askClose, setAskClose] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   /**
-   * Five columns need width — below ~900px they're unusable. A viewport breakpoint is
-   * legitimate here: the board has no rail, so viewport width and available width agree.
+   * Four columns and a rail need width: below ~900px the board becomes stage tabs (PhoneBoard).
+   * A viewport breakpoint is legitimate here: the board has no rail, so viewport width and
+   * available width agree.
    */
   const [narrow, setNarrow] = useState(false);
   const hasData = useRef(false);
@@ -98,6 +115,8 @@ export default function LeadsView() {
       ]);
       const data = (await leadRes.json()) as {
         leads?: QueuedLead[];
+        moved?: string[];
+        signedUp?: Record<string, string>;
         siteUrl?: string;
         error?: string;
       };
@@ -105,6 +124,13 @@ export default function LeadsView() {
 
       const list = data.leads ?? [];
       setLeads(list);
+      if (data.moved?.length) setMoved(data.moved);
+      setSignedUp(data.signedUp ?? {});
+      // Closes in progress: a separate, best-effort read, so the board never waits on the agency.
+      fetch('/api/sales/orders?open=1', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d: { closes?: Record<string, CloseChip> }) => setCloses(d.closes ?? {}))
+        .catch(() => {});
       setCalls(callData.calls ?? []);
       if (data.siteUrl) setSiteUrl(data.siteUrl);
       hasData.current = list.length > 0;
@@ -154,8 +180,10 @@ export default function LeadsView() {
     }
     if (leads.some((l) => l.id === id)) {
       setOpenId(id);
+      // The chooser's + New lead lands here with the new lead's name field already live.
+      if (searchParams.get('fresh') === '1') setFreshId(id);
       openParamRead.current = true;
-      router.replace('/leads');
+      router.replace('/leads/live');
     }
   }, [loading, leads, searchParams, router]);
 
@@ -177,7 +205,11 @@ export default function LeadsView() {
           body: JSON.stringify({ id, ...next }),
         });
         if (!res.ok) {
-          setWarning("That change didn't save.");
+          // A refused move (a New client stays put; only the wizard makes one) says why, and the
+          // reload puts the card back where the server has it.
+          const err = (await res.json().catch(() => ({}))) as { error?: string };
+          setWarning(res.status === 409 && err.error ? err.error : "That change didn't save.");
+          load();
           return;
         }
         const data = (await res.json()) as { lead?: QueuedLead };
@@ -187,7 +219,24 @@ export default function LeadsView() {
         setWarning("That change didn't save.");
       }
     },
-    [],
+    [load],
+  );
+
+  /** The phone's Move to sheet, by the board's own rule: New client asks, a client stays. */
+  const moveTo = useCallback(
+    (id: string, to: LeadStage) => {
+      const lead = leads.find((l) => l.id === id);
+      if (!lead) return;
+      const action = dropAction(lead.stage, to);
+      if (action === 'ask-close') setAskClose(id);
+      else if (action === 'move' && to !== lead.stage) patch(id, { stage: to });
+    },
+    [leads, patch],
+  );
+
+  const extrasFor = useCallback(
+    (lead: QueuedLead): FaceExtras => ({ close: closes[lead.id] ?? null, signedUp: Boolean(signedUp[lead.id]) }),
+    [closes, signedUp],
   );
 
   /**
@@ -254,15 +303,17 @@ export default function LeadsView() {
     [load],
   );
 
+  // Live Leads is everything that hasn't moved to Client Lead Cards.
+  const live = leads.filter((l) => !inClientCards(l));
   const openLead = leads.find((l) => l.id === openId) ?? null;
   const openCall = openLead?.callId ? calls.find((c) => c.callId === openLead.callId) ?? null : null;
 
   const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-  const addedThisWeek = leads.filter((l) => Date.now() - l.receivedAt < WEEK_MS).length;
+  const addedThisWeek = live.filter((l) => Date.now() - l.receivedAt < WEEK_MS).length;
   const lede =
-    leads.length === 0
+    live.length === 0
       ? "No leads yet — they arrive from the site's interest form and the demo agent, or you can add one by hand."
-      : `${leads.length} lead${leads.length !== 1 ? 's' : ''} · ${addedThisWeek} added this week`;
+      : `${live.length} lead${live.length !== 1 ? 's' : ''} · ${addedThisWeek} added this week`;
 
   const tabButton = (id: Tab, label: string, count: number) => (
     <button
@@ -316,32 +367,24 @@ export default function LeadsView() {
       ) : (
         <div className="no-scrollbar flex-1 overflow-y-auto">
           <div className="w-full px-6 py-6 md:px-8">
-            <PageHeader title="Leads" lede={lede} actions={newLeadButton} />
+            <Link href="/leads" className="mb-1 inline-block text-[13px] text-fg2 hover:text-fg">{BOARD.back}</Link>
+            <PageHeader title={BOARD.live} lede={lede} actions={newLeadButton} />
+
+            {moved.length > 0 && (
+              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[10px] border px-3 py-[9px] text-[13px]" style={{ background: 'var(--ok-glow)', borderColor: 'rgba(63,143,92,0.35)' }}>
+                <strong className="font-semibold">{BOARD.moved(moved)}</strong>
+                <Link href="/leads/clients" className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>{BOARD.clientCards}</Link>
+                <button type="button" onClick={() => setMoved([])} aria-label="Dismiss" className="ml-auto text-fg3 hover:text-fg"><X size={13} /></button>
+              </div>
+            )}
 
             <div className="mb-5 flex items-center gap-2">
-              {tabButton('board', 'Board', leads.length)}
+              {tabButton('board', 'Board', live.length)}
               {tabButton('calls', 'Calls', calls.length)}
             </div>
 
             {tab === 'board' ? (
-              narrow ? (
-                /* Five columns crushed into a phone is worse than no board. The calls list
-                   reads fine at any width, so offer that instead of degrading. */
-                <div className="flex items-center justify-center py-16">
-                  <div className="panel max-w-sm p-6 text-center">
-                    <h3 className="mb-1 font-display text-base font-medium text-fg">
-                      Not enough room
-                    </h3>
-                    <p className="text-xs text-fg2">
-                      The funnel needs five columns side by side. Widen the window, or read the
-                      Calls tab — it works at this size.
-                    </p>
-                    <Link href="/clients" className="btn btn-sm mt-3">
-                      <ArrowLeft size={13} /> All clients
-                    </Link>
-                  </div>
-                </div>
-              ) : leads.length === 0 ? (
+              live.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-16">
                   <p className="max-w-sm text-center text-xs text-fg3">
                     No leads yet. They arrive from the site&apos;s interest form and from calls to
@@ -350,14 +393,31 @@ export default function LeadsView() {
                   </p>
                   {newLeadButton}
                 </div>
+              ) : narrow ? (
+                <PhoneBoard leads={live} onOpen={setOpenId} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
               ) : (
-                <LeadBoard leads={leads} onOpen={setOpenId} onPlace={patch} lastSeenAt={lastSeenAt} />
+                <LeadBoard
+                  leads={live}
+                  onOpen={setOpenId}
+                  onPlace={patch}
+                  onAskClose={setAskClose}
+                  extrasFor={extrasFor}
+                  lastSeenAt={lastSeenAt}
+                />
               )
             ) : (
               <CallsTab calls={calls} onOpenLead={setOpenId} />
             )}
           </div>
         </div>
+      )}
+
+      {askClose && (
+        <CloseDialog
+          id={askClose}
+          business={leads.find((l) => l.id === askClose)?.businessName ?? ''}
+          onCancel={() => setAskClose(null)}
+        />
       )}
 
       {openLead && (

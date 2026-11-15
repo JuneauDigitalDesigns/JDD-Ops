@@ -12,7 +12,7 @@ import type { QueuedLead } from '@/lib/leadTypes';
 
 /**
  * Write a lead's real facts into clients/<slug>/site.ts as gap fills (lib/leadCarryover.ts), on
- * either conversion path (lib/leadConversion.ts convertLead, lib/closeConvert.ts convertPaidOrder).
+ * the one conversion path (lib/closeConvert.ts convertPaidOrder, the close wizard's).
  *
  * Photos are downloaded only when the site has no hero photos of its own, so running this twice
  * stages nothing twice. Only the first site of an enterprise envelope is touched: a lead is one

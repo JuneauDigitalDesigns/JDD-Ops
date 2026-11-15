@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { STEP_LABELS } from '@/lib/closeSteps';
 import {
   closeHasSmsStep,
   isOrderPaid,
@@ -49,14 +50,7 @@ interface TermsView {
   totals: { today: number; recurring: number; period: Period; nextPaymentAt?: number };
 }
 
-const STEP_LABELS: Record<CloseStep, string> = {
-  order: 'Order',
-  terms: 'Terms',
-  payment: 'Payment',
-  setup: 'Setup',
-  sms: 'SMS registration',
-  done: 'Done',
-};
+// The step names are shared with the board's close chips (lib/closeSteps.ts).
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
@@ -124,7 +118,7 @@ export default function CloseWizard({
     <div className="relative h-full overflow-y-auto">
       <div className="mx-auto flex max-w-[980px] flex-col gap-5 px-7 py-6">
         <div className="flex flex-col gap-1">
-          <Link href="/leads" className="text-sm text-fg2 hover:text-fg">← Leads</Link>
+          <Link href="/leads/live" className="text-sm text-fg2 hover:text-fg">← Leads</Link>
           <h1 className="font-display text-4xl font-bold leading-none text-fg">{title}</h1>
           <div className="text-fg2">{contact}</div>
         </div>
