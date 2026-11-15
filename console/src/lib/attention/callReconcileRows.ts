@@ -8,7 +8,8 @@ import type { AttentionRow } from './types';
  * scenario, and its row still wasn't there on a later check. The likeliest cause is the client's
  * post-call scenario being off: Make deactivates one after repeated errors.
  *
- * Wording approved word for word by Xander on 2026-11-15 (A1 to A5). Don't reword without sign-off:
+ * Wording approved word for word by Xander on 2026-11-15 (A1 to A6). Don't reword without sign-off.
+ * A6 is the source name "client call logs" in sources/callReconcile.ts ("Couldn't check client call logs").
  *   A1 "{Client}: 1 call missing from the call log"
  *   A2 "{Client}: {n} calls missing from the call log"
  *   A3 "Replayed once and still not logged. Their post-call scenario may be off."
