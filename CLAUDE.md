@@ -747,6 +747,9 @@ every 15 minutes, in the same run as the demo-line reconcile (`/api/cron/reconci
   to the clone's hook, claimed per call_id with SET NX → still missing on a later run (10+ min) is
   an alert at `jdd:callrecon:v1:alert:{acctScope}:{siteSlug}`, indexed in `jdd:callrecon:v1:alerts`.
   A row turning up clears it; a call is watched for 14 days.
+- **The console** shows each alert under Needs attention (`console/src/lib/attention/sources/callReconcile.ts`,
+  rows built by `callReconcileRows.ts`). The wording was approved word for word on 2026-11-15; don't
+  reword it without sign-off.
 - **No double texts:** the owner's text is once per Retell `call_id`, so a replay never re-texts.
 - **Limits:** Retell allows 30 requests per 10 s per account (`ratelimit-policy: 30;w=10`, measured
   2026-11-15), so the reconcile paces itself to one request every 400 ms.

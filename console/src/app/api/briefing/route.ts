@@ -12,6 +12,7 @@ import { accountStoreConfigured, getAccount } from '@/lib/accountStore';
 import { fixturesIncludedByDefault } from '@/lib/fixtures';
 import { getFinanceOverview, type FinanceOverview } from '@/lib/financeOverview';
 import Stripe from 'stripe';
+import { callReconcile } from '@/lib/attention/sources/callReconcile';
 
 /**
  * The briefing: everything worth knowing across the whole roster, in one read.
@@ -258,6 +259,28 @@ export async function GET() {
         });
       }
     }
+  }
+
+  // Client calls missing from their call log (the agency's missed-call reconcile). Interim: this
+  // moves into the Needs attention source registry when the console home lands. A KV failure is
+  // counted as unknown, never shown as all clear.
+  try {
+    for (const r of await callReconcile.read()) {
+      if (r.group.kind !== 'client') continue;
+      counts.red++;
+      issues.push({
+        id: r.id,
+        severity: 'red',
+        area: 'voice',
+        siteSlug: decodeURIComponent(r.href?.match(/[?&]site=([^&]+)/)?.[1] ?? r.group.slug),
+        title: r.title,
+        detail: r.detail,
+        slug: r.group.slug,
+        brandName: r.group.brandName,
+      });
+    }
+  } catch {
+    counts.unknown++;
   }
 
   issues.sort(
