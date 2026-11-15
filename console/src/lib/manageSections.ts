@@ -84,7 +84,7 @@ export const MANAGE_SECTIONS: ManageSection[] = [
     plans: VOICE,
   },
   {
-    // L11/L12 (2026-11-13): Google Search Console setup and the nightly job's page proposals.
+    // L11/L12 (2026-11-13): Google Search Console setup and the weekly job's page proposals.
     // Label W1, approved word for word; no lede of its own, so none is invented here.
     id: 'search',
     label: 'Search',

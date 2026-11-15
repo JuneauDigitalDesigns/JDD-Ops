@@ -8,7 +8,7 @@ import { loadKvCredentials } from './opsSecrets';
 import { getAccountEmailByUserId } from './accountStore';
 
 /**
- * The per-site search profile the agency's nightly Search Console job reads (L11/L12). Built by
+ * The per-site search profile the agency's weekly Search Console job reads (L11/L12). Built by
  * jdd-ops/lib/search-profile.js from the EXPORTED content; written here to the agency's KV at
  * `jdd:seo:profile:v1:{acctScope}:{siteSlug}`. Published when JDD verifies a property, refreshed
  * on every export of a site that already has one. Best-effort on export: a KV miss never fails a
@@ -87,7 +87,7 @@ export async function readSearchProfile(accountEmail: string, siteSlug: string):
 /**
  * Write the profile. `property`/`verifiedAt` given: a verification just succeeded. Omitted: a
  * refresh, written only when a profile already exists, so an unverified site never appears to the
- * nightly job.
+ * weekly job.
  */
 export async function publishSearchProfile(args: {
   accountEmail: string;
@@ -114,7 +114,7 @@ export async function publishSearchProfile(args: {
 
 /**
  * After an export pushes: refresh the profile of a site that already has one, from the content
- * now in its repo, so new towns, hubs and spokes reach the nightly job. Silent and best-effort.
+ * now in its repo, so new towns, hubs and spokes reach the weekly job. Silent and best-effort.
  */
 export async function refreshSearchProfileAfterExport(siteSlug: string): Promise<{ written: boolean; reason?: string }> {
   const [{ loadManageTarget }, { resolveRepoRoot, readRepoSiteContent }, { loadProvisionedFields }] = await Promise.all([

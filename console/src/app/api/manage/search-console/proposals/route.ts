@@ -17,9 +17,9 @@ import { readCompositionManifest } from '@/lib/composition-manifest';
 import { resolveRepoRoot, repoDirFor } from '@/lib/export';
 
 /**
- * /manage › Search's data: the nightly job's proposals for one site with their page-addition stage
+ * /manage › Search's data: the weekly job's proposals for one site with their page-addition stage
  * (2026-11-14), the client's facts (counts only), what each waiting page still needs, the 14-day
- * no-reply flag, the approved list, whether Search Console is set up, and the nightly job's
+ * no-reply flag, the approved list, whether Search Console is set up, and the weekly job's
  * sign-in health. Also where "Live" comes from: a page being built, received or waiting whose
  * route the last export's ledger lists, and which the live site serves, moves to live here.
  */

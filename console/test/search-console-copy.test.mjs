@@ -53,8 +53,9 @@ test('the approved strings, word for word', () => {
   assert.equal(SC.teardownLeftBehind('https://www.acmeair.com/'),
     'The client stays an owner of https://www.acmeair.com/ for a while, until they verify it with their own Google account. Send them the note below.'); // W43
   assert.equal(SC.healthTitle, 'Search Console sign-in needs attention.'); // W113
-  assert.equal(SC.healthZero, "The nightly job read nothing for any site 2 nights running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env."); // W114
-  assert.equal(SC.healthFailed, "The nightly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env."); // W114 (failed run)
+  // W114 reworded for the weekly job, approved word for word by Xander on 2026-11-15.
+  assert.equal(SC.healthZero, "The weekly job read nothing for any site 2 weeks running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env."); // W114
+  assert.equal(SC.healthFailed, "The weekly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env."); // W114 (failed run)
   assert.deepEqual(SC.stagePill, { waiting: 'WAITING FOR FACTS', received: 'FACTS RECEIVED', paused: 'PAUSED', building: 'BEING BUILT', live: 'LIVE', cancelled: 'CANCELLED' }); // W115, W118, W120, W123
   assert.equal(SC.noReply, 'NO REPLY IN 14 DAYS'); // W116
   assert.equal(SC.askedOn(new Date('2026-11-13T15:00:00Z'), 2), 'Asked on 13 Nov 2026. 2 more needed.'); // W117

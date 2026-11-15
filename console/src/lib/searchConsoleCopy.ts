@@ -81,9 +81,9 @@ export const SC = {
   // Page additions (2026-11-14, W113–W125).
   healthTitle: 'Search Console sign-in needs attention.', // W113
   healthZero:
-    "The nightly job read nothing for any site 2 nights running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114
+    "The weekly job read nothing for any site 2 weeks running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114, weekly wording approved 2026-11-15
   healthFailed:
-    "The nightly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114, failed-run variant
+    "The weekly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114, failed-run variant, weekly wording approved 2026-11-15
   stagePill: {
     waiting: 'WAITING FOR FACTS', // W115
     received: 'FACTS RECEIVED', // W118
