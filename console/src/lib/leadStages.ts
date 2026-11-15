@@ -110,3 +110,11 @@ export function stageAfterConfirmedEvent(lead: StageFields, confirmed: boolean):
   if (stage === 'client' || stage === 'scheduled' || inClientCards(lead)) return null;
   return 'scheduled';
 }
+
+/**
+ * Counted by the home page's Leads badge: a lead still in New that arrived after Live Leads was
+ * last opened (`since`, the board's arrival stamp). Never one moved on, a client or a stored won.
+ */
+export function countsAsNewArrival(lead: StageFields & { receivedAt: number }, since: number): boolean {
+  return lead.receivedAt > since && normaliseStage(lead) === 'new' && !inClientCards(lead);
+}
