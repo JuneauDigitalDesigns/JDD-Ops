@@ -227,7 +227,6 @@ test('the review form uses Intake › Reviews’ own words', () => {
 });
 
 test('the approved words, as approved (spot check of the lines a lead sees)', () => {
-  assert.equal(PREVIEW.sample, 'Sample site, built from what we know. Not live yet.');
   assert.equal(PREVIEW.askAbout('Duct Cleaning'), 'Ask us about Duct Cleaning.');
   assert.equal(TOOL.preview, 'Preview their site');
   assert.equal(CARD.addNew, '+ Add new');
@@ -278,4 +277,39 @@ test('every link in the preview is a fresh page, so the phone menu closes on the
   const preview = read('components/leads/preview/LeadSitePreview.tsx');
   assert.match(preview, /setVisit\(\(v\) => v \+ 1\)/);
   assert.match(preview, /key=\{`\$\{visit\}-\$\{page\?\.route \?\? ''\}-\$\{n\.key\}`\}/);
+});
+
+// Xander, 2026-11-15: "This is not really supposed to be a mock-up view, but rather just an example
+// of the site. So the site should fill out the entire page." The bar (Preview, the business name,
+// Mark what's real, Computer / Phone, Close) and the "Sample site" line are gone, words and all.
+test('the preview is the site alone, edge to edge, with no bar, toggles or sample line', () => {
+  for (const k of ['chip', 'theirs', 'template', 'markReal', 'computer', 'phone', 'close', 'sample']) {
+    assert.ok(!(k in PREVIEW), `PREVIEW.${k} is retired`);
+  }
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  for (const gone of ['setDevice', 'setMark', 'markReal', 'PHONE_WIDTH', 'data-lp-skip', 'PREVIEW.sample']) {
+    assert.ok(!preview.includes(gone), `${gone} is gone from the preview`);
+  }
+  assert.match(preview, /className="fixed inset-0 z-\[120\] bg-white"/, 'the site fills the window');
+  assert.ok(!('realText' in buildLeadPreview(FULL)), 'nothing left that only Mark what’s real used');
+  const all = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/.(ts|tsx)$/.test(name)) all.push(readFileSync(full, 'utf8'));
+    }
+  };
+  walk(SRC);
+  assert.ok(!all.some((t) => t.includes('built from what we know')), 'the sample line is nowhere');
+});
+
+// With no bar there is no Close button: Esc (above) and the browser's Back close it. Opening pushes
+// one history entry and Back pops it; closing with Esc takes that entry back off, so Back afterwards
+// leaves the console page as it would have before the preview opened.
+test('the browser Back button closes the preview', () => {
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  for (const needle of ["window.history.pushState({ jddLeadPreview: true }, '')", "window.addEventListener('popstate', onPop)", 'window.history.back()']) {
+    assert.ok(preview.includes(needle), needle);
+  }
 });

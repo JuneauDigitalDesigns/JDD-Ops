@@ -151,15 +151,12 @@ export const REVIEW_FORM = {
   sourceLabel: { google: 'Google review', yelp: 'Yelp review', facebook: 'Facebook review', client: 'From the client', other: 'Other' },
 } as const;
 
-/** The full-screen preview. */
+/**
+ * The full-screen preview. S56 to S62 (the bar: Preview, Theirs, Template, Mark what’s real,
+ * Computer, Phone, Close · Esc) and S67 (the "Sample site" line) were retired on 2026-11-15, when
+ * Xander made the preview the site alone, filling the window.
+ */
 export const PREVIEW = {
-  chip: 'Preview', // S56
-  theirs: 'Theirs', // S57
-  template: 'Template', // S58
-  markReal: 'Mark what’s real', // S59
-  computer: 'Computer', // S60
-  phone: 'Phone', // S61
-  close: 'Close · Esc', // S62
   areas: 'Areas', // S63 (the approved nav label, AREAS_NAV_LABEL)
   areasWeServe: 'Areas we serve',
   askAbout: (service: string) => `Ask us about ${service}.`, // S64
@@ -167,6 +164,5 @@ export const PREVIEW = {
     town
       ? `${business} offers ${service} in ${town} and nearby towns. Call ${phone} to book.` // S66
       : `${business} offers ${service}. Call ${phone} to book.`, // S66, no town on file
-  sample: 'Sample site, built from what we know. Not live yet.', // S67
   townIntro: (business: string, town: string, phone: string) => `${business} works in ${town}. Call ${phone} to book a visit.`, // S68
 } as const;

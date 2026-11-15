@@ -1,9 +1,12 @@
 'use client';
-// The lead's site preview, full screen over the console (mockup v3.3, Xander 2026-11-14).
+// The lead's site, filling the window over the console (mockup v3.3, Xander 2026-11-14). Since
+// 2026-11-15 it is the site alone, edge to edge: no bar, no Mark what's real, no Computer / Phone,
+// no "Sample site" line ("not really supposed to be a mock-up view, but rather just an example of
+// the site"). Esc and the browser's Back close it.
 //
 // Rendered in the browser from the trade's template by the Studio's own pieces: the template's
 // composition (vertical-templates.tsx), composePage and the catalog (categories.tsx), inside a
-// PreviewFrame iframe so the template's breakpoints answer to the Computer / Phone width. The
+// PreviewFrame iframe as wide as the window, so the template's breakpoints answer to it. The
 // content is lib/lead-preview.ts's: the lead's real facts, photos and reviews, template
 // placeholders everywhere else. Nothing here is saved, exported or carried over.
 //
@@ -12,12 +15,12 @@
 //   /services/<slug>        the one mock service page, with that service's name
 //   /areas                  the template's "Areas we serve" index
 //   /areas/<slug>           the one mock town page, with that town's name
-// The nav's "Areas" item opens a menu of the lead's towns on a computer width; on a phone it opens
+// The nav's "Areas" item opens a menu of the lead's towns on a wide window; on a narrow one it opens
 // the index. Both list the towns as the template's areasIndex does: the main city links home (L4)
 // and has no mock page. Every link is a fresh page, as on the live site, so an open phone menu
 // closes even on a link to the page it is on. tel:, mailto:, outside links and forms do nothing.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import PreviewFrame from '@/app/c/[slug]/build/PreviewFrame';
 import { buildCategories } from '@/app/c/[slug]/build/categories';
@@ -30,9 +33,9 @@ import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
 
 type Route = { kind: 'home' | 'services' | 'about' | 'contact' | 'areas' } | { kind: 'service' | 'town'; slug: string };
-type Device = 'desk' | 'phone';
+/** Previews open now: the Back handling below counts them (see its effect). */
+let openPreviews = 0;
 
-const PHONE_WIDTH = 390;
 /** Tailwind's lg: the template navs show their desktop links from here up. */
 const LG = 1024;
 
@@ -54,36 +57,6 @@ function routeOf(href: string): Route | null {
   return { kind: 'home' };
 }
 
-/** Outlines for "Mark what's real", inside the iframe. */
-const MARK_CSS = `
-[data-lp="real"]{outline:2px solid #2f9e62 !important;outline-offset:2px}
-[data-lp="tmpl"]{outline:2px dashed #c8842a !important;outline-offset:2px}
-img[data-lp]{outline-offset:-3px !important}
-`;
-
-function markReal(body: HTMLElement, on: boolean, realText: string[], realImages: string[]) {
-  const doc = body.ownerDocument;
-  doc.querySelectorAll('[data-lp]').forEach((el) => el.removeAttribute('data-lp'));
-  if (!on) return;
-  const needles = realText.map((s) => s.toLowerCase()).filter((s) => s.length >= 2);
-  const site = body.querySelector('[data-lp-site]');
-  if (!site) return;
-  site.querySelectorAll('img').forEach((img) => {
-    const src = img.currentSrc || img.src;
-    img.setAttribute('data-lp', realImages.some((u) => src === u || src.startsWith(u)) ? 'real' : 'tmpl');
-  });
-  const walker = doc.createTreeWalker(site, NodeFilter.SHOW_TEXT);
-  const seen = new Set<Element>();
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    const text = (n.textContent ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const el = n.parentElement;
-    if (!el || text.length < 2 || seen.has(el) || el.closest('[data-lp-skip]')) continue;
-    seen.add(el);
-    const real = needles.some((s) => text.includes(s) || (s.includes(text) && text.length >= 4));
-    el.setAttribute('data-lp', real ? 'real' : 'tmpl');
-  }
-}
-
 export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; onClose: () => void }) {
   const model = useMemo(() => buildLeadPreview(lead), [lead]);
   const { content, vertical } = model;
@@ -94,11 +67,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   const [route, setRoute] = useState<Route>({ kind: 'home' });
   // Bumped by every link: the page is drawn anew, as a live site reloads it (the phone menu closes).
   const [visit, setVisit] = useState(0);
-  const [device, setDevice] = useState<Device>('desk');
-  const [mark, setMark] = useState(false);
   const [areasMenu, setAreasMenu] = useState<{ left: number; top: number } | null>(null);
   const siteRef = useRef<HTMLDivElement | null>(null);
-  // The window of the frame the site is drawn in (a new one when Computer/Phone remounts the frame).
+  // The window of the frame the site is drawn in.
   const [siteWin, setSiteWin] = useState<Window | null>(null);
   const attachSite = useCallback((el: HTMLDivElement | null) => {
     siteRef.current = el;
@@ -136,11 +107,6 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
 
   const nodes = useMemo(() => (page && comp ? composePage(page, comp.chrome, categories, content) : []), [page, comp, categories, content]);
 
-  const pageLabel =
-    route.kind === 'service' ? model.services.find((s) => s.slug === route.slug)?.name ?? ''
-    : route.kind === 'town' ? model.towns.find((t) => t.slug === route.slug)?.town ?? ''
-    : page?.label ?? '';
-
   // Esc closes, before the sales tool or the lead card see it. The site runs in its own frame, and
   // after a click in it the focus is the frame's body, so the frame's window listens too: the
   // console window never sees that key, and neither does the site's wrapper (2026-11-14 click-through).
@@ -157,29 +123,35 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
   }, [areasMenu, siteWin]);
 
+  // Back closes it. Opening adds one history entry, so Back pops that entry and closes the preview
+  // without leaving the console page. Closing any other way (Esc) takes the entry off again, so the
+  // next Back does what it would have before the preview opened. Next 14.2 copies its own state into
+  // the entry (its pushState patch), so popping it doesn't reload the page. The count keeps React's
+  // dev double mount from taking the entry off between its two mounts.
+  useEffect(() => {
+    openPreviews += 1;
+    if (!window.history.state?.jddLeadPreview) window.history.pushState({ jddLeadPreview: true }, '');
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      closeRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      openPreviews -= 1;
+      window.removeEventListener('popstate', onPop);
+      if (popped) return;
+      setTimeout(() => {
+        if (openPreviews === 0 && window.history.state?.jddLeadPreview) window.history.back();
+      }, 0);
+    };
+  }, []);
+
   // Each page opens at its top.
   useEffect(() => {
     setAreasMenu(null);
     siteRef.current?.ownerDocument.defaultView?.scrollTo(0, 0);
-  }, [route, device]);
-
-  // "Mark what's real", re-run whenever the page changes under it.
-  useEffect(() => {
-    const el = siteRef.current;
-    if (!el) return;
-    const body = el.ownerDocument.body;
-    let style = el.ownerDocument.getElementById('lp-mark-css');
-    if (!style) {
-      style = el.ownerDocument.createElement('style');
-      style.id = 'lp-mark-css';
-      style.textContent = MARK_CSS;
-      el.ownerDocument.head.appendChild(style);
-    }
-    const run = () => markReal(body, mark, model.realText, model.realImages);
-    const t = setTimeout(run, 60);
-    const later = setTimeout(run, 600); // late images
-    return () => { clearTimeout(t); clearTimeout(later); };
-  }, [mark, nodes, model, device]);
+  }, [route, visit]);
 
   function go(next: Route) {
     setRoute(next);
@@ -217,11 +189,6 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     setAreasMenu({ left: rect.left, top: rect.bottom + 8 });
   }
 
-  const barBtn = (on: boolean): CSSProperties => ({
-    background: on ? '#f4ecd8' : 'transparent',
-    color: on ? '#14120c' : 'rgba(244,236,216,.72)',
-  });
-
   const frame = (
     <PreviewFrame brand={content.brand} mode="fluid">
       <div
@@ -232,9 +199,6 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
         onSubmitCapture={(e) => e.preventDefault()}
         className="relative min-h-screen bg-bg font-sans text-ink"
       >
-        <div data-lp-skip="" className="bg-[#14120c] px-3 py-1.5 text-center text-[11.5px] font-medium text-[#f4ecd8]">
-          {PREVIEW.sample}
-        </div>
         {nodes.map((n) => <div key={`${visit}-${page?.route ?? ''}-${n.key}`}>{n.node}</div>)}
         {areasMenu && (
           <div
@@ -264,42 +228,8 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex flex-col" style={{ background: '#2a2e35' }} role="dialog" aria-modal="true" aria-label={`${PREVIEW.chip}: ${lead.businessName}`}>
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-3.5 py-2 text-[13px]" style={{ background: '#14120c', color: '#f4ecd8' }}>
-        <span className="mono rounded-[5px] px-1.5 py-1 text-[10.5px] font-semibold uppercase leading-none tracking-[0.06em]" style={{ background: 'var(--accent-2)', color: '#fff8ef' }}>
-          {PREVIEW.chip}
-        </span>
-        <span className="font-semibold">{lead.businessName}</span>
-        <span style={{ color: 'rgba(244,236,216,.6)' }}>{pageLabel}</span>
-        <span className="flex-1" />
-        {mark && (
-          <span className="flex items-center gap-3.5 text-[11.5px]" style={{ color: 'rgba(244,236,216,.8)' }}>
-            <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-[3px]" style={{ background: '#2f9e62' }} />{PREVIEW.theirs}</span>
-            <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded-[3px]" style={{ border: '2px dashed #c8842a' }} />{PREVIEW.template}</span>
-          </span>
-        )}
-        <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px]" style={{ color: 'rgba(244,236,216,.85)' }}>
-          <input type="checkbox" checked={mark} onChange={(e) => setMark(e.target.checked)} style={{ accentColor: 'var(--accent-2)' }} />
-          {PREVIEW.markReal}
-        </label>
-        <div className="flex overflow-hidden rounded-[8px] border" style={{ borderColor: 'rgba(244,236,216,.25)' }} role="group">
-          <button type="button" aria-pressed={device === 'desk'} onClick={() => setDevice('desk')} className="px-3 py-1.5 text-[12.5px] font-semibold" style={barBtn(device === 'desk')}>{PREVIEW.computer}</button>
-          <button type="button" aria-pressed={device === 'phone'} onClick={() => setDevice('phone')} className="px-3 py-1.5 text-[12.5px] font-semibold" style={barBtn(device === 'phone')}>{PREVIEW.phone}</button>
-        </div>
-        <button type="button" onClick={onClose} className="rounded-[7px] border px-2.5 py-1 text-[12.5px]" style={{ borderColor: 'rgba(244,236,216,.3)', color: '#f4ecd8' }}>
-          {PREVIEW.close}
-        </button>
-      </div>
-      <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-4">
-        <div
-          className="h-full overflow-hidden bg-white"
-          style={device === 'phone'
-            ? { width: PHONE_WIDTH + 16, borderRadius: 30, border: '8px solid #0b0c0e' }
-            : { width: '100%', borderRadius: 6 }}
-        >
-          {frame}
-        </div>
-      </div>
+    <div className="fixed inset-0 z-[120] bg-white" role="dialog" aria-modal="true" aria-label={lead.businessName}>
+      {frame}
     </div>,
     document.body,
   );
