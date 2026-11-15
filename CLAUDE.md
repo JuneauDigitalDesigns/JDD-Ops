@@ -693,7 +693,7 @@ the recorded responses are `test/fixtures/google/`.
 
 - **Credentials** are two files outside every repo, named by `.env`: `GOOGLE_OAUTH_CLIENT_FILE`
   (Desktop-app client, audience Internal) and `GOOGLE_SEARCH_CONSOLE_TOKEN_FILE` (written by
-  `npm run google-sign-in`). The agency's nightly job holds its own copy in its Vercel env. The
+  `npm run google-sign-in`). The agency's weekly job holds its own copy in its Vercel env. The
   refresh token is owner-level on every client property: never print it.
 - **The token file belongs to the account, not the site** (`google592bd3dd36f20226.html` for every
   site). The console export writes it into `public/` on every export (`writeVerificationFile`);
@@ -708,7 +708,7 @@ the recorded responses are `test/fixtures/google/`.
   relinquish, then `sites.delete`. The properties are captured in the preview (and its hash),
   because Vercel forgets the hosts. The client then gets the departure note to verify themselves.
 - **The search profile** (`lib/search-profile.js`, KV `jdd:seo:profile:v1:{acctScope}:{slug}`) is
-  what the agency's nightly job knows about a site: towns, hubs, services and their terms, spokes.
+  what the agency's weekly job (Monday 08:00 UTC, every site every run) knows about a site: towns, hubs, services and their terms, spokes.
   Published on verify, refreshed after every export of a verified site.
 
 **Page additions (2026-11-14, W60–W130 approved).** A proposal record carries a `stage` the
