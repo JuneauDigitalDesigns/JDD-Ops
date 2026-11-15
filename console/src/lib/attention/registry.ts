@@ -1,4 +1,5 @@
 import type { AttentionSource } from './types';
+import { callReconcile } from './sources/callReconcile';
 import { searchConsoleWeekly } from './sources/searchConsoleWeekly';
 
 /**
@@ -19,4 +20,8 @@ import { searchConsoleWeekly } from './sources/searchConsoleWeekly';
  *   - imports nothing server-only at the top level: the suite imports this registry under plain
  *     node, where `server-only` throws. Import a server-only reader inside `read()`.
  */
-export const ATTENTION_SOURCES: AttentionSource[] = [searchConsoleWeekly];
+export const ATTENTION_SOURCES: AttentionSource[] = [
+  // Client calls missing from their call log (the agency's missed-call reconcile).
+  callReconcile,
+  searchConsoleWeekly,
+];

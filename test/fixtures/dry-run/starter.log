@@ -100,6 +100,7 @@
   [dry-run] would upsert site "fixture-starter" (plan starter, status live) into account owner@fixtureelectric.example.com
   [dry-run] any other sites already on that account would be preserved
   [dry-run] would ensure the console client record for "fixture-starter" → owner@fixtureelectric.example.com
+  [dry-run] would publish the call profile for "fixture-starter" (agent, base, Site, clone hook) for the missed-call reconcile
 
 [step 18] Portal test login
 
