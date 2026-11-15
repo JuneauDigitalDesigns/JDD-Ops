@@ -81,6 +81,8 @@ test('the source reads the marker once and returns one row or none; a failed rea
   let reads = 0;
   const src = makeSearchConsoleWeekly(async () => (reads++, null), () => at('2026-11-16T11:00:00Z'));
   assert.equal(src.name, SC.missedRunSource);
+  // Approved word for word 2026-11-15: the registry's failure row reads "Couldn't check the Search Console weekly run".
+  assert.equal(SC.missedRunSource, 'the Search Console weekly run');
   assert.equal((await src.read()).length, 1);
   assert.equal(reads, 1);
   const quiet = makeSearchConsoleWeekly(async () => done('2026-11-16T08:00:00.000Z'), () => at('2026-11-16T11:00:00Z'));

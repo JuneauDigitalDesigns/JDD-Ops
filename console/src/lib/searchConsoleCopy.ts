@@ -94,7 +94,7 @@ export const SC = {
     const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][s.getUTCDay()];
     return `The run due ${wd} ${s.getUTCDate()} ${MONTHS[s.getUTCMonth()]}, ${hm(s)} UTC hadn't finished by ${hm(due)} UTC. No client gets new page proposals until one does. Check the search-console cron in the agency's Vercel logs.`; // W132
   },
-  /** The source's name in Needs attention's "Couldn't check {name}" row. PENDING Xander's approval. */
+  /** The source's name in Needs attention's "Couldn't check {name}" row (approved 2026-11-15). */
   missedRunSource: 'the Search Console weekly run',
   stagePill: {
     waiting: 'WAITING FOR FACTS', // W115
