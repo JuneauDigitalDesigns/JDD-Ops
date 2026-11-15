@@ -96,3 +96,22 @@ test('the source reads the marker once and returns one row or none; a failed rea
 test('a marker without a slot (written before slots existed) counts as no completed run for any slot', () => {
   assert.equal(missedSlot(at('2026-11-16T10:00:00Z'), { completedAt: '2026-11-16T08:04:00.000Z' }), '2026-11-16T08:00:00.000Z');
 });
+
+// ── Through console-home's real registry runner and grouping (#129) ───────────────────────────
+import { runAttentionSources } from '../src/lib/attention/run.ts';
+import { groupAttention } from '../src/lib/attention/groups.ts';
+import { ATTENTION_SOURCES } from '../src/lib/attention/registry.ts';
+
+test('the source is registered, and its row lands in the Agency group; a failed read shows "Couldn’t check" there', async () => {
+  assert.ok(ATTENTION_SOURCES.some((s) => s.name === SC.missedRunSource), 'registered in ATTENTION_SOURCES');
+  const missed = makeSearchConsoleWeekly(async () => null, () => at('2026-11-16T10:30:00Z'));
+  const groups = groupAttention(await runAttentionSources([missed]));
+  assert.deepEqual(groups.map((g) => [g.kind, g.rows.map((r) => r.title)]), [['agency', ["Search Console weekly run didn't finish"]]]);
+
+  const broken = makeSearchConsoleWeekly(async () => {
+    throw new Error('KV not configured');
+  });
+  const [row] = await runAttentionSources([broken]);
+  assert.equal(row.title, 'Couldn’t check the Search Console weekly run');
+  assert.deepEqual(row.group, { kind: 'agency' });
+});
