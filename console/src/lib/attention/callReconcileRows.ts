@@ -10,8 +10,9 @@ import type { AttentionRow } from './types';
  *
  * Wording approved word for word by Xander on 2026-11-15 (A1 to A6). Don't reword without sign-off.
  * A6 is the source name "client call logs" in sources/callReconcile.ts ("Couldn't check client call logs").
- *   A1 "{Client}: 1 call missing from the call log"
- *   A2 "{Client}: {n} calls missing from the call log"
+ *   A1 "1 call missing from the call log"
+ *   A2 "{n} calls missing from the call log"
+ *   (changed by Xander the same day: the list already groups rows under the client's name)
  *   A3 "Replayed once and still not logged. Their post-call scenario may be off."
  *   A4 "Open {Client}" (the row's link label, rendered by the list)
  *   A5 " ({Site label})", enterprise only, appended to the heading
@@ -41,8 +42,8 @@ export interface ClientForAttention {
 
 export const CALL_RECONCILE_DETAIL = 'Replayed once and still not logged. Their post-call scenario may be off.';
 
-export function callReconcileTitle(client: string, n: number, siteLabel: string | null): string {
-  const head = n === 1 ? `${client}: 1 call missing from the call log` : `${client}: ${n} calls missing from the call log`;
+export function callReconcileTitle(n: number, siteLabel: string | null): string {
+  const head = n === 1 ? '1 call missing from the call log' : `${n} calls missing from the call log`;
   return siteLabel ? `${head} (${siteLabel})` : head;
 }
 
@@ -70,10 +71,10 @@ export function callReconcileRows(alerts: Array<CallReconcileAlert | null>, clie
       group: { kind: 'client', slug, brandName },
       severity: 'red',
       area: 'voice',
-      title: callReconcileTitle(brandName, a.missing.length, siteLabel),
+      title: callReconcileTitle(a.missing.length, siteLabel),
       detail: CALL_RECONCILE_DETAIL,
       href: `/c/${encodeURIComponent(slug)}/manage/overview${enterprise ? `?site=${encodeURIComponent(a.siteSlug)}` : ''}`,
     });
   }
-  return rows.sort((x, y) => x.title.localeCompare(y.title));
+  return rows.sort((x, y) => x.group.kind === 'client' && y.group.kind === 'client' ? x.group.brandName.localeCompare(y.group.brandName) || x.title.localeCompare(y.title) : 0);
 }
