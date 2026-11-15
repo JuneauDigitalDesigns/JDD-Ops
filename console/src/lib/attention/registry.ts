@@ -15,10 +15,7 @@ import { callReconcile } from './sources/callReconcile';
  * Each source:
  *   - reads cheaply: KV only, no vendor APIs (the home page opens on every visit);
  *   - throws when it can't read, never returns [] for "couldn't tell" (see run.ts);
- *   - carries a `name` approved word for word, shown as "Couldn’t check {name}";
- *   - imports nothing `server-only` at the top level. The suite (home-briefing.test.mjs) loads
- *     this registry under plain node to check every source's shape, and 'server-only' throws
- *     there. Import the KV reader inside `read()` with a dynamic `await import(...)`.
+ *   - carries a `name` approved word for word, shown as "Couldn’t check {name}".
  */
 export const ATTENTION_SOURCES: AttentionSource[] = [
   // Client calls missing from their call log (the agency's missed-call reconcile).
