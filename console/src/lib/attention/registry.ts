@@ -1,4 +1,5 @@
 import type { AttentionSource } from './types';
+import { searchConsoleWeekly } from './sources/searchConsoleWeekly';
 
 /**
  * Every feature-owned source for the home page's Needs attention list.
@@ -14,6 +15,8 @@ import type { AttentionSource } from './types';
  * Each source:
  *   - reads cheaply: KV only, no vendor APIs (the home page opens on every visit);
  *   - throws when it can't read, never returns [] for "couldn't tell" (see run.ts);
- *   - carries a `name` approved word for word, shown as "Couldn’t check {name}".
+ *   - carries a `name` approved word for word, shown as "Couldn’t check {name}";
+ *   - imports nothing server-only at the top level: the suite imports this registry under plain
+ *     node, where `server-only` throws. Import a server-only reader inside `read()`.
  */
-export const ATTENTION_SOURCES: AttentionSource[] = [];
+export const ATTENTION_SOURCES: AttentionSource[] = [searchConsoleWeekly];

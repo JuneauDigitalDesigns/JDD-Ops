@@ -84,6 +84,18 @@ export const SC = {
     "The weekly job read nothing for any site 2 weeks running. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114, weekly wording approved 2026-11-15
   healthFailed:
     "The weekly job failed on its last run. Run npm run google-sign-in in jdd-ops, then save the new token in the agency's Vercel env.", // W114, failed-run variant, weekly wording approved 2026-11-15
+  // The missed-run alert in Needs attention (approved 2026-11-15). The slot is a weekly run's due
+  // time in UTC, shown as "Mon 16 Nov, 08:00 UTC"; the deadline is 2 hours after it.
+  missedRunTitle: "Search Console weekly run didn't finish", // W131
+  missedRunDetail: (slotIso: string) => {
+    const s = new Date(slotIso);
+    const due = new Date(s.getTime() + 2 * 60 * 60 * 1000);
+    const hm = (d: Date) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][s.getUTCDay()];
+    return `The run due ${wd} ${s.getUTCDate()} ${MONTHS[s.getUTCMonth()]}, ${hm(s)} UTC hadn't finished by ${hm(due)} UTC. No client gets new page proposals until one does. Check the search-console cron in the agency's Vercel logs.`; // W132
+  },
+  /** The source's name in Needs attention's "Couldn't check {name}" row (approved 2026-11-15). */
+  missedRunSource: 'the Search Console weekly run',
   stagePill: {
     waiting: 'WAITING FOR FACTS', // W115
     received: 'FACTS RECEIVED', // W118
