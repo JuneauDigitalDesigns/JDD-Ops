@@ -752,7 +752,9 @@ every 15 minutes, in the same run as the demo-line reconcile (`/api/cron/reconci
   reword it without sign-off.
 - **No double texts:** the owner's text is once per Retell `call_id`, so a replay never re-texts.
 - **Limits:** Retell allows 30 requests per 10 s per account (`ratelimit-policy: 30;w=10`, measured
-  2026-11-15), so the reconcile paces itself to one request every 400 ms.
+  2026-11-15). Live calls may share that budget (`/api/voice/no-answer`, `/api/contact`), and
+  neither retries a 429. So the reconcile sends one request a second at most, steps back near the
+  limit, and on a 429 stops for that run.
 - Tests replay responses recorded from `_e2e_test_growth`
   (`scripts/record-reconcile-fixtures.mjs` in the agency repo). Never replay against a real client's
   hook to test.
