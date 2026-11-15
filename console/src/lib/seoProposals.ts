@@ -169,6 +169,15 @@ export async function readSeoHealth(): Promise<SeoHealth | null> {
   return (await redis().get<SeoHealth>('jdd:seo:health:v1')) ?? null;
 }
 
+/**
+ * The agency's last completed weekly run (agency seo-store.ts `jdd:seo:completed:v1`), with the
+ * slot it belongs to. Throws when KV is unset or unreachable: Needs attention must show "Couldn't
+ * check", never read a failed read as no missed run.
+ */
+export async function readSeoCompletedRun(): Promise<{ slot?: string; completedAt?: string } | null> {
+  return (await redis().get<{ slot?: string; completedAt?: string }>('jdd:seo:completed:v1')) ?? null;
+}
+
 export async function stageOf(p: SeoProposal): Promise<Stage> {
   return (await loadOps<ApprovalsModule>('search-approvals.js')).stageOf(p);
 }
