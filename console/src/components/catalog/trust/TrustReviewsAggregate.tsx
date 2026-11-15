@@ -44,6 +44,9 @@ export default function TrustReviewsAggregate({
   // Real certifications only — trustBadges first, then the notable-clients logos.
   const certs = (extensions?.trustBadges?.length ? extensions.trustBadges : trust?.logos) ?? [];
 
+  // trust.label is the certifications heading and nothing else. The rating line used to end in it,
+  // falling back to "verified customers": no client fact backs "verified", and a heading label read
+  // as "Rated by 37+ Licensed in Florida". It is now "Rated by {count}+ customers" (Xander, 2026-11-15).
   const certLabel = trust?.label?.trim() ?? '';
 
   // No real rating AND no real certifications → nothing true to show.
@@ -63,8 +66,7 @@ export default function TrustReviewsAggregate({
             )}
             <p className={`font-heading text-4xl font-bold ${s.heading}`}>{review.rating.toFixed(1)} out of 5</p>
             <p className={s.body}>
-              Rated by <span className={`font-semibold ${s.heading}`}>{review.count}+</span>{' '}
-              <E p="trust.label">{trust?.label ?? 'verified customers'}</E>
+              Rated by <span className={`font-semibold ${s.heading}`}>{review.count}+</span> customers
             </p>
           </>
         ) : (
