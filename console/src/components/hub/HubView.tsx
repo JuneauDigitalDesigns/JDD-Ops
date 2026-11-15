@@ -1,39 +1,54 @@
 'use client';
 
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Archive,
   ArrowRight,
+  ArrowsClockwise,
   CalendarBlank,
-  ChartLineUp,
   ChatText,
   CurrencyDollar,
   Funnel,
   Lifebuoy,
+  SpinnerGap,
   Users,
+  WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
+import type { BriefingPayload } from '@/app/api/briefing/route';
+import { relativeTime } from '@/lib/relativeTime';
+import { LEADS_LAST_SEEN_KEY } from '@/lib/lead-meta';
+import { TICKETS_LAST_SEEN_KEY } from '@/lib/ticket-meta';
+import { todayDay } from '@/lib/meetingTime';
+import { badgeView, type HomeBadgeKind, type HomeCounts } from '@/lib/homeBadges';
 import PageHeader from '@/components/shell/PageHeader';
+import RefreshButton from '@/components/shell/RefreshButton';
+import WarnBanner from '@/components/shell/WarnBanner';
+import BriefingStrip from './BriefingStrip';
 
 /**
- * The console's front door: a launch hub, not a dashboard.
+ * The console's front door: the briefing as a strip, then one card per section.
  *
- * The root used to be the briefing — a dense triage screen you landed in before you'd had
- * a chance to decide what you came to do. This is the starting place instead: one card per
- * major section, so the app reads as a web you begin from and walk through, with the bar's
- * breadcrumb (see shell/Breadcrumbs) carrying you back. The briefing kept everything and
- * moved to /briefing, reached from its own card here.
+ * History, because each step undid a real problem: the root was the client roster, then a
+ * Kanban board, then a tool picker, then the briefing (a triage screen you landed in before
+ * deciding what you came to do), then a static card hub with the briefing behind its own card.
+ * Now the briefing's two useful parts (Needs attention, Money) sit on top of the cards, so the
+ * front door says what needs doing and is still a place to start from (Xander, 2026-11-15).
+ * /briefing redirects here.
  *
- * Deliberately static — these are launchers, not live tiles. No counts, no fetch. It carries
- * `'use client'` only because Phosphor's icons are client-only in this repo (every icon use
- * lives in a client file); there is no state here. If a card ever needs a "3 need attention"
- * badge, that's a later, additive change.
+ * Two reads, deliberately separate so neither waits on the other:
+ *   - /api/briefing for the strip (cached sweeps, client records, tickets, sources, one Stripe list);
+ *   - /api/home/counts for the card badges (two ZCOUNTs and one day of meetings in KV).
+ * The cards render at once; only the strip shows "Reading clients…" while it loads.
  *
- * Two tiers: the three things you open daily (Briefing, Leads, Finances) are large cards up
- * top; the rest (Clients, Tickets, Archive, SMS consent) are compact cards below. Setup and
- * Go-live stay in the bar's utility cluster — one-time, account-wide checklists, not daily
- * destinations, so they don't earn a card.
+ * Both re-read when the tab regains focus, at most every 30s — a re-fetch, never a sweep. Sweeping
+ * every client is the one expensive action here, so it is the bar's refresh button and never
+ * automatic.
  */
+
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+const REFOCUS_THROTTLE_MS = 30_000;
 
 type HubCard = {
   href: string;
@@ -41,14 +56,19 @@ type HubCard = {
   blurb: string;
   Icon: Icon;
   tier: 'primary' | 'secondary';
+  badge?: HomeBadgeKind;
 };
 
+/**
+ * The order is the order Xander reads the business in (2026-11-15): who the clients are, who
+ * might become one, what they need, when you're meeting them; then the money and the records.
+ */
 const CARDS: HubCard[] = [
   {
-    href: '/briefing',
-    title: 'Briefing',
-    blurb: 'What needs doing — findings, failing payments, the funnel and the money at a glance.',
-    Icon: ChartLineUp,
+    href: '/clients',
+    title: 'Clients',
+    blurb: 'The searchable roster — find a client and open them.',
+    Icon: Users,
     tier: 'primary',
   },
   {
@@ -57,6 +77,15 @@ const CARDS: HubCard[] = [
     blurb: 'The sales funnel — prospects from the agency site and demo-agent calls, before they sign.',
     Icon: Funnel,
     tier: 'primary',
+    badge: 'leads',
+  },
+  {
+    href: '/tickets',
+    title: 'Tickets',
+    blurb: 'Support queue — triage, reply, change status.',
+    Icon: Lifebuoy,
+    tier: 'primary',
+    badge: 'tickets',
   },
   {
     href: '/calendar',
@@ -64,26 +93,13 @@ const CARDS: HubCard[] = [
     blurb: 'Scheduled meetings — calls and video, by day. Book one straight from a lead.',
     Icon: CalendarBlank,
     tier: 'primary',
+    badge: 'calendar',
   },
   {
     href: '/finances',
     title: 'Finances',
     blurb: 'Income, expenses, draws and the tax reserve — the money side of the business.',
     Icon: CurrencyDollar,
-    tier: 'primary',
-  },
-  {
-    href: '/clients',
-    title: 'Clients',
-    blurb: 'The searchable roster — find a client and open them.',
-    Icon: Users,
-    tier: 'secondary',
-  },
-  {
-    href: '/tickets',
-    title: 'Tickets',
-    blurb: 'Support queue — triage, reply, change status.',
-    Icon: Lifebuoy,
     tier: 'secondary',
   },
   {
@@ -102,42 +118,236 @@ const CARDS: HubCard[] = [
   },
 ];
 
+/** The boards' own "last opened" stamps (written when you leave /leads or /tickets). */
+function readStamp(key: string): string | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) && n > 0 ? String(n) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function HubView() {
-  const primary = CARDS.filter((c) => c.tier === 'primary');
-  const secondary = CARDS.filter((c) => c.tier === 'secondary');
+  const [data, setData] = useState<BriefingPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+  const [sweeping, setSweeping] = useState(false);
+  const [counts, setCounts] = useState<HomeCounts | null>(null);
+  const hasData = useRef(false);
+  const lastFetch = useRef(0);
+
+  const loadBriefing = useCallback(async () => {
+    try {
+      const res = await fetch('/api/briefing', { cache: 'no-store' });
+      const body = await res.json();
+      if (!res.ok) {
+        const msg = body?.error ?? `Failed (${res.status})`;
+        if (hasData.current) setWarning(msg);
+        else setError(msg);
+      } else {
+        setData(body as BriefingPayload);
+        hasData.current = true;
+        setError(null);
+        setWarning(null);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (hasData.current) setWarning(msg);
+      else setError(msg);
+    }
+  }, []);
+
+  const loadCounts = useCallback(async () => {
+    const q = new URLSearchParams({ day: todayDay() });
+    const leadsSince = readStamp(LEADS_LAST_SEEN_KEY);
+    const ticketsSince = readStamp(TICKETS_LAST_SEEN_KEY);
+    if (leadsSince) q.set('leadsSince', leadsSince);
+    if (ticketsSince) q.set('ticketsSince', ticketsSince);
+    try {
+      const res = await fetch(`/api/home/counts?${q}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      setCounts((await res.json()) as HomeCounts);
+    } catch {
+      // Every badge becomes a grey "?" rather than vanishing: no badge would read as "nothing new".
+      setCounts({ leads: 'error', tickets: 'error', calendar: 'error' });
+    }
+  }, []);
+
+  useEffect(() => {
+    lastFetch.current = Date.now();
+    void loadCounts();
+    void loadBriefing();
+  }, [loadBriefing, loadCounts]);
+
+  useEffect(() => {
+    function onFocus() {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastFetch.current < REFOCUS_THROTTLE_MS) return;
+      lastFetch.current = Date.now();
+      void loadCounts();
+      void loadBriefing();
+    }
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [loadBriefing, loadCounts]);
+
+  const sweepAll = useCallback(async () => {
+    setSweeping(true);
+    try {
+      const res = await fetch('/api/manage/reconcile', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        // No `fixtures` key on purpose: the route resolves the same CONSOLE_INCLUDE_FIXTURES this
+        // payload was built from, so the sweep covers exactly what the screen shows.
+        body: JSON.stringify({ all: true }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        const msg = body?.error ?? `Sweep failed (${res.status})`;
+        if (hasData.current) setWarning(msg);
+        else setError(msg);
+      }
+      await loadBriefing();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (hasData.current) setWarning(msg);
+      else setError(msg);
+    } finally {
+      setSweeping(false);
+    }
+  }, [loadBriefing]);
+
+  const isStale = data ? !data.checkedAt || Date.now() - data.checkedAt > STALE_AFTER_MS : false;
 
   return (
-    <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
-      <PageHeader title="Console" lede="Everything, from one place." />
+    <>
+      <RefreshButton onClick={sweepAll} busy={sweeping} />
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+        <PageHeader
+          title="Console"
+          lede={
+            data ? (
+              <>
+                {data.clientCount} client{data.clientCount === 1 ? '' : 's'}
+                {data.includingFixtures && ' · including fixtures'}
+                {data.checkedAt ? (
+                  <span style={isStale ? { color: 'var(--warn)' } : undefined}>
+                    {' · swept '}
+                    {relativeTime(new Date(data.checkedAt).toISOString())}
+                  </span>
+                ) : (
+                  <span style={{ color: 'var(--warn)' }}> · never swept</span>
+                )}
+              </>
+            ) : undefined
+          }
+        />
 
-      {/* Primary — the things you open daily. */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {primary.map((c) => (
-          <PrimaryCard key={c.href} card={c} />
-        ))}
-      </div>
+        {data && isStale && (
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-[10px] border p-3"
+            style={{ borderColor: 'var(--warn)', background: 'var(--warn-glow)' }}
+          >
+            <WarningCircle size={15} weight="fill" style={{ color: 'var(--warn)', flexShrink: 0 }} />
+            <p className="text-[13px]" style={{ color: 'var(--fg-1)' }}>
+              {data.checkedAt
+                ? `The last sweep was ${relativeTime(new Date(data.checkedAt).toISOString())} — this may be out of date.`
+                : 'No client has ever been swept — nothing on this page has been checked.'}
+            </p>
+            <button type="button" className="btn btn-sm ml-auto shrink-0" onClick={sweepAll} disabled={sweeping}>
+              {sweeping ? <SpinnerGap size={12} className="animate-spin" /> : <ArrowsClockwise size={12} />}
+              {sweeping ? 'Sweeping…' : 'Sweep all'}
+            </button>
+          </div>
+        )}
 
-      {/* Secondary — reached often, but not where the day starts. */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {secondary.map((c) => (
-          <SecondaryCard key={c.href} card={c} />
-        ))}
+        {warning && (
+          <WarnBanner
+            message={warning}
+            onRetry={loadBriefing}
+            onDismiss={() => setWarning(null)}
+            busy={sweeping}
+          />
+        )}
+
+        {data ? (
+          <BriefingStrip data={data} />
+        ) : error ? (
+          <div className="panel max-w-md p-6">
+            <h3 className="mb-1 font-display text-base font-medium" style={{ color: 'var(--danger)' }}>
+              Couldn&apos;t load the briefing
+            </h3>
+            <p className="text-xs text-fg2">{error}</p>
+            <button type="button" onClick={loadBriefing} className="btn btn-sm mt-3">
+              <ArrowsClockwise size={13} /> Try again
+            </button>
+          </div>
+        ) : (
+          <div className="panel flex min-h-[120px] items-center justify-center p-5">
+            <p className="meta flex items-center gap-2">
+              <SpinnerGap size={13} className="animate-spin" /> Reading clients…
+            </p>
+          </div>
+        )}
+
+        {/* Primary: the four you open daily. */}
+        <div className="mt-2 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {CARDS.filter((c) => c.tier === 'primary').map((c) => (
+            <PrimaryCard key={c.href} card={c} counts={counts} />
+          ))}
+        </div>
+
+        {/* Secondary: reached often, but not where the day starts. */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CARDS.filter((c) => c.tier === 'secondary').map((c) => (
+            <SecondaryCard key={c.href} card={c} />
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
 /**
- * Hover treatment mirrors the panel-links already in BriefingView (FunnelPanel / MoneyPanel):
- * the border warms to the accent and the title follows, so a card reads as "openable" without
- * a button sitting inside a card that is itself a link.
+ * A count in a circle over the card's top-left corner, ringed in the page colour so it reads as
+ * its own mark. Coral filled for "new since you last looked", coral outline for today's meetings,
+ * grey "?" when the count couldn't be read. Hidden at zero. Wording: lib/homeBadges.ts.
  */
-function PrimaryCard({ card: { href, title, blurb, Icon } }: { card: HubCard }) {
+function Badge({ kind, counts }: { kind: HomeBadgeKind; counts: HomeCounts | null }) {
+  const view = badgeView(kind, counts?.[kind]);
+  if (!view) return null;
+  const tone =
+    view.style === 'new'
+      ? 'bg-[var(--accent-2)] text-[var(--on-accent-2)]'
+      : view.style === 'today'
+        ? 'border-[1.5px] border-[var(--accent-2)] bg-[var(--panel)] text-[var(--accent-2)]'
+        : 'border-[1.5px] border-[var(--rule-strong)] bg-[var(--panel)] text-fg3';
+  return (
+    <span
+      title={view.title}
+      aria-hidden
+      className={`absolute -left-2 -top-2 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11.5px] font-semibold leading-none tabular-nums shadow-[0_0_0_2px_var(--bg)] ${tone}`}
+    >
+      {view.text}
+    </span>
+  );
+}
+
+function PrimaryCard({ card: { href, title, blurb, Icon, badge }, counts }: { card: HubCard; counts: HomeCounts | null }) {
+  const view = badge ? badgeView(badge, counts?.[badge]) : null;
   return (
     <Link
       href={href}
-      className="panel group flex flex-col gap-3 p-5 transition-colors hover:border-[var(--accent)]"
+      aria-label={view ? `${title}${view.srSuffix}` : undefined}
+      className="panel group relative flex flex-col gap-3 p-5 transition-colors hover:border-[var(--accent)]"
     >
+      {badge && <Badge kind={badge} counts={counts} />}
       <div className="flex items-center justify-between">
         <Icon size={24} weight="duotone" style={{ color: 'var(--accent)' }} />
         <ArrowRight

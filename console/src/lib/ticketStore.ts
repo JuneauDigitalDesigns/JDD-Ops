@@ -144,3 +144,13 @@ export async function deleteTicket(id: string): Promise<boolean> {
   if (count > 0) await redis.zrem(TICKET_INDEX, id).catch(() => {});
   return count > 0;
 }
+
+/**
+ * How many tickets were opened after `sinceMs`, for the home page's Tickets badge.
+ *
+ * One ZCOUNT on the index, which is scored by `createdAt` — the same arrival rule as the board's
+ * "new" marker (ticket-meta isUnseen).
+ */
+export async function countTicketsSince(sinceMs: number): Promise<number> {
+  return getRedis().zcount(TICKET_INDEX, `(${sinceMs}`, '+inf');
+}

@@ -141,3 +141,20 @@ export async function deleteMeeting(id: string): Promise<boolean> {
   if (count > 0) await redis.zrem(MEETING_INDEX, id).catch(() => {});
   return count > 0;
 }
+
+/**
+ * How many meetings on `day` are still Scheduled, for the home page's Calendar badge.
+ *
+ * One range read on the chronological index for that day's scores, then only those records
+ * (usually none to a handful) to leave out Done, Cancelled and No-show. A past meeting nobody
+ * marked keeps counting until it is marked, on purpose.
+ */
+export async function countScheduledOn(day: string): Promise<number> {
+  const redis = getRedis();
+  const ids = await redis.zrange<string[]>(MEETING_INDEX, scoreOf(day, 0), scoreOf(day, 1439), {
+    byScore: true,
+  });
+  if (!ids.length) return 0;
+  const items = await redis.mget<(Meeting | null)[]>(...ids.map(meetingKey));
+  return items.filter((m) => m && m.status === 'scheduled').length;
+}
