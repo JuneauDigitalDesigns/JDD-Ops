@@ -21,11 +21,16 @@
 
 import type { ReviewSource } from '@jdd/schema';
 
-export type LeadStage = 'new' | 'qualified' | 'quoted' | 'won' | 'lost';
+/**
+ * The board's stages (Xander, 2026-11-15). There is no "won": a won lead is a New client, and only
+ * the close wizard's conversion makes one (lib/closeConvert.ts). Records written before this carry
+ * qualified, quoted or won; lib/leadStages.ts `normaliseStage` reads them as their new stage.
+ */
+export type LeadStage = 'new' | 'contacted' | 'scheduled' | 'client' | 'lost';
 export type LeadSource = 'form' | 'call' | 'manual';
 export type PlanInterest = 'starter' | 'growth' | 'enterprise';
 
-export const LEAD_STAGES: LeadStage[] = ['new', 'qualified', 'quoted', 'won', 'lost'];
+export const LEAD_STAGES: LeadStage[] = ['new', 'contacted', 'scheduled', 'client', 'lost'];
 
 /** One entry in a lead's history. Written by both the agency site and this console. */
 export interface LeadActivity {
@@ -65,6 +70,10 @@ export interface QueuedLead {
    * while this id cannot. Prefer this one when resolving; fall back to the slug.
    */
   clientRecordId?: string;
+  /** When the close wizard converted it: the moment it became a New client. */
+  becameClientAt?: number;
+  /** When it left the board for Client Lead Cards, 24 hours after `becameClientAt`. */
+  clientCardsAt?: number;
 
   // ── Sales tool (2026-11-14) ─────────────────────────────────────────────────
   // What the operator knows about the business, for the instant preview and, on conversion, the

@@ -187,13 +187,14 @@ test('the website URL is not written as the new site’s canonical', () => {
   assert.ok(!Object.keys(leadSitePatch(LEAD)).some((p) => p.startsWith('seo.')));
 });
 
-test('carryover runs on both conversion paths, and never on the name-slug guess', () => {
-  const conv = read('lib/leadConversion.ts');
-  assert.match(conv, /if \(opts\.carryOver !== false\) await carryLeadSafely\(lead, slug\)/);
-  assert.match(conv, /convertLead\(lead, hit, \{ carryOver: false \}\)/);
+test('carryover runs on the one conversion, the close wizard\u2019s, and nothing guesses a client', () => {
+  // Since 2026-11-15 the paid close is the only way a lead becomes a client: the name-slug guess
+  // that could have written into another business's file is gone.
   const close = read('lib/closeConvert.ts');
-  assert.match(close, /carryLeadSafely\(lead, slug\)/);
-  assert.match(close, /convertLead\(lead, slug, \{ email: order\.client\.email \}\)/);
+  assert.match(close, /const updated = await linkLeadToClient\(lead, slug, order\.client\.email\);/);
+  assert.match(close, /async function linkLeadToClient[\s\S]*?await carryLeadSafely\(lead, slug\);/);
+  // A rerun (the lead already converted to this slug) fills anything still empty.
+  assert.match(close, /lead\.convertedSlug === slug\) \{[\s\S]*?await carryLeadSafely\(lead, slug\);/);
 });
 
 test('typed services come first; a dismissed scanned fact, service or town is left out and never carries', () => {

@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 import {
-  LEAD_STAGES,
+  LeadStageError,
   createLead,
   deleteLead,
   getLead,
   leadQueueConfigured,
   listLeads,
+  moveDueClientCards,
   patchLead,
-  type LeadStage,
   type QueuedLead,
 } from '@/lib/leadQueue';
 import { LEAD_LABEL } from '@/lib/lead-meta';
-import { reconcileWon } from '@/lib/leadConversion';
+import { stageMoveError, type MovableStage } from '@/lib/leadStages';
+import { listClientContexts } from '@/lib/clients';
+import { slugify } from '@/lib/slugify';
 import { readOpsConfig } from '@/lib/opsConfig';
 import { parseSalesFields, type SalesBody } from '@/lib/leadSalesInput';
 
@@ -40,13 +42,45 @@ export async function GET() {
     return NextResponse.json({ leads: [], error: 'Could not read the lead queue.' }, { status: 200 });
   }
 
+  // New clients converted more than 24 hours ago move to Client Lead Cards, here, as the board
+  // loads (Xander, 2026-11-15): no scheduled job. `moved` names them for the board's note.
+  let moved: QueuedLead[] = [];
   try {
-    leads = await reconcileWon(leads);
+    ({ leads, moved } = await moveDueClientCards(leads));
   } catch (e) {
-    console.error('[/api/leads] conversion reconcile failed', e);
+    console.error('[/api/leads] client cards move failed', e);
   }
 
-  return NextResponse.json({ leads, siteUrl: readOpsConfig().siteUrl });
+  return NextResponse.json({
+    leads,
+    moved: moved.map((l) => l.businessName),
+    signedUp: await signedUpOnTheirOwn(leads),
+    siteUrl: readOpsConfig().siteUrl,
+  });
+}
+
+/**
+ * Leads whose business name matches a client folder: a client who signed up on the website
+ * without a close. A hint for the card only (L24, decision 3 option A): it is a guess, so it
+ * writes nothing and moves nothing. This replaced the automatic name match, which marked such
+ * leads won and linked them to the folder by name alone.
+ */
+async function signedUpOnTheirOwn(leads: QueuedLead[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  let slugs: Set<string>;
+  try {
+    slugs = new Set(
+      (await listClientContexts({ includeFixtures: false })).flatMap((c) => [c.slug, ...c.sites.map((s) => s.slug)]),
+    );
+  } catch {
+    return out;
+  }
+  for (const lead of leads) {
+    if (lead.stage === 'client' || lead.stage === 'lost') continue;
+    const slug = lead.businessName?.trim() ? slugify(lead.businessName) : '';
+    if (slug && slugs.has(slug)) out[lead.id] = slug;
+  }
+  return out;
 }
 
 /**
@@ -102,7 +136,7 @@ const CONTACT_FIELDS = Object.keys(CONTACT_FIELD_LABEL) as Array<keyof typeof CO
 
 interface PatchBody extends SalesBody {
   id?: string;
-  stage?: LeadStage;
+  stage?: string;
   order?: number;
   notes?: string;
   lostReason?: string;
@@ -135,9 +169,6 @@ export async function PATCH(req: Request) {
   if (!body?.id || typeof body.id !== 'string') {
     return NextResponse.json({ error: 'id is required.' }, { status: 400 });
   }
-  if (body.stage !== undefined && !LEAD_STAGES.includes(body.stage)) {
-    return NextResponse.json({ error: `Unknown stage "${body.stage}".` }, { status: 400 });
-  }
   if (body.order !== undefined && !Number.isFinite(body.order)) {
     return NextResponse.json({ error: 'order must be a finite number.' }, { status: 400 });
   }
@@ -162,6 +193,14 @@ export async function PATCH(req: Request) {
   const existing = await getLead(body.id);
   if (!existing) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
 
+  // Only the close wizard makes a New client, and a New client never moves (lib/leadStages.ts).
+  // patchLead enforces the same rule for every other writer; this answers it before any work.
+  const stage = body.stage as MovableStage | undefined;
+  if (stage !== undefined && stage !== existing.stage) {
+    const refused = stageMoveError(existing, stage);
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 });
+  }
+
   const activities: { kind: string; text: string }[] = [];
 
   // Contact field diffs
@@ -185,13 +224,13 @@ export async function PATCH(req: Request) {
   activities.push(...sales.activity);
 
   // Stage / notes activities (a pure reorder stays silent)
-  if (body.stage !== undefined) {
+  if (stage !== undefined && stage !== existing.stage) {
     activities.push({
       kind: 'stage',
       text:
-        body.stage === 'lost' && body.lostReason?.trim()
+        stage === 'lost' && body.lostReason?.trim()
           ? `Marked Lost — ${body.lostReason.trim()}`
-          : `Moved to ${LEAD_LABEL[body.stage]}`,
+          : `Moved to ${LEAD_LABEL[stage]}`,
     });
   } else if (body.notes !== undefined && body.silent !== true) {
     activities.push({ kind: 'note', text: 'Notes updated' });
@@ -199,7 +238,8 @@ export async function PATCH(req: Request) {
 
   try {
     const updated = await patchLead(body.id, {
-      stage: body.stage,
+      // A reorder within a column sends its own stage back; only a real change is a move.
+      stage: stage !== undefined && stage !== existing.stage ? stage : undefined,
       order: body.order,
       notes: body.notes,
       lostReason: body.lostReason,
@@ -215,6 +255,7 @@ export async function PATCH(req: Request) {
     if (!updated) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
     return NextResponse.json({ lead: updated });
   } catch (e) {
+    if (e instanceof LeadStageError) return NextResponse.json({ error: e.message }, { status: 409 });
     console.error('[/api/leads] patch failed', e);
     return NextResponse.json({ error: 'Could not save that change.' }, { status: 500 });
   }

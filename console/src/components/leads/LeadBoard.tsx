@@ -1,15 +1,17 @@
 'use client';
-// The funnel as a Kanban board.
+// Live Leads: the funnel as a Kanban board (board mockup v4, Xander 2026-11-15).
 //
-// Structurally this is the old ClientBoard with one rule removed. That board enforced a
-// FLOOR — a client whose repo was already provisioned couldn't truthfully be dragged back
-// to "needs build", because its status was derived from what was on disk. A lead has no
-// disk state and no derived truth: its stage is your judgement, so every column accepts
-// every card and nothing dims.
+// Four columns, New, Contacted, Scheduled and New client, with Lost as a slim rail at the right
+// edge that opens into a column. The rules are lib/leadStages.ts's, the same ones the server holds:
 //
-// The ordering maths is imported from lib/kanban rather than reimplemented. A drop writes
-// the midpoint of its two new neighbours, so reordering touches exactly ONE record instead
-// of reindexing a column — that scheme is fiddly enough that a second copy would drift.
+//   - within and between New, Contacted, Scheduled and Lost, cards move freely;
+//   - a drop on New client moves nothing. It asks to open the close wizard (onAskClose), and the
+//     card stays in its stage; only the wizard's conversion makes a New client;
+//   - a New client card is locked: it doesn't drag, and nothing is dropped onto its column's cards.
+//
+// The ordering maths is imported from lib/kanban rather than reimplemented. A drop writes the
+// midpoint of its two new neighbours, so reordering touches exactly ONE record instead of
+// reindexing a column.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -17,123 +19,118 @@ import {
   type DragEndEvent, type DragOverEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CaretDown, CaretUp } from '@phosphor-icons/react';
+import { CaretRight, Tray } from '@phosphor-icons/react';
 import { orderAt, renormalise } from '@/lib/kanban';
 import { LEAD_COLOR, LEAD_LABEL, isUnseen } from '@/lib/lead-meta';
+import { BOARD_STAGES, dropAction } from '@/lib/leadStages';
+import { BOARD } from '@/lib/lead-board-copy';
 import { LEAD_STAGES, type LeadStage, type QueuedLead } from '@/lib/leadTypes';
-import LeadCard, { LeadFace } from './LeadCard';
+import LeadCard, { LeadFace, type FaceExtras } from './LeadCard';
 
-const COLLAPSIBLE: ReadonlySet<LeadStage> = new Set(['won', 'lost']);
-const LS_KEY = 'jdd:leads:collapsed';
+const LS_LOST_OPEN = 'jdd:leads:lost-open';
 
-function Column({
-  stage, count, unseen = 0, collapsed, onToggleCollapse, children,
-}: {
-  stage: LeadStage;
-  count: number;
-  /** Arrived since the last visit. Shown so the right column is obvious without scanning cards. */
-  unseen?: number;
-  collapsed?: boolean;
-  onToggleCollapse?: () => void;
-  children?: React.ReactNode;
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id: stage });
-  const canCollapse = COLLAPSIBLE.has(stage);
-
-  if (collapsed) {
-    return (
-      <div
-        ref={setNodeRef}
-        className="flex shrink-0 flex-col items-center rounded-[14px] border py-3 transition-colors"
-        style={{
-          width: '44px',
-          borderColor: isOver ? 'var(--accent)' : 'var(--rule)',
-          background: isOver ? 'var(--accent-glow)' : 'var(--surface)',
-        }}
-      >
-        <span
-          className="mb-2 h-[7px] w-[7px] shrink-0 rounded-full"
-          style={{ background: LEAD_COLOR[stage], boxShadow: `0 0 6px 1px ${LEAD_COLOR[stage]}` }}
-        />
-        <span
-          className="meta mb-1 shrink-0 text-fg2"
-          style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: '10px' }}
-        >
-          {LEAD_LABEL[stage]}
-        </span>
-        <span className="meta text-fg3">{count}</span>
-        {unseen > 0 && (
-          <span
-            className="meta mt-1 shrink-0 rounded-full px-1.5"
-            title={`${unseen} new since your last visit`}
-            style={{ background: 'var(--accent-glow)', color: 'var(--accent)' }}
-          >
-            {unseen}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          className="mt-2 rounded p-0.5 text-fg3 hover:text-fg"
-          aria-label={`Expand ${LEAD_LABEL[stage]} column`}
-        >
-          <CaretDown size={12} />
-        </button>
-      </div>
-    );
-  }
-
+function EmptyColumn({ stage }: { stage: LeadStage }) {
+  const text = stage === 'new' ? BOARD.emptyNew : stage === 'client' ? BOARD.emptyClient : BOARD.emptyColumn;
   return (
-    <div
-      ref={setNodeRef}
-      className="flex min-w-[228px] flex-1 flex-col rounded-[14px] border transition-colors"
-      style={{
-        borderColor: isOver ? 'var(--accent)' : 'var(--rule)',
-        background: isOver ? 'var(--accent-glow)' : 'var(--surface)',
-      }}
-    >
-      <div className="flex items-center gap-2 border-b border-rule px-3 py-2.5">
-        <span
-          className="h-[7px] w-[7px] shrink-0 rounded-full"
-          style={{ background: LEAD_COLOR[stage], boxShadow: `0 0 8px 1px ${LEAD_COLOR[stage]}` }}
-        />
-        <span className="meta truncate">{LEAD_LABEL[stage]}</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          {unseen > 0 && (
-            <span
-              className="meta rounded-full px-1.5"
-              title={`${unseen} new since your last visit`}
-              style={{ background: 'var(--accent-glow)', color: 'var(--accent)' }}
-            >
-              {unseen} new
-            </span>
-          )}
-          <span className="meta">{count}</span>
-        </span>
-        {canCollapse && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="ml-1 rounded p-0.5 text-fg3 hover:text-fg"
-            aria-label={`Collapse ${LEAD_LABEL[stage]} column`}
-          >
-            <CaretUp size={12} />
-          </button>
-        )}
-      </div>
-      <div className="flex min-h-[120px] flex-col gap-2.5 p-2.5">{children}</div>
+    <div className="flex flex-col items-center gap-2 rounded-[10px] border border-dashed border-rule px-3 py-[18px] text-center text-[12.5px] text-fg3">
+      <Tray size={22} className="opacity-55" />
+      {text}
     </div>
   );
 }
 
-/** Lead ids per column, each sorted: dragged ones first by `order`, then newest first. */
+function Column({
+  stage, count, unseen = 0, hint, onCollapse, children,
+}: {
+  stage: LeadStage;
+  count: number;
+  unseen?: number;
+  /** The pill shown while a card is over this column (L4, L5). */
+  hint?: string | null;
+  onCollapse?: () => void;
+  children?: React.ReactNode;
+}) {
+  const { setNodeRef } = useDroppable({ id: stage });
+  const client = stage === 'client';
+  const over = Boolean(hint);
+
+  return (
+    <div
+      ref={setNodeRef}
+      className="flex min-w-[236px] flex-1 flex-col rounded-[14px] border transition-colors"
+      style={{
+        borderColor: over ? (client ? 'var(--ok)' : 'var(--accent)') : 'var(--rule)',
+        borderWidth: over ? 1.5 : 1,
+        background: over
+          ? client ? 'var(--ok-glow)' : 'rgba(31,111,120,0.10)'
+          : client ? 'linear-gradient(180deg, var(--ok-glow), var(--surface) 38%)' : 'var(--surface)',
+      }}
+    >
+      <div className="flex items-center gap-2 px-3 pb-2.5 pt-[11px]">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: LEAD_COLOR[stage] }} />
+        <span className="truncate font-display text-[17px] font-bold tracking-[0.02em]">{LEAD_LABEL[stage]}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {unseen > 0 && (
+            <span className="mono rounded-full px-[7px] text-[10.5px] leading-[18px]" style={{ background: 'var(--danger-glow)', color: 'var(--accent-2)' }}>
+              {unseen} new
+            </span>
+          )}
+          <span className="mono rounded-full border px-2 text-[11.5px] leading-5 text-fg2 tabular-nums" style={{ background: 'var(--panel)', borderColor: 'var(--rule-weak)' }}>
+            {count}
+          </span>
+        </span>
+        {onCollapse && (
+          <button type="button" onClick={onCollapse} aria-label={LEAD_LABEL[stage]} className="rounded p-0.5 text-fg3 hover:text-fg">
+            <CaretRight size={12} />
+          </button>
+        )}
+      </div>
+      <div className="mx-3 h-[3px] rounded-[3px]" style={{ background: LEAD_COLOR[stage], opacity: stage === 'contacted' ? 0.55 : 1 }} />
+      {client && <p className="px-3 pt-2 text-[11.5px] text-fg3">{BOARD.clientNote}</p>}
+      <div className="flex min-h-[140px] flex-col gap-[9px] p-2.5">
+        {hint && (
+          <span
+            className="self-center rounded-full px-[11px] py-[3px] text-xs font-semibold"
+            style={{ background: client ? 'var(--ok)' : 'var(--accent)', color: client ? '#fff' : 'var(--accent-ink)' }}
+          >
+            {hint}
+          </span>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Lost, folded: a slim rail that takes drops and opens into a column (decision 1, option A). */
+function LostRail({ count, hint, onOpen }: { count: number; hint: boolean; onOpen: () => void }) {
+  const { setNodeRef } = useDroppable({ id: 'lost' });
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      onClick={onOpen}
+      title={BOARD.markLost}
+      className="flex w-[46px] shrink-0 flex-col items-center gap-2 self-stretch rounded-[14px] border border-dashed py-3 text-fg3 transition-colors"
+      style={{
+        borderColor: hint ? 'var(--fg-2)' : 'var(--rule-strong)',
+        background: hint ? 'var(--surface-2)' : 'transparent',
+      }}
+    >
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: 'var(--fg-3)' }} />
+      <span className="mono text-[11px] uppercase tracking-[0.12em]" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+        {hint ? BOARD.markLost : LEAD_LABEL.lost}
+      </span>
+      <span className="mono text-[11.5px]">{count}</span>
+    </button>
+  );
+}
+
+/** Lead ids per stage, each sorted: dragged ones first by `order`, then newest first. */
 function buildColumns(leads: QueuedLead[]): Record<LeadStage, string[]> {
   const out = {} as Record<LeadStage, string[]>;
   for (const s of LEAD_STAGES) out[s] = [];
-
-  for (const lead of leads) {
-    (out[lead.stage] ?? out.new).push(lead.id);
-  }
+  for (const lead of leads) (out[lead.stage] ?? out.new).push(lead.id);
 
   const byId = new Map(leads.map((l) => [l.id, l]));
   for (const s of LEAD_STAGES) {
@@ -150,52 +147,39 @@ function buildColumns(leads: QueuedLead[]): Record<LeadStage, string[]> {
 }
 
 export default function LeadBoard({
-  leads, onOpen, onPlace, lastSeenAt = null,
+  leads, onOpen, onPlace, onAskClose, extrasFor, lastSeenAt = null,
 }: {
   leads: QueuedLead[];
   onOpen: (id: string) => void;
   onPlace: (id: string, next: { stage?: LeadStage; order?: number }) => void;
+  /** A card dropped on New client: ask to open the close wizard. Nothing moves. */
+  onAskClose: (id: string) => void;
+  extrasFor: (lead: QueuedLead) => FaceExtras;
   /** Epoch-ms of the previous visit, or null on a first-ever one. See isUnseen. */
   lastSeenAt?: number | null;
 }) {
   const byId = useMemo(() => new Map(leads.map((l) => [l.id, l])), [leads]);
-  const orderMap = useMemo(
-    () => Object.fromEntries(leads.map((l) => [l.id, { order: l.order }])),
-    [leads],
-  );
+  const orderMap = useMemo(() => Object.fromEntries(leads.map((l) => [l.id, { order: l.order }])), [leads]);
   const committed = useMemo(() => buildColumns(leads), [leads]);
 
   const [draft, setDraft] = useState<Record<LeadStage, string[]> | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<LeadStage>>(new Set());
+  const [overStage, setOverStage] = useState<LeadStage | null>(null);
+  const [lostOpen, setLostOpen] = useState(false);
 
-  useEffect(() => {
-    setDraft(null);
-  }, [committed]);
+  useEffect(() => setDraft(null), [committed]);
 
+  // Whether the Lost column is open is a per-viewer convenience, like the old collapse state.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(LS_KEY);
-      if (stored) setCollapsed(new Set(JSON.parse(stored) as LeadStage[]));
-    } catch {}
+    try { setLostOpen(localStorage.getItem(LS_LOST_OPEN) === '1'); } catch { /* storage unavailable */ }
   }, []);
-
-  function toggleCollapse(stage: LeadStage) {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(stage)) next.delete(stage);
-      else next.add(stage);
-      try { localStorage.setItem(LS_KEY, JSON.stringify([...next])); } catch {}
-      return next;
-    });
+  function toggleLost(open: boolean) {
+    setLostOpen(open);
+    try { localStorage.setItem(LS_LOST_OPEN, open ? '1' : '0'); } catch { /* storage unavailable */ }
   }
 
   const cols = draft ?? committed;
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-  );
-
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const activeLead = activeId ? byId.get(activeId) ?? null : null;
 
   const columnOf = useCallback(
@@ -203,25 +187,30 @@ export default function LeadBoard({
       LEAD_STAGES.find((s) => source[s].includes(id)) ?? null,
     [],
   );
+  const stageOf = (overId: string, source: Record<LeadStage, string[]>): LeadStage | null =>
+    (LEAD_STAGES as string[]).includes(overId) ? (overId as LeadStage) : columnOf(overId, source);
 
   const onDragOver = (e: DragOverEvent) => {
     const { active, over } = e;
-    if (!over) return;
+    if (!over) { setOverStage(null); return; }
     const id = String(active.id);
     const source = draft ?? committed;
-    const from = columnOf(id, source);
+    const from = columnOf(id, committed);
     const overId = String(over.id);
-    const to = (LEAD_STAGES as string[]).includes(overId)
-      ? (overId as LeadStage)
-      : columnOf(overId, source);
-    if (!from || !to || from === to) return;
-    // Don't update draft when hovering over a collapsed column — the card would
-    // visually disappear. Commit happens on drop in onDragEnd.
-    if (collapsed.has(to)) return;
+    const to = stageOf(overId, source);
+    setOverStage(to && to !== from ? to : null);
+    const now = columnOf(id, source);
+    if (!from || !to || !now || now === to) return;
+    // A lead never lands in New client before it converts, not even in the draft; and a folded
+    // Lost rail has no list to show it in.
+    if (dropAction(from, to) !== 'move' || (to === 'lost' && !lostOpen)) {
+      if (now !== from) setDraft(null);
+      return;
+    }
 
     const next: Record<LeadStage, string[]> = { ...source };
     for (const s of LEAD_STAGES) next[s] = [...source[s]];
-    next[from] = next[from].filter((x) => x !== id);
+    next[now] = next[now].filter((x) => x !== id);
     const overIndex = next[to].indexOf(overId);
     next[to].splice(overIndex >= 0 ? overIndex : next[to].length, 0, id);
     setDraft(next);
@@ -231,31 +220,30 @@ export default function LeadBoard({
     const { active, over } = e;
     const id = String(active.id);
     setActiveId(null);
-
-    if (!over) {
-      setDraft(null);
-      return;
-    }
+    setOverStage(null);
+    if (!over) { setDraft(null); return; }
 
     const source = draft ?? committed;
     const overId = String(over.id);
-    const to = (LEAD_STAGES as string[]).includes(overId)
-      ? (overId as LeadStage)
-      : columnOf(overId, source);
-    if (!to) {
+    const to = stageOf(overId, source);
+    const from = columnOf(id, committed);
+    if (!to || !from) { setDraft(null); return; }
+
+    const action = dropAction(from, to);
+    if (action === 'ask-close') {
       setDraft(null);
+      onAskClose(id);
       return;
     }
+    if (action === 'none') { setDraft(null); return; }
 
     const next = [...source[to]].filter((x) => x !== id);
     const overIndex = next.indexOf(overId);
-    const insertAt =
-      (LEAD_STAGES as string[]).includes(overId) || overIndex < 0 ? next.length : overIndex;
+    const insertAt = (LEAD_STAGES as string[]).includes(overId) || overIndex < 0 ? next.length : overIndex;
     next.splice(insertAt, 0, id);
 
-    const stageChanged = columnOf(id, committed) !== to;
+    const stageChanged = from !== to;
     const { order, renormalise: needsReindex } = orderAt(next, insertAt, orderMap);
-
     if (needsReindex) {
       for (const { slug: movedId, order: o } of renormalise(next)) {
         onPlace(movedId, { order: o, ...(movedId === id && stageChanged ? { stage: to } : {}) });
@@ -264,6 +252,36 @@ export default function LeadBoard({
       onPlace(id, { order, ...(stageChanged ? { stage: to } : {}) });
     }
     setDraft(null);
+  };
+
+  const hintFor = (stage: LeadStage) =>
+    activeId && overStage === stage ? (stage === 'client' ? BOARD.openCloseWizard : BOARD.moveTo(LEAD_LABEL[stage])) : null;
+
+  const renderColumn = (stage: LeadStage, onCollapse?: () => void) => {
+    const ids = cols[stage];
+    const unseen = ids.reduce((n, id) => {
+      const lead = byId.get(id);
+      return lead && isUnseen(lead, lastSeenAt) ? n + 1 : n;
+    }, 0);
+    return (
+      <Column key={stage} stage={stage} count={ids.length} unseen={unseen} hint={hintFor(stage)} onCollapse={onCollapse}>
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          {ids.map((id) => {
+            const lead = byId.get(id);
+            if (!lead) return null;
+            return (
+              <LeadCard
+                key={id}
+                lead={lead}
+                extras={{ ...extrasFor(lead), unseen: isUnseen(lead, lastSeenAt) }}
+                onOpen={() => onOpen(id)}
+              />
+            );
+          })}
+          {ids.length === 0 && <EmptyColumn stage={stage} />}
+        </SortableContext>
+      </Column>
+    );
   };
 
   return (
@@ -275,52 +293,21 @@ export default function LeadBoard({
       onDragEnd={onDragEnd}
       onDragCancel={() => {
         setActiveId(null);
+        setOverStage(null);
         setDraft(null);
       }}
     >
       <div className="flex items-start gap-3 overflow-x-auto pb-3">
-        {LEAD_STAGES.map((stage) => {
-          const ids = cols[stage];
-          const isCollapsed = collapsed.has(stage);
-          const unseenCount = ids.reduce((n, id) => {
-            const lead = byId.get(id);
-            return lead && isUnseen(lead, lastSeenAt) ? n + 1 : n;
-          }, 0);
-          return (
-            <Column
-              key={stage}
-              stage={stage}
-              count={ids.length}
-              unseen={unseenCount}
-              collapsed={isCollapsed}
-              onToggleCollapse={COLLAPSIBLE.has(stage) ? () => toggleCollapse(stage) : undefined}
-            >
-              {!isCollapsed && (
-                <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-                  {ids.map((id) => {
-                    const lead = byId.get(id);
-                    if (!lead) return null;
-                    return (
-                      <LeadCard
-                        key={id}
-                        lead={lead}
-                        unseen={isUnseen(lead, lastSeenAt)}
-                        onOpen={() => onOpen(id)}
-                      />
-                    );
-                  })}
-                  {ids.length === 0 && <p className="px-1 py-4 text-center text-2xs text-fg3">—</p>}
-                </SortableContext>
-              )}
-            </Column>
-          );
-        })}
+        {BOARD_STAGES.map((stage) => renderColumn(stage))}
+        {lostOpen
+          ? renderColumn('lost', () => toggleLost(false))
+          : <LostRail count={cols.lost.length} hint={Boolean(activeId) && overStage === 'lost'} onOpen={() => toggleLost(true)} />}
       </div>
 
       <DragOverlay dropAnimation={null}>
         {activeLead && (
-          <div className="w-[248px] cursor-grabbing">
-            <LeadFace lead={activeLead} dragging />
+          <div className="w-[236px] cursor-grabbing">
+            <LeadFace lead={activeLead} dragging extras={extrasFor(activeLead)} />
           </div>
         )}
       </DragOverlay>

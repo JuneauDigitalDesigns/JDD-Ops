@@ -3,15 +3,18 @@
 // Xander).
 //
 // Header: the business, then who, the phone (a tel: link, so a phone opens its dialer, with a copy
-// icon beside it), the source and when. Top right: Close on call and Add to calendar, with Copy
-// signup link under them. No overflow menu: Delete lead sits at the foot of Overview, as before.
+// icon beside it), the source and when. Top right: Add to calendar, with Copy signup link under it.
+// No overflow menu: Delete lead sits at the foot of Overview, as before.
+//
+// Since 2026-11-15 (board mockup v4) the card has no way into the close wizard: dropping the lead
+// on New client is the only one, so there is one funnel from lead to client. Opened from Client
+// Lead Cards (`clientCard`), it shows what was saved about that client, without the Sales tool.
 // Body: four tabs by what we know (Overview, Business, Call for call leads, Activity). The sales
 // tool opens from a tab on the card's right edge.
 //
 // Stage is drag-only. Field edits auto-save on blur and are diffed into the activity trail.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { CalendarPlus, Copy, EnvelopeSimple, Phone, Warning, X } from '@phosphor-icons/react';
 import { LEAD_SOURCE_SHORT } from '@/lib/lead-meta';
 import type { DemoCall, PlanInterest, QueuedLead } from '@/lib/leadTypes';
@@ -176,7 +179,7 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing,
+  lead, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing, clientCard = false,
 }: {
   lead: QueuedLead;
   call: DemoCall | null;
@@ -190,6 +193,8 @@ export default function LeadModal({
   onAddToCalendar: () => void;
   /** Set by the board when this lead was just created by hand, so typing can start immediately. */
   startEditing?: 'businessName';
+  /** Opened from Client Lead Cards: the lead card alone, with no Sales tool (Xander, 2026-11-15). */
+  clientCard?: boolean;
 }) {
   const [notes, setNotes] = useState(lead.notes ?? '');
   const [phoneCopied, setPhoneCopied] = useState(false);
@@ -291,9 +296,6 @@ export default function LeadModal({
 
   const fromCall = lead.source === 'call';
   const isLost = lead.stage === 'lost';
-  // Same test the card uses to stop glowing. Both halves of the link count: a lead converted
-  // before clientRecordId existed only has the slug.
-  const converted = Boolean(lead.clientRecordId || lead.convertedSlug);
   const SourceIcon = SOURCE_ICON[lead.source] ?? EnvelopeSimple;
   // A hand-created lead starts with these blank. Everything that would render an empty control
   // hides until there is something to render.
@@ -399,16 +401,6 @@ export default function LeadModal({
           </div>
           <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
             <div className="flex items-center gap-2">
-              {/* Close on a call: order, terms, payment link, setup. The wizard opens at the
-                  first unfinished step, so this is also Resume for a close left part-way.
-                  It is the ONLY way a lead becomes a client here: the old manual convert made
-                  a client with no payment and no onboarding steps sent, which Xander ruled a
-                  gap, not a feature (2026-11-03). */}
-              {!converted && !isLost && (
-                <Link href={`/leads/${lead.id}/close`} className="btn btn-sm btn-primary">
-                  Close on call
-                </Link>
-              )}
               <button
                 type="button"
                 onClick={onAddToCalendar}
@@ -670,8 +662,8 @@ export default function LeadModal({
         )}
       </div>
 
-      {/* The sales tool's tab on the card's right edge. */}
-      {!(toolOpen && toolOverlay) && (
+      {/* The sales tool's tab on the card's right edge. Live Leads only. */}
+      {!clientCard && !(toolOpen && toolOverlay) && (
         <button
           type="button"
           onClick={() => setToolOpen((o) => !o)}
@@ -689,7 +681,7 @@ export default function LeadModal({
       )}
       </div>
 
-      {toolOpen && (
+      {!clientCard && (toolOpen && (
         <SalesTool
           lead={lead}
           planInterest={lead.planInterest}
@@ -700,7 +692,7 @@ export default function LeadModal({
           onClose={() => setToolOpen(false)}
           overlay={toolOverlay}
         />
-      )}
+      ))}
       </div>
     </div>
   );
