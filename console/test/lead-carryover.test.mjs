@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { mapBrandIntakeToIntake } from '@jdd/schema';
+import { mapBrandIntakeToIntake, serviceSlugs } from '@jdd/schema';
 import { presetFor } from '../src/lib/verticals.ts';
 import { effectiveContent } from '../src/lib/effectiveContent.ts';
 import { sourceOf, SOURCE_LABEL } from '../src/lib/intake-sources.ts';
@@ -73,8 +73,9 @@ function formEnvelope(overrides = {}) {
 test('the lead fills the gaps in a close-seeded site, and the close keeps its name', () => {
   const site = seeded();
   assert.equal(site.brand.name, 'Acme Roofing LLC', 'the lead overwrote the close');
-  assert.equal(site.brand.phone, '(407) 555-2368', 'the scanned business line should beat the contact phone');
-  assert.equal(site.brand.email, 'office@acmeroofing.com');
+  // What the operator typed on the card outranks the scan (Xander, 2026-11-15).
+  assert.equal(site.brand.phone, '(407) 555-0100', 'the typed phone should beat the scanned one');
+  assert.equal(site.brand.email, 'dana@gmail.com', 'the typed email should beat the scanned one');
   assert.equal(site.brand.address, '12 Main St, Kissimmee, FL 34741');
   assert.equal(site.brand.license, 'CCC1330000');
   assert.equal(site.brand.established, '1998');
@@ -84,6 +85,35 @@ test('the lead fills the gaps in a close-seeded site, and the close keeps its na
   assert.deepEqual(site.images.hero.slides, [{ url: REFS[0].ref, alt: 'New roof' }]);
   assert.ok(!leadPaths(site).includes('brand.name'));
   assert.ok(leadPaths(site).includes('brand.phone'));
+});
+
+// Xander's decision from the front-to-back test (2026-11-15): a value the operator typed on the lead
+// card outranks the same fact found by the website scan, in the preview and at conversion. The scan
+// fills a fact only when the card has none. It used to put the scanned phone and email first.
+test('the card outranks the scan for every fact both have; the scan fills only what the card lacks', () => {
+  const lead = clone(LEAD);
+  lead.scan.facts.name = { value: 'Acme Roofing Co.', sourceUrl: 'https://acmeroofing.com/' };
+  lead.scan.facts.mainTown = { value: 'St. Cloud', sourceUrl: 'https://acmeroofing.com/about' };
+  const typed = { name: 'Acme Roofing', phone: '(407) 555-0100', email: 'dana@gmail.com', mainTown: 'Kissimmee' };
+  const facts = leadFacts(lead).facts;
+  for (const [field, value] of Object.entries(typed)) {
+    assert.deepEqual([facts[field]?.value, facts[field]?.from], [value, 'card'], `preview: ${field}`);
+  }
+  const patch = leadSitePatch(lead);
+  assert.equal(patch['brand.name'], 'Acme Roofing');
+  assert.equal(patch['brand.phone'], '(407) 555-0100');
+  assert.equal(patch['brand.phoneHref'], 'tel:+14075550100');
+  assert.equal(patch['brand.email'], 'dana@gmail.com');
+
+  // Nothing typed: the scan's value, with the page it was read on.
+  const bare = { ...lead, businessName: NEW_LEAD_NAME, phone: '', email: null, mainTown: undefined };
+  const scanned = leadFacts(bare).facts;
+  assert.deepEqual([scanned.name?.value, scanned.name?.from, scanned.name?.sourceUrl], ['Acme Roofing Co.', 'scan', 'https://acmeroofing.com/']);
+  assert.deepEqual([scanned.phone?.value, scanned.phone?.from], ['(407) 555-2368', 'scan']);
+  assert.deepEqual([scanned.email?.value, scanned.email?.from], ['office@acmeroofing.com', 'scan']);
+  assert.deepEqual([scanned.mainTown?.value, scanned.mainTown?.from], ['St. Cloud', 'scan']);
+  assert.equal(leadSitePatch(bare)['brand.phone'], '(407) 555-2368');
+  assert.equal(leadSitePatch(bare)['brand.email'], 'office@acmeroofing.com');
 });
 
 test("onboarding beats the lead wherever it answers; the lead fills what it doesn't", () => {
@@ -139,6 +169,45 @@ test('reviews keep the word-for-word tick: a ticked one carries with its source,
   assert.equal(items[0].sourceUrl, 'https://g.page/r/abc');
   assert.equal(items[0].town, 'St. Cloud', 'town not matched to the client spelling');
   assert.ok(!JSON.stringify(seeded()).includes('Great crew.'), 'an unticked review carried over');
+});
+
+// Found in the front-to-back test (2026-11-15): a typed review kept its town at conversion but lost
+// its service, because the carryover blanked it. The sales tool asks which service a review is
+// about, and the card saves that service's name. On the client it is `Testimonial.service`, the
+// slug of one of the client's own services; a service the client doesn't have leaves it empty.
+const reviewAbout = (service, q = 'Fixed our leak the same day.') =>
+  ({ id: `r-${service}`, q, a: 'Pat L.', stars: 5, source: 'google', sourceUrl: 'https://g.page/r/abc', verbatim: true, service });
+
+test("a typed review's service carries as the slug of the client's service; one the client lacks stays empty", () => {
+  const lead = { ...LEAD, reviews: [reviewAbout('Gutters'), reviewAbout('Chimney Sweep', 'Swept it clean.')] };
+  const site = applyLeadPatch(closeSeed(), leadSitePatch(lead)).site;
+  const [gutters, chimney] = site.testimonials.items.filter((t) => t.q);
+  assert.ok(serviceSlugs(site).includes('gutters'));
+  assert.equal(gutters.service, 'gutters', 'the review lost its service');
+  assert.equal(chimney.service, undefined, 'a service the client does not offer was carried');
+
+  // A client whose services came from the close: matched to the close's own service and slug.
+  const close = closeSeed();
+  close.services = { ...close.services, items: [{ n: '01', t: 'Seamless Gutters', d: '', tag: '', image: null, priceFrom: null, slug: 'gutters-seamless' }] };
+  const own = applyLeadPatch(close, leadSitePatch({ ...lead, reviews: [reviewAbout('seamless gutters')] })).site;
+  assert.equal(own.testimonials.items.find((t) => t.q).service, 'gutters-seamless');
+
+  // A client still on the template's sample services has none of its own: no tag to a sample.
+  const sampleOnly = applyLeadPatch(closeSeed(), leadSitePatch({ ...lead, services: [], scan: { ...lead.scan, services: [] }, reviews: [reviewAbout('Roof Replacement')] })).site;
+  assert.ok(sampleOnly.services.items.some((s) => s.t === 'Roof Replacement'), 'the sample service is there to match');
+  assert.equal(sampleOnly.testimonials.items.find((t) => t.q).service, undefined, 'tagged to a sample service');
+});
+
+test("onboarding's services decide which carried review services stay", () => {
+  const lead = { ...LEAD, reviews: [reviewAbout('Gutters')] };
+  const disk = { plan: 'growth', siteCount: 1, sites: [applyLeadPatch(closeSeed(), leadSitePatch(lead)).site] };
+  // The form answered services without Gutters: the review stays, untagged.
+  const dropped = mergeIntakeOverLead(disk, formEnvelope()).sites[0];
+  assert.equal(dropped.testimonials.items[0].q, 'Fixed our leak the same day.');
+  assert.equal(dropped.testimonials.items[0].service, undefined, 'tagged to a service the client no longer has');
+  // The form's services include it: still tagged, by the form's slug.
+  const kept = mergeIntakeOverLead(disk, formEnvelope({ serviceList: [{ name: 'Gutters', tag: 'Gutters' }] })).sites[0];
+  assert.equal(kept.testimonials.items[0].service, serviceSlugs(kept)[0]);
 });
 
 test('a review with no rating carries with no stars, never a default five', () => {

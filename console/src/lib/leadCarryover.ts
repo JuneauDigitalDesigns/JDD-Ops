@@ -23,7 +23,7 @@
  *
  * CLIENT-SAFE and pure, so the tests run the real functions.
  */
-import type { IntakeEnvelope, SiteContent } from '@jdd/schema';
+import { serviceSlugs, type IntakeEnvelope, type SiteContent } from '@jdd/schema';
 import { getPath, setPath } from '@/lib/merge';
 import { hasValue, leadPaths, LEAD_FACTS_KEY } from '@/lib/intake-sources';
 
@@ -69,6 +69,33 @@ export function suppliedAt(path: string, value: unknown): boolean {
   }
 }
 
+/**
+ * The site's carried reviews with each `service` as the slug of one of the site's own services,
+ * matched by slug or by name (case-insensitive), or with no service when the site has no such
+ * service. The card saves a review's service by name; `Testimonial.service` is a slug. A site
+ * still on the preset's sample services has none of its own, so nothing matches there.
+ */
+function matchReviewServices<T>(site: T): T {
+  const items = getPath(site, 'testimonials.items');
+  if (!Array.isArray(items)) return site;
+  const services = getPath(site, 'services.items');
+  const own = suppliedAt('services.items', services) ? (services as Json[]) : [];
+  const slugs = own.length ? serviceSlugs(site) : [];
+  const norm = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().toLowerCase() : '');
+  const slugFor = (raw: unknown) => {
+    const v = norm(raw);
+    const k = v ? slugs.findIndex((s, i) => s === v || norm(own[i]?.t) === v) : -1;
+    return k >= 0 ? slugs[k] : '';
+  };
+  const next = items.map((t) => {
+    if (!t || typeof t !== 'object' || !('service' in (t as Json))) return t;
+    const { service, ...rest } = t as Json;
+    const slug = slugFor(service);
+    return slug ? { ...rest, service: slug } : rest;
+  });
+  return same(next, items) ? site : setPath(site, 'testimonials.items', next);
+}
+
 function withoutMissing(meta: Json, filled: string[]): string[] | undefined {
   const missing = meta.missing_fields;
   if (!Array.isArray(missing)) return undefined;
@@ -99,6 +126,8 @@ export function applyLeadPatch<T extends SiteContent>(site: T, patch: Record<str
     out = setPath(out, path, value);
     filled.push(path);
   }
+  // Carried reviews name their service as the card saved it; match it to the client's services.
+  if (filled.includes('testimonials.items')) out = matchReviewServices(out);
   const paths = [...new Set([...leadPaths(site), ...filled])];
   return { site: stampMeta(out, paths, filled), filled };
 }
@@ -123,6 +152,8 @@ export function mergeIntakeOverLead(existing: { sites?: unknown[] } | null, inco
     site = setPath(site, path, fromLead);
     kept.push(path);
   }
+  // Onboarding may have answered the services: a carried review keeps a service only if it's still one.
+  if (kept.includes('testimonials.items')) site = matchReviewServices(site);
   const merged = stampMeta(site, [...new Set([...leadPaths(next), ...kept])], kept);
   return { ...incoming, sites: [merged, ...incoming.sites.slice(1)] };
 }
