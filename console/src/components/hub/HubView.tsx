@@ -18,8 +18,6 @@ import {
 } from '@phosphor-icons/react';
 import type { BriefingPayload } from '@/app/api/briefing/route';
 import { relativeTime } from '@/lib/relativeTime';
-import { LEADS_LAST_SEEN_KEY } from '@/lib/lead-meta';
-import { TICKETS_LAST_SEEN_KEY } from '@/lib/ticket-meta';
 import { todayDay } from '@/lib/meetingTime';
 import { badgeView, type HomeBadgeKind, type HomeCounts } from '@/lib/homeBadges';
 import PageHeader from '@/components/shell/PageHeader';
@@ -70,6 +68,7 @@ const CARDS: HubCard[] = [
     blurb: 'The searchable roster — find a client and open them.',
     Icon: Users,
     tier: 'primary',
+    badge: 'clients',
   },
   {
     href: '/leads',
@@ -118,17 +117,6 @@ const CARDS: HubCard[] = [
   },
 ];
 
-/** The boards' own "last opened" stamps (written when you leave /leads or /tickets). */
-function readStamp(key: string): string | null {
-  try {
-    const raw = window.localStorage.getItem(key);
-    const n = raw ? Number(raw) : NaN;
-    return Number.isFinite(n) && n > 0 ? String(n) : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function HubView() {
   const [data, setData] = useState<BriefingPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -160,18 +148,16 @@ export default function HubView() {
   }, []);
 
   const loadCounts = useCallback(async () => {
+    // Only the day comes from here (this machine's date, as /calendar uses). The boards' last-opened
+    // stamps live in console KV and the route reads them itself (lib/boardOpened).
     const q = new URLSearchParams({ day: todayDay() });
-    const leadsSince = readStamp(LEADS_LAST_SEEN_KEY);
-    const ticketsSince = readStamp(TICKETS_LAST_SEEN_KEY);
-    if (leadsSince) q.set('leadsSince', leadsSince);
-    if (ticketsSince) q.set('ticketsSince', ticketsSince);
     try {
       const res = await fetch(`/api/home/counts?${q}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
       setCounts((await res.json()) as HomeCounts);
     } catch {
       // Every badge becomes a grey "?" rather than vanishing: no badge would read as "nothing new".
-      setCounts({ leads: 'error', tickets: 'error', calendar: 'error' });
+      setCounts({ clients: 'error', leads: 'error', tickets: 'error', calendar: 'error' });
     }
   }, []);
 

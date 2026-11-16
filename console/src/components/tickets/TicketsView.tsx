@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowsClockwise } from '@phosphor-icons/react';
 import type { Ticket, TicketStatus } from '@jdd/schema';
-import { TICKETS_LAST_SEEN_KEY, needsAttention } from '@/lib/ticket-meta';
+import { needsAttention } from '@/lib/ticket-meta';
+import { useBoardOpened } from '@/lib/useBoardOpened';
 import PageHeader from '@/components/shell/PageHeader';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
@@ -32,8 +33,8 @@ export default function TicketsView() {
   const [narrow, setNarrow] = useState(false);
   const hasData = useRef(false);
 
-  const [lastSeenAt, setLastSeenAt] = useState<number | null>(null);
-  const lastSeenRead = useRef(false);
+  /** When this board's "new" marks count from: the opening before this one, in console KV (lib/boardOpened). */
+  const lastSeenAt = useBoardOpened('tickets', 'mark');
   /** The briefing / email deep link opens one ticket; honoured once, after the first load. */
   const deepLinkOpened = useRef(false);
 
@@ -42,25 +43,6 @@ export default function TicketsView() {
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
-  }, []);
-
-  // Read the stamp on mount, write a fresh one on the way out. The ref guard survives StrictMode.
-  useEffect(() => {
-    if (!lastSeenRead.current) {
-      lastSeenRead.current = true;
-      try {
-        const raw = window.localStorage.getItem(TICKETS_LAST_SEEN_KEY);
-        const parsed = raw ? Number(raw) : NaN;
-        setLastSeenAt(Number.isFinite(parsed) ? parsed : null);
-      } catch {
-        setLastSeenAt(null);
-      }
-    }
-    return () => {
-      try {
-        window.localStorage.setItem(TICKETS_LAST_SEEN_KEY, String(Date.now()));
-      } catch {}
-    };
   }, []);
 
   const load = useCallback(async () => {

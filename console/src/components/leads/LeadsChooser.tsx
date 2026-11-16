@@ -12,31 +12,21 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, CircleNotch, Plus } from '@phosphor-icons/react';
 import PageHeader from '@/components/shell/PageHeader';
 import WarnBanner from '@/components/shell/WarnBanner';
-import { LEADS_LAST_SEEN_KEY, isUnseen } from '@/lib/lead-meta';
+import { isUnseen } from '@/lib/lead-meta';
+import { useBoardOpened } from '@/lib/useBoardOpened';
 import { inClientCards } from '@/lib/leadStages';
 import { BOARD } from '@/lib/lead-board-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
-
-/** The arrival stamp Live Leads keeps, read only: the chooser shows the badge without clearing it. */
-function readLastSeen(): number | null {
-  try {
-    const raw = window.localStorage.getItem(LEADS_LAST_SEEN_KEY);
-    const n = raw ? Number(raw) : NaN;
-    return Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
-}
 
 export default function LeadsChooser() {
   const router = useRouter();
   const [leads, setLeads] = useState<QueuedLead[] | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
-  const [lastSeenAt, setLastSeenAt] = useState<number | null>(null);
+  // Live Leads' stamp, read only: the chooser shows the count without clearing it.
+  const lastSeenAt = useBoardOpened('leads', 'read');
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    setLastSeenAt(readLastSeen());
     fetch('/api/leads', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d: { leads?: QueuedLead[]; error?: string }) => {

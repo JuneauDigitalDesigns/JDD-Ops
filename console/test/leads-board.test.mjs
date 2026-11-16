@@ -146,8 +146,11 @@ test('Leads always opens on the chooser, never on a remembered view', () => {
     assert.ok(!/sessionStorage|lastView|LAST_VIEW|leads:view|leads:last/.test(src), 'nothing remembers a view');
     assert.ok(!/router\.(replace|push)\(['`]\/leads\/(live|clients)['`]\)/.test(src), 'nothing skips the chooser');
   }
-  // The only thing the chooser reads from storage is the arrival stamp, for "{n} new".
-  assert.deepEqual(chooser.match(/localStorage\.\w+\(\w+/g), ['localStorage.getItem(LEADS_LAST_SEEN_KEY']);
+  // The chooser reads Live Leads' last-opened stamp for "{n} new" and never clears it: 'read', not
+  // 'mark' (only opening Live Leads moves it). Nothing is kept in browser storage any more.
+  assert.match(chooser, /useBoardOpened\('leads', 'read'\)/);
+  assert.ok(!/'mark'/.test(chooser), 'the chooser never records an opening');
+  assert.ok(!/localStorage/.test(chooser));
   assert.ok(existsSync(join(SRC, 'app/leads/live/page.tsx')));
   assert.ok(existsSync(join(SRC, 'app/leads/clients/page.tsx')));
   assert.equal(BOARD.live, 'Live Leads');

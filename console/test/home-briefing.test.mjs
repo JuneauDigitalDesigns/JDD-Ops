@@ -127,7 +127,7 @@ test('badges: hidden at zero, approved wording, 99+ above 99', () => {
     title: '3 new since you last opened Leads',
     srSuffix: ', 3 new',
   });
-  assert.equal(badgeView('tickets', 1).title, '1 new since you last opened Tickets');
+  // Tickets is state, not arrival (front-to-back test, 2026-11-15): see home-badges-stamp.test.mjs.
   assert.deepEqual(badgeView('calendar', 1), {
     text: '1',
     style: 'today',

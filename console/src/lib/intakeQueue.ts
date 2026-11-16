@@ -1,7 +1,8 @@
 import 'server-only';
 import { Redis } from '@upstash/redis';
 import { loadKvCredentials } from './opsSecrets';
-import type { QueuedIntake, IntakeSummary } from '@jdd/schema';
+import { slugClaimKey, type QueuedIntake, type IntakeSummary } from '@jdd/schema';
+import { signupOrigin, type SignupOriginIds } from './signupOrigin';
 
 export type { QueuedIntake, IntakeSummary };
 
@@ -96,4 +97,27 @@ export async function markIntakeImported(id: string): Promise<void> {
     await redis.set(itemKey(id), { ...item, status: 'imported' }, { keepTtl: true });
   }
   await redis.zrem(INDEX_KEY, id);
+}
+
+/**
+ * Self-serve signups that arrived after `sinceMs` and are still waiting to be imported, for the
+ * home page's Clients badge (lib/signupOrigin explains self-serve vs a call close).
+ *
+ * The index holds only pending intakes (an import removes the entry) and is scored by arrival,
+ * so this reads just the new ones: one range read, one read of those records, and, only for
+ * older intakes with no stamped id, one read of their address claims. Usually none to two of each.
+ */
+export async function countSelfServeSignupsSince(sinceMs: number): Promise<number> {
+  const redis = getRedis();
+  const ids = await redis.zrange<string[]>(INDEX_KEY, `(${sinceMs}`, '+inf', { byScore: true });
+  if (!ids.length) return 0;
+  const items = (await redis.mget<((QueuedIntake & SignupOriginIds) | null)[]>(...ids.map(itemKey))).filter(
+    (i): i is QueuedIntake & SignupOriginIds => Boolean(i) && i!.status === 'pending',
+  );
+  const unstamped = items.filter((i) => !i.orderId && !i.purchaseId && i.slugGuess);
+  const claims = unstamped.length
+    ? await redis.mget<(string | null)[]>(...unstamped.map((i) => slugClaimKey(i.slugGuess)))
+    : [];
+  const claimed = new Set(unstamped.filter((_, n) => Boolean(claims[n])).map((i) => i.id));
+  return items.filter((i) => signupOrigin(i, claimed.has(i.id)) === 'self-serve').length;
 }

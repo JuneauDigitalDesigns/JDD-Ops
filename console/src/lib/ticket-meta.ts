@@ -23,18 +23,25 @@ export const TICKET_COLOR: Record<TicketStatus, string> = {
   closed: 'var(--fg-3)',
 };
 
-/** localStorage key holding the epoch-ms of the last time the board was viewed. */
-export const TICKETS_LAST_SEEN_KEY = 'jdd:tickets:lastSeenAt';
-
 /**
  * A ticket opened after the operator last looked at the board.
  *
  * Keyed off `createdAt`, not `updatedAt`: this marks ARRIVAL, not activity. A ticket you
- * replied to yesterday is not news today. A null `lastSeenAt` is a first-ever visit and marks
- * NOTHING, rather than flagging the whole board as new.
+ * replied to yesterday is not news today. `lastSeenAt` is the board's last opening from console
+ * KV (lib/boardOpened: the last 7 days on a first-ever visit). Null only while it loads or when KV
+ * can't be read, and then it marks NOTHING, rather than flagging the whole board as new.
  */
 export function isUnseen(ticket: { createdAt: number }, lastSeenAt: number | null): boolean {
   return lastSeenAt !== null && ticket.createdAt > lastSeenAt;
+}
+
+/**
+ * The home page's Tickets badge: tickets open and not started (Xander, 2026-11-15: "as long as they
+ * are in open they should be counted"). In progress and waiting on the client don't count; a ticket
+ * the client reopens is 'open' again and counts again. State only: it reads no stamp.
+ */
+export function countOpenNotStarted(tickets: readonly ({ status: TicketStatus } | null)[]): number {
+  return tickets.filter((t) => t?.status === 'open').length;
 }
 
 /** Statuses that need an operator response — what the briefing surfaces. */

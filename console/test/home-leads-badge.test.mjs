@@ -36,5 +36,5 @@ test('the home counts route counts through that rule', () => {
   assert.match(queue, /export async function countNewLeadsSince\(/);
   assert.match(queue, /countsAsNewArrival\(/);
   assert.ok(!/export async function countLeadsSince\(/.test(queue), 'the stage-blind count is gone');
-  assert.match(read('app/api/home/counts/route.ts'), /countNewLeadsSince\(leadsSince\)/);
+  assert.match(read('app/api/home/counts/route.ts'), /countNewLeadsSince\(await sinceOpened\('leads'\)\)/);
 });

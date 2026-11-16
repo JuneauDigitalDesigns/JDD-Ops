@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { leadQueueConfigured, countNewLeadsSince } from '@/lib/leadQueue';
-import { ticketQueueConfigured, countTicketsSince } from '@/lib/ticketStore';
+import { ticketQueueConfigured, countOpenTickets } from '@/lib/ticketStore';
 import { meetingQueueConfigured, countScheduledOn } from '@/lib/meetingQueue';
+import { intakeQueueConfigured, countSelfServeSignupsSince } from '@/lib/intakeQueue';
+import { readBoardOpened } from '@/lib/boardOpenedStore';
+import { newSince, type Board } from '@/lib/boardOpened';
 import { isDay } from '@/lib/meetingTime';
 import type { HomeCount, HomeCounts } from '@/lib/homeBadges';
 
@@ -9,24 +12,21 @@ import type { HomeCount, HomeCounts } from '@/lib/homeBadges';
  * The home page's card badges, in one small read.
  *
  * Separate from /api/briefing on purpose: the briefing reads Stripe and every client's records, and
- * the badges must not wait on that. It reads only the leads that arrived since the last visit (the
- * badge counts those still in New), one ZCOUNT of tickets and one day's range of meetings, so its
- * cost doesn't grow with the roster and it makes no vendor calls.
+ * the badges must not wait on that. KV only, no vendor calls:
+ *   - Clients: self-serve signups since the Clients board was last opened (intakeQueue);
+ *   - Leads: leads still in New that arrived since Live Leads was last opened (leadQueue);
+ *   - Tickets: tickets open and not started (ticketStore);
+ *   - Calendar: today's meetings still Scheduled (meetingQueue).
  *
- * The "since" stamps come from the browser (the boards write them to localStorage when you leave
- * them), so the server has no notion of a visit. A missing stamp is a first-ever visit: count
- * nothing, matching the boards, which mark nothing new on a first visit.
+ * "Last opened" is each board's stamp in console KV (lib/boardOpened), read here and never written:
+ * only opening the board moves it. No stamp yet means the last 7 days. It used to come from each
+ * browser's localStorage, which left a window that had never opened a board with no badge at all
+ * (front-to-back test, 2026-11-15).
  *
- * Each count fails on its own as 'error', which the page shows as a grey "?" — never as no badge.
+ * Each count fails on its own as 'error', which the page shows as a grey "?", never as no badge.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function since(raw: string | null): number | null {
-  if (!raw) return null;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
 
 async function safely(configured: boolean, read: () => Promise<number>): Promise<HomeCount> {
   if (!configured) return 'error';
@@ -37,18 +37,19 @@ async function safely(configured: boolean, read: () => Promise<number>): Promise
   }
 }
 
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const leadsSince = since(url.searchParams.get('leadsSince'));
-  const ticketsSince = since(url.searchParams.get('ticketsSince'));
-  const day = url.searchParams.get('day') ?? '';
+/** Count since a board's last opening; a stamp that can't be read fails the count, not the page. */
+const sinceOpened = async (board: Board) => newSince(await readBoardOpened(board));
 
-  const [leads, tickets, calendar] = await Promise.all([
-    leadsSince === null ? 0 : safely(leadQueueConfigured(), () => countNewLeadsSince(leadsSince)),
-    ticketsSince === null ? 0 : safely(ticketQueueConfigured(), () => countTicketsSince(ticketsSince)),
+export async function GET(req: Request) {
+  const day = new URL(req.url).searchParams.get('day') ?? '';
+
+  const [clients, leads, tickets, calendar] = await Promise.all([
+    safely(intakeQueueConfigured(), async () => countSelfServeSignupsSince(await sinceOpened('clients'))),
+    safely(leadQueueConfigured(), async () => countNewLeadsSince(await sinceOpened('leads'))),
+    safely(ticketQueueConfigured(), () => countOpenTickets()),
     isDay(day) ? safely(meetingQueueConfigured(), () => countScheduledOn(day)) : ('error' as const),
   ]);
 
-  const body: HomeCounts = { leads, tickets, calendar };
+  const body: HomeCounts = { clients, leads, tickets, calendar };
   return NextResponse.json(body);
 }
