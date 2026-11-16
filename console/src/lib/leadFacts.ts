@@ -7,9 +7,8 @@
  *   - conversion seeds the client's site.ts from `leadSitePatch` (lib/leadCarryover.ts).
  *
  * Which value wins, per fact:
- *   - name and towns: the card (the operator typed or corrected them), else the scan;
- *   - phone and email: the scan's, which is the business's published line, else the card's, which
- *     is the person who reached us;
+ *   - name, phone, email, main town and towns: the card (what the operator typed outranks the
+ *     scan, Xander 2026-11-15), else the scan;
  *   - services: the card's typed ones, then scanned ones not already typed;
  *   - address, tagline, licence, year and hours: the scan only (the card has no field).
  *
@@ -89,8 +88,8 @@ function pick(field: LeadScanField, card: string | undefined, lead: QueuedLead, 
   const fromCard: ResolvedFact | undefined = real(field, c) ? { key, value: c, from: 'card' } : undefined;
   const fromScan: ResolvedFact | undefined =
     real(field, s) && scanned?.sourceUrl ? { key, value: s, from: 'scan', sourceUrl: scanned.sourceUrl } : undefined;
-  // Phone and email: the business's published contact first.
-  if (field === 'phone' || field === 'email') return fromScan ?? fromCard;
+  // What the operator typed outranks what the scan read, for every fact both have (Xander,
+  // 2026-11-15). Phone and email used to put the scan first.
   return fromCard ?? fromScan;
 }
 
@@ -163,7 +162,9 @@ function asDraft(r: LeadReview): ReviewDraft {
     stars: Number.isInteger(r.stars) && r.stars >= 0 && r.stars <= 5 ? r.stars : 0,
     date: r.date ?? '',
     q: r.q ?? '',
-    service: '',
+    // The service as the card saved it (its name). applyLeadPatch matches it to one of the
+    // client's own services and stores that service's slug, or leaves it empty.
+    service: clean(r.service),
     town: r.town ?? '',
     company: '',
     verbatim: r.verbatim === true,
