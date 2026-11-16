@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
+import { withSanitizedNotes } from '@/lib/notesSanitize';
 import { getAnthropicKey } from '@/lib/anthropic';
 import { getLead, leadQueueConfigured, patchLead } from '@/lib/leadQueue';
 import { claudeExtractor, runLeadScan, scanRefusal, ScanError, SCAN_ERROR_STATUS } from '@/lib/leadScan';
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
       activity: { kind: 'scan', text: SALES_ACTIVITY.scanned(factCount, photos.length) },
     });
     if (!updated) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
-    return NextResponse.json({ lead: updated });
+    return NextResponse.json({ lead: withSanitizedNotes(updated) });
   } catch (e) {
     if (e instanceof ScanError) {
       return NextResponse.json({ error: SCAN_ERROR_TEXT[e.code], code: e.code }, { status: SCAN_ERROR_STATUS[e.code] });
