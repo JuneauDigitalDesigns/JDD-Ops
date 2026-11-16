@@ -18,7 +18,7 @@
   [dry-run] would git init (if needed) + set origin + push (step 8c)
 
 [step 3] Write src/data/site.ts in local repo
-  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-starter/repo/src/data/site.ts (1,199 chars)
+  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-starter/repo/src/data/site.ts (1,174 chars)
 
 [step 4] Write infrastructure API routes (onboard-owned)
   [dry-run] would write src/app/api/contact/route.ts
@@ -46,6 +46,7 @@
   [dry-run] would: git add -A && git commit -m "feat: initial provisioning for Fixture Electric LLC" && git push origin main
 
 [step 9] Sync env to Vercel project "fixture-starter"
+  [dry-run] Turnstile: would add fixture-starter.vercel.app to widget 0x4AAAAAAF6yhu9XDUOPUEJy, so the site moves to that widget and is rebuilt
   [dry-run] would lookup/create Vercel project "fixture-starter" linked to GitHub repo JuneauDigitalDesigns/fixture-starter
   [dry-run] would push env vars from <ROOT>/clients/fixture-starter/.env.local + NEXT_PUBLIC_BRAND_NAME="Fixture Electric LLC"
   [dry-run] would sync Vercel Firewall rules (global 200/60s per-IP → challenge; AI/search-bot 100/60s per-IP → deny)
