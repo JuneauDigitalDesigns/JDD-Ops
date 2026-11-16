@@ -27,7 +27,8 @@ import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } fro
  */
 
 type Plan = 'starter' | 'growth';
-type Period = 'monthly' | 'annual';
+/** Every plan is month to month. */
+type Period = 'monthly';
 type Mode = 'forwarded' | 'published' | 'declined';
 
 interface LeadInfo {
@@ -41,7 +42,7 @@ interface LeadInfo {
 }
 
 interface Prices {
-  [plan: string]: { name: string; monthly: number; annual: number; onboardingFee: number };
+  [plan: string]: { name: string; monthly: number; onboardingFee: number };
 }
 
 interface TermsView {
@@ -324,7 +325,6 @@ function OrderStep({
 }) {
   const c = order?.client;
   const [plan, setPlan] = useState<Plan>((order?.plan as Plan) ?? (lead.planInterest === 'starter' ? 'starter' : 'growth'));
-  const [period, setPeriod] = useState<Period>(order?.period ?? 'monthly');
   useEffect(() => onPlanChange(plan), [plan, onPlanChange]);
   const [legalName, setLegalName] = useState(c?.legalName ?? lead.businessName);
   const [dba, setDba] = useState(c?.dba ?? lead.businessName);
@@ -368,7 +368,6 @@ function OrderStep({
       leadId: lead.id,
       siteSlug,
       plan,
-      period,
       vertical,
       receptionistMode: mode,
       forwardingNumber,
@@ -399,18 +398,6 @@ function OrderStep({
             <Chip on={false} onClick={() => {}} disabled>
               <span className="font-bold">Enterprise</span>
               <span className="text-xs text-fg2">Not on calls yet</span>
-            </Chip>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="field-label">Billing</span>
-          <div className="flex flex-wrap gap-1.5">
-            <Chip on={period === 'monthly'} onClick={() => setPeriod('monthly')}>
-              <span className="font-bold">Monthly</span>
-            </Chip>
-            <Chip on={period === 'annual'} onClick={() => setPeriod('annual')}>
-              <span className="font-bold">Annual</span>
-              <span className="text-xs text-fg2">2 months free</span>
             </Chip>
           </div>
         </div>
@@ -960,7 +947,6 @@ function LinkCheckout({
           order={order}
           recurringCents={Math.round(totals.recurring * 100)}
           amountCents={Math.round(totals.today * 100)}
-          period={totals.period}
           nextPaymentAt={totals.nextPaymentAt ?? null}
         />
       )}
@@ -1270,7 +1256,7 @@ function CardFlow({
         <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-display text-[34px] font-bold leading-none">{money(totals.today)}</span>
           <span className="text-fg2">
-            due today, then {money(totals.recurring)} {totals.period === 'annual' ? 'a year' : 'a month'}
+            due today, then {money(totals.recurring)} a month
           </span>
         </div>
       )}
@@ -1430,19 +1416,17 @@ function OrderSummary({
   order,
   recurringCents,
   amountCents,
-  period,
   nextPaymentAt,
 }: {
   order: OperatorOrder;
   recurringCents: number;
   amountCents: number;
-  period: Period;
   nextPaymentAt: number | null;
 }) {
-  const unit = period === 'annual' ? 'year' : 'month';
+  const unit = 'month';
   const onboardingCents = amountCents - recurringCents;
   const planName = order.plan.charAt(0).toUpperCase() + order.plan.slice(1);
-  const billed = period === 'annual' ? 'Billed yearly · 12 months for the price of 10' : 'Billed monthly';
+  const billed = 'Billed monthly';
   return (
     <div className="moto-summary">
       <div className="flex items-center gap-2.5 font-semibold">
@@ -1534,7 +1518,6 @@ function CardCheckout({
         order={order}
         recurringCents={preview.recurringCents}
         amountCents={preview.amountCents}
-        period={preview.period}
         nextPaymentAt={preview.nextPaymentAt}
       />
 

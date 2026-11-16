@@ -33,8 +33,8 @@ export async function runPreflight(): Promise<GoLiveResult> {
     detail: startsWith(agency.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, 'pk_test_') ? 'still pk_test_' : undefined,
   });
   checks.push({ label: 'Stripe webhook secret set', ok: startsWith(agency.STRIPE_WEBHOOK_SECRET, 'whsec_') });
-  // All nine (stripePriceKeys.ts): checkout, annual billing and every plan's onboarding fee
-  // each refuse or fall back without theirs.
+  // All six (stripePriceKeys.ts): checkout and every plan's onboarding fee each refuse or
+  // fall back without theirs.
   for (const key of STRIPE_PRICE_KEYS) {
     checks.push({ label: `${key} present`, ok: present(agency[key]) });
   }

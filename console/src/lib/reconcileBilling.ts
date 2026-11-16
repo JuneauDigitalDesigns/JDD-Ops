@@ -197,8 +197,8 @@ export async function reconcileBilling(
   // Growth price while the record stayed Starter, so the client paid more and was still
   // shown an "Upgrade" button. A cancelled subscription keeps its price and isn't drifting.
   if (!ended && priceId) {
-    // Monthly AND annual prices for each tier: an annual client is billed on the annual price,
-    // and checking only the monthly one flagged every annual client as drifting.
+    // Each tier's one monthly price. Every plan is month to month, so a subscription on any
+    // other price (a yearly one made by hand) is drift.
     const prices = planPricesFromEnv(process.env);
     const accepted = pricesFor(prices, site.plan);
     const expected = accepted.join(' or ');

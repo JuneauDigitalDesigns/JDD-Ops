@@ -111,25 +111,20 @@ export interface PlanTier {
   id: TierId;
   name: string;
   line: string;
-  /** Schedule A monthly price and annual prepay (ten months of the monthly). */
+  /** Schedule A monthly price. Every plan is month to month. */
   monthly: string;
-  annual: string;
   setup: string;
 }
 
 export const PLAN_UI = {
-  monthly: 'Monthly',
-  annual: 'Annual',
-  monthsFree: '2 months free',
   perMonth: '/mo',
-  perYear: '/yr',
   theirPick: 'Their pick',
 } as const;
 
 export const TIERS: PlanTier[] = [
-  { id: 'starter', name: 'Starter', line: 'Reports every lead', monthly: '$197', annual: '$1,970', setup: '+ $297 setup' },
-  { id: 'growth', name: 'Growth', line: 'Works them like a team would', monthly: '$497', annual: '$4,970', setup: '+ $297 setup' },
-  { id: 'enterprise', name: 'Enterprise', line: 'For more than one shop', monthly: '$1,097', annual: '$10,970', setup: '+ $697 setup' },
+  { id: 'starter', name: 'Starter', line: 'Reports every lead', monthly: '$197', setup: '+ $297 setup' },
+  { id: 'growth', name: 'Growth', line: 'Works them like a team would', monthly: '$497', setup: '+ $297 setup' },
+  { id: 'enterprise', name: 'Enterprise', line: 'For more than one shop', monthly: '$1,097', setup: '+ $697 setup' },
 ];
 
 /**
@@ -398,7 +393,7 @@ export function allVisibleCopy(): string[] {
     ...FLOW.map((f) => f.label),
     ...KEY_POINT_GROUPS.flatMap((g) => [g.label, ...g.points.flatMap((p) => [p.title, p.line])]),
     ...Object.values(PLAN_UI),
-    ...TIERS.flatMap((t) => [t.name, t.line, t.monthly, t.annual, t.setup]),
+    ...TIERS.flatMap((t) => [t.name, t.line, t.monthly, t.setup]),
     ...PLAN_ROWS.map((r) => r.label),
     ...cells,
     ...PLAN_FOOTNOTES,

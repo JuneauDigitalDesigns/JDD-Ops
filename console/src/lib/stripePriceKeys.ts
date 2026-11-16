@@ -1,24 +1,25 @@
 /**
- * Every Stripe price the agency sells on, named once: each plan × monthly, annual and onboarding.
+ * Every Stripe price the agency sells on, named once: each plan × monthly and onboarding. Annual
+ * prepay was withdrawn on 2026-11-16 (every plan is month to month), so its prices are gone too.
  *
  * The go-live price copier, env sync, preflight and the go-live wizard's env rows each used to
- * carry their own hand-written list, and each fell behind as the price set grew. The copier
- * covered 4 of the 9 (no annual prices, and onboarding for Starter only, a leftover of Starter
- * once being the only plan with an onboarding fee), so going live would have left annual
- * checkout and the Growth/Enterprise onboarding fee pointing at test-mode prices. Deriving every
+ * carry their own hand-written list, and each fell behind as the price set grew. The copier once
+ * covered only some of them (onboarding for Starter only, a leftover of Starter once being the
+ * only plan with an onboarding fee), so going live would have left the Growth/Enterprise
+ * onboarding fee pointing at test-mode prices. Deriving every
  * list from this one means a new plan or kind is added in exactly one place.
  *
  * Pure, with no `server-only`, so the test can import it.
  */
 
 export const PRICE_TIERS = ['starter', 'growth', 'enterprise'] as const;
-export const PRICE_KINDS = ['monthly', 'annual', 'onboarding'] as const;
+export const PRICE_KINDS = ['monthly', 'onboarding'] as const;
 
 export type PriceTier = (typeof PRICE_TIERS)[number];
 export type PriceKind = (typeof PRICE_KINDS)[number];
 
 export interface PriceKeySpec {
-  /** The env var that holds the price id, e.g. `STRIPE_PRICE_GROWTH_ANNUAL`. */
+  /** The env var that holds the price id, e.g. `STRIPE_PRICE_GROWTH_MONTHLY`. */
   key: string;
   tier: PriceTier;
   kind: PriceKind;
