@@ -332,7 +332,9 @@ test('a mock service page and town page are filled from the template, with no cl
     assert.ok(s, `${id}: the service resolves`);
     assert.ok(serviceQuestions(p.content, s).length >= 3, `${id}: common questions from the preset`);
     assert.ok(ourWorkPhotos(p.content, s).length >= 2, `${id}: placeholder photos`);
-    assert.deepEqual(aboutParagraphs(s).map((x) => x.text), [PREVIEW.askAbout('Water Heater Repair')], `${id}: the card line as About`);
+    // A typed service with no card line of its own: the trade's About paragraph (option B).
+    const { PREVIEW_PLACEHOLDER_COPY } = await import('../src/lib/preview-placeholder-copy.ts');
+    assert.deepEqual(aboutParagraphs(s).map((x) => x.text), [PREVIEW_PLACEHOLDER_COPY[id].about], `${id}: About`);
     assert.deepEqual(s.item.areas, ['Orlando', 'Winter Park'], `${id}: the lead's towns`);
     for (const t of p.towns) assert.ok(townJobs(p.content, t.town).length >= 1, `${id}: photos on ${t.town}'s page`);
     // Nothing added makes a claim: the questions are the claim-filtered preset's, the photos are stock.
