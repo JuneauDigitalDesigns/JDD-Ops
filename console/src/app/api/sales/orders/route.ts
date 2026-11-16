@@ -4,6 +4,7 @@ import { zOperatorOrder } from '@jdd/schema';
 import { agencyOrders } from '@/lib/salesOrders';
 import { canResumeClose, closeChipFor, type CloseChip } from '@/lib/closeSteps';
 import { appendAudit } from '@/lib/audit';
+import { saveRefusal, saveRefusalText, type OrderSaveBody } from '@/lib/closeOrderForm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,20 +14,48 @@ export const dynamic = 'force-dynamic';
  *
  * A proxy: the order is the agency's record, written by the agency. This route exists so the
  * browser never holds `OPS_ORDERS_SECRET`, and so every write lands in the console's audit log.
+ *
+ * It is also where a save is refused when it would lose what the draft holds (lib/closeOrderForm.ts
+ * `saveRefusal`): the form must have been loaded from the draft as stored now (`basedOn`), and
+ * no stored value may be replaced by a blank. The stored order is read from the agency, the
+ * record's owner, before anything is sent; if it can't be read, nothing is sent.
  */
 export async function POST(req: Request) {
   if (!isLoopback(req)) return NextResponse.json({ error: 'Available on localhost only.' }, { status: 403 });
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
 
-  const out = await agencyOrders('', { method: 'POST', body });
-  const slug = typeof body.siteSlug === 'string' ? body.siteSlug : 'unknown';
+  const { basedOn, ...order } = body as OrderSaveBody & { basedOn?: unknown };
+  const slug = typeof order.siteSlug === 'string' ? order.siteSlug : 'unknown';
+  const leadId = typeof order.leadId === 'string' ? order.leadId : '';
+  if (!leadId || !order.client || typeof order.client !== 'object') {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  const current = await agencyOrders(`?leadId=${encodeURIComponent(leadId)}`);
+  if (current.status >= 300) return NextResponse.json(current.body, { status: current.status });
+  const parsed = current.body.order ? zOperatorOrder.safeParse(current.body.order) : null;
+  if (parsed && !parsed.success) return NextResponse.json({ error: "The saved order couldn't be read." }, { status: 502 });
+  const stored = parsed?.data ?? null;
+  const refusal = saveRefusal(stored, order, typeof basedOn === 'string' ? basedOn : null);
+  if (refusal) {
+    appendAudit({
+      slug,
+      action: 'close.order',
+      ok: false,
+      summary: `Order save refused: ${refusal.kind === 'stale' ? 'form older than the saved order' : `blank ${refusal.field}`}`,
+      detail: { step: 'order', plan: String(order.plan ?? '') },
+    });
+    return NextResponse.json({ error: saveRefusalText(refusal), code: refusal.kind, order: stored }, { status: 409 });
+  }
+
+  const out = await agencyOrders('', { method: 'POST', body: order });
   appendAudit({
     slug,
     action: 'close.order',
     ok: out.status < 300,
     summary: out.status < 300 ? 'Order saved' : `Order save failed: ${String(out.body.error ?? out.status)}`,
-    detail: { step: 'order', plan: String(body.plan ?? '') },
+    detail: { step: 'order', plan: String(order.plan ?? '') },
   });
   return NextResponse.json(out.body, { status: out.status });
 }
