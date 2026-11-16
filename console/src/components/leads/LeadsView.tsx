@@ -49,6 +49,8 @@ export default function LeadsView() {
   const [signedUp, setSignedUp] = useState<Record<string, string>>({});
   /** Lead id → its close in progress, from the open orders at the agency (L11, L12). */
   const [closes, setCloses] = useState<Record<string, CloseChip>>({});
+  /** Leads with a close under way and unpaid: their card offers Resume close wizard. */
+  const [resumable, setResumable] = useState<string[]>([]);
   /** A card dropped on New client, waiting on the one-question dialog. */
   const [askClose, setAskClose] = useState<string | null>(null);
 
@@ -129,7 +131,10 @@ export default function LeadsView() {
       // Closes in progress: a separate, best-effort read, so the board never waits on the agency.
       fetch('/api/sales/orders?open=1', { cache: 'no-store' })
         .then((r) => r.json())
-        .then((d: { closes?: Record<string, CloseChip> }) => setCloses(d.closes ?? {}))
+        .then((d: { closes?: Record<string, CloseChip>; resumable?: string[] }) => {
+          setCloses(d.closes ?? {});
+          setResumable(d.resumable ?? []);
+        })
         .catch(() => {});
       setCalls(callData.calls ?? []);
       if (data.siteUrl) setSiteUrl(data.siteUrl);
@@ -426,6 +431,7 @@ export default function LeadsView() {
           call={openCall}
           siteUrl={siteUrl}
           startEditing={freshId === openLead.id ? 'businessName' : undefined}
+          canResumeClose={resumable.includes(openLead.id) && openLead.stage !== 'client'}
           onClose={() => {
             setOpenId(null);
             setFreshId(null);

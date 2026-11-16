@@ -163,7 +163,34 @@ test('a Client Lead Card opens the lead card without the Sales tool', () => {
 test('Close on call is gone from the lead card; the board drop is the way in', () => {
   const modal = read('components/leads/LeadModal.tsx');
   assert.ok(!/Close on call/.test(modal.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')));
-  assert.ok(!/\/close`/.test(modal));
+  // Since 2026-11-15 the card links to the wizard only to resume a close already under way (below).
+  const links = modal.match(/\/close`/g) ?? [];
+  assert.equal(links.length, 1, 'one link to the wizard: Resume close wizard');
+  assert.match(modal, /\{canResumeClose && \(\s*<Link\s+href=\{`\/leads\/\$\{lead\.id\}\/close`\}/);
+});
+
+// Xander, 2026-11-15: "if a lead is sitting in a onboarding stage, meaning the on sales wizard was
+// started and information had begun to be collected then clicking on the card should surface a
+// resume onboarding wizard button next to the add to calendar button ... two ways in, one only
+// appears once the wizard has been opened and used."
+test('Resume close wizard shows only while a close is under way and unpaid', async () => {
+  const { canResumeClose } = await import('../src/lib/closeSteps.ts');
+  // Started and used: the wizard saved an order (its Order step writes one), not yet paid.
+  for (const status of ['draft', 'terms-accepted', 'awaiting-payment']) assert.equal(canResumeClose({ status }), true, status);
+  // Not started, or past the wizard's job: paid (the Leads page converts it), fulfilled, cancelled, expired.
+  for (const status of ['paid', 'fulfilled', 'cancelled', 'expired']) assert.equal(canResumeClose({ status }), false, status);
+  // The open-orders read names those leads, through the same rule.
+  const route = read('app/api/sales/orders/route.ts');
+  assert.match(route, /if \(canResumeClose\(parsed\.data\)\) resumable\.push\(parsed\.data\.leadId\);/);
+  // Live Leads passes it to the card, never for a client; the card shows it beside Add to calendar.
+  const view = read('components/leads/LeadsView.tsx');
+  assert.match(view, /canResumeClose=\{resumable\.includes\(openLead\.id\) && openLead\.stage !== 'client'\}/);
+  const { CARD } = await import('../src/lib/lead-sales-ui-copy.ts');
+  assert.equal(CARD.resumeClose, 'Resume close wizard');
+  const modal = read('components/leads/LeadModal.tsx');
+  const resume = modal.indexOf('{CARD.resumeClose}');
+  const calendar = modal.indexOf('<CalendarPlus size={13} /> Add to calendar');
+  assert.ok(resume > 0 && calendar > resume, 'beside Add to calendar, before it');
 });
 
 // ── Add to calendar → Scheduled ──────────────────────────────────────────────────────────────
