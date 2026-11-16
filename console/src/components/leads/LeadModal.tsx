@@ -57,7 +57,7 @@ function formatDuration(ms: number | null): string {
 
 function signupUrl(siteUrl: string, plan: string | null): string {
   const base = siteUrl.replace(/\/$/, '');
-  return plan ? `${base}/agreement?plan=${plan}` : `${base}/pricing`;
+  return plan ? `${base}/terms/accept?plan=${plan}` : `${base}/pricing`;
 }
 
 /**
@@ -477,7 +477,7 @@ export default function LeadModal({
               type="button"
               onClick={copySignup}
               className="mr-8 text-[11.5px] text-fg3 underline underline-offset-2 hover:text-fg"
-              title={lead.planInterest ? `Copies ${lead.planInterest} agreement link` : 'Copies pricing link'}
+              title={lead.planInterest ? `Copies ${lead.planInterest} terms link` : 'Copies pricing link'}
             >
               {signupCopied ? CARD.copiedLink : lead.planInterest ? CARD.copySignup : CARD.copyPricing}
             </button>

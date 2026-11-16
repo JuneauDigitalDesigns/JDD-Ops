@@ -489,7 +489,7 @@ export function buildPartA(config: OpsConfig = {}): Phase[] {
               { text: 'GITHUB_TOKEN (repo + delete_repo) + GITHUB_ORG; VERCEL_TOKEN + VERCEL_TEAM_ID.' },
               { text: 'MAKE_API_KEY + MAKE_POST_CALL_MASTER_SCENARIO_ID — from the Make setup below.' },
               { text: 'CLERK_SECRET_KEY — step 10 auto-creates the portal user.' },
-              { text: 'RESEND_API_KEY + RESEND_FROM_EMAIL — agency-side mail only (agreements, welcome, reminders).', detail: 'No client lead goes through Resend. Every tier’s web-form leads land in that client’s portal inbox (LEAD_DELIVERY_MODE=portal); Starter vs Growth differs only in LEAD_CALLBACK.' },
+              { text: 'RESEND_API_KEY + RESEND_FROM_EMAIL — agency-side mail only (terms copies, welcome, reminders).', detail: 'No client lead goes through Resend. Every tier’s web-form leads land in that client’s portal inbox (LEAD_DELIVERY_MODE=portal); Starter vs Growth differs only in LEAD_CALLBACK.' },
             ],
           },
           { t: 'callout', tone: 'info', body: 'Twilio creds (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN) are required for every client with a receptionist — all tiers except web-only — because onboard.js buys the number and wires human-first routing → Retell fallback. Leave TEMPLATE_REPO blank — onboarding is local-first.' },
@@ -580,7 +580,7 @@ export function buildPartA(config: OpsConfig = {}): Phase[] {
               { text: 'Create/attach a Messaging Service FIRST, and enable Advanced Opt-Out on it (STOP / HELP / START). That is what handles opt-out keywords; the site has no inbound SMS webhook wired. Its SID is TWILIO_MESSAGING_SERVICE_SID.' },
               { text: 'Create a Campaign against that Messaging Service, use case ACCOUNT_NOTIFICATION, no embedded links. It carries owner alerts only — never a text to a client’s customer.', detail: 'Live state read 2026-11-02: ACCOUNT_NOTIFICATION, VERIFIED, has_embedded_links false.' },
               { text: 'Sample messages: the live master body must match them and juneaudigitaldesigns.com/sms-terms.', detail: 'Today it does not — the registered samples carry a sender line and a STOP/HELP line the live body lacks. See the SMS body item in the post-call master step above. Bringing the body up to the samples needs no carrier action; changing the samples to match the body would mean editing a verified campaign.' },
-              { text: 'Opt-in description: consent is a separate unchecked checkbox beside a mobile-number field on the PUBLIC agreement page, juneaudigitaldesigns.com/agreement?plan=growth (no login). Tell the reviewer to open that URL and scroll to “Your details”. Consent is not a condition of purchase, and alerts only activate after Stripe payment completes.' },
+              { text: 'Opt-in description: consent is a separate unchecked checkbox beside a mobile-number field on the Terms of Service page, juneaudigitaldesigns.com/terms/accept?plan=growth (sign-in required since #97). Tell the reviewer to open that URL and scroll to “Your details”. Consent is not a condition of purchase, and alerts only activate after Stripe payment completes.' },
               { text: 'Point the reviewer at juneaudigitaldesigns.com/sms-terms (linked in the site footer) for program name, message types, frequency, rates, and STOP/HELP.' },
               {
                 text: 'Pre-flight HARD-FAILS (no resources created) for a client with SMS consent when TWILIO_MESSAGING_SERVICE_SID or TWILIO_NOTIFICATION_NUMBER is unset, or the campaign is not approved.',

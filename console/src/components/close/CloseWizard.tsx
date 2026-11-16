@@ -439,7 +439,7 @@ function OrderStep({
         </Field>
         <Field label="Contact name"><input className="input" value={contactName} onChange={(e) => setContactName(e.target.value)} /></Field>
         <Field label="Title"><input className="input" value={contactTitle} onChange={(e) => setContactTitle(e.target.value)} /></Field>
-        <Field label="Email (portal login)" hint={<span className="text-xs text-fg2">Receives the portal login, as well as the agreement.</span>}><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Email (portal login)" hint={<span className="text-xs text-fg2">Receives the portal login, as well as the Terms of Service.</span>}><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Contact mobile"><input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
       </div>
 
@@ -539,7 +539,7 @@ function TermsStep({
       recordingConsentAt: consentAt,
     });
     setBusy(false);
-    if (!ok || !data.order) return setError(data.error ?? 'Could not record the agreement.');
+    if (!ok || !data.order) return setError(data.error ?? 'Could not record the acceptance.');
     setSummary(data.agreement ?? null);
     onAccepted(data.order);
     setMode('confirm');
@@ -564,7 +564,7 @@ function TermsStep({
     setError(null);
     const { ok, data } = await post<{ shortUrl: string; order?: OperatorOrder }>(`/api/sales/orders/${order.id}/agreement-link`, { fresh });
     setBusy(false);
-    if (!ok) return setError(data.error ?? 'Could not create the agreement link.');
+    if (!ok) return setError(data.error ?? 'Could not create the terms link.');
     setShortUrl(data.shortUrl);
     setCopied(false);
   }
@@ -618,11 +618,11 @@ function TermsStep({
         <div className="grid gap-3 sm:grid-cols-2">
           <button type="button" className="terms-option" onClick={() => setMode('aloud')}>
             <b>Read aloud</b>
-            <span>Summary read on the call. Verbal agreement.</span>
+            <span>Summary read on the call. Accepted verbally.</span>
           </button>
           <button type="button" className="terms-option" onClick={showLink}>
-            <b>Agreement link</b>
-            <span>Full agreement by private link. Agreed online.</span>
+            <b>Terms link</b>
+            <span>Full Terms of Service by private link. Accepted online.</span>
           </button>
         </div>
       </Card>
@@ -634,7 +634,7 @@ function TermsStep({
       <Card>
         <h2 className="text-[22px] font-bold text-fg">Terms review</h2>
         <div className="flex flex-col gap-1 rounded-xl border border-[var(--rule)] bg-[var(--panel)] p-4">
-          <div className="field-label">Agreement link</div>
+          <div className="field-label">Terms link</div>
           <div className="break-all font-display text-[30px] font-bold leading-tight">{shortUrl ?? '…'}</div>
           <div className="text-[13px] text-fg2">Private to this order · expires in 24 hours</div>
         </div>
@@ -645,7 +645,7 @@ function TermsStep({
         <div role="status" className="moto-status moto-status-wait">
           <span className="moto-status-dot"><i /></span>
           <div>
-            <div className="font-semibold">Waiting for agreement…</div>
+            <div className="font-semibold">Waiting for acceptance…</div>
             <div className="text-[13px] text-fg2">Updates automatically.</div>
           </div>
         </div>
@@ -664,7 +664,7 @@ function TermsStep({
           <span className="grid h-14 w-14 place-items-center rounded-full" style={{ background: 'var(--ok)' }} aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3"><path d="M5 12l5 5 9-10" /></svg>
           </span>
-          <h2 className="font-display text-[34px] font-bold leading-none text-fg">Agreement recorded</h2>
+          <h2 className="font-display text-[34px] font-bold leading-none text-fg">Terms accepted</h2>
           <p className="m-0 text-fg2">Copy sent to {order.client.email}.</p>
           <button type="button" className="btn btn-primary" onClick={() => setMode('confirm')}>Next</button>
         </div>
@@ -691,7 +691,7 @@ function TermsStep({
             <dl className="terms-facts">
               <dt>Accepted by</dt><dd>{summary.signerName}, {summary.signerTitle}</dd>
               <dt>Business</dt><dd>{summary.businessName}</dd>
-              <dt>Method</dt><dd>{summary.method === 'read-aloud' ? 'Read aloud' : 'Agreement link'}</dd>
+              <dt>Method</dt><dd>{summary.method === 'read-aloud' ? 'Read aloud' : 'Terms link'}</dd>
               <dt>Date</dt><dd>{when}</dd>
               <dt>Document</dt><dd>{document}</dd>
               <dt>Copy sent to</dt><dd>{summary.emailedTo}</dd>
@@ -772,7 +772,7 @@ function TermsStep({
 
       <ErrorLine text={error} />
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <button type="button" className="btn moto-quiet" onClick={showLink}>Switch to agreement link</button>
+        <button type="button" className="btn moto-quiet" onClick={showLink}>Switch to terms link</button>
         <button type="button" className="btn btn-primary" disabled={busy || !consentAt || !agreed || !read.every(Boolean)} onClick={accept}>
           {busy ? 'Saving…' : 'Accept terms'}
         </button>

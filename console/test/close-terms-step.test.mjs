@@ -14,7 +14,7 @@ const actions = readFileSync(new URL('../src/app/api/sales/orders/[id]/[action]/
 test('the step opens on the two options, in neutral labels', () => {
   assert.match(step, /Terms review/);
   assert.match(step, /<b>Read aloud<\/b>/);
-  assert.match(step, /<b>Agreement link<\/b>/);
+  assert.match(step, /<b>Terms link<\/b>/);
   assert.doesNotMatch(step, /How would you like|Read them to me|read them myself/);
 });
 
@@ -22,7 +22,7 @@ test('the link view has no Open link, and the client agreeing changes the whole 
   assert.doesNotMatch(step, /Open link/);
   assert.match(step, /setMode\('recorded'\)/);
   const recorded = step.slice(step.indexOf("mode === 'recorded'"), step.indexOf("mode === 'confirm'"));
-  assert.match(recorded, /Agreement recorded/);
+  assert.match(recorded, /Terms accepted/);
   assert.match(recorded, /setMode\('confirm'\)[^>]*>Next</);
 });
 

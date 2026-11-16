@@ -97,7 +97,7 @@ test('the approved labels and helper line are the words on screen', () => {
   for (const label of ['Recording notice', 'Client consented to recording', 'Recording stopped', 'To attach']) {
     assert.ok(wizard.includes(label), label);
   }
-  assert.ok(wizard.includes('Receives the portal login, as well as the agreement.'));
+  assert.ok(wizard.includes('Receives the portal login, as well as the Terms of Service.'));
 });
 
 test('payment refused for a running recording goes back to the tick, not a dead end', () => {

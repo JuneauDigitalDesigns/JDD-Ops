@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       headers: { 'x-ops-secret': ordersSecret },
       cache: 'no-store',
     });
-    if (!res.ok) return NextResponse.json({ error: 'Could not load the agreement.' }, { status: res.status });
+    if (!res.ok) return NextResponse.json({ error: 'Could not load the terms PDF.' }, { status: res.status });
     return new NextResponse(await res.arrayBuffer(), {
       headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline', 'cache-control': 'no-store' },
     });

@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const agreements = [];
   for (const order of orders) {
     const out = await agencyOrders(`/${encodeURIComponent(order.id)}`);
-    if (out.status >= 300) return NextResponse.json({ error: String(out.body.error ?? 'Could not read the agreement.') }, { status: out.status });
+    if (out.status >= 300) return NextResponse.json({ error: String(out.body.error ?? 'Could not read the acceptance record.') }, { status: out.status });
     if (out.body.agreement) agreements.push({ orderId: order.id, agreement: out.body.agreement });
   }
   return NextResponse.json({ agreements });
