@@ -66,25 +66,32 @@ export default function ReviewsStep({
   }
 
   // The draft is the wizard's (saved in its bundle), not this component's: it survives a step
-  // change, a reload and a closed tab. It becomes a review by itself once complete.
+  // change, a reload and a closed tab. It becomes a review only from Save review, once complete
+  // and ticked (Xander, 2026-11-15, the same as the Sales tool's form). So leaving a half-typed
+  // edit keeps the draft and never touches the review already saved.
   const draft = reviewDraft ?? EMPTY_DRAFT;
   const editing = draft.index;
   const missing = draftMissing(draft);
   const linkNeeded = draft.source !== '' && NEEDS_LINK.has(draft.source);
+  // Saving would change nothing: the draft is the saved review, word for word.
+  const applied = applyDraft(items, draft);
+  const savedNow =
+    applied !== null && editing !== null && JSON.stringify(applied.items[editing]) === JSON.stringify(items[editing]);
 
   function set(patch: Partial<ReviewDraft>) {
-    const next = { ...draft, ...patch };
-    const applied = applyDraft(items, next);
-    if (applied) {
-      setField('testimonials.items', applied.items);
-      next.index = applied.index;
-      // Tagging a review to a service stores that service's slug the first time (spec §2).
-      if (next.service) {
-        const k = slugs.indexOf(next.service);
-        if (k >= 0 && !services[k]?.slug) setField(`services.items.${k}.slug`, next.service);
-      }
+    onReviewDraftChange({ ...draft, ...patch });
+  }
+
+  function save() {
+    const applied = applyDraft(items, draft);
+    if (!applied) return;
+    setField('testimonials.items', applied.items);
+    // Tagging a review to a service stores that service's slug the first time (spec §2).
+    if (draft.service) {
+      const k = slugs.indexOf(draft.service);
+      if (k >= 0 && !services[k]?.slug) setField(`services.items.${k}.slug`, draft.service);
     }
-    onReviewDraftChange(next);
+    onReviewDraftChange({ ...draft, index: applied.index });
   }
 
   function edit(i: number) {
@@ -226,19 +233,18 @@ export default function ReviewsStep({
             <input type="checkbox" checked={draft.verbatim} onChange={(e) => set({ verbatim: e.target.checked })} className="mt-0.5 h-4 w-4" style={{ accentColor: 'var(--accent)' }} />
             <span>Copied word for word from the review. Not edited, not combined.</span>
           </label>
-          {/* No Save button (autosave, 2026-11-10): the draft is kept as typed, and is the review
-              once complete. The line says which of the two it is. */}
+          {/* Save review (2026-11-15): enabled once complete and ticked; the words are the Sales
+              tool's (W1, W2), word for word. The draft is kept as typed either way. */}
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 text-xs leading-snug" role="status" style={{ color: missing.length ? 'var(--ui-fg-3)' : 'var(--ok)' }}>
-              {missing.length === 0 ? (
+              {missing.length > 0 ? (
+                <>To save, it needs: {missing.join(', ')}.</>
+              ) : savedNow ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold"><CheckCircle size={14} weight="fill" /> Saved as a review.</span>
-              ) : editing !== null ? (
-                <>Changes kept as a draft. The saved review updates once it has: {missing.join(', ')}.</>
-              ) : (
-                <>Draft, kept here. Becomes a review once it has: {missing.join(', ')}.</>
-              )}
+              ) : null}
             </p>
             <button type="button" onClick={() => onReviewDraftChange(null)} className="btn btn-sm shrink-0">New review</button>
+            <button type="button" disabled={missing.length > 0 || savedNow} className="btn btn-sm btn-primary shrink-0 disabled:opacity-50" onClick={save}>Save review</button>
           </div>
         </Card>
 

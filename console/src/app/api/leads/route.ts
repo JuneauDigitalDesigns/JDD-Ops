@@ -14,6 +14,7 @@ import { LEAD_LABEL } from '@/lib/lead-meta';
 import { stageMoveError, type MovableStage } from '@/lib/leadStages';
 import { listClientContexts } from '@/lib/clients';
 import { slugify } from '@/lib/slugify';
+import { isCompleteUsPhone } from '@/lib/phoneInput';
 import { readOpsConfig } from '@/lib/opsConfig';
 import { parseSalesFields, type SalesBody } from '@/lib/leadSalesInput';
 
@@ -182,6 +183,10 @@ export async function PATCH(req: Request) {
     if (body[f] !== undefined && (typeof body[f] !== 'string' || !(body[f] as string).trim())) {
       return NextResponse.json({ error: `${f} must be a non-empty string.` }, { status: 400 });
     }
+  }
+  // A lead's phone is a complete US number (2026-11-15: a half-typed "(407" was saved).
+  if (body.phone !== undefined && !isCompleteUsPhone(body.phone)) {
+    return NextResponse.json({ error: 'phone must be a complete US number.' }, { status: 400 });
   }
   for (const f of ['email', 'trade'] as const) {
     if (body[f] !== undefined && body[f] !== null && typeof body[f] !== 'string') {

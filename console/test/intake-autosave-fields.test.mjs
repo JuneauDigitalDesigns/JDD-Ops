@@ -29,7 +29,10 @@ test('chip box: settling keeps the typed item, and drops it only as a duplicate'
   assert.deepEqual(settleLiveChip(['Diagnostic'], null), ['Diagnostic']);
 });
 
-test('review: a draft is never a review until complete, then saves without a button', () => {
+// Reviews changed on 2026-11-15 (Xander): a review saves only from "Save review", once complete and
+// ticked, in the intake as in the Sales tool. The draft is still the wizard bundle's, so a half-typed
+// review survives a step change or a closed tab, and the saved review is untouched until Save.
+test('review: a draft is never a review until complete (applyDraft, used by Save review)', () => {
   const items = [{ q: '', a: '', r: '', company: null, stars: 5 }];
   const d = { ...EMPTY_DRAFT, q: 'Fixed our AC the same morning.', a: 'Dana P.', sourceUrl: 'https://g.co/x' };
   assert.deepEqual(draftMissing(d), ['the word-for-word tick']);
@@ -38,7 +41,7 @@ test('review: a draft is never a review until complete, then saves without a but
   assert.equal(done.index, 0, 'fills the blank slot, never leaves []');
   assert.equal(done.items[0].q, 'Fixed our AC the same morning.');
   assert.equal(done.items[0].source, 'google');
-  // Further typing writes straight to that review.
+  // Saving an edit updates that review in place.
   const edited = applyDraft(done.items, { ...d, verbatim: true, index: 0, a: 'Dana Perez' });
   assert.equal(edited.items[0].a, 'Dana Perez');
   assert.equal(edited.items.length, 1);
@@ -51,14 +54,25 @@ test('review: a public review needs its link; a pre-provenance review must be re
   assert.equal(draftFromReview({ q: 'New', a: 'B.', r: '', stars: 5, source: 'client' }, 0).verbatim, true);
 });
 
-test('no intake field waits on a Save button any more (the JSON editor excepted)', () => {
+test('no intake field but a review waits on a button (the JSON editor excepted)', () => {
   const ui = src('src/components/wizard/intake/ui.tsx');
   assert.doesNotMatch(ui, /aria-label=\{`Save \$\{label\}`\}/, 'fact rows have no Save button');
   assert.match(ui, /onChange=\{\(e\) => change\(e\.target\.value\)\}/, 'fact rows write as typed');
   assert.match(ui, /onChange=\{\(e\) => type\(e\.target\.value\)\}/, 'chip boxes write as typed');
   const reviews = src('src/components/wizard/intake/ReviewsStep.tsx');
-  assert.doesNotMatch(reviews, /Save review|Save changes/);
   assert.doesNotMatch(reviews, /useState<Draft>/, 'the draft is the wizard bundle\'s, not local state');
   const wizard = src('src/app/c/[slug]/build/BuildWizard.tsx');
   assert.match(wizard, /reviewDraft\?: ReviewDraft \| null;/, 'the review draft is saved in the bundle');
+});
+
+test('review: typing changes the draft only; "Save review" writes it, once complete and ticked', () => {
+  const reviews = src('src/components/wizard/intake/ReviewsStep.tsx').replace(/\/\/[^\n]*|\{\/\*[\s\S]*?\*\/\}/g, '');
+  const set = /function set\(patch: Partial<ReviewDraft>\) \{[\s\S]*?\n  \}/.exec(reviews)?.[0] ?? '';
+  assert.ok(set, 'set exists');
+  assert.doesNotMatch(set, /setField|applyDraft/, 'typing never writes the saved reviews');
+  assert.match(set, /onReviewDraftChange\(/, 'the draft is kept in the bundle as typed');
+  assert.match(reviews, /function save\(\) \{[\s\S]*?applyDraft\(items, draft\)[\s\S]*?setField\('testimonials\.items', applied\.items\)/);
+  assert.match(reviews, /disabled=\{missing\.length > 0 \|\| savedNow\}[\s\S]{0,120}onClick=\{save\}[\s\S]{0,40}>Save review</);
+  assert.match(reviews, /To save, it needs: \{missing\.join\(', '\)\}\./);
+  assert.doesNotMatch(reviews, /Draft, kept here|Changes kept as a draft/);
 });

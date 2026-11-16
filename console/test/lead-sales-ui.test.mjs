@@ -222,7 +222,9 @@ test('the review form uses Intake › Reviews’ own words', () => {
     REVIEW_FORM.newReview, REVIEW_FORM.edit, REVIEW_FORM.remove, REVIEW_FORM.notRecorded, ...Object.values(REVIEW_FORM.sourceLabel),
   ];
   for (const w of words) assert.ok(intake.includes(w), `"${w}" is not in ReviewsStep.tsx`);
-  assert.ok(intake.includes(REVIEW_FORM.draft.trim().replace(/: $/, ':')), 'draft status line');
+  // Save review and its status line (2026-11-15): the same words in both forms.
+  assert.ok(intake.includes(`>${REVIEW_FORM.save}<`), 'the save button');
+  assert.ok(intake.includes(REVIEW_FORM.needs(['{missing}']).split('{missing}')[0]), 'the status line');
   assert.ok(intakeLib.includes('the word-for-word tick'));
 });
 

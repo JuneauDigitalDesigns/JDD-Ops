@@ -144,8 +144,12 @@ export const REVIEW_FORM = {
   notRecorded: 'Not recorded',
   tick: 'Copied word for word from the review. Not edited, not combined.',
   saved: 'Saved as a review.',
-  draft: 'Draft, kept here. Becomes a review once it has: ',
-  newReview: 'New review',
+  // Save review and its status line: approved word for word by Xander on 2026-11-15 (W1, W2), and
+  // the intake's Reviews step uses the same words. They replaced the autosave line ("Draft, kept
+  // here. Becomes a review once it has: …").
+  save: 'Save review', // W1
+  needs: (missing: string[]) => `To save, it needs: ${missing.join(', ')}.`, // W2
+  newReview: 'New review', // also the hidden label of the form's "+" badge
   edit: 'Edit review',
   remove: 'Remove review',
   sourceLabel: { google: 'Google review', yelp: 'Yelp review', facebook: 'Facebook review', client: 'From the client', other: 'Other' },
@@ -157,6 +161,8 @@ export const REVIEW_FORM = {
  * Xander made the preview the site alone, filling the window.
  */
 export const PREVIEW = {
+  /** The floating X's hidden label (2026-11-15): the lead card's own X says the same. */
+  closeLabel: 'Close',
   areas: 'Areas', // S63 (the approved nav label, AREAS_NAV_LABEL)
   areasWeServe: 'Areas we serve',
   askAbout: (service: string) => `Ask us about ${service}.`, // S64
