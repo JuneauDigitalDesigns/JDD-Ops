@@ -25,7 +25,7 @@ const text = (id) => group(id).points.map((p) => `${p.title} ${p.line}`).join(' 
 test('the order is fixed: the website, then the phone, then signing up', () => {
   assert.deepEqual(KEY_POINT_GROUPS.map((g) => g.id), ['website', 'phone', 'signup']);
   assert.deepEqual(KEY_POINT_GROUPS.map((g) => g.label), ['Your website', 'Your phone', 'Signing up']);
-  assert.deepEqual(group('website').points.map((p) => p.id), ['k5', 'k9', 'k11', 'k6']);
+  assert.deepEqual(group('website').points.map((p) => p.id), ['k5', 'k12', 'k9', 'k11', 'k6']);
   assert.deepEqual(group('phone').points.map((p) => p.id), ['k2', 'k1', 'k3', 'k4', 'k10']);
   assert.deepEqual(group('signup').points.map((p) => p.id), ['k7', 'k8']);
 });
@@ -42,6 +42,9 @@ test('the call flow sits under the phone, not above the website', () => {
 const POINTS = {
   website: [
     'custom website', 'your business', 'home page', 'a page for each service', 'About and Contact',
+    'At launch', 'the towns you give us during onboarding get their own pages', 'real details from each one',
+    "jobs you've done", 'reviews from customers there', 'Search Growth add-on', 'about three months of search data',
+    "We don't promise rankings",
     'lead forms', 'your own custom portal', 'On Starter they go straight in',
     'On Growth and Enterprise, the AI receptionist calls them back first', 'within a minute', 'the call lands in your portal',
     'hosting', 'SSL certificate', 'daily backups', 'uptime monitoring', 'two content edits a month', 'text and colors',
@@ -91,7 +94,8 @@ test('nothing that is not true today', () => {
   assert.match(TEXT_LINE_V2, /from a call or your website/);
   assert.ok(!KEY_POINTS.some((p) => p.line === TEXT_LINE_V2));
   // No ranking promise, and the plan summary says backups and monitoring, not "maintenance".
-  assert.ok(!/\brank/i.test(all));
+  // The only mention of rankings is the town line saying we don't promise them.
+  assert.ok(!/\brank/i.test(all.replace(/We don't promise rankings\./g, '')), 'no ranking promise');
   assert.ok(!/maintenance/i.test(all));
   // The old line said "a custom four-page site": the plan summary says four or more.
   assert.ok(!/four-page/i.test(all));

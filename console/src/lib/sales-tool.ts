@@ -70,8 +70,8 @@ export type FlowIcon = 'caller' | 'phone' | 'ai' | 'inbox';
  * Checked against Terms of Service v6.0 and its plan summary (agency PR #150, schedules.ts), this
  * repo's CLAUDE.md and the live code, 2026-11-16:
  *   - pages: Home, Services, About and Contact, plus a page per service the client gives enough
- *     detail for (the plan summary's site line). Town pages are NOT in that list, so they aren't
- *     claimed here (flagged in the PR);
+ *     detail for (the plan summary's site line). Town pages at launch (k12) wait on Xander's Terms
+ *     change adding them to the base site (2026-11-16); later ones are the Search Growth add-on;
  *   - hosting, SSL, daily backups and uptime monitoring, and two content edits a month for text and
  *     colors (Starter and Growth; Enterprise is two per site), from the plan summary;
  *   - web forms: Starter records them in the portal; Growth and Enterprise have the AI call the
@@ -91,7 +91,7 @@ export const FLOW: { icon: FlowIcon; label: string }[] = [
   { icon: 'inbox', label: 'The lead lands in your portal' },
 ];
 
-export type KeyPointId = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'k7' | 'k8' | 'k9' | 'k10' | 'k11';
+export type KeyPointId = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'k7' | 'k8' | 'k9' | 'k10' | 'k11' | 'k12';
 
 export interface KeyPoint {
   id: KeyPointId;
@@ -118,6 +118,17 @@ export const KEY_POINT_GROUPS: KeyPointGroup[] = [
         id: 'k5',
         title: 'A custom website',
         line: 'You get a custom website built for your business: a home page, a page for each service you give us the details for, and About and Contact pages.',
+      },
+      {
+        // NEW 2026-11-16, awaiting Xander's read. Town pages are in the base site at launch only
+        // (his decision, with a Terms change), built from the towns the onboarding wizard collects,
+        // and only for a town with enough real detail: 3+ town facts of 2+ kinds (town-tagged job
+        // photos, reviews, sourced notes; @jdd/schema pickAreaPages). Later pages come from the Search
+        // Growth add-on once Search Console has about three months of data. No ranking promise.
+        id: 'k12',
+        title: 'Pages for the towns you serve',
+        line:
+          "At launch, the towns you give us during onboarding get their own pages too, as long as we have real details from each one, like jobs you've done and reviews from customers there. Later, our Search Growth add-on adds pages where people are actually searching, once there's about three months of search data. We don't promise rankings.",
       },
       {
         id: 'k9',
@@ -234,10 +245,17 @@ export interface PlanRow {
   cells: [PlanCell, PlanCell, PlanCell];
 }
 
+/** The portal row's label today (v1 campaign): opt-in, after calls. */
+export const PLAN_ROW_TEXT = 'Leads in the portal, with an opt-in text after each call';
+/** For when the v2 owner-text campaign is live (new-lead texts, calls and website). Shown nowhere yet. */
+export const PLAN_ROW_TEXT_V2 = 'Leads in the portal, with an opt-in text for each new lead';
+
 export const PLAN_ROWS: PlanRow[] = [
   { label: 'Website', cells: [text('1'), text('1'), text('2 to 3')] },
   { label: 'AI receptionist and number', cells: [yes, yes, text('One per site')] },
-  { label: 'Leads in the portal, with a text', cells: [yes, yes, yes] },
+  // NEW wording 2026-11-16 (awaiting Xander): texts are opt-in and only after calls the receptionist
+  // handles, under the live campaign (v1). PLAN_ROW_TEXT_V2 replaces it when the v2 campaign is live.
+  { label: PLAN_ROW_TEXT, cells: [yes, yes, yes] },
   { label: 'Web form callback in about a minute', cells: [no, yes, yes] },
   { label: 'Customer pipeline', cells: [no, yes, yes] },
   { label: 'Customer texts and Google reviews', cells: [no, gate, gate] },
@@ -283,6 +301,13 @@ export interface Objection {
   /** Extra words a search should find this by. Never shown. */
   keywords: string;
 }
+
+/** "What if it can't answer something?" today (v1 campaign): the text is opt-in and after calls. */
+export const CANT_ANSWER =
+  "It takes their details and puts the lead in your portal. It doesn't guess. If you opt in, you get a text summary after every call it handles.";
+/** The same answer for when the v2 owner-text campaign is live. Shown nowhere yet. */
+export const CANT_ANSWER_V2 =
+  "It takes their details, puts the lead in your portal, and if you opt in, texts you that it's there. It doesn't guess.";
 
 export const OBJECTIONS: Objection[] = [
   {
@@ -338,7 +363,8 @@ export const OBJECTIONS: Objection[] = [
     id: 'cant-answer',
     category: 'ai',
     says: "What if it can't answer something?",
-    answer: "It takes their details, puts the lead in your portal, and texts you that it's there. It doesn't guess.",
+    // NEW wording 2026-11-16 (awaiting Xander), like k10: opt-in, after calls. CANT_ANSWER_V2 is for later.
+    answer: CANT_ANSWER,
     answeredBy: 'k4',
     keywords: 'cant answer question wrong mistake make up',
   },
