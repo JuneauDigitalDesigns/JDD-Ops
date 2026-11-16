@@ -10,6 +10,7 @@ import { collectAttention, type AttentionItem } from '@/lib/attention';
 import { effectiveStatus } from '@/lib/kanban';
 import { useRunbookState } from '@/lib/useRunbookState';
 import { useIntakeQueue, type IntakeSummary } from '@/lib/useIntakeQueue';
+import { useBoardOpened } from '@/lib/useBoardOpened';
 import NavSlot from '@/components/NavSlot';
 import PageHeader from '@/components/shell/PageHeader';
 import RefreshButton from '@/components/shell/RefreshButton';
@@ -109,6 +110,9 @@ type GridEntry =
 
 export default function ClientIndex() {
   const router = useRouter();
+  // Opening the Clients board clears the home page's Clients badge (new self-serve signups since
+  // the last opening). The stamp lives in console KV so every window agrees (lib/boardOpened).
+  useBoardOpened('clients', 'mark');
   const [clients, setClients] = useState<ClientContext[]>([]);
   const [config, setConfig] = useState<OpsConfig>({});
   const [activity, setActivity] = useState<Record<string, string>>({});

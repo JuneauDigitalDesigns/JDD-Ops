@@ -1,6 +1,7 @@
 import 'server-only';
 import { Redis } from '@upstash/redis';
 import { loadKvCredentials } from './opsSecrets';
+import { countOpenNotStarted } from './ticket-meta';
 import {
   TICKET_INDEX,
   ticketKey,
@@ -146,11 +147,16 @@ export async function deleteTicket(id: string): Promise<boolean> {
 }
 
 /**
- * How many tickets were opened after `sinceMs`, for the home page's Tickets badge.
+ * How many tickets are open and not started, for the home page's Tickets badge (Xander,
+ * front-to-back test 2026-11-15: "{n} open, not started"). State, not arrival: moving one to In
+ * progress takes it off, and opening the board doesn't.
  *
- * One ZCOUNT on the index, which is scored by `createdAt` — the same arrival rule as the board's
- * "new" marker (ticket-meta isUnseen).
+ * There is no index by status, so this reads every ticket record in one batch. Closed tickets
+ * stay in the index, so it grows with the all-time count; at a few hundred it is still one read.
  */
-export async function countTicketsSince(sinceMs: number): Promise<number> {
-  return getRedis().zcount(TICKET_INDEX, `(${sinceMs}`, '+inf');
+export async function countOpenTickets(): Promise<number> {
+  const redis = getRedis();
+  const ids = await redis.zrange<string[]>(TICKET_INDEX, 0, -1);
+  if (!ids.length) return 0;
+  return countOpenNotStarted(await redis.mget<(Ticket | null)[]>(...ids.map(ticketKey)));
 }

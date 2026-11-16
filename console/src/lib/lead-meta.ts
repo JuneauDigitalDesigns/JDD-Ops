@@ -58,9 +58,6 @@ export function isStale(lead: { stage: LeadStage; updatedAt?: number; receivedAt
   return Date.now() - (lead.updatedAt ?? lead.receivedAt) > LEAD_STALE_MS;
 }
 
-/** localStorage key holding the epoch-ms of the last time the board was viewed. */
-export const LEADS_LAST_SEEN_KEY = 'jdd:leads:lastSeenAt';
-
 /**
  * A lead that arrived after the operator last looked at the board.
  *
@@ -71,8 +68,9 @@ export const LEADS_LAST_SEEN_KEY = 'jdd:leads:lastSeenAt';
  * Deliberately keyed off `receivedAt`, not `updatedAt`: this marks ARRIVAL, not activity. A
  * lead you dragged to Scheduled yesterday is not news today.
  *
- * A null `lastSeenAt` is a first-ever visit and marks NOTHING, rather than flagging the whole
- * board as new.
+ * `lastSeenAt` is the board's last opening from console KV (lib/boardOpened: the last 7 days on a
+ * first-ever visit). Null only while it loads or when KV can't be read, and then it marks NOTHING,
+ * rather than flagging the whole board as new.
  */
 export function isUnseen(lead: { receivedAt: number }, lastSeenAt: number | null): boolean {
   return lastSeenAt !== null && lead.receivedAt > lastSeenAt;
