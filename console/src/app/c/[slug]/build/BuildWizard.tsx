@@ -7,7 +7,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import type { SiteContent } from '@/data/site';
 import { VERTICALS, presetFor, type VerticalId } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
-import { withColorPreset } from '@/lib/colorPresetEdits';
+import { studioSeedPalette, withColorPreset } from '@/lib/colorPresetEdits';
 import type { PresetPalette } from '@/data/palette-presets';
 import { stepVariants, stepTransition } from '@/lib/step-motion';
 import { defaultSkin, isValidSkin, type SkinId } from '@/lib/skins';
@@ -143,7 +143,9 @@ function freshBundle(seed: SiteContent | null): WizardBundle {
     generated: null,
     // When a vertical template seeds the site, the template owns the palette + type: seed those
     // as edits so the whole site renders the template's colors from the first paint.
-    edits: tmpl ? { 'brand.palette': preset.brand.palette, 'brand.typography': preset.brand.typography } : {},
+    // The palette is the template default, or the template's preset the site already carries (a
+    // lead's pick from the sales preview: lib/colorPresetEdits.ts studioSeedPalette).
+    edits: tmpl ? { 'brand.palette': studioSeedPalette(vertical, seed), 'brand.typography': preset.brand.typography } : {},
     selections: {},
     skins: {},
     order: [],

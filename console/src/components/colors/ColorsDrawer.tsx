@@ -41,7 +41,8 @@ function Dots({ palette, size }: { palette: Swatch; size: number }) {
 function Thumb({ brand, palette, children }: { brand: Brand; palette: Swatch; children: ReactNode }) {
   const b = { ...brand, palette: { ...brand.palette, ...palette } } as Brand;
   return (
-    <span className="pointer-events-none relative block aspect-[16/10] w-full overflow-hidden bg-bg">
+    // A row on a phone (the thumbnail fills the row's height), a 16:10 card from md up.
+    <span className="pointer-events-none relative block h-full min-h-[84px] w-full overflow-hidden bg-bg md:h-auto md:min-h-0 md:aspect-[16/10]">
       <PreviewFrame brand={b} mode="scaled" virtualWidth={1280}>
         {children}
       </PreviewFrame>

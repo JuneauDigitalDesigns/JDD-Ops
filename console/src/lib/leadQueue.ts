@@ -134,6 +134,7 @@ export interface LeadPatch {
   services?: string[];
   scanDismissed?: string[];
   photosRejected?: LeadPhotoReject[];
+  colorPreset?: string;
   /** Appended to the trail. Callers describe the change; this file timestamps it. Accepts one or many. */
   activity?: { kind: string; text: string } | { kind: string; text: string }[];
 }
@@ -184,6 +185,7 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.services !== undefined) next.services = patch.services;
   if (patch.scanDismissed !== undefined) next.scanDismissed = patch.scanDismissed;
   if (patch.photosRejected !== undefined) next.photosRejected = patch.photosRejected;
+  if (patch.colorPreset !== undefined) next.colorPreset = patch.colorPreset;
   // Absent rather than undefined-valued, so the stored JSON stays the shape the site side writes.
   for (const k of ['websiteUrl', 'mainTown', 'scanAllowedAt'] as const) if (next[k] === undefined) delete next[k];
   if (patch.activity) {

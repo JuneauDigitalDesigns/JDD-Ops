@@ -10,11 +10,24 @@
  *
  * Pure and CLIENT-SAFE.
  */
-import type { PresetPalette } from '@/data/palette-presets';
+import { matchColorPreset, type PresetPalette } from '@/data/palette-presets';
+import { presetFor, type VerticalId } from '@/lib/verticals';
 
 export function withColorPreset(edits: Record<string, unknown>, palette: PresetPalette): Record<string, unknown> {
   const kept = Object.fromEntries(
     Object.entries(edits).filter(([k]) => !k.startsWith('brand.palette.') && !k.startsWith('sectionStyles.')),
   );
   return { ...kept, 'brand.palette': { ...palette } };
+}
+
+/**
+ * The palette a fresh Studio session starts from. The template owns the palette, so the Studio seeds
+ * it as an edit (which outranks the imported site). That used to be the template default, always,
+ * which hid a colour preset carried over from the lead (lib/leadFacts.ts leadSitePatch). Now the
+ * imported palette is kept when it is one of this template's presets; anything else (a client's own
+ * onboarding colours, another trade's preset) still starts from the template default, as before.
+ */
+export function studioSeedPalette(vertical: VerticalId, seed: { brand?: { palette?: unknown } } | null | undefined): PresetPalette {
+  const hit = matchColorPreset(vertical, (seed?.brand?.palette ?? null) as Partial<PresetPalette> | null);
+  return { ...(hit?.palette ?? (presetFor(vertical).brand.palette as PresetPalette)) };
 }
