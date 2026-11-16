@@ -177,7 +177,6 @@ export const CONTENT: SiteContent = {
     title:             "Your Detailing Company | Professional Auto Detailing",
     description:       "Professional auto detailing — interior, exterior, paint correction, ceramic coatings, and mobile service.",
     canonical:         "https://yourdetailingco.com",
-    googleAnalyticsId: null,
     facebookPixelId:   null,
   },
 

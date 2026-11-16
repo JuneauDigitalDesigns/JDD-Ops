@@ -177,7 +177,6 @@ export const CONTENT: SiteContent = {
     title:             "Your Lawn Care Company | Lawn Mowing & Treatments",
     description:       "Locally owned lawn care company offering mowing, fertilization, aeration, weed control, and seasonal lawn treatments.",
     canonical:         "https://yourlawncare.com",
-    googleAnalyticsId: null,
     facebookPixelId:   null,
   },
 

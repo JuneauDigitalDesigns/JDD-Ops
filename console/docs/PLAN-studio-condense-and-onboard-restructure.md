@@ -573,7 +573,7 @@ function analyticsPhase(ctx: ClientContext): Phase {
       {
         id: 'enable-web-analytics',
         title: 'Enable Web Analytics on the client’s Vercel project',
-        why: 'The portal’s Traffic tab reads page views + visitors from the Vercel Web Analytics API, keyed by the user’s vercelProjectId. The exported site already renders <Analytics /> from @vercel/analytics (template root layout), so enabling Web Analytics is the only step — no GA4 property, no site tag, no service-account grant.',
+        why: 'The portal’s Traffic tab reads page views + visitors from the Vercel Web Analytics API, keyed by the user’s vercelProjectId. The exported site already renders <Analytics /> from @vercel/analytics (template root layout), so enabling Web Analytics is the only step.',
         blocks: [
           {
             t: 'callout',

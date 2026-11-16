@@ -68,7 +68,7 @@ export const BUSINESS_GROUPS: ReadonlyArray<{ id: string; title: string; fields:
   {
     id: 'contact', title: 'Contact & hours', fields: [
       { path: 'brand.phone', label: 'Phone', hint: "The owner's line; the site shows the JDD number" },
-      { path: 'brand.email', label: 'Email', hint: 'Where enquiries go' },
+      { path: 'brand.email', label: 'Email', hint: 'Where inquiries go' },
       { path: 'brand.address', label: 'Address', hint: 'Street, city, state, ZIP' },
       { path: 'brand.license', label: 'License', hint: 'License number' },
       { path: 'extensions.hours.all', label: 'Hours', hint: 'Opening hours' },

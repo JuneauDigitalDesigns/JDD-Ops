@@ -24,12 +24,12 @@ export function generateMetadata(): Metadata {
 
 // No default export by design.
 //
-// This file previously default-exported a component that injected gtag.js and the Facebook
-// pixel from seo.googleAnalyticsId / seo.facebookPixelId. It never ran: wirePage() injects
+// This file previously default-exported a component that injected the Facebook
+// pixel from seo.facebookPixelId. It never ran: wirePage() injects
 // only `export { generateMetadata }` at the @studio:metadata anchor, and `seo` is not in
-// BODY_SLOTS, so nothing ever imported the default. The console collected both IDs in three
-// separate forms and they reached no client site.
+// BODY_SLOTS, so nothing ever imported the default. The console collected the ID in three
+// separate forms and it reached no client site.
 //
 // Removed rather than wired up, because Vercel Analytics is already in the template layout
-// and adding two more trackers isn't a decision this cleanup should make silently. If GA or
+// and adding another tracker isn't a decision this cleanup should make silently. If the
 // Pixel is wanted later, add it in template/src/app/layout.tsx where it will actually load.

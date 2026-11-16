@@ -37,7 +37,7 @@ jdd-ops/
    - **Checkpoint 1** — review the Vercel preview URL.
    - **Checkpoint 2** — call the Retell-provisioned number; tune `agent-prompt.txt`; `npm run update-prompt -- <agentId>`.
    - **Checkpoint 3** — clone the outbound Make scenario, submit the contact form with your phone, confirm the Airtable row.
-4. **Portal**: create the client's GA4 property + Clerk user — see RUNBOOK.md Part E.
+4. **Portal**: create the client's Clerk user — see RUNBOOK.md Part E.
 
 ## Provisioning steps (onboard.js)
 

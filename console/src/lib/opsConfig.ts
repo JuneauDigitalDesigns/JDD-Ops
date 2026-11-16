@@ -7,9 +7,8 @@ import { loadKvCredentials } from './opsSecrets';
 import { kvHostSignal, keyPrefixSignal, type EnvSignal } from './envSignals';
 
 // Reads a SPECIFIC set of non-secret context values from the master env files so the runbook
-// can show operators the real value to copy (a webhook URL, the GitHub org, the GA service
-// account email) instead of just "paste the value". Strictly whitelisted — never returns API
-// keys or tokens. process.cwd() is the runbook app dir; opsRoot() is jdd-ops.
+// can show operators the real value to copy (a webhook URL, the GitHub org) instead of
+// just "paste the value". Strictly whitelisted — never returns API keys or tokens. process.cwd() is the runbook app dir; opsRoot() is jdd-ops.
 
 /** Minimal .env parser → flat map (mirrors readEnvLocal; tolerates quotes). */
 function parseEnvFile(path: string): Record<string, string> {
@@ -28,17 +27,6 @@ function parseEnvFile(path: string): Record<string, string> {
     if (val) out[key] = val;
   }
   return out;
-}
-
-/** Parse the GA service account JSON blob and pull only client_email. */
-function serviceAccountEmail(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw) as { client_email?: string };
-    return parsed.client_email || undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -122,6 +110,5 @@ export function readOpsConfig(): OpsConfig {
     makePostCallMasterScenarioId: ops.MAKE_POST_CALL_MASTER_SCENARIO_ID || undefined,
     twilioNotificationNumber: ops.TWILIO_NOTIFICATION_NUMBER || undefined,
     portalSignInUrl,
-    serviceAccountEmail: serviceAccountEmail(ops.GOOGLE_SERVICE_ACCOUNT_KEY || agency.GOOGLE_SERVICE_ACCOUNT_KEY),
   };
 }

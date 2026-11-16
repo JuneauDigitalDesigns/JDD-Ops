@@ -80,7 +80,7 @@ export const KEY_POINT_GROUPS: { label: string; points: KeyPoint[] }[] = [
     points: [
       { id: 'k1', title: 'It rings you first', line: "If you don't pick up, the AI receptionist answers, 24/7, in English or Spanish." },
       { id: 'k2', title: 'It replaces the voicemail', line: 'The AI never answers before you do.' },
-      { id: 'k3', title: 'One inbox for every lead', line: 'Every call and web enquiry lands in your portal, and you get a text the moment a new one arrives.' },
+      { id: 'k3', title: 'One inbox for every lead', line: 'Every call and web inquiry lands in your portal, and you get a text the moment a new one arrives.' },
       { id: 'k4', title: "It doesn't make things up", line: "It takes their details, puts the lead in your portal, and texts you that it's there." },
     ],
   },

@@ -72,7 +72,7 @@ const site = (n, short, city) => ({
     sub: 'The ones we get most',
     items: [{ q: 'Do you do emergency work?', a: 'Yes, 24/7.' }],
   },
-  seo: { title: null, description: null, canonical: null, googleAnalyticsId: null, facebookPixelId: null },
+  seo: { title: null, description: null, canonical: null, facebookPixelId: null },
   _meta: {
     schema_version: '2.1',
     variation: 'D',
