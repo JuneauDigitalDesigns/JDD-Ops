@@ -27,7 +27,8 @@ import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } fro
  */
 
 type Plan = 'starter' | 'growth';
-type Period = 'monthly' | 'annual';
+/** Every plan is month to month. */
+type Period = 'monthly';
 type Mode = 'forwarded' | 'published' | 'declined';
 
 interface LeadInfo {
@@ -41,7 +42,7 @@ interface LeadInfo {
 }
 
 interface Prices {
-  [plan: string]: { name: string; monthly: number; annual: number; onboardingFee: number };
+  [plan: string]: { name: string; monthly: number; onboardingFee: number };
 }
 
 interface TermsView {
@@ -384,7 +385,6 @@ function OrderStep({
   // remounts this step when a different or newer order arrives (lib/closeOrderForm.ts).
   const [init] = useState(() => orderFormValues(lead, order ?? seed, verticals));
   const [plan, setPlan] = useState<Plan>(init.plan);
-  const [period, setPeriod] = useState<Period>(init.period);
   useEffect(() => onPlanChange(plan), [plan, onPlanChange]);
   const [legalName, setLegalName] = useState(init.legalName);
   const [dba, setDba] = useState(init.dba);
@@ -421,7 +421,7 @@ function OrderStep({
 
   async function save(): Promise<void> {
     const body = orderSaveBody(lead.id, {
-      plan, period, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber,
+      plan, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber,
     });
     // Never a blank over a saved value (lib/closeOrderForm.ts); the console route checks it again
     // against the order as stored, along with which save this form was loaded from.
@@ -459,18 +459,6 @@ function OrderStep({
             <Chip on={false} onClick={() => {}} disabled>
               <span className="font-bold">Enterprise</span>
               <span className="text-xs text-fg2">Not on calls yet</span>
-            </Chip>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="field-label">Billing</span>
-          <div className="flex flex-wrap gap-1.5">
-            <Chip on={period === 'monthly'} onClick={() => setPeriod('monthly')}>
-              <span className="font-bold">Monthly</span>
-            </Chip>
-            <Chip on={period === 'annual'} onClick={() => setPeriod('annual')}>
-              <span className="font-bold">Annual</span>
-              <span className="text-xs text-fg2">2 months free</span>
             </Chip>
           </div>
         </div>
@@ -1020,7 +1008,6 @@ function LinkCheckout({
           order={order}
           recurringCents={Math.round(totals.recurring * 100)}
           amountCents={Math.round(totals.today * 100)}
-          period={totals.period}
           nextPaymentAt={totals.nextPaymentAt ?? null}
         />
       )}
@@ -1330,7 +1317,7 @@ function CardFlow({
         <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-display text-[34px] font-bold leading-none">{money(totals.today)}</span>
           <span className="text-fg2">
-            due today, then {money(totals.recurring)} {totals.period === 'annual' ? 'a year' : 'a month'}
+            due today, then {money(totals.recurring)} a month
           </span>
         </div>
       )}
@@ -1490,19 +1477,17 @@ function OrderSummary({
   order,
   recurringCents,
   amountCents,
-  period,
   nextPaymentAt,
 }: {
   order: OperatorOrder;
   recurringCents: number;
   amountCents: number;
-  period: Period;
   nextPaymentAt: number | null;
 }) {
-  const unit = period === 'annual' ? 'year' : 'month';
+  const unit = 'month';
   const onboardingCents = amountCents - recurringCents;
   const planName = order.plan.charAt(0).toUpperCase() + order.plan.slice(1);
-  const billed = period === 'annual' ? 'Billed yearly · 12 months for the price of 10' : 'Billed monthly';
+  const billed = 'Billed monthly';
   return (
     <div className="moto-summary">
       <div className="flex items-center gap-2.5 font-semibold">
@@ -1594,7 +1579,6 @@ function CardCheckout({
         order={order}
         recurringCents={preview.recurringCents}
         amountCents={preview.amountCents}
-        period={preview.period}
         nextPaymentAt={preview.nextPaymentAt}
       />
 

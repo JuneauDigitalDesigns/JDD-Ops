@@ -12,7 +12,6 @@ import type { OperatorOrder } from '@jdd/schema';
 import { slugify } from './slugify';
 
 export type OrderPlan = 'starter' | 'growth';
-export type OrderPeriod = 'monthly' | 'annual';
 export type OrderMode = 'forwarded' | 'published' | 'declined';
 
 export interface OrderFormLead {
@@ -27,7 +26,6 @@ export interface OrderFormLead {
 
 export interface OrderFormValues {
   plan: OrderPlan;
-  period: OrderPeriod;
   legalName: string;
   dba: string;
   entityType: string;
@@ -50,7 +48,6 @@ export function orderFormValues(
   const c = order?.client;
   return {
     plan: (order?.plan as OrderPlan | undefined) ?? (lead.planInterest === 'starter' ? 'starter' : 'growth'),
-    period: order?.period ?? 'monthly',
     legalName: c?.legalName ?? lead.businessName,
     // A saved order with no DBA was saved with the field empty: keep it empty.
     dba: c ? (c.dba ?? '') : lead.businessName,
@@ -77,7 +74,6 @@ export function orderSaveBody(leadId: string, v: OrderFormValues) {
     leadId,
     siteSlug: v.siteSlug,
     plan: v.plan,
-    period: v.period,
     vertical: v.vertical,
     receptionistMode: v.mode,
     forwardingNumber: v.forwardingNumber,

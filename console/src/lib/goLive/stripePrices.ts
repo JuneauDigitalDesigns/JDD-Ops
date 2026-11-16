@@ -25,8 +25,8 @@ import { STRIPE_PRICE_SPECS, type PriceKeySpec } from '../stripePriceKeys';
 
 const API = '2025-10-29.clover' as Stripe.LatestApiVersion;
 
-// Every plan × monthly, annual and onboarding (stripePriceKeys.ts). The interval is read from
-// each test price, so an annual price is mirrored as yearly with no special case here.
+// Every plan × monthly and onboarding (stripePriceKeys.ts). The interval is read from each
+// test price, so whatever the test price bills on is mirrored exactly.
 const SPECS: readonly PriceKeySpec[] = STRIPE_PRICE_SPECS;
 
 function resolveKeys(ops: Record<string, string>) {

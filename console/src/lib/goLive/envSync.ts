@@ -15,8 +15,7 @@ import { STRIPE_PRICE_KEYS } from '../stripePriceKeys';
  * synced — the console runs on its own restricted read-only key on purpose.
  */
 const SYNC_KEYS = [
-  // All nine prices (stripePriceKeys.ts). Annual ones matter to the drift check, which reads
-  // an annual client's price as drift without them.
+  // All six prices (stripePriceKeys.ts).
   ...STRIPE_PRICE_KEYS,
   'OPS_SHARED_SECRET',
 ] as const;

@@ -82,7 +82,7 @@ export interface PlanChangeStatus {
     fromPlan: string;
     toPlan: string;
     effectiveAt: number;
-    interval: 'month' | 'year';
+    interval: 'month'; // every plan is month to month
   } | null;
   error?: string;
 }

@@ -32,12 +32,13 @@ test('none of the stale figures the old script quoted come back', () => {
   assert.ok(TIERS.every((t) => t.monthly !== '$297'), 'a plan is quoted at the old $297 a month');
 });
 
-test('prices are Schedule A: $197 / $497 / $1,097, annual is ten months of monthly', () => {
+test('prices are Schedule A: $197 / $497 / $1,097 a month, and nothing is quoted yearly', () => {
   assert.deepEqual(
     TIERS.map((t) => [t.id, dollars(t.monthly)]),
     [['starter', 197], ['growth', 497], ['enterprise', 1097]],
   );
-  for (const t of TIERS) assert.equal(dollars(t.annual), dollars(t.monthly) * 10, `${t.id} annual price`);
+  // Annual prepay was withdrawn on 2026-11-16: no tier carries a yearly price.
+  for (const t of TIERS) assert.equal('annual' in t, false, `${t.id} still has an annual price`);
   assert.deepEqual(TIERS.map((t) => dollars(t.setup)), [297, 297, 697]);
 });
 
