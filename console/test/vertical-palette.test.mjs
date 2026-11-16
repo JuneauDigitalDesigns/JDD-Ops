@@ -33,7 +33,8 @@ test('presetFor resolves every known VERTICAL_LANGUAGES entry to its own accent 
 
 test('HVAC specifically: the approved Northstar orange/navy/Oswald, not the teal/cream/Instrument override', () => {
   const content = presetFor('hvac');
-  assert.equal(content.brand.palette.accent, '#E0602C');
+  // Deepened from #E0602C on 2026-11-15 (colour presets D6): #E0602C failed AA with either label.
+  assert.equal(content.brand.palette.accent, '#C84B1A');
   assert.equal(content.brand.palette.bg, '#FFFFFF');
   assert.equal(content.brand.palette.ink, '#13293F');
   assert.ok(content.brand.typography.fontHeading.toLowerCase().includes('oswald'));

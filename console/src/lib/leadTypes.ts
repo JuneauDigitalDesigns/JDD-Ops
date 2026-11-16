@@ -108,6 +108,11 @@ export interface QueuedLead {
   scanDismissed?: string[];
   /** Images the last scan found and refused, with why. Replaced by each scan, at most 40. */
   photosRejected?: LeadPhotoReject[];
+  /**
+   * The site preview's Colors drawer pick: a preset id from data/palette-presets.ts (2026-11-15, D4).
+   * Carried into the client's palette on conversion unless onboarding gives one (leadSitePatch).
+   */
+  colorPreset?: string;
 }
 
 /** Why a scanned image was not kept (lib/photoCheck.ts, lib/leadScan.ts). */

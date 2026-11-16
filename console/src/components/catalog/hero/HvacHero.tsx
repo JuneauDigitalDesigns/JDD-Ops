@@ -57,7 +57,9 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
   return (
     <>
       {text.slice(0, i)}
-      <span className="text-accent">{emphasis}</span>
+      {/* --accent-on-ink: the accent legible on the dark band. --accent-text is darkened for a
+          light ground and measured 2.2:1 here (2026-11-15, colour presets D6). */}
+      <span className="text-[color:var(--accent-on-ink,var(--accent))]">{emphasis}</span>
       {text.slice(i + emphasis.length)}
     </>
   );

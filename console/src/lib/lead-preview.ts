@@ -21,11 +21,12 @@ import { serviceSlug, townSlugs } from '@jdd/schema';
 import type { SiteContent } from '@/data/site';
 import { presetFor, VERTICALS } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
-import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { fillImagePlaceholders, placeholdersFor } from '@/data/image-placeholders';
 import { establishedYear, leadFacts, leadSitePatch, reviewComplete } from '@/lib/leadFacts';
 import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import { primaryCity } from '@/lib/serviceLinks';
+import { PREVIEW_PLACEHOLDER_COPY } from '@/lib/preview-placeholder-copy';
 
 export const DEFAULT_PREVIEW_VERTICAL: LeadTradeVertical = 'hvac';
 
@@ -82,6 +83,11 @@ const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-
  * the lead backs it; a founding year the lead has is put in place of the preset's.
  */
 const CLAIM = /(\bsince (19|20)\d\d|\b\d+\+? years?\b|\b\d+-year\b|\byears serving|\bnate\b|\bcertified|\b24\/7|\d\.\d\s*★|★|\bverified reviews?|\bprice-lock|\bguarantee|\bwarranty|\b100%|\$\d|\b(veteran|family|woman|women|minority|locally)[- ]owned\b|\bowner[- ]operated\b)/i;
+/**
+ * Speed and availability promises, kept off the mock service page's About placeholder (2026-11-15).
+ * Narrower than a change to CLAIM: the home page's own preset lines are Xander's call (flagged).
+ */
+const AVAILABILITY = /\bsame[- ]day\b|\bemergency\b|\btoday\b|\bfree\b|\bfast\b|\bquick|\baround the clock\b|\banytime\b/i;
 /** Licence claims: kept only when the lead has a licence on file. */
 const LICENCE = /\blicensed\b/i;
 /** Insurance claims: always cut. A licence says nothing about insurance, and a lead has no
@@ -253,6 +259,58 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     };
   }
   content = fillImagePlaceholders(content, vertical).content;
+
+  // The mock service and town pages, filled from the template (Xander, 2026-11-15, option A: no
+  // new words). A service page gets the preset's own questions (claim-filtered above), the trade's
+  // placeholder photos, the lead's towns, and its card line as About; a town page gets the photos.
+  // The questions are about the trade, not one service, and the photos are topical stock, alt
+  // and all. Preview-only, like everything here: never saved, exported or carried over.
+  const faq = ((content.faq?.items ?? []) as { q?: string; a?: string }[])
+    .filter((f) => f.q && f.a)
+    .map((f) => ({ q: String(f.q), a: String(f.a) }))
+    .slice(0, 5);
+  const stock = placeholdersFor(vertical).serviceImages;
+  const photoAt = (i: number) => (stock.length ? [stock[i % stock.length]] : []);
+  // Placeholder copy for the blocks no preset fills (option B, B1 to B50, approved 2026-11-15).
+  const copy = PREVIEW_PLACEHOLDER_COPY[vertical];
+  const filled = (content.services?.items ?? []).map((raw) => {
+    const item = raw as unknown as Record<string, unknown> & { page?: Record<string, unknown> };
+    const page = item.page ?? {};
+    const has = (v: unknown) => Array.isArray(v) && v.length > 0;
+    // About: the card line, then the trade's paragraph (B). The paragraph alone when the line is
+    // only "Ask us about…" (S64), or promises speed or availability ("Emergency same-day service
+    // available.").
+    const line = String(item.d ?? '');
+    const usable = line !== '' && line !== PREVIEW.askAbout(String(item.t ?? '')) && !AVAILABILITY.test(line);
+    const body = has(page.body) ? page.body : usable ? [line, copy.about] : [copy.about];
+    // What's included, Signs it's time to call, What to expect: the trade's own placeholder (B),
+    // only where the service has nothing for the block.
+    const included = has(item.included) ? {} : { included: copy.included.map((x) => x.t), includedNotes: copy.included.map((x) => x.note) };
+    const signs = has(item.typicalJobs) ? {} : { typicalJobs: copy.signs.map((x) => x.t), signNotes: copy.signs.map((x) => x.note) };
+    return {
+      ...item,
+      ...('included' in included ? { included: included.included } : {}),
+      ...('typicalJobs' in signs ? { typicalJobs: signs.typicalJobs } : {}),
+      areas: has(item.areas) ? item.areas : area,
+      page: {
+        ...page,
+        body,
+        faq: has(page.faq) ? page.faq : faq,
+        ...('includedNotes' in included ? { includedNotes: included.includedNotes } : {}),
+        ...('signNotes' in signs ? { signNotes: signs.signNotes } : {}),
+        expect: has(page.expect) ? page.expect : copy.expect,
+      },
+    };
+  });
+  const placeholderJobs = [
+    ...services.flatMap((s, i) => [...photoAt(i), ...photoAt(i + 1)].map((im) => ({ t: '', service: s.slug, image: { url: im.url, alt: im.alt } }))),
+    ...towns.flatMap((t, i) => [...photoAt(i), ...photoAt(i + 2)].map((im) => ({ t: '', town: t.town, image: { url: im.url, alt: im.alt } }))),
+  ];
+  content = {
+    ...content,
+    services: { ...content.services, items: filled as unknown as SiteContent['services']['items'] },
+    work: { ...content.work, projects: [...(content.work?.projects ?? []), ...placeholderJobs] as SiteContent['work']['projects'] },
+  };
 
   const nav = [
     { label: 'Home', href: '/' },

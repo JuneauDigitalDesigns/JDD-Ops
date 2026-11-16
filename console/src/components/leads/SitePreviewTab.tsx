@@ -420,28 +420,23 @@ export default function SitePreviewTab({
               style={{ borderColor: 'var(--rule-strong)' }}
             />
           </label>
-          {(services.length > 0 || towns.length > 0) && (
-            <div className="grid grid-cols-2 gap-2">
-              {services.length > 0 && (
+          {/* Always shown: a lead with no services or towns on file still sees both, with None. */}
+          <div className="grid grid-cols-2 gap-2">
                 <label>
                   <span className="mb-1 block text-[10.5px] text-fg3">{REVIEW_FORM.service} <span className="opacity-70">{REVIEW_FORM.optional}</span></span>
-                  <select value={draft.service ?? ''} onChange={(e) => setField({ service: e.target.value || undefined })} className={INPUT} style={{ borderColor: 'var(--rule-strong)' }}>
+                  <select value={draft.service ?? ''} disabled={services.length === 0} onChange={(e) => setField({ service: e.target.value || undefined })} className={INPUT} style={{ borderColor: 'var(--rule-strong)' }}>
                     <option value="">{REVIEW_FORM.none}</option>
                     {services.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>
-              )}
-              {towns.length > 0 && (
                 <label>
                   <span className="mb-1 block text-[10.5px] text-fg3">{REVIEW_FORM.town} <span className="opacity-70">{REVIEW_FORM.optional}</span></span>
-                  <select value={draft.town ?? ''} onChange={(e) => setField({ town: e.target.value || undefined })} className={INPUT} style={{ borderColor: 'var(--rule-strong)' }}>
+                  <select value={draft.town ?? ''} disabled={towns.length === 0} onChange={(e) => setField({ town: e.target.value || undefined })} className={INPUT} style={{ borderColor: 'var(--rule-strong)' }}>
                     <option value="">{REVIEW_FORM.none}</option>
                     {towns.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </label>
-              )}
-            </div>
-          )}
+          </div>
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-[12.5px]" style={{ borderColor: 'rgba(31,111,120,.45)', background: 'rgba(31,111,120,.06)' }}>
             <input type="checkbox" checked={draft.verbatim} onChange={(e) => setField({ verbatim: e.target.checked })} className="mt-0.5 h-3.5 w-3.5" style={{ accentColor: 'var(--accent)' }} />
             <span>{REVIEW_FORM.tick}</span>
@@ -467,7 +462,7 @@ export default function SitePreviewTab({
       </section>
 
       {/* ── Preview ── */}
-      <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-col gap-1.5 border-t border-rule px-4 py-3" style={{ background: 'var(--panel-2)' }}>
+      <div className="sticky -bottom-4 -mx-4 -mb-4 mt-auto flex flex-col gap-1.5 border-t border-rule px-4 py-3" style={{ background: 'var(--panel-2)' }}>
         <button type="button" onClick={onOpenPreview} className="btn btn-primary h-[38px] justify-center text-sm font-semibold">
           {TOOL.preview}
         </button>

@@ -8,7 +8,8 @@
 // composition (vertical-templates.tsx), composePage and the catalog (categories.tsx), inside a
 // PreviewFrame iframe as wide as the window, so the template's breakpoints answer to it. The
 // content is lib/lead-preview.ts's: the lead's real facts, photos and reviews, template
-// placeholders everywhere else. Nothing here is saved, exported or carried over.
+// placeholders everywhere else. Nothing here is saved, exported or carried over, except the Colors
+// drawer's pick, which is saved on the lead and carries over on conversion (D4, 2026-11-15).
 //
 // It's a local, screen-shared demo: every link inside is caught and turned into a page change.
 //   /                       home            /services, /about, /contact   those template pages
@@ -30,8 +31,12 @@ import { verticalServicePage, verticalTemplateFor } from '@/app/c/[slug]/build/v
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
 import { areasIndex } from '@/lib/townLinks';
+import { CLOSE_INSET, closeButtonTop } from '@/lib/previewClose';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
+import ColorsDrawer from '@/components/colors/ColorsDrawer';
+import { colorPresetById, matchColorPreset, presetsForTemplate, type ColorPreset } from '@/data/palette-presets';
+import { COLORS } from '@/lib/color-presets-copy';
 
 type Route = { kind: 'home' | 'services' | 'about' | 'contact' | 'areas' } | { kind: 'service' | 'town'; slug: string };
 /** Previews open now: the Back handling below counts them (see its effect). */
@@ -73,9 +78,38 @@ function routeOf(href: string): Route | null {
   return { kind: 'home' };
 }
 
-export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; onClose: () => void }) {
+export default function LeadSitePreview({
+  lead, onClose, onPickColorPreset,
+}: {
+  lead: QueuedLead;
+  onClose: () => void;
+  /** Save the Colors drawer's pick on the lead (D4, 2026-11-15). It carries over on conversion. */
+  onPickColorPreset?: (id: string) => void;
+}) {
   const model = useMemo(() => buildLeadPreview(lead), [lead]);
-  const { content, vertical } = model;
+  const { vertical } = model;
+
+  // The Colors drawer (data/palette-presets.ts). The lead's saved pick, when it is one of this trade's
+  // presets, else the template default the preview is built in. A pick shows at once and is saved on
+  // the lead through the sales tool's own patch, which puts the lead back if the save fails.
+  const colorPresets = useMemo(() => presetsForTemplate(vertical), [vertical]);
+  const savedPreset = useMemo(() => {
+    const hit = colorPresetById(lead.colorPreset);
+    return hit && hit.vertical === vertical ? hit.preset : null;
+  }, [lead.colorPreset, vertical]);
+  const [picked, setPicked] = useState<ColorPreset | null>(savedPreset);
+  const [colorsOpen, setColorsOpen] = useState(false);
+  const colorsOpenRef = useRef(colorsOpen);
+  colorsOpenRef.current = colorsOpen;
+  const content = useMemo(
+    () => (picked ? { ...model.content, brand: { ...model.content.brand, palette: { ...model.content.brand.palette, ...picked.palette } } } : model.content),
+    [model.content, picked],
+  );
+  const colorSelected = matchColorPreset(vertical, content.brand.palette)?.id ?? null;
+  function pickColor(p: ColorPreset) {
+    setPicked(p);
+    if (p.id !== lead.colorPreset) onPickColorPreset?.(p.id);
+  }
   const categories = useMemo(() => buildCategories(content), [content]);
   const vt = verticalTemplateFor(vertical);
   const comp = useMemo<SiteComposition | null>(() => vt?.build() ?? null, [vt]);
@@ -131,7 +165,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
-      if (areasMenu) setAreasMenu(null);
+      // The Colors drawer closes first, then the Areas menu, then the preview.
+      if (colorsOpenRef.current) setColorsOpen(false);
+      else if (areasMenu) setAreasMenu(null);
       else closeRef.current();
     };
     const wins = [window, ...(siteWin && siteWin !== window ? [siteWin] : [])];
@@ -139,19 +175,37 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
   }, [areasMenu, siteWin]);
 
-  // The X floats at the top right just below the site's own header: on a phone the header's right
-  // edge is the nav's menu button, and the X must never cover it. The header is sticky, so its
-  // bottom is the same wherever the page is scrolled; it is measured again on a new page or size.
-  const [closeTop, setCloseTop] = useState(84);
+  // The X sits in the exact top-right corner (Xander, 2026-11-15), and moves down only as far as it
+  // must to clear a header control it would cover: at phone widths, the template's menu button.
+  // The header is sticky, so the controls stay put while the page scrolls; they are measured again
+  // on a new page or a new size.
+  const [closeTop, setCloseTop] = useState(CLOSE_INSET);
   useEffect(() => {
     if (!siteWin) return;
     const measure = () => {
-      const bottom = siteWin.document.querySelector('nav')?.getBoundingClientRect().bottom;
-      setCloseTop(Math.max(16, Math.round((bottom ?? 72) + 12)));
+      const controls = [...siteWin.document.querySelectorAll('header a, header button, nav a, nav button')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0);
+      setCloseTop(closeButtonTop(controls, siteWin.innerWidth));
     };
+    // Measured after the page draws, and again whenever the frame's page changes size: the frame's
+    // own resize event doesn't always fire when the console window narrows (seen live at 390px,
+    // where the X stayed on the menu button), so the console window's resize and a ResizeObserver
+    // on the frame's page both trigger it too.
     const t = setTimeout(measure, 60);
+    const late = setTimeout(measure, 600);
     siteWin.addEventListener('resize', measure);
-    return () => { clearTimeout(t); siteWin.removeEventListener('resize', measure); };
+    window.addEventListener('resize', measure);
+    const RO = (siteWin as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver ?? ResizeObserver;
+    const ro = new RO(() => measure());
+    ro.observe(siteWin.document.documentElement);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(late);
+      siteWin.removeEventListener('resize', measure);
+      window.removeEventListener('resize', measure);
+      ro.disconnect();
+    };
   }, [siteWin, nodes]);
 
   // The Areas arrow lives in the frame's own document, beside the template's styles.
@@ -271,9 +325,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   return createPortal(
     <div className="fixed inset-0 z-[120] bg-white" role="dialog" aria-modal="true" aria-label={lead.businessName}>
       {frame}
-      {/* The one thing over the site: a round X at the top right, floating like a chat widget's
-          launcher (Xander, 2026-11-15), in the console's own tokens, just below the site's header.
-          Esc and Back close it too. */}
+      {/* The one thing over the site: a round X in the top-right corner, floating like a chat
+          widget's launcher (Xander, 2026-11-15), in the console's own tokens. Esc and Back close
+          it too. The colour presets session's Colors tab sits half-way down the right edge. */}
       <button
         type="button"
         aria-label={PREVIEW.closeLabel}
@@ -291,6 +345,20 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
       >
         <X size={18} weight="bold" />
       </button>
+      {/* The Colors tab, half-way down the right edge (clear of the X), and its drawer above it. */}
+      <ColorsDrawer
+        placement="fixed"
+        zIndex={121}
+        open={colorsOpen}
+        onOpenChange={setColorsOpen}
+        presets={colorPresets}
+        selectedId={colorSelected}
+        currentPalette={content.brand.palette}
+        brand={content.brand}
+        thumb={nodes.slice(0, 2).map((n) => <div key={n.key}>{n.node}</div>)}
+        onPick={pickColor}
+        footer={colorSelected !== null && colorSelected === lead.colorPreset ? COLORS.savedToLead : undefined}
+      />
     </div>,
     document.body,
   );

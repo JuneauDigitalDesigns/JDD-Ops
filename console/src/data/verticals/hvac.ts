@@ -26,7 +26,7 @@ export const CONTENT: SiteContent = {
     // and uses pure white bg — so it is exempt from palette-contrast.test.mjs's warmth/AA
     // heuristics (mockup-pinned; see that test). Mirrored to the T from the mockup :root.
     palette: {
-      accent:   "#E0602C",
+      accent:   "#C84B1A",  // Northstar, deepened 2026-11-15 (data/palette-presets.ts)
       accent2:  "#1E3A5F",
       accentFg: "#FFFFFF",
       bg:       "#FFFFFF",

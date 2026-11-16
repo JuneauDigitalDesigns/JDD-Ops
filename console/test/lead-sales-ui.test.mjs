@@ -230,7 +230,7 @@ test('the review form uses Intake › Reviews’ own words', () => {
 
 test('the approved words, as approved (spot check of the lines a lead sees)', () => {
   assert.equal(PREVIEW.askAbout('Duct Cleaning'), 'Ask us about Duct Cleaning.');
-  assert.equal(TOOL.preview, 'Preview their site');
+  assert.equal(TOOL.preview, 'Preview site');
   assert.equal(CARD.addNew, '+ Add new');
   assert.equal(CARD.townPlaceholder, 'Town, ST');
   assert.equal(PHOTO_REASON['too-small'], 'too small');
@@ -313,5 +313,39 @@ test('the browser Back button closes the preview', () => {
   const preview = read('components/leads/preview/LeadSitePreview.tsx');
   for (const needle of ["window.history.pushState({ jddLeadPreview: true }, '')", "window.addEventListener('popstate', onPop)", 'window.history.back()']) {
     assert.ok(preview.includes(needle), needle);
+  }
+});
+
+// Xander, 2026-11-15: "The preview pages need more placeholder content to showcase the page if there
+// is no data to fill the spaces." Option A, no new words: each mock service page gets the preset's
+// own FAQs (claim-filtered), the trade's placeholder photos, the lead's towns and the card line as
+// About; each mock town page gets the photos. Preview-only, like the rest of the preview.
+test('a mock service page and town page are filled from the template, with no claims', async () => {
+  const { serviceBySlug, serviceQuestions } = await import('../src/lib/serviceLinks.ts');
+  const { aboutParagraphs, ourWorkPhotos } = await import('../src/lib/servicePage.tsx');
+  const { townJobs } = await import('../src/lib/townLinks.ts');
+  const CLAIM_WORDS = /since 2009|18\+|NATE|4\.9|180\+|340|24\/7|30-year|\$150|100%|price-lock|guarantee|warranty|veteran-owned|family-owned|\b(licensed|insured|certified)\b/i;
+  for (const id of LEAD_TRADE_VERTICALS) {
+    const lead = { ...BARE, trades: [{ kind: 'vertical', id }], services: ['Water Heater Repair'], mainTown: 'Orlando, FL', serviceTowns: ['Winter Park, FL'] };
+    const p = buildLeadPreview(lead);
+    const s = serviceBySlug(p.content, p.services[0].slug);
+    assert.ok(s, `${id}: the service resolves`);
+    assert.ok(serviceQuestions(p.content, s).length >= 3, `${id}: common questions from the preset`);
+    assert.ok(ourWorkPhotos(p.content, s).length >= 2, `${id}: placeholder photos`);
+    // A typed service with no card line of its own: the trade's About paragraph (option B).
+    const { PREVIEW_PLACEHOLDER_COPY } = await import('../src/lib/preview-placeholder-copy.ts');
+    assert.deepEqual(aboutParagraphs(s).map((x) => x.text), [PREVIEW_PLACEHOLDER_COPY[id].about], `${id}: About`);
+    assert.deepEqual(s.item.areas, ['Orlando', 'Winter Park'], `${id}: the lead's towns`);
+    for (const t of p.towns) assert.ok(townJobs(p.content, t.town).length >= 1, `${id}: photos on ${t.town}'s page`);
+    // Nothing added makes a claim: the questions are the claim-filtered preset's, the photos are stock.
+    const added = JSON.stringify([serviceQuestions(p.content, s), ourWorkPhotos(p.content, s)]);
+    // About from a preset card line (no typed service): never one that promises speed or availability.
+    const bare = buildLeadPreview({ ...lead, services: [] });
+    for (const ps of bare.services) {
+      const about = aboutParagraphs(serviceBySlug(bare.content, ps.slug)).map((x) => x.text).join(' ');
+      assert.ok(about, `${id}: ${ps.name} has an About`);
+      assert.ok(!/\bsame[- ]day\b|\bemergency\b|\btoday\b|\bfree\b|\bfast\b|\bquick|\baround the clock\b|\banytime\b/i.test(about.replace(ps.name, '')), `${id}: ${ps.name}: ${about}`);
+    }
+    assert.ok(!CLAIM_WORDS.test(added), `${id}: no claim in ${added.slice(0, 200)}`);
   }
 });

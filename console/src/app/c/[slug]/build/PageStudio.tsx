@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import { createPortal } from 'react-dom';
 import {
   Cards, Rocket, RocketLaunch, CaretLeft, CaretRight,
-  ArrowUUpLeft, ArrowUUpRight, ArrowCounterClockwise, Palette, TextAa,
+  ArrowUUpLeft, ArrowUUpRight, ArrowCounterClockwise, TextAa,
 } from '@phosphor-icons/react';
 import { AnimatePresence } from 'framer-motion';
 import type { SiteContent } from '@/data/site';
@@ -16,11 +16,12 @@ import { withStagedPreviews } from '@/lib/stagedUploads';
 import { homeLegacyView, navLinksFor, styleKeyFor, rhythmClass } from '@/lib/pages';
 import { REVEAL_CLASS, revealsOnScroll } from '@/lib/revealPolicy';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
+import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
+import ColorsDrawer from '@/components/colors/ColorsDrawer';
 import { EditProvider } from '@/lib/editable';
 import { sectionVars } from '@/lib/palette';
 import { VERTICAL_TEMPLATES, templateIdFor } from './vertical-templates';
 import { renderSection } from './compose-page';
-import SectionControlPanel from './SectionControlPanel';
 import PreviewFrame from './PreviewFrame';
 import StickyCallBar from '@template/lib/StickyCallBar';
 import LaunchDialog from './LaunchDialog';
@@ -39,8 +40,9 @@ export default function PageStudio({
   stepNav,
   composition, effective, categories, vertical, slug,
   onApplyVerticalTemplate,
-  onSetChrome, onSetSectionSkin, onSetSectionVariant,
-  onResetEdits, onResetStyles, setField,
+  onSetChrome,
+  onApplyColorPreset,
+  onResetEdits, setField,
   onUndo, onRedo, canUndo, canRedo,
   alreadyDeployed = false, onExported, brandName, reverts, briefFacts = '', servicePicks,
 }: {
@@ -56,10 +58,9 @@ export default function PageStudio({
   slug: string;
   onApplyVerticalTemplate: (id: VerticalId) => void;
   onSetChrome: (categoryId: 'nav' | 'footer' | 'seo', name: string, skin?: SkinId) => void;
-  onSetSectionSkin: (route: string, sectionId: string, skin: SkinId) => void;
-  onSetSectionVariant: (route: string, sectionId: string, name: string) => void;
+  /** The Colors drawer's pick: the whole palette as one undo step (lib/colorPresetEdits.ts). */
+  onApplyColorPreset: (palette: PresetPalette) => void;
   onResetEdits: () => void;
-  onResetStyles: () => void;
   setField: (path: string, value: unknown) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -72,8 +73,8 @@ export default function PageStudio({
   reverts: StudioReverts;
 }) {
   const [activeRoute, setActiveRoute] = useState('');
-  // Which section's hover control panel is open (by its style key). Only one at a time.
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  // The Colors drawer (data/palette-presets.ts). Replaced the per-section hover editor, 2026-11-15.
+  const [colorsOpen, setColorsOpen] = useState(false);
   const [launchOpen, setLaunchOpen] = useState(false);
   const [deployOpen, setDeployOpen] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -130,11 +131,11 @@ export default function PageStudio({
   }, [legacy, categories]);
 
   /**
-   * The active page's nodes, each wrapped in a SectionShell that (a) scopes this section's own
-   * palette/typography via sectionVars and (b) opens the per-section control panel on hover-dwell.
-   * Separate from composePage (used for the template thumbnails and all-pages preview, where this
-   * chrome would be noise). Every section gets it — body sections keyed by stable id, chrome
-   * (nav/footer) by slot name.
+   * The active page's nodes, each wrapped in a SectionShell that scopes that section's saved palette
+   * override (sectionVars). The Studio no longer writes overrides (the Colors drawer sets the whole
+   * site's palette), but the export still applies any saved ones, so the preview must too.
+   * Separate from composePage (used for the template thumbnails and all-pages preview). Every
+   * section gets it: body sections keyed by stable id, chrome (nav/footer) by slot name.
    */
   const nodesByRoute = useMemo(() => {
     const build = (page: PageInstance) => {
@@ -146,30 +147,7 @@ export default function PageStudio({
     return items.map(({ ref, chromeSlot }, i) => {
       const node = renderSection(ref, page, categories, previewContent);
       const key = `${page.route}-${ref.categoryId}-${i}`;
-      const sKey = styleKeyFor(ref);
-      const activeSkinId = ref.skin ?? defaultSkin(ref.name);
-      const style = sectionVars(previewContent.brand, previewContent.sectionStyles?.[sKey]);
-
-      const panel = (
-        <SectionControlPanel
-          content={previewContent}
-          styleKey={sKey}
-          variantName={ref.name}
-          // The vertical template is one locked style: the per-section layout/variant switcher is
-          // intentionally not offered (category omitted). Palette + inline text editing remain.
-          category={undefined}
-          activeSkin={activeSkinId}
-          setField={setField}
-          onSetSkin={(skin) =>
-            chromeSlot ? onSetChrome(chromeSlot, ref.name, skin) : onSetSectionSkin(page.route, ref.id ?? ref.categoryId, skin)
-          }
-          onSetVariant={(name) =>
-            chromeSlot ? onSetChrome(chromeSlot, name) : onSetSectionVariant(page.route, ref.id ?? ref.categoryId, name)
-          }
-          onClose={() => setOpenKey(null)}
-        />
-      );
-
+      const style = sectionVars(previewContent.brand, previewContent.sectionStyles?.[styleKeyFor(ref)]);
       return {
         key,
         node: (
@@ -178,10 +156,6 @@ export default function PageStudio({
             rhythm={ref.rhythm}
             // The same reveal the export writes, so the preview scrolls the way the site will.
             reveal={chromeSlot === null && revealsOnScroll(ref, i - 1)}
-            isOpen={openKey === sKey}
-            onOpen={() => setOpenKey(sKey)}
-            onCloseRequest={() => setOpenKey((k) => (k === sKey ? null : k))}
-            panel={panel}
           >
             {node}
           </SectionShell>
@@ -190,7 +164,19 @@ export default function PageStudio({
     });
     };
     return new Map(composition.pages.map((page) => [page.route, build(page)]));
-  }, [composition.pages, composition.chrome, categories, previewContent, openKey, onSetChrome, onSetSectionSkin, onSetSectionVariant, setField]);
+  }, [composition.pages, composition.chrome, categories, previewContent]);
+
+  // The Colors drawer: this template's presets, the one the palette matches (null = Current colors),
+  // and the top of the page in view for the cards to render (nav + the first section).
+  const colorPresets = useMemo(() => presetsForTemplate(appliedTemplate), [appliedTemplate]);
+  const colorSelected = useMemo(
+    () => matchColorPreset(appliedTemplate, previewContent.brand.palette)?.id ?? null,
+    [appliedTemplate, previewContent.brand.palette],
+  );
+  const colorThumb = useMemo(() => {
+    const refs = [composition.chrome.nav, ...activePage.sections.slice(0, 1)];
+    return refs.map((ref, i) => <Fragment key={i}>{renderSection(ref, activePage, categories, previewContent)}</Fragment>);
+  }, [composition.chrome.nav, activePage, categories, previewContent]);
 
   return (
     <div className="flex h-full overflow-hidden bg-bgDeep">
@@ -238,7 +224,6 @@ export default function PageStudio({
               <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo" className="rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg disabled:opacity-30"><ArrowUUpLeft size={15} /></button>
               <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo" className="rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg disabled:opacity-30"><ArrowUUpRight size={15} /></button>
             </div>
-            <button type="button" onClick={onResetStyles} title="Reset styles" className="flex items-center gap-0.5 rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg"><ArrowCounterClockwise size={13} /><Palette size={15} /></button>
             <button type="button" onClick={onResetEdits} title="Reset text edits" className="flex items-center gap-0.5 rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg"><ArrowCounterClockwise size={13} /><TextAa size={15} /></button>
             <button
               type="button"
@@ -253,7 +238,7 @@ export default function PageStudio({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           {/* One page at a time. The track snaps horizontally; each page scrolls vertically. */}
           <div
             ref={trackRef}
@@ -285,6 +270,19 @@ export default function PageStudio({
               </div>
             ))}
           </div>
+          <ColorsDrawer
+            placement="absolute"
+            zIndex={30}
+            open={colorsOpen}
+            onOpenChange={setColorsOpen}
+            presets={colorPresets}
+            selectedId={colorSelected}
+            currentPalette={previewContent.brand.palette}
+            showCurrent
+            brand={previewContent.brand}
+            thumb={colorThumb}
+            onPick={(p) => onApplyColorPreset(p.palette)}
+          />
         </div>
       </div>
 
@@ -379,52 +377,19 @@ export default function PageStudio({
 }
 
 /**
- * Wraps one rendered section: scopes its own palette/typography via `style` (sectionVars) applied
- * to an inner div (so per-section colours + `zoom` scale the section content but NOT the control
- * panel), and drives the hover-dwell timing that opens/closes that section's SectionControlPanel.
- *
- * Timing: ~3s pointer dwell opens the panel; leaving starts a ~1.5s grace close, cancelled if the
- * pointer re-enters the section or the panel (the panel is a descendant, so `pointerleave` on the
- * wrapper doesn't fire while the pointer is over it — it only fires when the whole subtree is left).
+ * Wraps one rendered section: scopes its saved palette override via `style` (sectionVars) and gives it
+ * the page rhythm and scroll reveal the export writes. The per-section hover editor that used to open
+ * from here was removed on 2026-11-15 (colour presets, D5).
  */
-const OPEN_DELAY_MS = 3000;
-const CLOSE_GRACE_MS = 1500;
-
 function SectionShell({
-  style, rhythm, reveal = false, isOpen, onOpen, onCloseRequest, panel, children,
+  style, rhythm, reveal = false, children,
 }: {
   style: CSSProperties;
   rhythm?: SectionRhythm;
   reveal?: boolean;
-  isOpen: boolean;
-  onOpen: () => void;
-  onCloseRequest: () => void;
-  panel: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelOpen = () => { if (openTimer.current) { clearTimeout(openTimer.current); openTimer.current = null; } };
-  const cancelClose = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; } };
-  useEffect(() => () => { cancelOpen(); cancelClose(); }, []);
-
-  const handleEnter = () => {
-    cancelClose();
-    if (!isOpen && !openTimer.current) {
-      openTimer.current = setTimeout(() => { openTimer.current = null; onOpen(); }, OPEN_DELAY_MS);
-    }
-  };
-  const handleLeave = () => {
-    cancelOpen();
-    if (isOpen && !closeTimer.current) {
-      closeTimer.current = setTimeout(() => { closeTimer.current = null; onCloseRequest(); }, CLOSE_GRACE_MS);
-    }
-  };
-
   return (
-    <div className="relative" onPointerEnter={handleEnter} onPointerLeave={handleLeave}>
-      <div className={[rhythmClass(rhythm), reveal ? REVEAL_CLASS : ''].filter(Boolean).join(' ') || undefined} style={style}>{children}</div>
-      {isOpen && panel}
-    </div>
+    <div className={[rhythmClass(rhythm), reveal ? REVEAL_CLASS : ''].filter(Boolean).join(' ') || undefined} style={style}>{children}</div>
   );
 }

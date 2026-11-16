@@ -26,6 +26,8 @@ export type SalesPatch = {
   scanAllowed?: boolean;
   photos?: string[];
   reviews?: QueuedLead['reviews'];
+  /** The site preview's Colors drawer pick (data/palette-presets.ts id). */
+  colorPreset?: string;
 };
 
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
