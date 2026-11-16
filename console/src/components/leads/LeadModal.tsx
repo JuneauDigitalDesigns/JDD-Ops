@@ -29,7 +29,8 @@ import { previewVertical, verticalLabel } from '@/lib/lead-preview';
 import { SOURCE_ICON } from './LeadCard';
 import SalesTool from './SalesTool';
 import BusinessTab, { type SalesPatch } from './BusinessTab';
-import { GOOGLE_FIELD_LABEL, formatRating, formatReviewCount, parseGoogleRating, parseGoogleReviewCount } from '@/lib/cold-call-script';
+import { RATING_UI } from '@/lib/googleRatingInput';
+import GoogleRatingField from './GoogleRatingField';
 
 const PLAN_LABEL: Record<string, string> = {
   starter: 'Starter',
@@ -582,24 +583,15 @@ export default function LeadModal({
                       <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
                       <EditField label="Phone" value={lead.phone} type="tel" format={typePhone} valid={isCompleteUsPhone} onSave={(v) => { if (v) run({ phone: v }); }} />
                       <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
-                      {/* The business's overall Google numbers, for the Script tab's "[X] stars with [X] reviews".
-                          Not the preview's typed reviews. A blank is never sent, like Business and Name. */}
-                      <div className="grid grid-cols-2 gap-3">
-                        <EditField
-                          label={GOOGLE_FIELD_LABEL.googleRating}
-                          value={formatRating(lead.googleRating)}
-                          inputMode="decimal"
-                          valid={(v) => parseGoogleRating(v) !== null}
-                          missingLabel={GOOGLE_FIELD_LABEL.addRating}
-                          onSave={(v) => { const r = parseGoogleRating(v); if (r !== null) run({ googleRating: r }); }}
-                        />
-                        <EditField
-                          label={GOOGLE_FIELD_LABEL.googleReviewCount}
-                          value={formatReviewCount(lead.googleReviewCount)}
-                          inputMode="numeric"
-                          valid={(v) => parseGoogleReviewCount(v) !== null}
-                          missingLabel={GOOGLE_FIELD_LABEL.addReviewCount}
-                          onSave={(v) => { const n = parseGoogleReviewCount(v); if (n !== null) run({ googleReviewCount: n }); }}
+                      {/* The business's overall Google numbers, for the Script tab's "[X] stars with [X] reviews",
+                          drawn like Google's. Not the preview's typed reviews. A blank is never sent. */}
+                      <div>
+                        <div className="mb-0.5 text-2xs text-fg3">{RATING_UI.label}</div>
+                        <GoogleRatingField
+                          rating={lead.googleRating}
+                          count={lead.googleReviewCount}
+                          onRating={(r) => run({ googleRating: r })}
+                          onCount={(n) => run({ googleReviewCount: n })}
                         />
                       </div>
                     </div>
