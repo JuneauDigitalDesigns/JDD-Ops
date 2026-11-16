@@ -29,7 +29,6 @@ import { hasValue, leadPaths, LEAD_FACTS_KEY } from '@/lib/intake-sources';
 
 export { LEAD_FACTS_KEY, leadPaths, isLeadPath } from '@/lib/intake-sources';
 import { VERTICAL_PRESETS, presetFor } from '@/lib/verticals';
-import { resolvePalette } from '@jdd/schema';
 import { PALETTE_SLOTS } from '@/data/palette-presets';
 import { isSampleIdentity, isSampleList } from '@/lib/presetIdentity';
 import { isSampleReview } from '@/lib/sampleReviews';
@@ -39,13 +38,12 @@ type Json = Record<string, unknown>;
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
- * Palettes that are nobody's choice: every template default (what presetFor renders) and the palette
- * the onboarding form resolves when the client skipped the colour step. Compared slot by slot, case
- * blind, on the slots the default names (the skipped-step default has no accent2).
+ * Palettes that are nobody's choice: every template default (what presetFor renders), which is what a
+ * close seeds. Compared slot by slot, case blind. Whether ONBOARDING chose a palette is not guessed
+ * from its value: the intake says so in `_meta.missing_fields` (see mergeIntakeOverLead).
  */
 const DEFAULT_PALETTES: Json[] = [
   ...Object.keys(VERTICAL_PRESETS).map((v) => presetFor(v).brand.palette as unknown as Json),
-  resolvePalette(undefined) as unknown as Json,
 ];
 const slot = (p: unknown, s: string) => String((p as Json | null)?.[s] ?? '').trim().toLowerCase();
 function isDefaultPalette(value: unknown): boolean {
@@ -82,7 +80,7 @@ export function suppliedAt(path: string, value: unknown): boolean {
       return Object.values((value as Json) ?? {}).some(hasValue);
     case 'brand.palette':
       // A colour preset the operator picked, or colours the client chose in onboarding. Not a
-      // template default, and not what the form resolves for a skipped colour step (2026-11-15).
+      // template default (2026-11-15).
       return !isDefaultPalette(value);
     default:
       return true;
@@ -161,6 +159,14 @@ export function mergeIntakeOverLead(existing: { sites?: unknown[] } | null, inco
   const prev = existing?.sites?.[0];
   const next = incoming.sites?.[0];
   const paths = prev ? leadPaths(prev) : [];
+  // What the intake itself says it did not supply. The agency's onboarding route lists `brand.palette`
+  // here on every submission since the 2026-11-04 wizard, which no longer asks the client for colours
+  // and sends the trade's default preset only because onboard.js needs one (markPaletteNotClientChosen,
+  // juneau-digital-designs). A value the intake marks as not supplied is not an answer, so the lead's
+  // value goes back. Exact, where guessing from the palette's value was not (Xander, 2026-11-16).
+  const notSupplied = new Set(
+    ((next as SiteContent | undefined)?._meta?.missing_fields ?? []).filter((m): m is string => typeof m === 'string'),
+  );
   if (!next || !paths.length) return incoming;
 
   let site = next as SiteContent;
@@ -168,7 +174,7 @@ export function mergeIntakeOverLead(existing: { sites?: unknown[] } | null, inco
   for (const path of paths) {
     const fromLead = getPath(prev, path);
     if (!suppliedAt(path, fromLead)) continue;
-    if (suppliedAt(path, getPath(site, path))) continue; // onboarding answered: it wins
+    if (!notSupplied.has(path) && suppliedAt(path, getPath(site, path))) continue; // onboarding answered: it wins
     site = setPath(site, path, fromLead);
     kept.push(path);
   }
