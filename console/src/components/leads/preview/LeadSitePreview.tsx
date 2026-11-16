@@ -30,6 +30,7 @@ import { verticalServicePage, verticalTemplateFor } from '@/app/c/[slug]/build/v
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
 import { areasIndex } from '@/lib/townLinks';
+import { CLOSE_INSET, closeButtonTop } from '@/lib/previewClose';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
 
@@ -139,19 +140,37 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
   }, [areasMenu, siteWin]);
 
-  // The X floats at the top right just below the site's own header: on a phone the header's right
-  // edge is the nav's menu button, and the X must never cover it. The header is sticky, so its
-  // bottom is the same wherever the page is scrolled; it is measured again on a new page or size.
-  const [closeTop, setCloseTop] = useState(84);
+  // The X sits in the exact top-right corner (Xander, 2026-11-15), and moves down only as far as it
+  // must to clear a header control it would cover: at phone widths, the template's menu button.
+  // The header is sticky, so the controls stay put while the page scrolls; they are measured again
+  // on a new page or a new size.
+  const [closeTop, setCloseTop] = useState(CLOSE_INSET);
   useEffect(() => {
     if (!siteWin) return;
     const measure = () => {
-      const bottom = siteWin.document.querySelector('nav')?.getBoundingClientRect().bottom;
-      setCloseTop(Math.max(16, Math.round((bottom ?? 72) + 12)));
+      const controls = [...siteWin.document.querySelectorAll('header a, header button, nav a, nav button')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0);
+      setCloseTop(closeButtonTop(controls, siteWin.innerWidth));
     };
+    // Measured after the page draws, and again whenever the frame's page changes size: the frame's
+    // own resize event doesn't always fire when the console window narrows (seen live at 390px,
+    // where the X stayed on the menu button), so the console window's resize and a ResizeObserver
+    // on the frame's page both trigger it too.
     const t = setTimeout(measure, 60);
+    const late = setTimeout(measure, 600);
     siteWin.addEventListener('resize', measure);
-    return () => { clearTimeout(t); siteWin.removeEventListener('resize', measure); };
+    window.addEventListener('resize', measure);
+    const RO = (siteWin as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver ?? ResizeObserver;
+    const ro = new RO(() => measure());
+    ro.observe(siteWin.document.documentElement);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(late);
+      siteWin.removeEventListener('resize', measure);
+      window.removeEventListener('resize', measure);
+      ro.disconnect();
+    };
   }, [siteWin, nodes]);
 
   // The Areas arrow lives in the frame's own document, beside the template's styles.
@@ -271,9 +290,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   return createPortal(
     <div className="fixed inset-0 z-[120] bg-white" role="dialog" aria-modal="true" aria-label={lead.businessName}>
       {frame}
-      {/* The one thing over the site: a round X at the top right, floating like a chat widget's
-          launcher (Xander, 2026-11-15), in the console's own tokens, just below the site's header.
-          Esc and Back close it too. */}
+      {/* The one thing over the site: a round X in the top-right corner, floating like a chat
+          widget's launcher (Xander, 2026-11-15), in the console's own tokens. Esc and Back close
+          it too. The colour presets session's Colors tab sits half-way down the right edge. */}
       <button
         type="button"
         aria-label={PREVIEW.closeLabel}

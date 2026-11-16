@@ -83,7 +83,7 @@ export const TOOL = {
   reviews: 'Reviews',
   saved: (n: number) => `${n} saved`, // S52
   reviewsNote: 'Type or paste them. Nothing is collected from review sites.', // S53
-  preview: 'Preview their site', // S54
+  preview: 'Preview site', // S54, reworded by Xander on 2026-11-15
   using: 'Using:', // S55
   usingTemplate: (t: string) => `${t} template`, // S55
   // S55: facts, photos, reviews, towns, services; one of each is "1 review", not "1 reviews".
