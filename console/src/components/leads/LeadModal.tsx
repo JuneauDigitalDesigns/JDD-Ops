@@ -16,6 +16,8 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { noteIsBlank } from '@/lib/notesHtml';
 import { formatPhoneDisplay, toE164 } from '@jdd/schema';
 import { isCompleteUsPhone, typePhone } from '@/lib/phoneInput';
 import { CalendarPlus, Copy, EnvelopeSimple, Phone, Warning, X } from '@phosphor-icons/react';
@@ -36,6 +38,12 @@ const PLAN_LABEL: Record<string, string> = {
   growth: 'Growth',
   enterprise: 'Enterprise',
 };
+
+/** The formatted Notes editor (Tiptap) loads with the card, not with the board. */
+const NotesEditor = dynamic(() => import('./NotesEditor'), {
+  ssr: false,
+  loading: () => null,
+});
 
 export type ModalPatch = SalesPatch & {
   notes?: string;
@@ -239,7 +247,9 @@ export default function LeadModal({
   /** A close is under way and unpaid (lib/closeSteps.ts canResumeClose): offer to resume it. */
   canResumeClose?: boolean;
 }) {
+  /** The editor's HTML, and whether it holds an edit not yet saved (NotesEditor works that out). */
   const [notes, setNotes] = useState(lead.notes ?? '');
+  const [notesDirty, setNotesDirty] = useState(false);
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [signupCopied, setSignupCopied] = useState(false);
   const [lostInput, setLostInput] = useState(false);
@@ -251,16 +261,13 @@ export default function LeadModal({
   /** The sales tool, open beside this lead. Its own tab and search state live inside it. */
   const [toolOpen, setToolOpen] = useState(false);
   const [toolOverlay, setToolOverlay] = useState(false);
-  const notesRef = useRef<HTMLTextAreaElement>(null);
   const notesDirtyRef = useRef(false);
-
-  const notesDirty = notes !== (lead.notes ?? '');
   notesDirtyRef.current = notesDirty;
 
   // Sync when a different lead is opened
   useEffect(() => {
     setNotes(lead.notes ?? '');
-    syncedNotes.current = lead.notes ?? '';
+    setNotesDirty(false);
     setLostDraft(lead.lostReason ?? '');
     setLostInput(false);
     setConfirmDelete(false);
@@ -268,19 +275,8 @@ export default function LeadModal({
     setTab('overview');
   }, [lead.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // `lead.notes` can change while this modal is open (a refresh, another tab). Pick that up, but
-  // never over the top of an edit made here.
-  //
-  // "Edited here" is judged against the value this box was last synced FROM, not against
-  // `lead.notes`: by the time this effect runs `lead.notes` is already the new value, so
-  // `notesDirty` (derived from it during render) reads true for an untouched box and would
-  // block every sync.
-  const syncedNotes = useRef(lead.notes ?? '');
-  useEffect(() => {
-    const next = lead.notes ?? '';
-    if (notes === syncedNotes.current) setNotes(next);
-    syncedNotes.current = next;
-  }, [lead.notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // `lead.notes` can change while this modal is open (a refresh, another tab). NotesEditor picks it
+  // up, never over the top of an edit made here.
 
   useEffect(() => {
     // A box inside the card that uses Esc itself (an inline edit, "+ Add new") marks it handled.
@@ -303,15 +299,6 @@ export default function LeadModal({
     setBusy(true);
     try { await onPatch(patch); } finally { setBusy(false); }
   }
-
-  function resizeNotes() {
-    const el = notesRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 192)}px`;
-  }
-
-  useEffect(() => { resizeNotes(); }, [notes, tab]);
 
   useEffect(() => {
     const mq = window.matchMedia(`(max-width: ${SIDE_BY_SIDE_MIN_PX - 1}px)`);
@@ -565,9 +552,10 @@ export default function LeadModal({
 
         {/* ── Body ── */}
         <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="px-5 py-4">
+          <div className="flex min-h-full flex-col px-5 py-4">
             {activeTab === 'overview' && (
-              <div className="grid grid-cols-2 gap-x-5">
+              // With the sales tool open the card is taller, and Notes takes the extra room.
+              <div className={`grid grid-cols-2 gap-x-5 ${toolOpen ? 'flex-1' : ''}`}>
                 <div className="flex flex-col gap-5">
                   <section>
                     <h3 className="meta mb-3">Contact Info</h3>
@@ -664,19 +652,17 @@ export default function LeadModal({
                     </div>
                   </section>
 
-                  <section>
+                  <section className={toolOpen ? 'flex min-h-0 flex-1 flex-col' : undefined}>
                     <h3 className="meta mb-2">Notes</h3>
-                    <textarea
-                      ref={notesRef}
-                      value={notes}
-                      onChange={(e) => { setNotes(e.target.value); resizeNotes(); }}
-                      rows={6}
-                      placeholder="What you learned, what you promised, what's next."
-                      className="w-full resize-none overflow-y-auto rounded-[8px] border border-rule bg-transparent p-2.5 text-xs leading-relaxed"
-                      style={{ maxHeight: '192px' }}
+                    <NotesEditor
+                      key={lead.id}
+                      value={lead.notes}
+                      grow={toolOpen}
+                      onChange={(html, dirty) => { setNotes(html); setNotesDirty(dirty); }}
                     />
                     {notesDirty && (
-                      <button type="button" className="btn btn-sm mt-2" disabled={busy} onClick={() => run({ notes })}>
+                      // A blank never saves: an emptied note keeps the stored one (the route refuses it too).
+                      <button type="button" className="btn btn-sm mt-2 self-start" disabled={busy || noteIsBlank(notes)} onClick={() => run({ notes })}>
                         Save notes
                       </button>
                     )}
