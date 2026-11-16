@@ -86,3 +86,10 @@ test('a fresh Studio session seeds through studioSeedPalette, so the carried pic
   const fresh = src.slice(src.indexOf('function freshBundle'), src.indexOf('siteComposition:', src.indexOf('function freshBundle')));
   assert.match(fresh, /'brand\.palette': studioSeedPalette\(vertical, seed\)/);
 });
+
+test('a lead with no pick carries no palette and never marks brand.palette as a lead fact', () => {
+  const { site, filled } = applyLeadPatch(closeSeed(), leadSitePatch({ ...LEAD, colorPreset: undefined }));
+  assert.ok(!filled.includes('brand.palette'));
+  assert.ok(!leadPaths(site).includes('brand.palette'));
+  assert.deepEqual(site.brand.palette, PRESET.brand.palette);
+});
