@@ -15,6 +15,7 @@
 // Stage is drag-only. Field edits auto-save on blur and are diffed into the activity trail.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { formatPhoneDisplay, toE164 } from '@jdd/schema';
 import { isCompleteUsPhone, typePhone } from '@/lib/phoneInput';
 import { CalendarPlus, Copy, EnvelopeSimple, Phone, Warning, X } from '@phosphor-icons/react';
@@ -216,7 +217,7 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing, clientCard = false,
+  lead, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false,
 }: {
   lead: QueuedLead;
   call: DemoCall | null;
@@ -232,6 +233,8 @@ export default function LeadModal({
   startEditing?: 'businessName';
   /** Opened from Client Lead Cards: the lead card alone, with no Sales tool (Xander, 2026-11-15). */
   clientCard?: boolean;
+  /** A close is under way and unpaid (lib/closeSteps.ts canResumeClose): offer to resume it. */
+  canResumeClose?: boolean;
 }) {
   const [notes, setNotes] = useState(lead.notes ?? '');
   const [phoneCopied, setPhoneCopied] = useState(false);
@@ -442,6 +445,16 @@ export default function LeadModal({
           </div>
           <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
             <div className="flex items-center gap-2">
+              {/* The second way into the close wizard (2026-11-15), only once it has been opened and
+                  used: an order saved and not yet paid. It reopens at the first unfinished step. */}
+              {canResumeClose && (
+                <Link
+                  href={`/leads/${lead.id}/close`}
+                  className="btn btn-sm btn-primary"
+                >
+                  {CARD.resumeClose}
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={onAddToCalendar}

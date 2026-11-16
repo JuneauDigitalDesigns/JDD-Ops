@@ -34,3 +34,13 @@ export function closeChipFor(order: Pick<OperatorOrder, 'status'> & Partial<Oper
       return null;
   }
 }
+
+/**
+ * A close under way: the wizard was opened and used (its Order step saved an order at the agency)
+ * and it isn't paid yet. The lead card offers "Resume close wizard" for these (Xander, 2026-11-15:
+ * "two ways in, one only appears once the wizard has been opened and used"). A paid or fulfilled
+ * order is the Leads page's to convert; a cancelled or expired one is over.
+ */
+export function canResumeClose(order: Pick<OperatorOrder, 'status'>): boolean {
+  return order.status === 'draft' || order.status === 'terms-accepted' || order.status === 'awaiting-payment';
+}

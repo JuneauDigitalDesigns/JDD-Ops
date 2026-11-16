@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isLoopback } from '@/lib/loopback';
 import { zOperatorOrder } from '@jdd/schema';
 import { agencyOrders } from '@/lib/salesOrders';
-import { closeChipFor, type CloseChip } from '@/lib/closeSteps';
+import { canResumeClose, closeChipFor, type CloseChip } from '@/lib/closeSteps';
 import { appendAudit } from '@/lib/audit';
 
 export const runtime = 'nodejs';
@@ -40,15 +40,18 @@ export async function GET(req: Request) {
   if (!isLoopback(req)) return NextResponse.json({ error: 'Available on localhost only.' }, { status: 403 });
   if (new URL(req.url).searchParams.get('open') === '1') {
     const listed = await agencyOrders('?status=draft,terms-accepted,awaiting-payment,paid,fulfilled&unconverted=1');
-    if (listed.status >= 300) return NextResponse.json({ closes: {} });
+    if (listed.status >= 300) return NextResponse.json({ closes: {}, resumable: [] });
     const closes: Record<string, CloseChip> = {};
+    /** Leads whose close can be resumed from the lead card (canResumeClose). */
+    const resumable: string[] = [];
     for (const raw of Array.isArray(listed.body.orders) ? listed.body.orders : []) {
       const parsed = zOperatorOrder.safeParse(raw);
       if (!parsed.success || !parsed.data.leadId) continue;
       const chip = closeChipFor(parsed.data);
       if (chip) closes[parsed.data.leadId] = chip;
+      if (canResumeClose(parsed.data)) resumable.push(parsed.data.leadId);
     }
-    return NextResponse.json({ closes });
+    return NextResponse.json({ closes, resumable });
   }
   const leadId = new URL(req.url).searchParams.get('leadId')?.trim();
   if (!leadId) return NextResponse.json({ error: 'leadId is required.' }, { status: 400 });

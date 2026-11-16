@@ -44,6 +44,7 @@ export const CARD = {
   addService: '+ Add service', // S27
   noServices: 'With no services on file, the preview uses the template’s.', // S28
   salesTool: 'Sales tool',
+  resumeClose: 'Resume close wizard', // R1, pending Xander's word-for-word approval (2026-11-15)
 } as const;
 
 const STATE_NAME: Record<RestrictedState, string> = { ME: 'Maine', UT: 'Utah', CA: 'California' };
