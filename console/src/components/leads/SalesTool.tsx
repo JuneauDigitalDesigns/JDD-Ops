@@ -402,7 +402,10 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
         )}
       </div>
 
-      <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
+      {/* The Site preview tab ends on "Preview their site", pinned flush to the bottom (Xander, 2026-11-15). */}
+      {tab !== 'preview' && (
+        <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
+      )}
       {previewOpen && <LeadSitePreview lead={lead} onClose={() => setPreviewOpen(false)} />}
     </motion.aside>
   );

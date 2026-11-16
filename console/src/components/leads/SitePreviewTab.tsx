@@ -11,8 +11,8 @@
 // Reviews mirror Intake › Reviews in one column (Q7: no Date). Every edit is kept on the lead. A
 // review shows in the preview, and carries over, only once complete and ticked.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle, PencilSimple, Star, Trash, X } from '@phosphor-icons/react';
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle, PencilSimple, Plus, Star, Trash, X } from '@phosphor-icons/react';
 import { REVIEW_SOURCES, type ReviewSource } from '@jdd/schema';
 import { draftMissing, type ReviewDraft } from '@/lib/review-draft';
 import { leadFacts, reviewComplete } from '@/lib/leadFacts';
@@ -78,6 +78,13 @@ function Stars({ n }: { n: number }) {
 
 const TAG = 'inline-flex h-[18px] items-center rounded-[5px] border px-1.5 text-[10.5px] font-semibold';
 const INPUT = 'h-7 w-full rounded-[7px] border bg-[var(--panel)] px-2 text-xs';
+
+/** The draft and the saved review say the same thing (field by field, so key order doesn't matter). */
+function sameReview(saved: LeadReview | undefined, draft: LeadReview): boolean {
+  if (!saved) return false;
+  const keys = ['q', 'a', 'stars', 'source', 'sourceUrl', 'service', 'town', 'date', 'verbatim'] as const;
+  return keys.every((k) => (saved[k] ?? '') === (draft[k] ?? ''));
+}
 
 export default function SitePreviewTab({
   lead, onPatch, onReplace, onOpenPreview,
@@ -166,24 +173,22 @@ export default function SitePreviewTab({
   const [editId, setEditId] = useState<string | null>(null);
   const [draft, setDraft] = useState<LeadReview>(() => ({ id: newId(), q: '', a: '', stars: 0, source: 'google', verbatim: false }));
   const [linkDraft, setLinkDraft] = useState('');
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const view = useMemo(() => leadFacts(lead), [lead]);
   const services = view.services.map((s) => s.value);
   const towns = [...(view.facts.mainTown ? [view.facts.mainTown.value] : []), ...view.serviceTowns.map((t) => t.value)];
 
-  function persist(next: LeadReview) {
-    const list = reviews.some((r) => r.id === next.id) ? reviews.map((r) => (r.id === next.id ? next : r)) : [...reviews, next];
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => { void onPatch({ reviews: list }); }, 600);
-  }
+  // A review saves only from Save review, once complete and ticked (Xander, 2026-11-15: ticking the
+  // box used to save it, since the form saved as you typed). Typing changes the draft alone.
   function setField(patch: Partial<LeadReview> & { link?: string }) {
     const { link, ...rest } = patch;
     if (link !== undefined) setLinkDraft(link);
     const url = linkFor(link ?? linkDraft);
-    const next: LeadReview = { ...draft, ...rest, ...(url ? { sourceUrl: url } : { sourceUrl: undefined }) };
-    setDraft(next);
-    setEditId(next.id);
-    if (next.q.trim() || next.a.trim()) persist(next);
+    setDraft({ ...draft, ...rest, ...(url ? { sourceUrl: url } : { sourceUrl: undefined }) });
+  }
+  function saveReview() {
+    const list = reviews.some((r) => r.id === draft.id) ? reviews.map((r) => (r.id === draft.id ? draft : r)) : [...reviews, draft];
+    void onPatch({ reviews: list });
+    setEditId(draft.id);
   }
   function startNew() {
     setEditId(null);
@@ -196,14 +201,14 @@ export default function SitePreviewTab({
     setDraft(r);
   }
   function removeReview(id: string) {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
     void onPatch({ reviews: reviews.filter((r) => r.id !== id) });
     if (editId === id) startNew();
   }
-  useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
   useEffect(() => { startNew(); }, [lead.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const missing = draftMissing({ ...asDraft(draft), sourceUrl: linkDraft });
+  // The draft is what's saved: Save review has nothing to do, and the line says so.
+  const savedNow = sameReview(reviews.find((r) => r.id === draft.id), draft);
   const savedCount = reviews.filter(reviewComplete).length;
   const linkNeeded = NEEDS_LINK.has(draft.source);
 
@@ -358,7 +363,18 @@ export default function SitePreviewTab({
           </div>
         ))}
 
-        <div className="flex flex-col gap-2 rounded-[10px] border border-rule p-2.5" style={{ background: 'var(--surface)' }}>
+        <div className="relative flex flex-col gap-2 rounded-[10px] border border-rule p-2.5" style={{ background: 'var(--surface)' }}>
+          {/* A new, empty review: the "+" badge at the form's top right (Xander, 2026-11-15). */}
+          <button
+            type="button"
+            aria-label={REVIEW_FORM.newReview}
+            title={REVIEW_FORM.newReview}
+            onClick={startNew}
+            className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full shadow-sm"
+            style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
+          >
+            <Plus size={12} weight="bold" />
+          </button>
           <div className="grid grid-cols-2 gap-2">
             <label>
               <span className="mb-1 block text-[10.5px] text-fg3">{REVIEW_FORM.source}</span>
@@ -432,13 +448,20 @@ export default function SitePreviewTab({
           </label>
           <div className="flex items-center gap-2">
             <p className="min-w-0 flex-1 text-[11.5px] leading-snug" role="status" style={{ color: missing.length ? 'var(--fg-3)' : 'var(--ok)' }}>
-              {missing.length === 0 ? (
+              {missing.length > 0 ? (
+                REVIEW_FORM.needs(missing)
+              ) : savedNow ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold"><CheckCircle size={13} weight="fill" /> {REVIEW_FORM.saved}</span>
-              ) : (
-                <>{REVIEW_FORM.draft}{missing.join(', ')}.</>
-              )}
+              ) : null}
             </p>
-            <button type="button" onClick={startNew} className="btn btn-sm shrink-0">{REVIEW_FORM.newReview}</button>
+            <button
+              type="button"
+              disabled={missing.length > 0 || savedNow}
+              onClick={saveReview}
+              className="btn btn-sm btn-primary shrink-0 disabled:opacity-50"
+            >
+              {REVIEW_FORM.save}
+            </button>
           </div>
         </div>
       </section>

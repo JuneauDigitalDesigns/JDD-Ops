@@ -2,7 +2,7 @@
 // The lead's site, filling the window over the console (mockup v3.3, Xander 2026-11-14). Since
 // 2026-11-15 it is the site alone, edge to edge: no bar, no Mark what's real, no Computer / Phone,
 // no "Sample site" line ("not really supposed to be a mock-up view, but rather just an example of
-// the site"). Esc and the browser's Back close it.
+// the site"). A floating X at the top right, Esc and the browser's Back close it.
 //
 // Rendered in the browser from the trade's template by the Studio's own pieces: the template's
 // composition (vertical-templates.tsx), composePage and the catalog (categories.tsx), inside a
@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from '@phosphor-icons/react';
 import PreviewFrame from '@/app/c/[slug]/build/PreviewFrame';
 import { buildCategories } from '@/app/c/[slug]/build/categories';
 import { composePage } from '@/app/c/[slug]/build/compose-page';
@@ -38,6 +39,21 @@ let openPreviews = 0;
 
 /** Tailwind's lg: the template navs show their desktop links from here up. */
 const LG = 1024;
+
+/**
+ * On a wide window the nav's Areas opens a menu here, so it carries the same down arrow as the
+ * template's Services dropdown: Phosphor's bold CaretDown at 14px in the nav's soft ink (Xander,
+ * 2026-11-15). Below lg the nav is the phone menu, where Areas opens the Areas page, so no arrow.
+ */
+const CARET = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E";
+const AREAS_CARET_CSS = `
+@media (min-width: ${LG}px) {
+  nav a[href="/areas"]::after {
+    content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px;
+    background: var(--ink-soft, currentColor);
+    -webkit-mask: url("${CARET}") center / contain no-repeat; mask: url("${CARET}") center / contain no-repeat;
+  }
+}`;
 
 function routeOf(href: string): Route | null {
   let path: string;
@@ -122,6 +138,31 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
     for (const w of wins) w.addEventListener('keydown', onKey, true);
     return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
   }, [areasMenu, siteWin]);
+
+  // The X floats at the top right just below the site's own header: on a phone the header's right
+  // edge is the nav's menu button, and the X must never cover it. The header is sticky, so its
+  // bottom is the same wherever the page is scrolled; it is measured again on a new page or size.
+  const [closeTop, setCloseTop] = useState(84);
+  useEffect(() => {
+    if (!siteWin) return;
+    const measure = () => {
+      const bottom = siteWin.document.querySelector('nav')?.getBoundingClientRect().bottom;
+      setCloseTop(Math.max(16, Math.round((bottom ?? 72) + 12)));
+    };
+    const t = setTimeout(measure, 60);
+    siteWin.addEventListener('resize', measure);
+    return () => { clearTimeout(t); siteWin.removeEventListener('resize', measure); };
+  }, [siteWin, nodes]);
+
+  // The Areas arrow lives in the frame's own document, beside the template's styles.
+  useEffect(() => {
+    const doc = siteWin?.document;
+    if (!doc || doc.getElementById('lp-areas-caret')) return;
+    const style = doc.createElement('style');
+    style.id = 'lp-areas-caret';
+    style.textContent = AREAS_CARET_CSS;
+    doc.head.appendChild(style);
+  }, [siteWin]);
 
   // Back closes it. Opening adds one history entry, so Back pops that entry and closes the preview
   // without leaving the console page. Closing any other way (Esc) takes the entry off again, so the
@@ -230,6 +271,26 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
   return createPortal(
     <div className="fixed inset-0 z-[120] bg-white" role="dialog" aria-modal="true" aria-label={lead.businessName}>
       {frame}
+      {/* The one thing over the site: a round X at the top right, floating like a chat widget's
+          launcher (Xander, 2026-11-15), in the console's own tokens, just below the site's header.
+          Esc and Back close it too. */}
+      <button
+        type="button"
+        aria-label={PREVIEW.closeLabel}
+        title={PREVIEW.closeLabel}
+        onClick={() => closeRef.current()}
+        className="fixed right-[max(16px,env(safe-area-inset-right,0px))] z-[121] grid h-11 w-11 place-items-center rounded-full border transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        style={{
+          top: closeTop,
+          background: 'var(--panel)',
+          color: 'var(--fg)',
+          borderColor: 'var(--rule)',
+          outlineColor: 'var(--accent)',
+          boxShadow: '0 10px 30px -8px rgba(20,18,12,0.45), 0 2px 6px rgba(20,18,12,0.12)',
+        }}
+      >
+        <X size={18} weight="bold" />
+      </button>
     </div>,
     document.body,
   );

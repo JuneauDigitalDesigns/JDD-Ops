@@ -14,7 +14,9 @@
 //
 // Stage is drag-only. Field edits auto-save on blur and are diffed into the activity trail.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { formatPhoneDisplay, toE164 } from '@jdd/schema';
+import { isCompleteUsPhone, typePhone } from '@/lib/phoneInput';
 import { CalendarPlus, Copy, EnvelopeSimple, Phone, Warning, X } from '@phosphor-icons/react';
 import { LEAD_SOURCE_SHORT } from '@/lib/lead-meta';
 import type { DemoCall, PlanInterest, QueuedLead } from '@/lib/leadTypes';
@@ -67,27 +69,53 @@ function signupUrl(siteUrl: string, plan: string | null): string {
  * keystroke.
  */
 function EditField({
-  label, value, type = 'text', onSave, missingLabel, autoEdit,
+  label, value, type = 'text', format, valid, onSave, missingLabel, autoEdit,
 }: {
   label: string;
   value: string | undefined | null;
   type?: string;
+  /** Reformats as it's typed (the phone, lib/phoneInput.ts): prev, next and caret in; value and caret out. */
+  format?: (prev: string, next: string, caret: number) => { value: string; caret: number };
+  /** Only a value this accepts is saved (the phone: a complete US number). */
+  valid?: (v: string) => boolean;
   onSave: (v: string | null) => void;
   missingLabel?: string;
   autoEdit?: boolean;
 }) {
+  // What the field shows for the stored value: formatted when it has a format. Opening and
+  // closing the field without a change saves nothing, even when that differs from the stored text.
+  const shown = format && value ? format('', value, value.length).value : value ?? '';
   const [editing, setEditing] = useState(Boolean(autoEdit));
-  const [draft, setDraft] = useState(value ?? '');
+  const [draft, setDraft] = useState(shown);
   const selectOnFocus = useRef(Boolean(autoEdit));
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const caretRef = useRef<number | null>(null);
+  /** Enter on a value `valid` refuses: the field stays open with a danger edge. */
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
-    if (!editing) setDraft(value ?? '');
-  }, [value, editing]);
+    if (!editing) setDraft(shown);
+  }, [shown, editing]);
 
-  const commit = () => {
-    setEditing(false);
+  // Put the caret back beside the digit it was beside, after the formatted value renders.
+  useLayoutEffect(() => {
+    if (caretRef.current === null || !inputRef.current) return;
+    inputRef.current.setSelectionRange(caretRef.current, caretRef.current);
+    caretRef.current = null;
+  }, [draft]);
+
+  // An incomplete value is never saved (2026-11-15, "(407" reached a lead's trail): Enter keeps the
+  // field open, and leaving it puts the saved value back.
+  const commit = (stayOnRefusal = false) => {
     const trimmed = draft.trim();
-    if (trimmed === (value ?? '')) return;
+    if (trimmed === shown || trimmed === (value ?? '')) { setEditing(false); setRefused(false); return; }
+    if (valid && !valid(trimmed)) {
+      if (stayOnRefusal) { setRefused(true); return; }
+      setEditing(false); setRefused(false); setDraft(shown);
+      return;
+    }
+    setEditing(false);
+    setRefused(false);
     onSave(trimmed || null);
   };
 
@@ -100,20 +128,29 @@ function EditField({
         <input
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
+          ref={inputRef}
           type={type}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setRefused(false);
+            if (!format) { setDraft(e.target.value); return; }
+            const next = format(draft, e.target.value, e.target.selectionStart ?? e.target.value.length);
+            caretRef.current = next.caret;
+            setDraft(next.value);
+          }}
           onFocus={(e) => {
             if (!selectOnFocus.current) return;
             selectOnFocus.current = false;
             e.currentTarget.select();
           }}
-          onBlur={commit}
+          onBlur={() => commit()}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') { e.preventDefault(); commit(); }
-            if (e.key === 'Escape') { e.preventDefault(); setEditing(false); setDraft(value ?? ''); }
+            if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+            if (e.key === 'Escape') { e.preventDefault(); setEditing(false); setRefused(false); setDraft(shown); }
           }}
+          aria-invalid={refused || undefined}
           className="w-full rounded-[6px] border border-rule bg-transparent px-2 py-1 text-xs"
+          style={refused ? { borderColor: 'var(--danger)' } : undefined}
         />
       </div>
     );
@@ -125,10 +162,10 @@ function EditField({
       {value ? (
         <button
           type="button"
-          onClick={() => { setDraft(value); setEditing(true); }}
+          onClick={() => { setDraft(shown); setEditing(true); }}
           className="w-full cursor-text text-left text-xs text-fg hover:opacity-70"
         >
-          {value}
+          {shown}
         </button>
       ) : (
         <button
@@ -278,9 +315,13 @@ export default function LeadModal({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  // The phone as the card shows it: "(407) 555-0399" for any US number, however it was stored
+  // (a demo call stores "+14075550399"); anything else as stored. The call link dials the number.
+  const shownPhone = formatPhoneDisplay(lead.phone);
+
   async function copyPhone() {
     try {
-      await navigator.clipboard.writeText(lead.phone);
+      await navigator.clipboard.writeText(shownPhone);
       setPhoneCopied(true);
       setTimeout(() => setPhoneCopied(false), 1600);
     } catch { /* clipboard blocked */ }
@@ -371,10 +412,10 @@ export default function LeadModal({
                 <>
                   <span className="flex items-center gap-1.5">
                     <a
-                      href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}
+                      href={`tel:${toE164(lead.phone) ?? lead.phone.replace(/[^\d+]/g, '')}`}
                       className="flex items-center gap-1 font-semibold text-fg hover:underline"
                     >
-                      <Phone size={11} weight="fill" /> {lead.phone}
+                      <Phone size={11} weight="fill" /> {shownPhone}
                     </a>
                     <button
                       type="button"
@@ -523,7 +564,7 @@ export default function LeadModal({
                         onSave={(v) => { if (v) run({ businessName: v }); }}
                       />
                       <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
-                      <EditField label="Phone" value={lead.phone} type="tel" onSave={(v) => { if (v) run({ phone: v }); }} />
+                      <EditField label="Phone" value={lead.phone} type="tel" format={typePhone} valid={isCompleteUsPhone} onSave={(v) => { if (v) run({ phone: v }); }} />
                       <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
                     </div>
                   </section>
