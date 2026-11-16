@@ -1,5 +1,6 @@
 import type { SiteContent } from '@/data/site';
 import { languageFor } from '@/data/vertical-language';
+import { defaultColorPreset } from '@/data/palette-presets';
 import { typographyFor } from '@/lib/fonts';
 import { CONTENT as hvacContent } from '@/data/verticals/hvac';
 import { CONTENT as roofingContent } from '@/data/verticals/roofing';
@@ -66,7 +67,10 @@ export function presetFor(id: VerticalId): SiteContent {
     ...preset,
     brand: {
       ...preset.brand,
-      palette: { ...preset.brand.palette, ...lang.palette, accentFg: lang.palette.accentFg ?? undefined },
+      // A trade with colour presets renders its template default, all eight slots (accent2 included).
+      // Others (health, a custom vertical) keep composing the language over the preset.
+      palette: defaultColorPreset(id)?.palette
+        ?? { ...preset.brand.palette, ...lang.palette, accentFg: lang.palette.accentFg ?? undefined },
       typography: typographyFor(lang.pairingId),
     },
   };

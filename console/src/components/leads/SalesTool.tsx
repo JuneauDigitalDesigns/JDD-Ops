@@ -406,7 +406,13 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
       {tab !== 'preview' && (
         <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
       )}
-      {previewOpen && <LeadSitePreview lead={lead} onClose={() => setPreviewOpen(false)} />}
+      {previewOpen && (
+        <LeadSitePreview
+          lead={lead}
+          onClose={() => setPreviewOpen(false)}
+          onPickColorPreset={(colorPreset) => { void onPatch({ colorPreset }); }}
+        />
+      )}
     </motion.aside>
   );
 }
