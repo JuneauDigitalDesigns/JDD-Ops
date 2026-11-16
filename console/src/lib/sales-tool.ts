@@ -208,10 +208,7 @@ export interface PlanTier {
   id: TierId;
   name: string;
   line: string;
-  /**
-   * Schedule A monthly price. Month to month only: Terms of Service v6.0 removed the annual prepay
-   * (agency PR #150), so there is no annual price to quote (2026-11-16).
-   */
+  /** Schedule A monthly price. Every plan is month to month. */
   monthly: string;
   setup: string;
 }

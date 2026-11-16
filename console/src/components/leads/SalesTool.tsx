@@ -529,7 +529,6 @@ function PlansView({
   const hl = (id: PlanInterest) => (planInterest === id ? { background: 'rgba(31, 111, 120, 0.10)' } : undefined);
   return (
     <>
-      {/* Month to month only (Terms of Service v6.0): no annual prices or billing toggle. */}
       <table className="w-full table-fixed border-separate border-spacing-0 text-[12.5px]">
         <colgroup>
           <col style={{ width: '34%' }} />
@@ -561,9 +560,7 @@ function PlansView({
                     <span className="text-xs font-semibold uppercase tracking-[0.08em] text-fg2">{t.name}</span>
                     <span className="font-display text-[26px] font-bold leading-none tabular-nums text-fg">
                       {t.monthly}
-                      <small className="ml-px font-body text-[11px] font-medium text-fg3">
-                        {PLAN_UI.perMonth}
-                      </small>
+                      <small className="ml-px font-body text-[11px] font-medium text-fg3">{PLAN_UI.perMonth}</small>
                     </span>
                     <span className="text-[10.5px] font-normal text-fg3">{t.setup}</span>
                     <span className="mt-0.5 text-[11px] font-normal leading-tight text-fg2">{t.line}</span>

@@ -88,7 +88,6 @@ test('every Order field comes back from the saved order', () => {
   const v = orderFormValues(lead, order, verticals);
   assert.deepEqual(v, {
     plan: 'starter',
-    period: 'monthly',
     legalName: 'Copperline Holdings LLC',
     dba: 'Copperline Comfort Systems',
     entityType: 'Corporation',
@@ -109,8 +108,8 @@ test('what Save sends is exactly what was saved: a resumed order saves unchanged
   assert.deepEqual(body, {
     leadId: order.leadId,
     siteSlug: order.siteSlug,
+    // Month to month only: Save sends no period, and the agency always writes "monthly".
     plan: order.plan,
-    period: order.period,
     vertical: order.vertical,
     receptionistMode: order.receptionistMode,
     forwardingNumber: order.forwardingNumber,

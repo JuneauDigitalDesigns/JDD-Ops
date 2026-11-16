@@ -14,32 +14,30 @@ import { readFileSync } from 'node:fs';
 import { STRIPE_PRICE_KEYS, STRIPE_PRICE_SPECS } from '../src/lib/stripePriceKeys.ts';
 import { buildGoLive } from '../src/lib/go-live-content.ts';
 
-const NINE = [
+// Annual prepay was withdrawn on 2026-11-16 (every plan is month to month): six prices, not nine.
+const SIX = [
   'STRIPE_PRICE_STARTER_MONTHLY',
-  'STRIPE_PRICE_STARTER_ANNUAL',
   'STRIPE_PRICE_STARTER_ONBOARDING',
   'STRIPE_PRICE_GROWTH_MONTHLY',
-  'STRIPE_PRICE_GROWTH_ANNUAL',
   'STRIPE_PRICE_GROWTH_ONBOARDING',
   'STRIPE_PRICE_ENTERPRISE_MONTHLY',
-  'STRIPE_PRICE_ENTERPRISE_ANNUAL',
   'STRIPE_PRICE_ENTERPRISE_ONBOARDING',
 ];
 
-test('every plan has a monthly, an annual and an onboarding price', () => {
-  assert.deepEqual([...STRIPE_PRICE_KEYS].sort(), [...NINE].sort());
+test('every plan has a monthly and an onboarding price, and no annual one', () => {
+  assert.deepEqual([...STRIPE_PRICE_KEYS].sort(), [...SIX].sort());
   for (const s of STRIPE_PRICE_SPECS) {
     assert.equal(s.key, `STRIPE_PRICE_${s.tier.toUpperCase()}_${s.kind.toUpperCase()}`);
   }
 });
 
-test('the go-live wizard asks for all nine live price ids', () => {
+test('the go-live wizard asks for all six live price ids', () => {
   const step = buildGoLive()
     .flatMap((p) => p.steps ?? [])
     .find((s) => s.id === 'stripe-prices');
   assert.ok(step, 'the stripe-prices step exists');
   const env = step.blocks.find((b) => b.t === 'env');
-  assert.deepEqual(env.vars.map((v) => v.key).sort(), [...NINE].sort());
+  assert.deepEqual(env.vars.map((v) => v.key).sort(), [...SIX].sort());
 });
 
 test('the copier, env sync and preflight take the list from one place', () => {

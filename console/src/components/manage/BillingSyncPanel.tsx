@@ -41,6 +41,9 @@ export default function BillingSyncPanel({
   const [state, setState] = useState<BillingState | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  // Whether the last sync went through. A refusal (a downgrade, say) is not a failure word, so
+  // the icon can't be guessed from the text.
+  const [resultOk, setResultOk] = useState(false);
 
   const load = useCallback(async () => {
     setState(null);
@@ -80,6 +83,7 @@ export default function BillingSyncPanel({
         body: JSON.stringify({ slug: clientSlug, siteSlug, email, plan: state.recordPlan }),
       });
       const body = (await res.json()) as { ok?: boolean; changed?: boolean; error?: string };
+      setResultOk(Boolean(body.ok));
       setResult(
         body.ok
           ? body.changed
@@ -89,6 +93,7 @@ export default function BillingSyncPanel({
       );
       if (body.ok) await load();
     } catch (err) {
+      setResultOk(false);
       setResult(err instanceof Error ? err.message : 'Sync failed.');
     } finally {
       setSyncing(false);
@@ -176,7 +181,7 @@ export default function BillingSyncPanel({
 
       {result && (
         <span className="flex items-start gap-2 text-xs text-fg2">
-          {result.toLowerCase().includes('fail') ? (
+          {!resultOk ? (
             <XCircle size={14} weight="fill" style={{ color: 'var(--danger)', flexShrink: 0, marginTop: 1 }} />
           ) : (
             <CheckCircle size={14} weight="fill" style={{ color: 'var(--ok)', flexShrink: 0, marginTop: 1 }} />

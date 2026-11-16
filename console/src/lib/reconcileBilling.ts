@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import type { Finding } from '@jdd/schema';
 import type { PortalAccount, PortalSite } from '@jdd/schema';
 import { loadStripeKey } from './opsSecrets';
-import { planForPrice, planPricesFromEnv, pricesFor } from './planPrices';
+import { planForPrice, planItemFor, planPricesFromEnv, pricesFor } from './planPrices';
 
 /**
  * Billing findings, lifted from scripts/audit-billing.js.
@@ -166,7 +166,7 @@ export async function reconcileBilling(
     return { ...empty, findings };
   }
 
-  const item = sub.items?.data?.[0];
+  const item = planItemFor(planPricesFromEnv(process.env), sub.items?.data ?? []);
   const priceId = item?.price?.id ?? null;
   const amountCents = item?.price?.unit_amount ?? null;
 
@@ -197,8 +197,8 @@ export async function reconcileBilling(
   // Growth price while the record stayed Starter, so the client paid more and was still
   // shown an "Upgrade" button. A cancelled subscription keeps its price and isn't drifting.
   if (!ended && priceId) {
-    // Monthly AND annual prices for each tier: an annual client is billed on the annual price,
-    // and checking only the monthly one flagged every annual client as drifting.
+    // Each tier's one monthly price. Every plan is month to month, so a subscription on any
+    // other price (a yearly one made by hand) is drift.
     const prices = planPricesFromEnv(process.env);
     const accepted = pricesFor(prices, site.plan);
     const expected = accepted.join(' or ');

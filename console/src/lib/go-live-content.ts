@@ -176,7 +176,7 @@ export function buildGoLive(): Phase[] {
         {
           id: 'stripe-prices',
           title: 'Create the live Stripe prices',
-          why: 'Test price IDs do not work in live mode. This clones your test products/prices into live exactly (the monthly, annual and one-time onboarding price for every plan), and returns the nine live price IDs to paste into the env. Idempotent — a re-run reports the existing IDs rather than duplicating.',
+          why: 'Test price IDs do not work in live mode. This clones your test products/prices into live exactly (the monthly and one-time onboarding price for every plan), and returns the six live price IDs to paste into the env. Idempotent — a re-run reports the existing IDs rather than duplicating.',
           est: '~2 min',
           blocks: [
             {
