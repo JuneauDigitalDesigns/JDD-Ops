@@ -34,6 +34,7 @@ import {
 } from '@/lib/sharedLibs';
 import { loadUiPinRules } from '@/lib/uiPinRules';
 import { loadSiteLayout } from '@/lib/siteLayout';
+import { loadSitePrivacy } from '@/lib/sitePrivacy';
 import { loadSearchConsole } from '@/lib/searchConsoleLib';
 import { refreshSearchProfileAfterExport } from '@/lib/searchProfileStore';
 import { refreshCallProfileAfterExport } from '@/lib/callProfileStore';
@@ -687,6 +688,19 @@ export async function POST(req: Request) {
         } else {
           step('Wiring the components into the homepage and setting up imports…');
           wirePage(repoRoot, slug, entries);
+        }
+        // 3a. The privacy policy page every site publishes at /privacy (Terms of Service 7.2), on
+        //     every export, so a repo made before it existed gets it, and an approved change to the
+        //     text reaches every site. After the wiring: it takes the home page's nav and footer.
+        //     Which sections it shows comes from the client's own .env.local (the repo here is a
+        //     staged copy with no env beside it). jdd-ops/lib/site-privacy.js, shared with onboard.js.
+        {
+          const privacy = await loadSitePrivacy();
+          privacy.writeSitePrivacy(
+            repoDirFor(repoRoot, slug),
+            resolve(repoRoot, 'template'),
+            privacy.privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
+          );
         }
         // 3b. Every page's title, description, canonical, OG and own JSON-LD, the business node,
         //     and the sitemap (SEO plan D7, D9, D10): exactly what passesSeo scored.

@@ -66,9 +66,14 @@ export default function FooterMinimal({
           </p>
           <AgencyCredit />
           <div className="flex flex-wrap items-center gap-4">
+            {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16): a "Privacy Policy"
+                entry points there (the presets shipped it as "#"), and one is added when absent. */}
+            {!footer.legalLinks.some((l) => /privacy/i.test(l.label)) && (
+              <a href="/privacy" className="hover:text-accent">Privacy Policy</a>
+            )}
             {footer.legalLinks.length > 0 ? (
               footer.legalLinks.map((l, li) => (
-                <a key={l.label} href={l.href} className="hover:text-accent"><E p={`footer.legalLinks.${li}.label`}>{l.label}</E></a>
+                <a key={l.label} href={/privacy/i.test(l.label) ? '/privacy' : l.href} className="hover:text-accent"><E p={`footer.legalLinks.${li}.label`}>{l.label}</E></a>
               ))
             ) : (
               <>

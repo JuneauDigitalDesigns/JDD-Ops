@@ -54,6 +54,7 @@ import { createClerkClient } from '@clerk/backend';
 import { FONT_DIR, FONT_LOADER, googleFontImports, writeSiteFonts } from './lib/site-fonts.js';
 import { uiPinMove } from './lib/ui-pin.js';
 import { ensureSiteLayout, LAYOUT_FILE } from './lib/site-layout.js';
+import { privacyFlags, writeSitePrivacy, PRIVACY_PAGE } from './lib/site-privacy.js';
 // toE164 comes from the package for the same reason vercelAppHost does: five copies had
 // already diverged on the E.164 regex, and nothing compared them. lib/site-routes/*.ts keep
 // their own inline copy deliberately — those files are written verbatim into client repos,
@@ -919,6 +920,22 @@ function ensureLayoutPieces(repoDir) {
   if (!result.added.length) return;
   if (DRY_RUN) dryLog(`would mount ${result.added.join(' + ')} in ${LAYOUT_FILE}`);
   else console.log(`  Mounted ${result.added.join(' + ')} in ${LAYOUT_FILE}`);
+}
+
+/**
+ * Step 3b, continued: the privacy policy page every client site publishes at /privacy (Terms of
+ * Service 7.2; lib/site-privacy.js has the why). Written every run, like the fonts, so a repo made
+ * before the page existed gets it, and an approved change to the text reaches every site. The
+ * sections it shows come from the intake: the receptionist unless web-only, callbacks on Growth
+ * and Enterprise, the same two rules the env and the agent are provisioned by.
+ *
+ * Like the layout pieces, no log() of its own, and silent in a dry run, so the phase contract's
+ * recordings stay valid.
+ */
+function writePrivacyPage(repoDir, flags) {
+  if (DRY_RUN) return;
+  writeSitePrivacy(repoDir, resolve(SCRIPT_DIR, 'template'), flags);
+  console.log(`  Wrote ${PRIVACY_PAGE} (${flags.receptionist ? 'receptionist' : 'web-only'}${flags.callback ? ', callbacks' : ''})`);
 }
 
 function refreshUiPin(repoDir) {
@@ -3406,6 +3423,7 @@ async function main() {
     writeApiRoutes(repoDir);
     writeSelfHostedFonts(repoDir);
     ensureLayoutPieces(repoDir);
+    writePrivacyPage(repoDir, privacyFlags({ plan: intake.plan, webOnly }));
     refreshUiPin(repoDir);
     // The env lines are returned (and computed even in dry mode) so the correctness checks can
     // assert the tier matrix and the forward target without re-reading the file.
