@@ -367,6 +367,15 @@ a row has a recording at all.
 links stay valid for anyone who already has one, until the recording is deleted from Retell. The demo
 line is deliberately not opted in: its recordings play in the operator console from the stored link.
 
+**Every agent's call data is deleted after a year** (`RECORDING_RETENTION_SETTINGS` in
+`lib/voice-consent.js`: `data_storage_retention_days: 365`, approved 2026-11-16 for the client privacy
+policy, which says recordings and transcripts are "deleted automatically one year after the call").
+Unset, Retell keeps the recording, transcript and logs forever. onboard.js sets it at creation,
+`verify-agents` fails an agent without exactly 365, and
+`npm run update-prompt -- --slug <slug> --retention-only` gives it to an existing agent and changes
+nothing else. Normal `update-prompt` runs push it too. The portal streams recordings from Retell, so
+it can no longer play a recording older than a year; the Airtable row stays.
+
 **Live calls use the agent's latest draft.** The fixture agent is `is_published: false` at
 version 9, and its calls ran on version 9. So `update-agent` / `update-retell-llm` take effect
 with no publish step.
@@ -582,7 +591,7 @@ limits and claims the AI callback, then returns a single-use admission that `cal
 **When the call can't go out, the form offers a message box (operator decision, 2026-11-09).**
 The route answers `{ ok: true, callback: 'unavailable', followUpId: <leadId> }` on a callback site
 whose lead was recorded instead of called. The form then shows a box, and what the visitor types
-reaches `/api/ingest/lead/message`, which adds it to that lead: one enquiry, one owner text.
+reaches `/api/ingest/lead/message`, which adds it to that lead: one inquiry, one owner text.
 Starter's response and form are unchanged.
 
 **The route and the form move together.** `writeApiRoutes` rewrites the route on every run, and a
@@ -684,6 +693,37 @@ so the exporter marks each section that needs it (`console/src/lib/revealPolicy.
 `template/src/styles/globals.css` runs a CSS scroll-driven reveal: no JavaScript, never hidden in a
 browser without support or under reduced motion.
 
+## Privacy policy (every client site, approved 2026-11-16)
+
+JDD publishes a privacy policy at `/privacy` on every client site (Terms of Service 7.2), so the
+client never supplies one. Its words are `template/src/app/privacy/policy.ts`, approved word for
+word by Xander with his answers to 17 review points; `console/test/privacy-policy.test.mjs`
+asserts every sentence. Don't reword one without his sign-off.
+
+- **One writer, two callers.** `lib/site-privacy.js` copies `policy.ts` and `PrivacyPolicy.tsx`
+  into the repo and generates `src/app/privacy/page.tsx` with the home page's own nav and footer.
+  onboard.js runs it in step 3b, and the console export runs it after `wirePages`, both every time.
+  That is how a repo made before the page gets it, and how a text change reaches every site. The
+  files sit outside `src/lib`, so the export's shared-library confirmation doesn't gate them.
+- **Which sections show is a fact, not a choice.**
+  - The receptionist sections show unless the client is web-only, and the callback sections on
+    Growth and Enterprise.
+  - onboard.js reads the intake; the export reads `clients/{slug}/.env.local` (the voice keys,
+    `LEAD_CALLBACK`).
+  - With neither, every section shows. A policy that hides calls a site records is false; one that
+    over-describes is only wordy.
+- **Filled from `site.ts`:**
+  - name, email, phone and address;
+  - no street address when `extensions.serviceAreaBusiness` is true;
+  - JDD's privacy address when the client has no email.
+- **It promises things other code must keep true:**
+  - recordings deleted after one year: the Retell retention setting on every agent;
+  - callback consent kept five years: the TTL on `call:consent:log:*` at the agency;
+  - inquiries gone about 13 months after their last update: `LEAD_TTL`;
+  - only OpenAI processes call content: every client LLM's model.
+  Change any of them and the policy has to change with it.
+- Every footer links to it, and the sitemap lists it.
+
 ## Google Search Console (L11, decided 2026-11-12)
 
 JDD verifies every client site itself; the client grants nothing. **One JDD Workspace account does
@@ -698,8 +738,17 @@ the recorded responses are `test/fixtures/google/`.
 - **The token file belongs to the account, not the site** (`google592bd3dd36f20226.html` for every
   site). The console export writes it into `public/` on every export (`writeVerificationFile`);
   Google re-checks it, and JDD's ownership ends when it is gone.
+- **Every site is verified at go-live (D1, Xander, 2026-11-16).** Google collects a property's data
+  only from the day it is added to an account (support.google.com/webmasters/answer/34592), so a
+  site added only when it buys the add-on would start with nothing. Every Deploy that pushes starts
+  `verifyAfterDeploy` (`console/src/lib/searchConsoleSetup.ts`), not awaited: if the live address
+  isn't verified yet it waits up to 15 minutes for the new build to serve the token file, then sets
+  the property up with **no owner** (adding one makes Google email the client; verification is
+  JDD's own). The audit log has `search-console.auto-verify`. The /manage Set up button stays, for
+  adding the client as an owner and for a run that timed out. One Google account holds at most
+  1,000 properties, and each custom domain is one.
 - **A property is one host**: `https://<host>/`. A custom domain attached later is a NEW property;
-  `/api/manage/search-console/verify` sets up whatever host Vercel reports as live.
+  both the deploy and `/api/manage/search-console/verify` set up whatever host Vercel reports as live.
 - **The client is added with `webResource.update`** and shows as "Owner", but is a *delegated*
   owner with no token. Google: once no verified owner is left, delegated owners lose access after
   an unpublished grace period.
@@ -710,6 +759,14 @@ the recorded responses are `test/fixtures/google/`.
 - **The search profile** (`lib/search-profile.js`, KV `jdd:seo:profile:v1:{acctScope}:{slug}`) is
   what the agency's weekly job (Monday 08:00 UTC, every site every run) knows about a site: towns, hubs, services and their terms, spokes.
   Published on verify, refreshed after every export of a verified site.
+- **Search Growth is a paid add-on ($197/month a site, every tier; decided 2026-11-16).** The weekly
+  job's proposals, the client's page-addition notices and the facts wizard run only for a site
+  whose `PortalSite.searchAddon` says it has it (`hasSearchGrowth`, agency `app/lib/search-growth.ts`;
+  "ending" keeps it until `endsAt`). Billing is the only writer of `searchAddon` (the Stripe webhook
+  mirror). A verified site without it gets one readiness read a week instead: one Google query over
+  the L12 window, counts only (`jdd:seo:ready:v1:{acct}:{slug}`: days since verification, new pages
+  the rules would propose), never stored search data or a proposal. The portal offer, billing and the
+  close wizard's add-on are separate work, still waiting for wording approval.
 
 **Page additions (2026-11-14, W60–W130 approved).** A proposal record carries a `stage` the
 client's portal notice follows: review → waiting (Ask the client for facts: approves the page and

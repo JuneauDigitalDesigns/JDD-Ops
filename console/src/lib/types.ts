@@ -158,7 +158,6 @@ export interface OpsConfig {
   // judge of the same fact that can read satisfied while the real check reads blocked.
   portalSignInUrl?: string; // agency NEXT_PUBLIC_CLERK_SIGN_IN_URL → absolute
   siteUrl?: string; // agency NEXT_PUBLIC_SITE_URL, no trailing slash
-  serviceAccountEmail?: string; // GOOGLE_SERVICE_ACCOUNT_KEY → client_email
   /**
    * Which backing environment this console is wired to, derived from key PREFIXES and KV
    * HOST only (never values). `mixed` means the signals disagree, the bug class that sent

@@ -47,7 +47,7 @@ const TRACEWELL = {
     license: 'CAC1800177',
   },
   footer: { social: [], legalLinks: [], legal: null },
-  seo: { title: null, description: null, canonical: null, googleAnalyticsId: null, facebookPixelId: null },
+  seo: { title: null, description: null, canonical: null, facebookPixelId: null },
   extensions: {
     trustBadges: ['TW Test Award 2025'],
     contactDetails: { address: '1200 Tracer Ridge Rd, Winter Park, FL 32789', mapsUrl: null },

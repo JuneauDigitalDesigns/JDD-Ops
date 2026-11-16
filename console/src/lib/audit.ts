@@ -70,6 +70,8 @@ export type AuditAction =
   | 'agreement.recording'
   // L11: JDD verified a site's Search Console property. The property URL only, never an email.
   | 'search-console.verify'
+  // D1 (2026-11-16): the same setup, run automatically after a Deploy, with no owner added.
+  | 'search-console.auto-verify'
   // Phase 3: a Search Console proposal decided. The proposal id and the decision only.
   | 'search-console.decide';
 

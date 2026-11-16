@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { resumeStepFor } from '@jdd/schema';
+import { closeResumeStep } from '@/lib/closeSteps';
 import { getLead, leadQueueConfigured } from '@/lib/leadQueue';
 import { a2pSummary, readOrderByLead } from '@/lib/salesOrders';
 import { loadA2pEnums } from '@/lib/a2pChain';
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * Close a lead on a sales call: order → terms → payment → setup → SMS registration → done.
  *
  * Also the Resume screen. The wizard keeps no state of its own; this page reads the order and the
- * A2P record and opens at the first unfinished step (`resumeStepFor`, shared with the agency and
+ * A2P record and opens at the first unfinished step (`closeResumeStep`, shared with the board and
  * the roster), so a close abandoned mid-call picks up exactly where it stopped and nothing before
  * that point can be redone.
  *
@@ -27,7 +27,7 @@ export default async function CloseOnCallPage({ params }: { params: { id: string
   const order = await readOrderByLead(lead.id);
   const activeOrder = order && order.status !== 'cancelled' ? order : null;
   const a2p = activeOrder ? await a2pSummary(activeOrder.siteSlug) : { status: null, needsEin: false };
-  const initialStep = resumeStepFor({ order: activeOrder, a2pStatus: a2p.status });
+  const initialStep = closeResumeStep({ order: activeOrder, a2pStatus: a2p.status });
   const enums = await loadA2pEnums().catch(() => null);
 
   return (
@@ -43,6 +43,7 @@ export default async function CloseOnCallPage({ params }: { params: { id: string
       }}
       initialOrder={activeOrder}
       initialStep={initialStep}
+      formSeed={order?.status === 'cancelled' ? order : null}
       verticals={VERTICALS.map((v) => ({ id: v.id, label: v.label }))}
       a2pEnums={enums}
     />

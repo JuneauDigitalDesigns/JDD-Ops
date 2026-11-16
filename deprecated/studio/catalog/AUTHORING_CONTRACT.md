@@ -36,7 +36,7 @@ builds and gets overwritten at export time). Do **not** add fields. Shape:
 - `faq`: `{ eyebrow, title, sub, items[{ q, a }] }`
 - `finalCta`: `{ eyebrow, headline, sub, cta, secondary: string | null, frictionReducers[] }`
 - `footer`: `{ blurb, cols[{ h, links[{ label, href }] }], social[{ label, href }], legalLinks[{ label, href }], legal }`
-- `seo`: `{ title, description, canonical, googleAnalyticsId: string | null, facebookPixelId: string | null }`
+- `seo`: `{ title, description, canonical, facebookPixelId: string | null }`
 - `extensions`: `{ trustBadges: string[] | null, reviewBadge: { rating, count, url } | null, contactDetails: { address, mapsUrl: string | null } | null, hours: Record<string,string> | null, bookingUrl: string | null, portalUrl: string | null }`
 - `images`: `{ hero: { portrait?, slides? }, about: { feature? }, work: { cards[] }, testimonials: { avatars? }, footer: { logoImage? } }`
 - `_meta`: provisioning metadata (don't render)

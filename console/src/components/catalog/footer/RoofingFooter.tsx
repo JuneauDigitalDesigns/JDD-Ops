@@ -156,6 +156,8 @@ export default function RoofingFooter({ content = CONTENT }: { content?: SiteCon
 
         <div className="mt-11 flex flex-wrap justify-between gap-4 border-t border-ruleInk pt-[22px] text-[13px] text-onInkSoft">
           <span><Copyright content={content} /></span>
+          {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
+          <a href="/privacy" className="transition-colors hover:text-onInk">Privacy Policy</a>
           <AgencyCredit />
           {/* "& insured" only for a client marked insured (lib/insured.ts, 2026-11-14). */}
           {brand.license && <span>{isInsured(content) ? 'Licensed & insured' : 'Licensed'} · {brand.license}</span>}

@@ -208,7 +208,6 @@ export default function BrandDrawer({ content, setField }: { content: SiteConten
             <Field content={content} setField={setField} path="seo.title" label="Title" />
             <Area content={content} setField={setField} path="seo.description" label="Description" />
             <Field content={content} setField={setField} path="seo.canonical" label="Canonical URL" type="url" />
-            <Field content={content} setField={setField} path="seo.googleAnalyticsId" label="Google Analytics ID" />
             <Field content={content} setField={setField} path="seo.facebookPixelId" label="Facebook Pixel ID" />
           </Section>
 

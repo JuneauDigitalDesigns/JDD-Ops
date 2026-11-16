@@ -84,7 +84,7 @@ test('a correction to the intake after generation shows through the generated la
     'trust.logos': ['Old Affiliation'],
     'hero.placeholder': 'Your address',
     'finalCta.frictionReducers': ['Old promise one', 'Old promise two', 'Old promise three'],
-    'seo.googleAnalyticsId': 'G-OLD0000001',
+    'seo.facebookPixelId': '111000000001',
   })) setPath(imp, path, value);
   const copy = {
     brand: { tagline: 'Comfort you can count on in Winter Park.' },
@@ -106,7 +106,7 @@ test('a correction to the intake after generation shows through the generated la
     'hero.placeholder': 'Your street address',
     'finalCta.frictionReducers': ['Upfront pricing', 'Same-week visits', 'Licensed techs'],
     'footer.cols.0.links.2.label': 'Attic Fan Check',
-    'seo.googleAnalyticsId': 'G-TRACEWELL1',
+    'seo.facebookPixelId': '111000000002',
   };
   for (const [path, value] of Object.entries(fixes)) setPath(corrected, path, value);
   const out = effectiveContent('hvac', corrected, generated, {});

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
-import { ORDERS_INDEX_KEY, isOrderPaid, resumeStepFor, type ReadinessLight } from '@jdd/schema';
+import { ORDERS_INDEX_KEY, isOrderPaid, type ReadinessLight } from '@jdd/schema';
+import { closeResumeStep } from '@/lib/closeSteps';
 import { isLoopback } from '@/lib/loopback';
 import { loadKvCredentials } from '@/lib/opsSecrets';
 import { a2pSummary, readOrder, readinessForOrder } from '@/lib/salesOrders';
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
     // Newest first, so the first order seen for a slug is the one that counts.
     if (!order || order.status === 'cancelled' || out[order.siteSlug]) continue;
     const [lights, a2p] = await Promise.all([readinessForOrder(order), a2pSummary(order.siteSlug)]);
-    const step = resumeStepFor({ order, a2pStatus: a2p.status });
+    const step = closeResumeStep({ order, a2pStatus: a2p.status });
     const onboarding = lights.find((l) => l.id === 'onboarding');
     out[order.siteSlug] = {
       orderId: order.id,

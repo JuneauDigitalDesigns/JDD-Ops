@@ -172,7 +172,7 @@ Prompt requirements:
 
 - Name the business, not JDD. The caller consents to be texted by the client's business; the
   agent is speaking as that business
-- State what the texts are for — a follow-up about this enquiry, not marketing
+- State what the texts are for — a follow-up about this inquiry, not marketing
 - Accept a one-word yes or no, and do not argue with a no or re-ask it
 - Map the verbal answer to exactly `granted` / `declined` / `unknown`
 - A call that ends before the ask is `unknown`, which is correct and must not be guessed at

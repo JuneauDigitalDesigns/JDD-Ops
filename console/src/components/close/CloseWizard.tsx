@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { STEP_LABELS } from '@/lib/closeSteps';
+import { STEP_LABELS, closeResumeStep } from '@/lib/closeSteps';
 import {
   closeHasSmsStep,
   isOrderPaid,
@@ -12,7 +12,7 @@ import {
 } from '@jdd/schema';
 import type { A2pEnums } from '@/lib/a2pChain';
 import { A2pRegistrationPanel } from '@/components/manage/MessagingSection';
-import { slugify } from '@/lib/slugify';
+import { orderFormValues, orderSaveBody } from '@/lib/closeOrderForm';
 import { checkSiteId } from '@/lib/siteId';
 import ReadinessStrip from './ReadinessStrip';
 import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } from '@stripe/stripe-js';
@@ -53,6 +53,8 @@ interface TermsView {
 
 // The step names are shared with the board's close chips (lib/closeSteps.ts).
 
+const STEP_ORDER: CloseStep[] = ['order', 'terms', 'payment', 'setup', 'sms', 'done'];
+
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 async function post<T = Record<string, unknown>>(url: string, body: unknown = {}): Promise<{ ok: boolean; data: T & { error?: string; code?: string } }> {
@@ -65,12 +67,15 @@ export default function CloseWizard({
   lead,
   initialOrder,
   initialStep,
+  formSeed: initialFormSeed,
   verticals,
   a2pEnums,
 }: {
   lead: LeadInfo;
   initialOrder: OperatorOrder | null;
   initialStep: CloseStep;
+  /** The lead's cancelled order, when there is no live one: the Order step starts from it. */
+  formSeed: OperatorOrder | null;
   verticals: { id: string; label: string }[];
   a2pEnums: A2pEnums | null;
 }) {
@@ -78,6 +83,40 @@ export default function CloseWizard({
   const [step, setStep] = useState<CloseStep>(initialStep);
   const [terms, setTerms] = useState<TermsView | null>(null);
   const [prices, setPrices] = useState<Prices | null>(null);
+  const [formSeed, setFormSeed] = useState<OperatorOrder | null>(initialFormSeed);
+
+  // The order as it is now. The page's copy can be older: the wizard moves from Order to Terms in
+  // the browser, and Next can reuse the page it rendered on the way in, before the save, when
+  // Resume opens it again. That copy showed a saved draft as a blank Order step (Xander,
+  // 2026-11-16). A newer order replaces it and the wizard moves forward to where it stands, never
+  // back; one cancelled since becomes where the Order step starts over from.
+  const opened = useRef(initialOrder);
+  useEffect(() => {
+    let on = true;
+    fetch(`/api/sales/orders?leadId=${encodeURIComponent(lead.id)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { order?: OperatorOrder | null } | null) => {
+        const fresh = d?.order;
+        const was = opened.current;
+        if (!on || !fresh || (was && was.id === fresh.id && was.updatedAt >= fresh.updatedAt)) return;
+        if (fresh.status === 'cancelled') {
+          setFormSeed(fresh);
+          if (was?.id === fresh.id) {
+            setOrder(null);
+            setTerms(null);
+            setStep('order');
+          }
+          return;
+        }
+        setOrder((cur) => (cur && cur.id === fresh.id && cur.updatedAt >= fresh.updatedAt ? cur : fresh));
+        const next = closeResumeStep({ order: fresh, a2pStatus: null });
+        setStep((cur) => (STEP_ORDER.indexOf(next) > STEP_ORDER.indexOf(cur) ? next : cur));
+      })
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [lead.id]);
 
   useEffect(() => {
     fetch('/api/sales/prices', { cache: 'no-store' })
@@ -128,8 +167,10 @@ export default function CloseWizard({
 
         {step === 'order' && (
           <OrderStep
+            key={order ? `${order.id}:${order.updatedAt}` : `seed:${formSeed?.id ?? ''}:${formSeed?.updatedAt ?? ''}`}
             lead={lead}
             order={order}
+            seed={formSeed}
             prices={prices}
             verticals={verticals}
             onPlanChange={setDraftPlan}
@@ -155,6 +196,7 @@ export default function CloseWizard({
               setStep('setup');
             }}
             onCancelled={() => {
+              setFormSeed(order);
               setOrder(null);
               setTerms(null);
               setStep('order');
@@ -311,6 +353,7 @@ const ENTITY_TYPES = ['LLC', 'Corporation', 'Sole proprietorship', 'Partnership'
 function OrderStep({
   lead,
   order,
+  seed,
   prices,
   verticals,
   onPlanChange,
@@ -318,28 +361,30 @@ function OrderStep({
 }: {
   lead: LeadInfo;
   order: OperatorOrder | null;
+  /** A cancelled order to start the fields from when there is no live one. */
+  seed: OperatorOrder | null;
   prices: Prices | null;
   verticals: { id: string; label: string }[];
   onPlanChange: (plan: Plan) => void;
   onSaved: (order: OperatorOrder, terms: TermsView) => void;
 }) {
-  const c = order?.client;
-  const [plan, setPlan] = useState<Plan>((order?.plan as Plan) ?? (lead.planInterest === 'starter' ? 'starter' : 'growth'));
+  // Every field starts from the saved order (or, starting over, the cancelled one); the wizard
+  // remounts this step when a different or newer order arrives (lib/closeOrderForm.ts).
+  const [init] = useState(() => orderFormValues(lead, order ?? seed, verticals));
+  const [plan, setPlan] = useState<Plan>(init.plan);
   useEffect(() => onPlanChange(plan), [plan, onPlanChange]);
-  const [legalName, setLegalName] = useState(c?.legalName ?? lead.businessName);
-  const [dba, setDba] = useState(c?.dba ?? lead.businessName);
-  const [entityType, setEntityType] = useState(c?.entityType ?? 'LLC');
-  const [address, setAddress] = useState(c?.address ?? '');
-  const [vertical, setVertical] = useState(
-    order?.vertical ?? verticals.find((v) => v.id === lead.trade || v.label.toLowerCase() === (lead.trade ?? '').toLowerCase())?.id ?? verticals[0]?.id ?? '',
-  );
-  const [contactName, setContactName] = useState(c?.contactName ?? lead.name);
-  const [contactTitle, setContactTitle] = useState(c?.contactTitle ?? 'Owner');
-  const [email, setEmail] = useState(c?.email ?? lead.email);
-  const [phone, setPhone] = useState(c?.phone ?? lead.phone);
-  const [siteSlug, setSiteSlug] = useState(order?.siteSlug ?? slugify(lead.businessName));
-  const [mode, setMode] = useState<Mode>((order?.receptionistMode as Mode) ?? 'forwarded');
-  const [forwardingNumber, setForwardingNumber] = useState(order?.forwardingNumber ?? '');
+  const [legalName, setLegalName] = useState(init.legalName);
+  const [dba, setDba] = useState(init.dba);
+  const [entityType, setEntityType] = useState(init.entityType);
+  const [address, setAddress] = useState(init.address);
+  const [vertical, setVertical] = useState(init.vertical);
+  const [contactName, setContactName] = useState(init.contactName);
+  const [contactTitle, setContactTitle] = useState(init.contactTitle);
+  const [email, setEmail] = useState(init.email);
+  const [phone, setPhone] = useState(init.phone);
+  const [siteSlug, setSiteSlug] = useState(init.siteSlug);
+  const [mode, setMode] = useState<Mode>(init.mode);
+  const [forwardingNumber, setForwardingNumber] = useState(init.forwardingNumber);
   const [slugState, setSlugState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -364,15 +409,12 @@ function OrderStep({
   async function save(): Promise<void> {
     setBusy(true);
     setError(null);
-    const { ok, data } = await post<{ order: OperatorOrder } & TermsView>('/api/sales/orders', {
-      leadId: lead.id,
-      siteSlug,
-      plan,
-      vertical,
-      receptionistMode: mode,
-      forwardingNumber,
-      client: { legalName, dba, entityType, address, contactName, contactTitle, email, phone },
-    });
+    const { ok, data } = await post<{ order: OperatorOrder } & TermsView>(
+      '/api/sales/orders',
+      orderSaveBody(lead.id, {
+        plan, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber,
+      }),
+    );
     setBusy(false);
     if (!ok || !data.order) return setError(data.error ?? 'Could not save the order.');
     onSaved(data.order, { script: data.script, termsHash: data.termsHash, totals: data.totals });

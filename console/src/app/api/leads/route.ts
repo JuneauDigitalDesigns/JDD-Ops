@@ -17,6 +17,8 @@ import { slugify } from '@/lib/slugify';
 import { isCompleteUsPhone } from '@/lib/phoneInput';
 import { readOpsConfig } from '@/lib/opsConfig';
 import { parseSalesFields, type SalesBody } from '@/lib/leadSalesInput';
+import { parseNoteInput, withSanitizedNotes } from '@/lib/notesSanitize';
+import { NEW_LEAD_NAME } from '@/lib/leadFacts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,7 +55,9 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    leads,
+    // Notes are formatted HTML: sanitized again on the way out, so the card never gets what the
+    // allowlist doesn't hold (a note written before the sanitizer, or by another writer).
+    leads: leads.map(withSanitizedNotes),
     moved: moved.map((l) => l.businessName),
     signedUp: await signedUpOnTheirOwn(leads),
     siteUrl: readOpsConfig().siteUrl,
@@ -110,7 +114,7 @@ export async function POST() {
     source: 'manual',
     stage: 'new',
     name: '',
-    businessName: 'New lead',
+    businessName: NEW_LEAD_NAME,
     phone: '',
     planInterest: null,
     activity: [{ at: now, kind: 'created', text: 'Added by hand' }],
@@ -173,9 +177,9 @@ export async function PATCH(req: Request) {
   if (body.order !== undefined && !Number.isFinite(body.order)) {
     return NextResponse.json({ error: 'order must be a finite number.' }, { status: 400 });
   }
-  if (body.notes !== undefined && typeof body.notes !== 'string') {
-    return NextResponse.json({ error: 'notes must be a string.' }, { status: 400 });
-  }
+  // Formatted notes (2026-11-16): sanitized here before saving. A blank never overwrites a stored note.
+  const note = parseNoteInput(body.notes);
+  if (!note.ok) return NextResponse.json({ error: note.error }, { status: 400 });
   if (body.lostReason !== undefined && typeof body.lostReason !== 'string') {
     return NextResponse.json({ error: 'lostReason must be a string.' }, { status: 400 });
   }
@@ -237,7 +241,7 @@ export async function PATCH(req: Request) {
           ? `Marked Lost — ${body.lostReason.trim()}`
           : `Moved to ${LEAD_LABEL[stage]}`,
     });
-  } else if (body.notes !== undefined && body.silent !== true) {
+  } else if (note.notes !== undefined && note.notes !== existing.notes && body.silent !== true) {
     activities.push({ kind: 'note', text: 'Notes updated' });
   }
 
@@ -246,7 +250,7 @@ export async function PATCH(req: Request) {
       // A reorder within a column sends its own stage back; only a real change is a move.
       stage: stage !== undefined && stage !== existing.stage ? stage : undefined,
       order: body.order,
-      notes: body.notes,
+      notes: note.notes,
       lostReason: body.lostReason,
       name: body.name,
       businessName: body.businessName,
@@ -258,7 +262,7 @@ export async function PATCH(req: Request) {
       activity: activities.length > 0 ? activities : undefined,
     });
     if (!updated) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
-    return NextResponse.json({ lead: updated });
+    return NextResponse.json({ lead: withSanitizedNotes(updated) });
   } catch (e) {
     if (e instanceof LeadStageError) return NextResponse.json({ error: e.message }, { status: 409 });
     console.error('[/api/leads] patch failed', e);

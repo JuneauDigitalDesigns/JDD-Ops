@@ -67,7 +67,7 @@ export function makeIntake({ plan = 'growth', receptionistMode = 'forwarded', si
     faq: { eyebrow: '', title: '', sub: '', items: [] },
     // Nullable-but-required: the keys must exist, null is a legal value that costs a blank
     // spot on the page. hgco ships an all-null seo block and must stay re-provisionable.
-    seo: { title: null, description: null, canonical: null, googleAnalyticsId: null, facebookPixelId: null },
+    seo: { title: null, description: null, canonical: null, facebookPixelId: null },
     _meta: { missing_fields: [], selectedPlan: plan },
   });
   return {
