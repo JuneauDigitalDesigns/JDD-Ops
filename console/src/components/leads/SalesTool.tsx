@@ -10,7 +10,10 @@
 // full-screen site preview (SitePreviewTab, preview/LeadSitePreview). Its words are in
 // lib/lead-sales-ui-copy.ts.
 //
-// Keys, while the panel is open: / jumps to search, 1 to 4 switch tabs, Esc clears the search and
+// The Script tab (2026-11-16) is the cold-call script, filled from the lead card (ScriptTab,
+// lib/cold-call-script.ts).
+//
+// Keys, while the panel is open: / jumps to search, 1 to 5 switch tabs, Esc clears the search and
 // then closes the panel. Esc is caught in the capture phase so the lead modal underneath doesn't
 // close in the same keypress, except while a field in the lead card itself is being edited, where
 // Esc belongs to that field.
@@ -35,6 +38,7 @@ import {
 import dynamic from 'next/dynamic';
 import type { PlanInterest, QueuedLead } from '@/lib/leadTypes';
 import SitePreviewTab from './SitePreviewTab';
+import ScriptTab from './ScriptTab';
 import type { SalesPatch } from './BusinessTab';
 
 /** The full-screen preview pulls in the whole template catalog, so it loads only when opened. */
@@ -368,6 +372,8 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
           />
         ) : tab === 'preview' ? (
           <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={() => setPreviewOpen(true)} />
+        ) : tab === 'script' ? (
+          <ScriptTab lead={lead} />
         ) : tab === 'system' ? (
           <SystemView flashId={flashId} />
         ) : tab === 'plans' ? (

@@ -19,9 +19,12 @@ export type {
 } from './leadTypes';
 export { LEAD_STAGES } from './leadTypes';
 
+import type { LeadSocialPage } from './leadTypes';
 import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
 import { countsAsNewArrival, dueForClientCards, normaliseStage, stageMoveError, type MovableStage } from './leadStages';
 import { BOARD } from './lead-board-copy';
+import { applyGoogleNumbers } from './cold-call-script';
+import { applySocialPages } from './leadSocialPages';
 
 /** A stage change the board's rules refuse (lib/leadStages.ts): a client moved, or a lead made one. */
 export class LeadStageError extends Error {}
@@ -135,6 +138,11 @@ export interface LeadPatch {
   scanDismissed?: string[];
   photosRejected?: LeadPhotoReject[];
   colorPreset?: string;
+  /** Cold-call script (2026-11-16). Numbers only: there is no clearing value, so no save can blank one. */
+  googleRating?: number;
+  googleReviewCount?: number;
+  /** The whole list (lib/leadSocialPages.ts). Absent leaves the stored pages alone. */
+  socialPages?: LeadSocialPage[];
   /** Appended to the trail. Callers describe the change; this file timestamps it. Accepts one or many. */
   activity?: { kind: string; text: string } | { kind: string; text: string }[];
 }
@@ -186,6 +194,9 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.scanDismissed !== undefined) next.scanDismissed = patch.scanDismissed;
   if (patch.photosRejected !== undefined) next.photosRejected = patch.photosRejected;
   if (patch.colorPreset !== undefined) next.colorPreset = patch.colorPreset;
+  // Only a valid number is ever written: a missing or blank value leaves the stored one as it is.
+  applyGoogleNumbers(next, patch);
+  applySocialPages(next, patch);
   // Absent rather than undefined-valued, so the stored JSON stays the shape the site side writes.
   for (const k of ['websiteUrl', 'mainTown', 'scanAllowedAt'] as const) if (next[k] === undefined) delete next[k];
   if (patch.activity) {

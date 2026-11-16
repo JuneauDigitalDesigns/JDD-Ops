@@ -17,6 +17,7 @@ import { slugify } from '@/lib/slugify';
 import { isCompleteUsPhone } from '@/lib/phoneInput';
 import { readOpsConfig } from '@/lib/opsConfig';
 import { parseSalesFields, type SalesBody } from '@/lib/leadSalesInput';
+import { NEW_LEAD_NAME } from '@/lib/leadFacts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -110,7 +111,7 @@ export async function POST() {
     source: 'manual',
     stage: 'new',
     name: '',
-    businessName: 'New lead',
+    businessName: NEW_LEAD_NAME,
     phone: '',
     planInterest: null,
     activity: [{ at: now, kind: 'created', text: 'Added by hand' }],
