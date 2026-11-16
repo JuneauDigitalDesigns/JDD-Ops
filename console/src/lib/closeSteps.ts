@@ -4,7 +4,7 @@
  *
  * CLIENT-SAFE.
  */
-import { resumeStepFor, type CloseStep, type OperatorOrder } from '@jdd/schema';
+import { resumeStepFor, type A2pStatus, type CloseStep, type OperatorOrder } from '@jdd/schema';
 
 export const STEP_LABELS: Record<CloseStep, string> = {
   order: 'Order',
@@ -14,6 +14,18 @@ export const STEP_LABELS: Record<CloseStep, string> = {
   sms: 'SMS registration',
   done: 'Done',
 };
+
+/**
+ * Where a close picks up: the first unfinished step. A draft order exists only because the Order
+ * step saved it (the agency refuses an incomplete one), so a draft resumes at Terms (Xander,
+ * 2026-11-16: "it opened at order instead of opening at terms"). Past the draft this is the
+ * schema's `resumeStepFor`, which still answers "order" for a draft; the console is its only
+ * caller, so this is the one place to read it.
+ */
+export function closeResumeStep(input: { order: OperatorOrder | null; a2pStatus: A2pStatus | null }): CloseStep {
+  if (input.order?.status === 'draft') return 'terms';
+  return resumeStepFor(input);
+}
 
 export type CloseChip = { kind: 'started'; step: string } | { kind: 'payment' };
 
@@ -25,7 +37,7 @@ export function closeChipFor(order: Pick<OperatorOrder, 'status'> & Partial<Oper
   switch (order.status) {
     case 'draft':
     case 'terms-accepted':
-      return { kind: 'started', step: STEP_LABELS[resumeStepFor({ order: order as OperatorOrder, a2pStatus: null })] };
+      return { kind: 'started', step: STEP_LABELS[closeResumeStep({ order: order as OperatorOrder, a2pStatus: null })] };
     case 'awaiting-payment':
     case 'paid':
     case 'fulfilled':
