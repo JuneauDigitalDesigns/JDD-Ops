@@ -684,6 +684,37 @@ so the exporter marks each section that needs it (`console/src/lib/revealPolicy.
 `template/src/styles/globals.css` runs a CSS scroll-driven reveal: no JavaScript, never hidden in a
 browser without support or under reduced motion.
 
+## Privacy policy (every client site, approved 2026-11-16)
+
+JDD publishes a privacy policy at `/privacy` on every client site (Terms of Service 7.2), so the
+client never supplies one. Its words are `template/src/app/privacy/policy.ts`, approved word for
+word by Xander with his answers to 17 review points; `console/test/privacy-policy.test.mjs`
+asserts every sentence. Don't reword one without his sign-off.
+
+- **One writer, two callers.** `lib/site-privacy.js` copies `policy.ts` and `PrivacyPolicy.tsx`
+  into the repo and generates `src/app/privacy/page.tsx` with the home page's own nav and footer.
+  onboard.js runs it in step 3b, and the console export runs it after `wirePages`, both every time.
+  That is how a repo made before the page gets it, and how a text change reaches every site. The
+  files sit outside `src/lib`, so the export's shared-library confirmation doesn't gate them.
+- **Which sections show is a fact, not a choice.**
+  - The receptionist sections show unless the client is web-only, and the callback sections on
+    Growth and Enterprise.
+  - onboard.js reads the intake; the export reads `clients/{slug}/.env.local` (the voice keys,
+    `LEAD_CALLBACK`).
+  - With neither, every section shows. A policy that hides calls a site records is false; one that
+    over-describes is only wordy.
+- **Filled from `site.ts`:**
+  - name, email, phone and address;
+  - no street address when `extensions.serviceAreaBusiness` is true;
+  - JDD's privacy address when the client has no email.
+- **It promises things other code must keep true:**
+  - recordings deleted after one year: the Retell retention setting on every agent;
+  - callback consent kept five years: the TTL on `call:consent:log:*` at the agency;
+  - inquiries gone about 13 months after their last update: `LEAD_TTL`;
+  - only OpenAI processes call content: every client LLM's model.
+  Change any of them and the policy has to change with it.
+- Every footer links to it, and the sitemap lists it.
+
 ## Google Search Console (L11, decided 2026-11-12)
 
 JDD verifies every client site itself; the client grants nothing. **One JDD Workspace account does
