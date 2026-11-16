@@ -27,6 +27,23 @@ export function pricesFor(map: PlanPriceMap, plan: string): string[] {
   return p?.monthly ? [p.monthly] : [];
 }
 
+interface ItemLike {
+  price?: { id?: string | null; unit_amount?: number | null; recurring?: unknown } | null;
+}
+
+/**
+ * The item to check for drift: the one recurring item on a plan price, ignoring an add-on beside
+ * it (the Search add-on is a second recurring item on the same subscription). With no single plan
+ * item, the first recurring item, so a subscription on a price we don't sell is still reported.
+ * This used to read `items.data[0]`, which may be the add-on.
+ */
+export function planItemFor<T extends ItemLike>(map: PlanPriceMap, items: T[]): T | null {
+  const planPrices = new Set(Object.values(map).map((p) => p.monthly).filter(Boolean));
+  const recurring = items.filter((i) => i.price && i.price.recurring != null);
+  const plans = recurring.filter((i) => planPrices.has(i.price?.id ?? ''));
+  return plans.length === 1 ? plans[0] : (recurring[0] ?? null);
+}
+
 /** The plan a price bills, or null for a price we don't sell. */
 export function planForPrice(map: PlanPriceMap, priceId: string): string | null {
   for (const [plan, ids] of Object.entries(map)) {

@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import type { Finding } from '@jdd/schema';
 import type { PortalAccount, PortalSite } from '@jdd/schema';
 import { loadStripeKey } from './opsSecrets';
-import { planForPrice, planPricesFromEnv, pricesFor } from './planPrices';
+import { planForPrice, planItemFor, planPricesFromEnv, pricesFor } from './planPrices';
 
 /**
  * Billing findings, lifted from scripts/audit-billing.js.
@@ -166,7 +166,7 @@ export async function reconcileBilling(
     return { ...empty, findings };
   }
 
-  const item = sub.items?.data?.[0];
+  const item = planItemFor(planPricesFromEnv(process.env), sub.items?.data ?? []);
   const priceId = item?.price?.id ?? null;
   const amountCents = item?.price?.unit_amount ?? null;
 
