@@ -225,7 +225,7 @@ test('unpaid copy: copy blanked, structure and design kept, SEO emptied, images 
     assert.equal(content.services.items[0].icon, 'wrench');
     assert.equal(content.nav[0].href, '/services', 'internal links stay');
     assert.equal(content.nav[1].href, '', 'external links go');
-    assert.equal(content.testimonials.items[0].stars, 5);
+    assert.equal(content.testimonials.items[0].stars, 0, 'a rating is content too');
     assert.equal(content._meta.is_placeholder, true);
     assert.equal(read('src/data/seo-pages.ts'), readFileSync(join(DEFAULT_TEMPLATE_DIR, 'src/data/seo-pages.ts'), 'utf8'));
     assert.ok(!has('public/img') && !has('public/images'), 'images are held with the content');
