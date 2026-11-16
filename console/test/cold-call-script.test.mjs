@@ -7,7 +7,9 @@
 //     other two are filled live on the call);
 //   - keep the card's Google numbers apart from the preview's typed reviews;
 //   - never let a card save overwrite a stored rating or count with a blank;
-//   - show all seven of the source's sections, leading with Opener A when the card has a website;
+//   - walk it as a wizard: one opener picked from the card (website = A, else B) with A / B / C
+//     always there, four answers under A and B opening their scripts, voicemail ending at step 1;
+//   - keep the "If they say no" script's points (Xander's draft, 2026-11-16);
 //   - keep every point of Xander's source script (his instruction: tighten, drop no substance).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,8 +25,12 @@ import {
   GOOGLE_FIELD_LABEL,
   applyGoogleNumbers,
   fillScript,
-  leadOpener,
-  orderedSections,
+  OPENERS,
+  RESPONSES,
+  WIZARD_UI,
+  defaultOpener,
+  hasResponses,
+  responseSection,
   parseGoogleRating,
   parseGoogleReviewCount,
   scriptText,
@@ -35,6 +41,11 @@ import { TABS } from '../src/lib/sales-tool.ts';
 import * as ScriptTabModule from '../src/components/leads/ScriptTab.tsx';
 // tsx hands a .tsx default export back wrapped when 'use client' leads the file.
 const ScriptTab = ScriptTabModule.default?.default ?? ScriptTabModule.default;
+const ScriptStep = ScriptTabModule.ScriptStep ?? ScriptTabModule.default?.ScriptStep;
+const noop = () => {};
+const step = (lead, opener, response = null) =>
+  renderToStaticMarkup(React.createElement(ScriptStep, { lead, opener, response, onOpener: noop, onResponse: noop, onBack: noop, onStartOver: noop }));
+const shown = (html) => [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
 
 globalThis.React = React;
 
@@ -95,21 +106,73 @@ test('the tab marks filled values and blanks apart, as rendered', () => {
   assert.match(html, /data-slot="business" data-filled="true"[^>]*>Rivera Heating &amp; Air</);
   assert.match(html, /data-slot="stars" data-filled="true"[^>]*>4\.7</);
   assert.match(html, /data-slot="reviews" data-filled="true"[^>]*>1,204</);
-  assert.match(html, /data-slot="yourNumber" data-filled="false"[^>]*>\[your number\]</);
+  assert.match(step(LEAD, 'openerC'), /data-slot="yourNumber" data-filled="false"[^>]*>\[your number\]</);
   const bare = renderToStaticMarkup(React.createElement(ScriptTab, { lead: BARE }));
   assert.match(bare, /data-slot="stars" data-filled="false"[^>]*>\[X\]</);
   assert.ok(!/data-slot="stars" data-filled="true"/.test(bare), 'no rating is shown that the card does not hold');
-  // Every section shows, website or not.
-  for (const s of SCRIPT_SECTIONS) assert.ok(html.includes(`aria-label="${s.title.replace(/&/g, '&amp;')}"`), s.id);
+  // Blanks fill the same way on step 2.
+  assert.match(step(LEAD, 'openerA', 'tooBusy'), /data-slot="day" data-filled="false"[^>]*>\[day\]</);
 });
 
-test('a website on the card leads with Opener A; none leads with nothing; every section stays', () => {
+test('step 1 shows one opener, picked from the card: a website is A, anything else B', () => {
   const withSite = { ...LEAD, websiteUrl: 'https://riveraheatingair.com/' };
-  assert.equal(leadOpener(withSite), 'openerA');
-  assert.equal(leadOpener(LEAD), null, 'no URL on the card is not proof they have no website');
-  assert.deepEqual(orderedSections(LEAD).map((s) => s.id), SCRIPT_SECTIONS.map((s) => s.id));
-  assert.equal(orderedSections(withSite).length, SCRIPT_SECTIONS.length);
-  assert.match(renderToStaticMarkup(React.createElement(ScriptTab, { lead: withSite })), new RegExp(SCRIPT_UI.hasWebsite));
+  assert.equal(defaultOpener(withSite), 'openerA');
+  assert.equal(defaultOpener(LEAD), 'openerB');
+  assert.equal(defaultOpener({ ...LEAD, websiteUrl: '  ' }), 'openerB');
+  // The tab opens on the card's pick, and only that opener shows.
+  assert.deepEqual(shown(renderToStaticMarkup(React.createElement(ScriptTab, { lead: withSite }))), ['openerA']);
+  assert.deepEqual(shown(renderToStaticMarkup(React.createElement(ScriptTab, { lead: LEAD }))), ['openerB']);
+  assert.match(step(withSite, 'openerA'), new RegExp(WIZARD_UI.pickedA.replace(/[.:]/g, '.')));
+  assert.match(step(LEAD, 'openerB'), new RegExp(WIZARD_UI.pickedB.replace(/[.:]/g, '.')));
+});
+
+test('the A / B / C switcher is always there, on both steps, with the one on screen pressed', () => {
+  for (const [opener, response] of [['openerA', null], ['openerB', null], ['openerC', null], ['openerA', 'yes'], ['openerB', 'no']]) {
+    const html = step(LEAD, opener, response);
+    for (const o of OPENERS) assert.match(html, new RegExp(`aria-pressed="${o === opener}" data-opener="${o}"`), `${opener}/${response}: ${o}`);
+  }
+  assert.deepEqual(OPENERS.map((o) => WIZARD_UI.openerLabel[o]), ['A: Website', 'B: No website', 'C: Voicemail']);
+});
+
+test('A and B offer four answers; voicemail has none and ends at step 1', () => {
+  const answers = (html) => [...html.matchAll(/data-response="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(answers(step(LEAD, 'openerA')), ['yes', 'no', 'tooBusy', 'haveSite']);
+  assert.deepEqual(answers(step(LEAD, 'openerB')), ['yes', 'no', 'tooBusy', 'haveSite']);
+  assert.deepEqual(answers(step(LEAD, 'openerC')), []);
+  assert.equal(hasResponses('openerC'), false);
+  // Even with an answer somehow set, voicemail stays on its own script.
+  assert.deepEqual(shown(step(LEAD, 'openerC', 'yes')), ['openerC']);
+  assert.deepEqual(RESPONSES.map((r) => WIZARD_UI.response[r]), ['Yes', 'No', 'Too busy', 'Already have a website']);
+});
+
+test('each answer opens its own script, with Back and Start over', () => {
+  const cases = [
+    ['openerA', 'yes', 'yesA'], ['openerB', 'yes', 'yesB'],
+    ['openerA', 'no', 'no'], ['openerB', 'no', 'no'],
+    ['openerA', 'tooBusy', 'tooBusy'], ['openerB', 'tooBusy', 'tooBusy'],
+    ['openerA', 'haveSite', 'haveSite'], ['openerB', 'haveSite', 'haveSite'],
+  ];
+  for (const [opener, response, want] of cases) {
+    assert.equal(responseSection(opener, response), want, `${opener}/${response}`);
+    const html = step(LEAD, opener, response);
+    assert.deepEqual(shown(html), [want], `${opener}/${response} shows only ${want}`);
+    assert.ok(html.includes(`>${WIZARD_UI.back}</button>`) || html.includes(` ${WIZARD_UI.back}</button>`), 'Back');
+    assert.ok(html.includes(` ${WIZARD_UI.startOver}</button>`), 'Start over');
+  }
+  // Step 1 has neither.
+  assert.ok(!step(LEAD, 'openerA').includes(WIZARD_UI.startOver));
+  // Every script the source has is reachable from the wizard.
+  const reachable = new Set([...OPENERS, ...cases.map((c) => c[2])]);
+  assert.deepEqual(SCRIPT_SECTIONS.map((s) => s.id).filter((id) => !reachable.has(id)), []);
+});
+
+test('the tab resets per lead, and Start over returns to the pick from the card', () => {
+  const tool = renderSource('components/leads/SalesTool.tsx');
+  assert.match(tool, /<ScriptTab key=\{lead\.id\} lead=\{lead\} \/>/);
+  const tab = renderSource('components/leads/ScriptTab.tsx');
+  assert.match(tab, /onStartOver=\{\(\) => \{\s*setOverride\(null\);\s*setResponse\(null\);/);
+  assert.match(tab, /onBack=\{\(\) => setResponse\(null\)\}/);
+  assert.match(tab, /const opener = override \?\? defaultOpener\(lead\);/);
 });
 
 test('a card save never overwrites a stored rating or count with a blank', () => {
@@ -169,7 +232,8 @@ test('the Script tab is in the sales tool, after the four it already had', () =>
 });
 
 test('no em-dashes or en-dashes in the script (house rule)', () => {
-  const all = [...SCRIPT_SECTIONS.flatMap((s) => [s.title, s.say, s.note ?? '']), ...Object.values(SCRIPT_UI), ...Object.values(GOOGLE_FIELD_LABEL)];
+  const wizard = [WIZARD_UI.switcher, WIZARD_UI.pickedA, WIZARD_UI.pickedB, WIZARD_UI.theyAnswer, WIZARD_UI.back, WIZARD_UI.startOver, ...Object.values(WIZARD_UI.openerLabel), ...Object.values(WIZARD_UI.response)];
+  const all = [...SCRIPT_SECTIONS.flatMap((s) => [s.title, s.say, s.note ?? '']), ...Object.values(SCRIPT_UI), ...Object.values(GOOGLE_FIELD_LABEL), ...wizard];
   assert.deepEqual(all.filter((s) => /[–—]/.test(s)), []);
 });
 
@@ -180,6 +244,7 @@ const POINTS = {
   openerC: ['Hi {business}', 'Xander', 'I own a local web design agency', 'I just reached your voicemail', 'a customer calling about a job', 'missed lead', 'the problem we solve', 'local service businesses like yours', 'Google Maps', 'good sign', '{stars} stars', '{reviews} reviews', 'That’s solid', 'smart websites', 'replace your voicemail with an AI receptionist', 'leads from your website and your phone calls in one custom portal', 'low monthly price', 'one-time fee for the website license', 'interested in?', 'call back at {yourNumber}'],
   yesA: ['already built you a website', 'take a look', 'quick Zoom', 'Later today, or tomorrow morning?', 'already heard the price. Don’t say it again.'],
   yesB: ['Sounds good', 'Zoom call', 'whenever you’re next free', 'answer the rest of your questions', 'In the meantime', 'send over some information about our services?', 'already heard that the site is built', 'already heard the price', 'a day before you hang up'],
+  no: ['Okay, no problem', 'the website’s already built', 'not being charged for anything', 'some time in the next week or so', 'Zoom call', 'show you what I have'],
   tooBusy: ['No problem', 'waste your time', 'schedule a follow-up for another day?', 'Zoom call', 'show you what I have', 'free of charge', 'no commitment', 'what you think', 'send over some information in the meantime', 'tomorrow morning or later in the week?', 'Lock in the time, then send the info', 'text you the Zoom link for {day} at {time}', 'send the information over with it', 'Does that work?'],
   haveSite: ['That’s fine', 'stay with whoever’s handling your website now', 'no hard feelings', 'something a little different', 'more premium website design', 'bring all of your content over', 'rebuild your site on our infrastructure', 'ten minutes', 'Zoom', 'free', 'no commitment', 'Tomorrow morning, or is the afternoon better?', 'Don’t name whoever’s on the site', 'repeat the time and get off the phone'],
 };

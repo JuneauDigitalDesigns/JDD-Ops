@@ -1,7 +1,8 @@
 /**
  * The cold-call script: the sales tool's Script tab (2026-11-16).
  *
- * Source: Xander's own `cold-call-script.html` (eight sections). Tightened and punctuated on his
+ * Source: Xander's own `cold-call-script.html` (seven sections), plus his "If they say no" draft
+ * (2026-11-16, the Script wizard). Tightened and punctuated on his
  * instruction ("fix punctuation and minor wording, tighten, drop no substance"); the PR that added
  * this file shows every section old beside new. These lines are NEW copy awaiting his read: don't
  * reword one without his sign-off. No em-dashes or en-dashes (house rule);
@@ -35,7 +36,7 @@ export const BLANK: Record<ScriptSlot, string> = {
   time: '[time]',
 };
 
-export type ScriptSectionId = 'openerA' | 'openerB' | 'openerC' | 'yesA' | 'yesB' | 'tooBusy' | 'haveSite';
+export type ScriptSectionId = 'openerA' | 'openerB' | 'openerC' | 'yesA' | 'yesB' | 'no' | 'tooBusy' | 'haveSite';
 
 export interface ScriptSection {
   id: ScriptSectionId;
@@ -98,6 +99,15 @@ export const SCRIPT_SECTIONS: ScriptSection[] = [
     note: 'They’ve already heard that the site is built, and they’ve already heard the price. Pin down a day before you hang up.',
   },
   {
+    // NEW 2026-11-16, from Xander's draft for the Script wizard, tightened. Awaiting his read.
+    id: 'no',
+    title: 'If they say no',
+    say:
+      'Okay, no problem. Just so you know, the website’s already built, and you’re not being charged for ' +
+      'anything. If you have some time in the next week or so, I’d love to sit down with you on a Zoom call and ' +
+      'show you what I have.',
+  },
+  {
     id: 'tooBusy',
     title: 'Too busy',
     say:
@@ -126,7 +136,6 @@ export const SCRIPT_UI = {
   note: 'Note',
   fromCard: 'From the lead card',
   blank: 'Fill in on the call',
-  hasWebsite: 'They have a website',
 } as const;
 
 export type ScriptPart =
@@ -182,20 +191,44 @@ export function scriptValues(lead: Pick<QueuedLead, 'businessName' | 'googleRati
   };
 }
 
-/**
- * Which opener to lead with. A website on the card means Opener A. No website on the card is not
- * proof they have none (it may just not be typed yet), so it leads with nothing.
- */
-export function leadOpener(lead: Pick<QueuedLead, 'websiteUrl'>): ScriptSectionId | null {
-  return lead.websiteUrl?.trim() ? 'openerA' : null;
+// ── The Script wizard (2026-11-16) ─────────────────────────────────────────────────────────────
+// Step 1 shows one opener, picked from the card, with A / B / C always there to switch. Under A or
+// B, four answers each open their script (step 2). Voicemail (C) has no answer: it ends at step 1.
+
+export type OpenerId = 'openerA' | 'openerB' | 'openerC';
+export const OPENERS: OpenerId[] = ['openerA', 'openerB', 'openerC'];
+
+export type ResponseId = 'yes' | 'no' | 'tooBusy' | 'haveSite';
+
+/** NEW UI strings (2026-11-16): the wizard's buttons and labels. */
+export const WIZARD_UI = {
+  openerLabel: { openerA: 'A: Website', openerB: 'B: No website', openerC: 'C: Voicemail' } satisfies Record<OpenerId, string>,
+  switcher: 'Opener',
+  pickedA: 'Picked from the lead card: it has a website.',
+  pickedB: 'Picked from the lead card: no website on it.',
+  theyAnswer: 'They say',
+  response: { yes: 'Yes', no: 'No', tooBusy: 'Too busy', haveSite: 'Already have a website' } satisfies Record<ResponseId, string>,
+  back: 'Back',
+  startOver: 'Start over',
+} as const;
+
+export const RESPONSES: ResponseId[] = ['yes', 'no', 'tooBusy', 'haveSite'];
+
+/** The opener the card points to: a website on the card is Opener A, anything else Opener B. */
+export function defaultOpener(lead: Pick<QueuedLead, 'websiteUrl'>): 'openerA' | 'openerB' {
+  return lead.websiteUrl?.trim() ? 'openerA' : 'openerB';
 }
 
-/** The sections in the order shown: the matching opener first, every section still there. */
-export function orderedSections(lead: Pick<QueuedLead, 'websiteUrl'>): ScriptSection[] {
-  const first = leadOpener(lead);
-  if (!first) return SCRIPT_SECTIONS;
-  return [...SCRIPT_SECTIONS.filter((s) => s.id === first), ...SCRIPT_SECTIONS.filter((s) => s.id !== first)];
+/** Whether an opener has an answer step. Voicemail ends where it is. */
+export const hasResponses = (opener: OpenerId) => opener !== 'openerC';
+
+/** The script an answer opens. Yes depends on the opener; the other three don't. */
+export function responseSection(opener: 'openerA' | 'openerB', response: ResponseId): ScriptSectionId {
+  if (response === 'yes') return opener === 'openerA' ? 'yesA' : 'yesB';
+  return response;
 }
+
+export const scriptSection = (id: ScriptSectionId): ScriptSection => SCRIPT_SECTIONS.find((s) => s.id === id) as ScriptSection;
 
 // ── The card's two Google fields ────────────────────────────────────────────────────────────────
 // Shared by the card's fields (what they accept) and PATCH /api/leads (what it stores).
