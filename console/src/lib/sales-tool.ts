@@ -70,8 +70,8 @@ export type FlowIcon = 'caller' | 'phone' | 'ai' | 'inbox';
  * Checked against Terms of Service v6.0 and its plan summary (agency PR #150, schedules.ts), this
  * repo's CLAUDE.md and the live code, 2026-11-16:
  *   - pages: Home, Services, About and Contact, plus a page per service the client gives enough
- *     detail for (the plan summary's site line). Town pages are NOT in that list, so they aren't
- *     claimed here (flagged in the PR);
+ *     detail for (the plan summary's site line). Town pages at launch (k12) wait on Xander's Terms
+ *     change adding them to the base site (2026-11-16); later ones are the Search Growth add-on;
  *   - hosting, SSL, daily backups and uptime monitoring, and two content edits a month for text and
  *     colors (Starter and Growth; Enterprise is two per site), from the plan summary;
  *   - web forms: Starter records them in the portal; Growth and Enterprise have the AI call the
@@ -91,7 +91,7 @@ export const FLOW: { icon: FlowIcon; label: string }[] = [
   { icon: 'inbox', label: 'The lead lands in your portal' },
 ];
 
-export type KeyPointId = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'k7' | 'k8' | 'k9' | 'k10' | 'k11';
+export type KeyPointId = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'k7' | 'k8' | 'k9' | 'k10' | 'k11' | 'k12';
 
 export interface KeyPoint {
   id: KeyPointId;
@@ -118,6 +118,17 @@ export const KEY_POINT_GROUPS: KeyPointGroup[] = [
         id: 'k5',
         title: 'A custom website',
         line: 'You get a custom website built for your business: a home page, a page for each service you give us the details for, and About and Contact pages.',
+      },
+      {
+        // NEW 2026-11-16, awaiting Xander's read. Town pages are in the base site at launch only
+        // (his decision, with a Terms change), built from the towns the onboarding wizard collects,
+        // and only for a town with enough real detail: 3+ town facts of 2+ kinds (town-tagged job
+        // photos, reviews, sourced notes; @jdd/schema pickAreaPages). Later pages come from the Search
+        // Growth add-on once Search Console has about three months of data. No ranking promise.
+        id: 'k12',
+        title: 'Pages for the towns you serve',
+        line:
+          "At launch, the towns you give us during onboarding get their own pages too, as long as we have real details from each one, like jobs you've done and reviews from customers there. Later, our Search Growth add-on adds pages where people are actually searching, once there's about three months of search data. We don't promise rankings.",
       },
       {
         id: 'k9',

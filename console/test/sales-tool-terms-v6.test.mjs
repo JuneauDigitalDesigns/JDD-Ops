@@ -3,7 +3,8 @@
 //   - owner texts are opt-in and only after calls the receptionist handles (the live campaign, v1),
 //     so the Plans row and the "can't answer" objection say so; their v2 wording waits, shown nowhere;
 //   - no Spanish anywhere in the tool until the agents are bilingual (a separate session);
-//   - no town or location pages on the System tab until the Terms change is approved.
+//   - the town pages line says exactly what Xander decided: launch only, real details per town,
+//     Search Growth after that, no rankings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -65,11 +66,26 @@ test('the v2 wording is kept for later and shown nowhere', () => {
   assert.match(CANT_ANSWER_V2, /if you opt in, texts you/);
 });
 
-test('no Spanish, and no town or location pages on the System tab, until each ships', () => {
+test('no Spanish anywhere in the tool until the agents are bilingual', () => {
   const all = [...allVisibleCopy(), TEXT_LINE_V2, PLAN_ROW_TEXT_V2, CANT_ANSWER_V2].join('\n');
   assert.ok(!/spanish|español|bilingual/i.test(all), 'the agents are not bilingual yet');
-  const system = KEY_POINTS.map((p) => `${p.title} ${p.line}`).join('\n');
-  assert.ok(!/\btown|location|area page|city/i.test(system), 'town pages wait for the Terms change');
+});
+
+// Town pages (Xander, 2026-11-16): in the base site at launch only, from the towns the onboarding
+// wizard collects, each needing real details from that town; later pages are the Search Growth
+// add-on after about three months of search data. Never a ranking promise.
+test('the town pages line is honest: launch only, real details per town, Search Growth later, no rankings', () => {
+  const towns = keyPoint('k12');
+  assert.match(towns.line, /^At launch, /);
+  assert.match(towns.line, /during onboarding/);
+  assert.match(towns.line, /as long as we have real details from each one/);
+  assert.match(towns.line, /Search Growth add-on/);
+  assert.match(towns.line, /about three months of search data/);
+  assert.match(towns.line, /We don't promise rankings\.$/);
+  assert.ok(!/every town|all your towns|guarantee|top of google|first page|#1|number one/i.test(towns.line));
+  // The only town claim on the tab is this line.
+  const others = KEY_POINTS.filter((p) => p.id !== 'k12').map((p) => `${p.title} ${p.line}`).join('\n');
+  assert.ok(!/\btown|location|area page|city/i.test(others));
 });
 
 test('no em-dashes or en-dashes in the new lines', () => {
