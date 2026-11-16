@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newSince, isBoard, FIRST_VISIT_WINDOW_MS } from '../src/lib/boardOpened.ts';
-import { signupOrigin, originFromIds } from '../src/lib/signupOrigin.ts';
+import { signupOrigin } from '../src/lib/signupOrigin.ts';
+import { intakeOrigin } from '@jdd/schema';
 import { badgeView } from '../src/lib/homeBadges.ts';
 import { countOpenNotStarted } from '../src/lib/ticket-meta.ts';
 
@@ -62,10 +63,10 @@ test('the home counts read the stamps and never move them; the page sends no sta
 });
 
 test('self-serve vs a call close: the stamped ids first, then the order\'s address claim', () => {
-  assert.equal(originFromIds({ orderId: 'ord_1' }), 'operator-call');
-  assert.equal(originFromIds({ orderId: 'ord_1', purchaseId: 'pur_1' }), 'operator-call', 'an order always wins');
-  assert.equal(originFromIds({ purchaseId: 'pur_1' }), 'self-serve');
-  assert.equal(originFromIds({}), null, 'an older intake decides nothing from ids');
+  assert.equal(intakeOrigin({ orderId: 'ord_1' }), 'operator-call');
+  assert.equal(intakeOrigin({ orderId: 'ord_1', purchaseId: 'pur_1' }), 'operator-call', 'an order always wins');
+  assert.equal(intakeOrigin({ purchaseId: 'pur_1' }), 'self-serve');
+  assert.equal(intakeOrigin({}), null, 'an older intake decides nothing from ids');
   // Ids beat the claim either way.
   assert.equal(signupOrigin({ purchaseId: 'pur_1' }, true), 'self-serve');
   assert.equal(signupOrigin({ orderId: 'ord_1' }, false), 'operator-call');
