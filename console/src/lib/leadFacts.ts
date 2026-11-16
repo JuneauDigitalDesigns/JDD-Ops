@@ -28,6 +28,7 @@ import { isSampleIdentity, isSampleList } from '@/lib/presetIdentity';
 import { isSampleReview } from '@/lib/sampleReviews';
 import { draftMissing, draftToReview, type ReviewDraft } from '@/lib/review-draft';
 import type { LeadPhoto, LeadReview, LeadScanField, QueuedLead } from '@/lib/leadTypes';
+import { colorPresetById } from '@/data/palette-presets';
 
 export interface ResolvedFact {
   /** Stable across rescans: `fact:<field>`, `service:<value>` or `town:<value>`. */
@@ -245,6 +246,11 @@ export function leadSitePatch(lead: QueuedLead, photoRefs: LeadPhotoRef[] = []):
     out['images.hero.portrait'] = refs[0].ref;
     out['images.hero.slides'] = refs.map((p) => ({ url: p.ref, alt: p.alt }));
   }
+
+  // The site preview's colour pick, as the whole palette (2026-11-15, D4). Onboarding's palette, if
+  // the client gave one, beats it: suppliedAt('brand.palette') in leadCarryover.ts says what counts.
+  const picked = colorPresetById(lead.colorPreset);
+  if (picked) out['brand.palette'] = { ...picked.preset.palette };
   return out;
 }
 

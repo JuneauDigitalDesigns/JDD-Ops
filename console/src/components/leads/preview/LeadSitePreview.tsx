@@ -8,7 +8,8 @@
 // composition (vertical-templates.tsx), composePage and the catalog (categories.tsx), inside a
 // PreviewFrame iframe as wide as the window, so the template's breakpoints answer to it. The
 // content is lib/lead-preview.ts's: the lead's real facts, photos and reviews, template
-// placeholders everywhere else. Nothing here is saved, exported or carried over.
+// placeholders everywhere else. Nothing here is saved, exported or carried over, except the Colors
+// drawer's pick, which is saved on the lead and carries over on conversion (D4, 2026-11-15).
 //
 // It's a local, screen-shared demo: every link inside is caught and turned into a page change.
 //   /                       home            /services, /about, /contact   those template pages
@@ -33,6 +34,9 @@ import { areasIndex } from '@/lib/townLinks';
 import { CLOSE_INSET, closeButtonTop } from '@/lib/previewClose';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
+import ColorsDrawer from '@/components/colors/ColorsDrawer';
+import { colorPresetById, matchColorPreset, presetsForTemplate, type ColorPreset } from '@/data/palette-presets';
+import { COLORS } from '@/lib/color-presets-copy';
 
 type Route = { kind: 'home' | 'services' | 'about' | 'contact' | 'areas' } | { kind: 'service' | 'town'; slug: string };
 /** Previews open now: the Back handling below counts them (see its effect). */
@@ -74,9 +78,38 @@ function routeOf(href: string): Route | null {
   return { kind: 'home' };
 }
 
-export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; onClose: () => void }) {
+export default function LeadSitePreview({
+  lead, onClose, onPickColorPreset,
+}: {
+  lead: QueuedLead;
+  onClose: () => void;
+  /** Save the Colors drawer's pick on the lead (D4, 2026-11-15). It carries over on conversion. */
+  onPickColorPreset?: (id: string) => void;
+}) {
   const model = useMemo(() => buildLeadPreview(lead), [lead]);
-  const { content, vertical } = model;
+  const { vertical } = model;
+
+  // The Colors drawer (data/palette-presets.ts). The lead's saved pick, when it is one of this trade's
+  // presets, else the template default the preview is built in. A pick shows at once and is saved on
+  // the lead through the sales tool's own patch, which puts the lead back if the save fails.
+  const colorPresets = useMemo(() => presetsForTemplate(vertical), [vertical]);
+  const savedPreset = useMemo(() => {
+    const hit = colorPresetById(lead.colorPreset);
+    return hit && hit.vertical === vertical ? hit.preset : null;
+  }, [lead.colorPreset, vertical]);
+  const [picked, setPicked] = useState<ColorPreset | null>(savedPreset);
+  const [colorsOpen, setColorsOpen] = useState(false);
+  const colorsOpenRef = useRef(colorsOpen);
+  colorsOpenRef.current = colorsOpen;
+  const content = useMemo(
+    () => (picked ? { ...model.content, brand: { ...model.content.brand, palette: { ...model.content.brand.palette, ...picked.palette } } } : model.content),
+    [model.content, picked],
+  );
+  const colorSelected = matchColorPreset(vertical, content.brand.palette)?.id ?? null;
+  function pickColor(p: ColorPreset) {
+    setPicked(p);
+    if (p.id !== lead.colorPreset) onPickColorPreset?.(p.id);
+  }
   const categories = useMemo(() => buildCategories(content), [content]);
   const vt = verticalTemplateFor(vertical);
   const comp = useMemo<SiteComposition | null>(() => vt?.build() ?? null, [vt]);
@@ -132,7 +165,9 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
-      if (areasMenu) setAreasMenu(null);
+      // The Colors drawer closes first, then the Areas menu, then the preview.
+      if (colorsOpenRef.current) setColorsOpen(false);
+      else if (areasMenu) setAreasMenu(null);
       else closeRef.current();
     };
     const wins = [window, ...(siteWin && siteWin !== window ? [siteWin] : [])];
@@ -310,6 +345,20 @@ export default function LeadSitePreview({ lead, onClose }: { lead: QueuedLead; o
       >
         <X size={18} weight="bold" />
       </button>
+      {/* The Colors tab, half-way down the right edge (clear of the X), and its drawer above it. */}
+      <ColorsDrawer
+        placement="fixed"
+        zIndex={121}
+        open={colorsOpen}
+        onOpenChange={setColorsOpen}
+        presets={colorPresets}
+        selectedId={colorSelected}
+        currentPalette={content.brand.palette}
+        brand={content.brand}
+        thumb={nodes.slice(0, 2).map((n) => <div key={n.key}>{n.node}</div>)}
+        onPick={pickColor}
+        footer={colorSelected !== null && colorSelected === lead.colorPreset ? COLORS.savedToLead : undefined}
+      />
     </div>,
     document.body,
   );

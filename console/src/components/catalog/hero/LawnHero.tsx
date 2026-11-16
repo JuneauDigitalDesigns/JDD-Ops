@@ -171,7 +171,8 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
                       className="mt-[3px] block text-[11.5px] font-semibold leading-none"
                       style={{
                         color: on
-                          ? 'color-mix(in srgb, var(--ink-panel-2) 60%, var(--on-ink))'
+                          // 82%, not 60%: "Mar to Oct" was 3.7 to 4.0:1 on the selected chip (2026-11-15).
+                          ? 'color-mix(in srgb, var(--ink-panel-2) 82%, var(--on-ink))'
                           : 'var(--on-ink-soft)',
                       }}
                     >
@@ -214,7 +215,8 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
             <p className="mt-1.5 text-[14px] text-inkSoft">We&rsquo;ll call you back with a quote.</p>
             <span
               className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-bold text-accent"
-              style={{ background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))' }}
+              // 6% tint, not 12%: --accent-text is AA on the ground, and was 4.3:1 on the stronger tint.
+              style={{ background: 'color-mix(in srgb, var(--accent) 6%, var(--bg))' }}
             >
               Plan: {plan.label}
             </span>

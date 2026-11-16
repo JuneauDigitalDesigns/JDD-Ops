@@ -7,6 +7,8 @@ import { arrayMove } from '@dnd-kit/sortable';
 import type { SiteContent } from '@/data/site';
 import { VERTICALS, presetFor, type VerticalId } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
+import { studioSeedPalette, withColorPreset } from '@/lib/colorPresetEdits';
+import type { PresetPalette } from '@/data/palette-presets';
 import { stepVariants, stepTransition } from '@/lib/step-motion';
 import { defaultSkin, isValidSkin, type SkinId } from '@/lib/skins';
 import type { CopyBrief } from '@jdd/schema';
@@ -141,7 +143,9 @@ function freshBundle(seed: SiteContent | null): WizardBundle {
     generated: null,
     // When a vertical template seeds the site, the template owns the palette + type: seed those
     // as edits so the whole site renders the template's colors from the first paint.
-    edits: tmpl ? { 'brand.palette': preset.brand.palette, 'brand.typography': preset.brand.typography } : {},
+    // The palette is the template default, or the template's preset the site already carries (a
+    // lead's pick from the sales preview: lib/colorPresetEdits.ts studioSeedPalette).
+    edits: tmpl ? { 'brand.palette': studioSeedPalette(vertical, seed), 'brand.typography': preset.brand.typography } : {},
     selections: {},
     skins: {},
     order: [],
@@ -616,16 +620,16 @@ export default function BuildWizard({
       return Object.keys(next).length ? (next as Partial<SiteContent>) : null;
     });
   }, [intakeCheckpoint]);
-  // The Styles/Text reset buttons live in the Studio control bar — one undo step on the Studio stack.
+  // The Reset text edits button lives in the Studio control bar — one undo step on the Studio stack.
   const resetEdits = useCallback(() => {
     studioCheckpoint();
     setEdits({});
   }, [studioCheckpoint]);
-  const resetStyles = useCallback(() => {
+  // A colour preset from the Studio's Colors drawer: the whole palette, one undo step on the Studio
+  // stack (lib/colorPresetEdits.ts says what else it clears).
+  const applyColorPreset = useCallback((palette: PresetPalette) => {
     studioCheckpoint();
-    setEdits((e) => Object.fromEntries(
-      Object.entries(e).filter(([k]) => !k.startsWith('overrides.') && !k.startsWith('sectionStyles.')),
-    ));
+    setEdits((e) => withColorPreset(e, palette));
   }, [studioCheckpoint]);
   // Replace the whole working copy from the JSON editor: the pasted object becomes the
   // imported baseline and per-field edits/generated are cleared so it's authoritative.
@@ -669,38 +673,6 @@ export default function BuildWizard({
         : (current.name === name ? current.skin : (current.skin && isValidSkin(name, current.skin) ? current.skin : undefined));
       return { ...prev, chrome: { ...prev.chrome, [categoryId]: { categoryId, name, skin: nextSkin } } };
     });
-  }, [studioCheckpoint]);
-  /** Change the skin of a section already placed on a page, without touching its variant. Keyed by
-   *  section id (two sections of one category can coexist on a page); falls back to categoryId for
-   *  any legacy section that predates ids. */
-  const setSectionSkin = useCallback((route: string, sectionId: string, skin: SkinId) => {
-    studioCheckpoint();
-    setSiteComposition((prev) => ({
-      ...prev,
-      pages: prev.pages.map((p) =>
-        p.route === route
-          ? { ...p, sections: p.sections.map((s) => ((s.id ?? s.categoryId) === sectionId ? { ...s, skin } : s)) }
-          : p,
-      ),
-    }));
-  }, [studioCheckpoint]);
-  /** Swap a placed section's VARIANT in place (e.g. ServicesGrid → ServicesPanel), resetting its
-   *  skin to the new variant's default. Keyed by section id. */
-  const setSectionVariant = useCallback((route: string, sectionId: string, name: string) => {
-    studioCheckpoint();
-    setSiteComposition((prev) => ({
-      ...prev,
-      pages: prev.pages.map((p) =>
-        p.route === route
-          ? {
-              ...p,
-              sections: p.sections.map((s) =>
-                (s.id ?? s.categoryId) === sectionId ? { ...s, name, skin: defaultSkin(name) } : s,
-              ),
-            }
-          : p,
-      ),
-    }));
   }, [studioCheckpoint]);
 
   // ── Builder setters (legacy layer used by deploy-diff reverts) ───────────
@@ -1003,11 +975,9 @@ export default function BuildWizard({
                   slug={slug}
                   onApplyVerticalTemplate={(id) => applyVertical(id)}
                   onSetChrome={setChrome}
-                  onSetSectionSkin={setSectionSkin}
-                  onSetSectionVariant={setSectionVariant}
                   setField={setField}
                   onResetEdits={resetEdits}
-                  onResetStyles={resetStyles}
+                  onApplyColorPreset={applyColorPreset}
                   onUndo={studioHistory.undo}
                   onRedo={studioHistory.redo}
                   canUndo={studioHistory.canUndo}

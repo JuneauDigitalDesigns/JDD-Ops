@@ -15,6 +15,7 @@ import { isPublicHost } from '@/lib/leadScan';
 import { LEAD_TRADE_VERTICALS, type LeadReview, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
 import type { LeadPatch } from '@/lib/leadQueue';
 import { SALES_ACTIVITY, SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
+import { colorPresetById } from '@/data/palette-presets';
 
 export interface SalesBody {
   websiteUrl?: unknown;
@@ -26,6 +27,7 @@ export interface SalesBody {
   scanAllowed?: unknown;
   services?: unknown;
   scanDismissed?: unknown;
+  colorPreset?: unknown;
 }
 
 type Out = { ok: true; patch: LeadPatch; activity: { kind: string; text: string }[] } | { ok: false; error: string };
@@ -186,6 +188,14 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
       patch.scanAllowedAt = null;
       activity.push({ kind: 'scan', text: SALES_ACTIVITY.scanDisallowed });
     }
+  }
+  // The site preview's Colors drawer pick (2026-11-15, D4). No activity line: there is no approved
+  // wording for one, and the card shows nothing about it.
+  if (body.colorPreset !== undefined) {
+    if (typeof body.colorPreset !== 'string' || !colorPresetById(body.colorPreset)) {
+      return { ok: false, error: 'colorPreset must be a preset id.' };
+    }
+    patch.colorPreset = body.colorPreset;
   }
   return { ok: true, patch, activity };
 }

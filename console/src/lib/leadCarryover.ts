@@ -28,13 +28,29 @@ import { getPath, setPath } from '@/lib/merge';
 import { hasValue, leadPaths, LEAD_FACTS_KEY } from '@/lib/intake-sources';
 
 export { LEAD_FACTS_KEY, leadPaths, isLeadPath } from '@/lib/intake-sources';
-import { VERTICAL_PRESETS } from '@/lib/verticals';
+import { VERTICAL_PRESETS, presetFor } from '@/lib/verticals';
+import { resolvePalette } from '@jdd/schema';
+import { PALETTE_SLOTS } from '@/data/palette-presets';
 import { isSampleIdentity, isSampleList } from '@/lib/presetIdentity';
 import { isSampleReview } from '@/lib/sampleReviews';
 
 type Json = Record<string, unknown>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * Palettes that are nobody's choice: every template default (what presetFor renders) and the palette
+ * the onboarding form resolves when the client skipped the colour step. Compared slot by slot, case
+ * blind, on the slots the default names (the skipped-step default has no accent2).
+ */
+const DEFAULT_PALETTES: Json[] = [
+  ...Object.keys(VERTICAL_PRESETS).map((v) => presetFor(v).brand.palette as unknown as Json),
+  resolvePalette(undefined) as unknown as Json,
+];
+const slot = (p: unknown, s: string) => String((p as Json | null)?.[s] ?? '').trim().toLowerCase();
+function isDefaultPalette(value: unknown): boolean {
+  return DEFAULT_PALETTES.some((d) => PALETTE_SLOTS.every((s) => !hasValue(d[s]) || slot(d, s) === slot(value, s)));
+}
 
 /** True when `value` is what some vertical preset holds at `path`. */
 function isPresetValue(path: string, value: unknown): boolean {
@@ -64,6 +80,10 @@ export function suppliedAt(path: string, value: unknown): boolean {
       return hasValue((value as Json)?.address);
     case 'extensions.hours':
       return Object.values((value as Json) ?? {}).some(hasValue);
+    case 'brand.palette':
+      // A colour preset the operator picked, or colours the client chose in onboarding. Not a
+      // template default, and not what the form resolves for a skipped colour step (2026-11-15).
+      return !isDefaultPalette(value);
     default:
       return true;
   }

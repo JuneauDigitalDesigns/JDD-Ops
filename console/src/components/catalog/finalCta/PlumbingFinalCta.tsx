@@ -60,8 +60,10 @@ export default function PlumbingFinalCta({
       className="relative isolate overflow-hidden py-16 text-onInk lg:py-24"
       style={{
         background:
-          'radial-gradient(900px 340px at 12% -20%, color-mix(in srgb, var(--on-ink) 16%, transparent), transparent 62%),' +
-          'linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, var(--on-ink)), color-mix(in srgb, var(--accent) 55%, var(--ink-panel)))',
+          // Deeper than the approved mockup's 92%-accent top stop and 16% glow, which put the eyebrow,
+          // emphasis and body text at 2.4 to 3.2:1 (measured 2026-11-15, colour presets D6).
+          'radial-gradient(900px 340px at 12% -20%, color-mix(in srgb, var(--on-ink) 4%, transparent), transparent 62%),' +
+          'linear-gradient(135deg, color-mix(in srgb, var(--accent) 46%, var(--ink-panel)), color-mix(in srgb, var(--accent) 26%, var(--ink-panel)))',
       }}
     >
       <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">

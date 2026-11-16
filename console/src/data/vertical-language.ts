@@ -1,5 +1,18 @@
 import type { SkinId } from '@/lib/skins';
 import type { VerticalId } from '@/lib/verticals';
+import { defaultColorPreset } from '@/data/palette-presets';
+
+/**
+ * A trade's palette axis IS its template-default colour preset (data/palette-presets.ts, approved
+ * 2026-11-15). Read from there, so the language and the Colors drawer can never hold two different
+ * "approved" palettes. The seven authored slots only; accent2 rides on the preset itself.
+ */
+function defaultPalette(id: VerticalId): VerticalLanguage['palette'] {
+  const p = defaultColorPreset(id);
+  if (!p) throw new Error(`vertical-language: no default colour preset for ${id}`);
+  const { accent, accentFg, bg, bgSoft, ink, inkSoft, rule } = p.palette;
+  return { accent, accentFg, bg, bgSoft, ink, inkSoft, rule };
+}
 
 /**
  * A vertical's design language: EXACTLY four axes (decision 35), layered over the one shared
@@ -55,18 +68,7 @@ export type VerticalLanguage = {
 export const VERTICAL_LANGUAGES: Record<string, VerticalLanguage> = {
   hvac: {
     pairingId: 'oswald',
-    palette: {
-      // The approved Northstar Standard mockup's own tokens — warm orange accent, navy
-      // structural ink, pure-white ground. See the file header for why this is now the
-      // authority rather than a second, contradicting source.
-      accent: '#E0602C',
-      accentFg: '#FFFFFF',
-      bg: '#FFFFFF',
-      bgSoft: '#F4F6F8',
-      ink: '#13293F',
-      inkSoft: '#4C5E74',
-      rule: '#E2E8F0',
-    },
+    palette: defaultPalette('hvac'),
     photography: {
       subjects: [
         'a technician servicing an outdoor condenser unit',
@@ -93,15 +95,7 @@ export const VERTICAL_LANGUAGES: Record<string, VerticalLanguage> = {
    */
   roofing: {
     pairingId: 'archivo',
-    palette: {
-      accent: '#B4512A',
-      accentFg: '#FFFFFF',
-      bg: '#FFFFFF',
-      bgSoft: '#F5F2EF',
-      ink: '#231D1A',
-      inkSoft: '#5B4F48',
-      rule: '#E2D9D2',
-    },
+    palette: defaultPalette('roofing'),
     photography: {
       subjects: [
         'a roofer installing architectural shingles on a residential roof',
@@ -126,15 +120,7 @@ export const VERTICAL_LANGUAGES: Record<string, VerticalLanguage> = {
    */
   'lawn-care': {
     pairingId: 'figtree',
-    palette: {
-      accent: '#2F7A33',
-      accentFg: '#FFFFFF',
-      bg: '#FCFCF8',
-      bgSoft: '#EFF3E9',
-      ink: '#16251A',
-      inkSoft: '#4C5F50',
-      rule: '#D8E2D0',
-    },
+    palette: defaultPalette('lawn-care'),
     photography: {
       subjects: [
         'a lawn technician mowing a residential front yard',
@@ -161,15 +147,7 @@ export const VERTICAL_LANGUAGES: Record<string, VerticalLanguage> = {
    */
   'car-detailing': {
     pairingId: 'bricolage',
-    palette: {
-      accent: '#C9A14B',
-      accentFg: '#0D0E12',
-      bg: '#0D0E12',
-      bgSoft: '#14161C',
-      ink: '#F2F4F8',
-      inkSoft: '#A3ADBC',
-      rule: '#262A33',
-    },
+    palette: defaultPalette('car-detailing'),
     photography: {
       subjects: [
         'a detailer polishing a car hood under studio lighting',
@@ -194,15 +172,7 @@ export const VERTICAL_LANGUAGES: Record<string, VerticalLanguage> = {
    */
   plumbing: {
     pairingId: 'schibsted',
-    palette: {
-      accent: '#1E6FA8',
-      accentFg: '#FFFFFF',
-      bg: '#FFFFFF',
-      bgSoft: '#EEF4F8',
-      ink: '#10212E',
-      inkSoft: '#4C6274',
-      rule: '#D7E3EC',
-    },
+    palette: defaultPalette('plumbing'),
     photography: {
       subjects: [
         'a plumber soldering a copper pipe under a sink',
