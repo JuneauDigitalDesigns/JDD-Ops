@@ -144,7 +144,6 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ObjectionCategory | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(DEFAULT_OBJECTION);
-  const [annual, setAnnual] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
   const [calc, setCalc] = useState({ calls: '', job: '', rec: '' });
   const [copied, setCopied] = useState(false);
@@ -366,7 +365,6 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
           <SearchResultsView
             results={results}
             ctx={ctx}
-            annual={annual}
             planInterest={planInterest}
             onSetPlan={onSetPlan}
           />
@@ -379,8 +377,6 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
         ) : tab === 'plans' ? (
           <PlansView
             rows={PLAN_ROWS}
-            annual={annual}
-            setAnnual={setAnnual}
             planInterest={planInterest}
             onSetPlan={onSetPlan}
           />
@@ -521,15 +517,11 @@ function Cell({ cell }: { cell: PlanCell }) {
 
 function PlansView({
   rows,
-  annual,
-  setAnnual,
   planInterest,
   onSetPlan,
   q = '',
 }: {
   rows: PlanRow[];
-  annual: boolean;
-  setAnnual?: (v: boolean) => void;
   planInterest: PlanInterest | null;
   onSetPlan: (plan: PlanInterest | null) => void;
   q?: string;
@@ -537,30 +529,7 @@ function PlansView({
   const hl = (id: PlanInterest) => (planInterest === id ? { background: 'rgba(31, 111, 120, 0.10)' } : undefined);
   return (
     <>
-      {setAnnual && (
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex gap-[3px] rounded-[10px] border p-[3px]" style={{ borderColor: 'var(--rule-strong)' }} role="group" aria-label="Billing">
-            {[
-              { v: false, label: PLAN_UI.monthly },
-              { v: true, label: PLAN_UI.annual },
-            ].map((o) => (
-              <button
-                key={o.label}
-                type="button"
-                aria-pressed={annual === o.v}
-                onClick={() => setAnnual(o.v)}
-                className="rounded-[7px] px-3 py-1 text-xs font-medium"
-                style={annual === o.v ? { background: 'var(--fg)', color: 'var(--bg)' } : { color: 'var(--fg-2)' }}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <span className="mono text-[11px]" style={{ color: 'var(--ok)' }}>
-            {PLAN_UI.monthsFree}
-          </span>
-        </div>
-      )}
+      {/* Month to month only (Terms of Service v6.0): no annual prices or billing toggle. */}
       <table className="w-full table-fixed border-separate border-spacing-0 text-[12.5px]">
         <colgroup>
           <col style={{ width: '34%' }} />
@@ -591,9 +560,9 @@ function PlansView({
                     )}
                     <span className="text-xs font-semibold uppercase tracking-[0.08em] text-fg2">{t.name}</span>
                     <span className="font-display text-[26px] font-bold leading-none tabular-nums text-fg">
-                      {annual ? t.annual : t.monthly}
+                      {t.monthly}
                       <small className="ml-px font-body text-[11px] font-medium text-fg3">
-                        {annual ? PLAN_UI.perYear : PLAN_UI.perMonth}
+                        {PLAN_UI.perMonth}
                       </small>
                     </span>
                     <span className="text-[10.5px] font-normal text-fg3">{t.setup}</span>
@@ -818,13 +787,11 @@ function MissedCallsCalculator({
 function SearchResultsView({
   results,
   ctx,
-  annual,
   planInterest,
   onSetPlan,
 }: {
   results: ReturnType<typeof searchSalesTool>;
   ctx: AnswerCtx;
-  annual: boolean;
   planInterest: PlanInterest | null;
   onSetPlan: (plan: PlanInterest | null) => void;
 }) {
@@ -856,7 +823,7 @@ function SearchResultsView({
       {planRows.length > 0 && (
         <>
           {head('plans')}
-          <PlansView rows={planRows} annual={annual} planInterest={planInterest} onSetPlan={onSetPlan} q={ctx.q} />
+          <PlansView rows={planRows} planInterest={planInterest} onSetPlan={onSetPlan} q={ctx.q} />
         </>
       )}
     </>

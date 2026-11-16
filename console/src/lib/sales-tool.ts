@@ -197,25 +197,23 @@ export interface PlanTier {
   id: TierId;
   name: string;
   line: string;
-  /** Schedule A monthly price and annual prepay (ten months of the monthly). */
+  /**
+   * Schedule A monthly price. Month to month only: Terms of Service v6.0 removed the annual prepay
+   * (agency PR #150), so there is no annual price to quote (2026-11-16).
+   */
   monthly: string;
-  annual: string;
   setup: string;
 }
 
 export const PLAN_UI = {
-  monthly: 'Monthly',
-  annual: 'Annual',
-  monthsFree: '2 months free',
   perMonth: '/mo',
-  perYear: '/yr',
   theirPick: 'Their pick',
 } as const;
 
 export const TIERS: PlanTier[] = [
-  { id: 'starter', name: 'Starter', line: 'Reports every lead', monthly: '$197', annual: '$1,970', setup: '+ $297 setup' },
-  { id: 'growth', name: 'Growth', line: 'Works them like a team would', monthly: '$497', annual: '$4,970', setup: '+ $297 setup' },
-  { id: 'enterprise', name: 'Enterprise', line: 'For more than one shop', monthly: '$1,097', annual: '$10,970', setup: '+ $697 setup' },
+  { id: 'starter', name: 'Starter', line: 'Reports every lead', monthly: '$197', setup: '+ $297 setup' },
+  { id: 'growth', name: 'Growth', line: 'Works them like a team would', monthly: '$497', setup: '+ $297 setup' },
+  { id: 'enterprise', name: 'Enterprise', line: 'For more than one shop', monthly: '$1,097', setup: '+ $697 setup' },
 ];
 
 /**
@@ -239,10 +237,17 @@ export interface PlanRow {
   cells: [PlanCell, PlanCell, PlanCell];
 }
 
+/** The portal row's label today (v1 campaign): opt-in, after calls. */
+export const PLAN_ROW_TEXT = 'Leads in the portal, with an opt-in text after each call';
+/** For when the v2 owner-text campaign is live (new-lead texts, calls and website). Shown nowhere yet. */
+export const PLAN_ROW_TEXT_V2 = 'Leads in the portal, with an opt-in text for each new lead';
+
 export const PLAN_ROWS: PlanRow[] = [
   { label: 'Website', cells: [text('1'), text('1'), text('2 to 3')] },
   { label: 'AI receptionist and number', cells: [yes, yes, text('One per site')] },
-  { label: 'Leads in the portal, with a text', cells: [yes, yes, yes] },
+  // NEW wording 2026-11-16 (awaiting Xander): texts are opt-in and only after calls the receptionist
+  // handles, under the live campaign (v1). PLAN_ROW_TEXT_V2 replaces it when the v2 campaign is live.
+  { label: PLAN_ROW_TEXT, cells: [yes, yes, yes] },
   { label: 'Web form callback in about a minute', cells: [no, yes, yes] },
   { label: 'Customer pipeline', cells: [no, yes, yes] },
   { label: 'Customer texts and Google reviews', cells: [no, gate, gate] },
@@ -288,6 +293,13 @@ export interface Objection {
   /** Extra words a search should find this by. Never shown. */
   keywords: string;
 }
+
+/** "What if it can't answer something?" today (v1 campaign): the text is opt-in and after calls. */
+export const CANT_ANSWER =
+  "It takes their details and puts the lead in your portal. It doesn't guess. If you opt in, you get a text summary after every call it handles.";
+/** The same answer for when the v2 owner-text campaign is live. Shown nowhere yet. */
+export const CANT_ANSWER_V2 =
+  "It takes their details, puts the lead in your portal, and if you opt in, texts you that it's there. It doesn't guess.";
 
 export const OBJECTIONS: Objection[] = [
   {
@@ -343,7 +355,8 @@ export const OBJECTIONS: Objection[] = [
     id: 'cant-answer',
     category: 'ai',
     says: "What if it can't answer something?",
-    answer: "It takes their details, puts the lead in your portal, and texts you that it's there. It doesn't guess.",
+    // NEW wording 2026-11-16 (awaiting Xander), like k10: opt-in, after calls. CANT_ANSWER_V2 is for later.
+    answer: CANT_ANSWER,
     answeredBy: 'k4',
     keywords: 'cant answer question wrong mistake make up',
   },
@@ -484,7 +497,7 @@ export function allVisibleCopy(): string[] {
     ...FLOW.map((f) => f.label),
     ...KEY_POINT_GROUPS.flatMap((g) => [g.label, ...g.points.flatMap((p) => [p.title, p.line])]),
     ...Object.values(PLAN_UI),
-    ...TIERS.flatMap((t) => [t.name, t.line, t.monthly, t.annual, t.setup]),
+    ...TIERS.flatMap((t) => [t.name, t.line, t.monthly, t.setup]),
     ...PLAN_ROWS.map((r) => r.label),
     ...cells,
     ...PLAN_FOOTNOTES,
