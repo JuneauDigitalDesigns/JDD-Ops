@@ -12,7 +12,7 @@ import {
 } from '@jdd/schema';
 import type { A2pEnums } from '@/lib/a2pChain';
 import { A2pRegistrationPanel } from '@/components/manage/MessagingSection';
-import { orderFormValues, orderSaveBody } from '@/lib/closeOrderForm';
+import { orderFormValues, orderSaveBody, orderVersion, saveRefusal, saveRefusalText } from '@/lib/closeOrderForm';
 import { checkSiteId } from '@/lib/siteId';
 import ReadinessStrip from './ReadinessStrip';
 import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } from '@stripe/stripe-js';
@@ -83,6 +83,8 @@ export default function CloseWizard({
   const [terms, setTerms] = useState<TermsView | null>(null);
   const [prices, setPrices] = useState<Prices | null>(null);
   const [formSeed, setFormSeed] = useState<OperatorOrder | null>(initialFormSeed);
+  // Why the Order step was just reloaded from the saved order, shown on it once.
+  const [orderNotice, setOrderNotice] = useState<string | null>(null);
 
   // The order as it is now. The page's copy can be older: the wizard moves from Order to Terms in
   // the browser, and Next can reuse the page it rendered on the way in, before the save, when
@@ -170,10 +172,16 @@ export default function CloseWizard({
             lead={lead}
             order={order}
             seed={formSeed}
+            notice={orderNotice}
             prices={prices}
             verticals={verticals}
             onPlanChange={setDraftPlan}
+            onStale={(o, text) => {
+              setOrder(o);
+              setOrderNotice(text);
+            }}
             onSaved={(o, t) => {
+              setOrderNotice(null);
               setOrder(o);
               setTerms(t);
               setStep('terms');
@@ -353,18 +361,23 @@ function OrderStep({
   lead,
   order,
   seed,
+  notice,
   prices,
   verticals,
   onPlanChange,
+  onStale,
   onSaved,
 }: {
   lead: LeadInfo;
   order: OperatorOrder | null;
   /** A cancelled order to start the fields from when there is no live one. */
   seed: OperatorOrder | null;
+  notice: string | null;
   prices: Prices | null;
   verticals: { id: string; label: string }[];
   onPlanChange: (plan: Plan) => void;
+  /** The save was refused because the order was saved since this form loaded: load that one. */
+  onStale: (stored: OperatorOrder, text: string) => void;
   onSaved: (order: OperatorOrder, terms: TermsView) => void;
 }) {
   // Every field starts from the saved order (or, starting over, the cancelled one); the wizard
@@ -387,7 +400,7 @@ function OrderStep({
   const [forwardingNumber, setForwardingNumber] = useState(init.forwardingNumber);
   const [slugState, setSlugState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(notice);
 
   // A Site ID already claimed by THIS order is available by definition.
   useEffect(() => {
@@ -407,15 +420,21 @@ function OrderStep({
 
 
   async function save(): Promise<void> {
+    const body = orderSaveBody(lead.id, {
+      plan, period, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber,
+    });
+    // Never a blank over a saved value (lib/closeOrderForm.ts); the console route checks it again
+    // against the order as stored, along with which save this form was loaded from.
+    const refused = saveRefusal(order, body, orderVersion(order));
+    if (refused) return setError(saveRefusalText(refused));
     setBusy(true);
     setError(null);
-    const { ok, data } = await post<{ order: OperatorOrder } & TermsView>(
-      '/api/sales/orders',
-      orderSaveBody(lead.id, {
-        plan, period, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber,
-      }),
-    );
+    const { ok, data } = await post<{ order: OperatorOrder | null } & TermsView>('/api/sales/orders', {
+      ...body,
+      basedOn: orderVersion(order),
+    });
     setBusy(false);
+    if (!ok && data.code === 'stale' && data.order) return onStale(data.order, data.error ?? '');
     if (!ok || !data.order) return setError(data.error ?? 'Could not save the order.');
     onSaved(data.order, { script: data.script, termsHash: data.termsHash, totals: data.totals });
   }
