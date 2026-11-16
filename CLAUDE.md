@@ -698,8 +698,17 @@ the recorded responses are `test/fixtures/google/`.
 - **The token file belongs to the account, not the site** (`google592bd3dd36f20226.html` for every
   site). The console export writes it into `public/` on every export (`writeVerificationFile`);
   Google re-checks it, and JDD's ownership ends when it is gone.
+- **Every site is verified at go-live (D1, Xander, 2026-11-16).** Google collects a property's data
+  only from the day it is added to an account (support.google.com/webmasters/answer/34592), so a
+  site added only when it buys the add-on would start with nothing. Every Deploy that pushes starts
+  `verifyAfterDeploy` (`console/src/lib/searchConsoleSetup.ts`), not awaited: if the live address
+  isn't verified yet it waits up to 15 minutes for the new build to serve the token file, then sets
+  the property up with **no owner** (adding one makes Google email the client; verification is
+  JDD's own). The audit log has `search-console.auto-verify`. The /manage Set up button stays, for
+  adding the client as an owner and for a run that timed out. One Google account holds at most
+  1,000 properties, and each custom domain is one.
 - **A property is one host**: `https://<host>/`. A custom domain attached later is a NEW property;
-  `/api/manage/search-console/verify` sets up whatever host Vercel reports as live.
+  both the deploy and `/api/manage/search-console/verify` set up whatever host Vercel reports as live.
 - **The client is added with `webResource.update`** and shows as "Owner", but is a *delegated*
   owner with no token. Google: once no verified owner is left, delegated owners lose access after
   an unpublished grace period.
@@ -710,6 +719,14 @@ the recorded responses are `test/fixtures/google/`.
 - **The search profile** (`lib/search-profile.js`, KV `jdd:seo:profile:v1:{acctScope}:{slug}`) is
   what the agency's weekly job (Monday 08:00 UTC, every site every run) knows about a site: towns, hubs, services and their terms, spokes.
   Published on verify, refreshed after every export of a verified site.
+- **Search Growth is a paid add-on ($197/month a site, every tier; decided 2026-11-16).** The weekly
+  job's proposals, the client's page-addition notices and the facts wizard run only for a site
+  whose `PortalSite.searchAddon` says it has it (`hasSearchGrowth`, agency `app/lib/search-growth.ts`;
+  "ending" keeps it until `endsAt`). Billing is the only writer of `searchAddon` (the Stripe webhook
+  mirror). A verified site without it gets one readiness read a week instead: one Google query over
+  the L12 window, counts only (`jdd:seo:ready:v1:{acct}:{slug}`: days since verification, new pages
+  the rules would propose), never stored search data or a proposal. The portal offer, billing and the
+  close wizard's add-on are separate work, still waiting for wording approval.
 
 **Page additions (2026-11-14, W60–W130 approved).** A proposal record carries a `stage` the
 client's portal notice follows: review → waiting (Ask the client for facts: approves the page and

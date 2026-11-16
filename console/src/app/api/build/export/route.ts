@@ -36,6 +36,7 @@ import { loadUiPinRules } from '@/lib/uiPinRules';
 import { loadSiteLayout } from '@/lib/siteLayout';
 import { loadSearchConsole } from '@/lib/searchConsoleLib';
 import { refreshSearchProfileAfterExport } from '@/lib/searchProfileStore';
+import { verifyAfterDeploy } from '@/lib/searchConsoleSetup';
 import { refreshCallProfileAfterExport } from '@/lib/callProfileStore';
 import { readApprovedSpokesFor } from '@/lib/approvedSpokesStore';
 import { unapprovedSpokeRoutes } from '@/lib/spokeApprovals';
@@ -972,6 +973,11 @@ export async function POST(req: Request) {
         // refreshed from what just shipped, so the weekly job sees new towns, hubs and spokes.
         // Silent and best-effort: a KV problem never fails a deploy.
         if (pushed) await refreshSearchProfileAfterExport(slug).catch(() => null);
+
+        // D1 (Xander, 2026-11-16): every site is verified in Search Console at go-live, so Google
+        // collects its search data from day one. Started, not awaited: it waits for this build to
+        // serve the token file (up to 15 minutes), adds no owner, and never fails a deploy.
+        if (pushed) void verifyAfterDeploy(slug).catch(() => null);
 
         // The missed-call reconcile's view of this site (agent, base, clone hook), kept current.
         // Same terms: best-effort, refuses a master base or hook, never fails a deploy.
