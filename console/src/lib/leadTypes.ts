@@ -20,6 +20,7 @@
  */
 
 import type { ReviewSource } from '@jdd/schema';
+import type { SocialPlatform } from './leadSocialPages';
 
 /**
  * The board's stages (Xander, 2026-11-15). There is no "won": a won lead is a New client, and only
@@ -113,6 +114,30 @@ export interface QueuedLead {
    * Carried into the client's palette on conversion unless onboarding gives one (leadSitePatch).
    */
   colorPreset?: string;
+
+  // ── Cold-call script (2026-11-16) ──────────────────────────────────────────────────────────
+  // The business's overall Google numbers, typed on the card, for the script's "[X] stars with [X]
+  // reviews". Separate from `reviews` above, which exist only to show on the preview site: never
+  // derived from them, never carried into them. Nothing scans these (no scan or Places data holds
+  // a rating), and a card save never blanks one (lib/leadSalesInput.ts).
+
+  /** Overall Google rating, 1 to 5, one decimal place (4.7). */
+  googleRating?: number;
+  /** Total Google review count. */
+  googleReviewCount?: number;
+
+  /**
+   * The business's social pages, typed on the Business tab (2026-11-16), in the order added.
+   * lib/leadSocialPages.ts: a save never blanks them.
+   */
+  socialPages?: LeadSocialPage[];
+}
+
+/** One social page: the platform, picked from a list with Other, and the page's link. */
+export interface LeadSocialPage {
+  platform: SocialPlatform;
+  /** An absolute http(s) link. */
+  url: string;
 }
 
 /** Why a scanned image was not kept (lib/photoCheck.ts, lib/leadScan.ts). */

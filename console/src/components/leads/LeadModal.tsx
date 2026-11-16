@@ -29,6 +29,7 @@ import { previewVertical, verticalLabel } from '@/lib/lead-preview';
 import { SOURCE_ICON } from './LeadCard';
 import SalesTool from './SalesTool';
 import BusinessTab, { type SalesPatch } from './BusinessTab';
+import { GOOGLE_FIELD_LABEL, formatRating, formatReviewCount, parseGoogleRating, parseGoogleReviewCount } from '@/lib/cold-call-script';
 
 const PLAN_LABEL: Record<string, string> = {
   starter: 'Starter',
@@ -70,11 +71,12 @@ function signupUrl(siteUrl: string, plan: string | null): string {
  * keystroke.
  */
 function EditField({
-  label, value, type = 'text', format, valid, onSave, missingLabel, autoEdit,
+  label, value, type = 'text', inputMode, format, valid, onSave, missingLabel, autoEdit,
 }: {
   label: string;
   value: string | undefined | null;
   type?: string;
+  inputMode?: 'decimal' | 'numeric';
   /** Reformats as it's typed (the phone, lib/phoneInput.ts): prev, next and caret in; value and caret out. */
   format?: (prev: string, next: string, caret: number) => { value: string; caret: number };
   /** Only a value this accepts is saved (the phone: a complete US number). */
@@ -131,6 +133,7 @@ function EditField({
           autoFocus
           ref={inputRef}
           type={type}
+          inputMode={inputMode}
           value={draft}
           onChange={(e) => {
             setRefused(false);
@@ -579,6 +582,26 @@ export default function LeadModal({
                       <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
                       <EditField label="Phone" value={lead.phone} type="tel" format={typePhone} valid={isCompleteUsPhone} onSave={(v) => { if (v) run({ phone: v }); }} />
                       <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
+                      {/* The business's overall Google numbers, for the Script tab's "[X] stars with [X] reviews".
+                          Not the preview's typed reviews. A blank is never sent, like Business and Name. */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <EditField
+                          label={GOOGLE_FIELD_LABEL.googleRating}
+                          value={formatRating(lead.googleRating)}
+                          inputMode="decimal"
+                          valid={(v) => parseGoogleRating(v) !== null}
+                          missingLabel={GOOGLE_FIELD_LABEL.addRating}
+                          onSave={(v) => { const r = parseGoogleRating(v); if (r !== null) run({ googleRating: r }); }}
+                        />
+                        <EditField
+                          label={GOOGLE_FIELD_LABEL.googleReviewCount}
+                          value={formatReviewCount(lead.googleReviewCount)}
+                          inputMode="numeric"
+                          valid={(v) => parseGoogleReviewCount(v) !== null}
+                          missingLabel={GOOGLE_FIELD_LABEL.addReviewCount}
+                          onSave={(v) => { const n = parseGoogleReviewCount(v); if (n !== null) run({ googleReviewCount: n }); }}
+                        />
+                      </div>
                     </div>
                   </section>
 

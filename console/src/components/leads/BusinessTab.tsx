@@ -6,6 +6,10 @@
 // Every change goes to PATCH /api/leads as a whole list (lead-sales-data's contract). A scanned
 // town or service removed here is also recorded in `scanDismissed`, so a rescan doesn't bring it
 // back. The words are in lib/lead-sales-ui-copy.ts and lib/leadSalesCopy.ts.
+//
+// Social pages (2026-11-16): one row per page, a platform from the list and its link. A new row lives
+// only on the card until its link is a link; then the stored list plus that row is saved. A link
+// emptied or broken on a saved row puts the saved one back. Only a row's X removes a page.
 
 import { useEffect, useMemo, useState } from 'react';
 import { Star, X } from '@phosphor-icons/react';
@@ -14,7 +18,8 @@ import { leadFacts } from '@/lib/leadFacts';
 import { SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { CARD } from '@/lib/lead-sales-ui-copy';
 import { chipsFor, previewVertical, verticalLabel } from '@/lib/lead-preview';
-import { LEAD_TRADE_VERTICALS, type LeadTrade, type QueuedLead } from '@/lib/leadTypes';
+import { LEAD_TRADE_VERTICALS, type LeadSocialPage, type LeadTrade, type QueuedLead } from '@/lib/leadTypes';
+import { SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABEL, SOCIAL_UI, normalizeSocialUrl, type SocialPlatform } from '@/lib/leadSocialPages';
 
 export type SalesPatch = {
   websiteUrl?: string | null;
@@ -28,6 +33,11 @@ export type SalesPatch = {
   reviews?: QueuedLead['reviews'];
   /** The site preview's Colors drawer pick (data/palette-presets.ts id). */
   colorPreset?: string;
+  /** The card's Google numbers for the cold-call script. A blank is never sent (it would change nothing). */
+  googleRating?: number;
+  googleReviewCount?: number;
+  /** The whole list of social pages: the stored list plus one change, never a draft. */
+  socialPages?: LeadSocialPage[];
 };
 
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
@@ -83,6 +93,68 @@ function AddBox({ label, placeholder, onAdd }: { label: string; placeholder?: st
         {CARD.add}
       </button>
     </span>
+  );
+}
+
+const FIELD = 'h-7 rounded-[7px] border border-rule bg-transparent px-2 text-xs';
+
+/** One social page row: platform, link, remove. The link saves on blur or Enter, only when it is a link. */
+function SocialRow({
+  platform, url, onPlatform, onUrl, onRemove, autoFocus,
+}: {
+  platform: SocialPlatform;
+  url: string;
+  onPlatform: (p: SocialPlatform) => void;
+  /** Called with a valid, normalized link that differs from `url`. */
+  onUrl: (url: string) => void;
+  onRemove: () => void;
+  autoFocus?: boolean;
+}) {
+  const [draft, setDraft] = useState(url);
+  const [bad, setBad] = useState(false);
+  useEffect(() => setDraft(url), [url]);
+  const commit = () => {
+    const t = draft.trim();
+    if (!t) { setDraft(url); setBad(false); return; } // a blank never saves: the stored link comes back
+    const v = normalizeSocialUrl(t);
+    if (!v) { setBad(true); return; }
+    setBad(false);
+    if (v !== url) onUrl(v);
+  };
+  return (
+    <div className="flex flex-col gap-1 border-b py-1.5" style={{ borderColor: 'var(--rule-weak)' }}>
+      <div className="flex items-center gap-1.5">
+        <select
+          value={platform}
+          onChange={(e) => onPlatform(e.target.value as SocialPlatform)}
+          aria-label={SOCIAL_UI.platform}
+          className={`${FIELD} w-[38%] shrink-0`}
+        >
+          {SOCIAL_PLATFORMS.map((p) => <option key={p} value={p}>{SOCIAL_PLATFORM_LABEL[p]}</option>)}
+        </select>
+        <input
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus={autoFocus}
+          value={draft}
+          placeholder={SOCIAL_UI.url}
+          aria-label={SOCIAL_UI.url}
+          aria-invalid={bad || undefined}
+          onChange={(e) => { setDraft(e.target.value); setBad(false); }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commit(); }
+            // preventDefault is what the card checks; see LeadModal's Esc listener.
+            if (e.key === 'Escape') { e.preventDefault(); setDraft(url); setBad(false); }
+          }}
+          className={`${FIELD} min-w-0 flex-1`}
+          style={bad ? { borderColor: 'var(--danger)' } : undefined}
+        />
+        <button type="button" aria-label={SOCIAL_UI.remove} title={SOCIAL_UI.remove} onClick={onRemove} className="text-fg3 hover:text-fg">
+          <X size={11} />
+        </button>
+      </div>
+      {bad && <p className="text-2xs" style={{ color: 'var(--danger)' }}>{SOCIAL_UI.badUrl}</p>}
+    </div>
   );
 }
 
@@ -148,6 +220,16 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
   function addService(value: string) {
     if (view.services.some((s) => same(s.value, value))) return;
     onPatch({ services: [...typed, value] });
+  }
+
+  // ── Social pages: saved rows from the lead, then rows still being typed (never saved until valid).
+  const pages = lead.socialPages ?? [];
+  const [drafts, setDrafts] = useState<{ key: number; platform: SocialPlatform }[]>([]);
+  const [nextKey, setNextKey] = useState(1);
+  const savePages = (next: LeadSocialPage[]) => onPatch({ socialPages: next });
+  function addDraft() {
+    setDrafts((d) => [...d, { key: nextKey, platform: 'facebook' }]);
+    setNextKey((k) => k + 1);
   }
 
   const pill = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-xs';
@@ -222,6 +304,37 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
             <AddBox label={CARD.addService} onAdd={addService} />
           </div>
           {view.services.length === 0 && <p className="mt-2 text-2xs text-fg3">{CARD.noServices}</p>}
+        </section>
+
+        <section>
+          <h3 className="meta mb-1">{SOCIAL_UI.heading}</h3>
+          {pages.map((p, i) => (
+            <SocialRow
+              key={`${i}-${p.url}`}
+              platform={p.platform}
+              url={p.url}
+              onPlatform={(platform) => savePages(pages.map((x, j) => (j === i ? { ...x, platform } : x)))}
+              onUrl={(url) => savePages(pages.map((x, j) => (j === i ? { ...x, url } : x)))}
+              onRemove={() => savePages(pages.filter((_, j) => j !== i))}
+            />
+          ))}
+          {drafts.map((d) => (
+            <SocialRow
+              key={`draft-${d.key}`}
+              platform={d.platform}
+              url=""
+              autoFocus
+              onPlatform={(platform) => setDrafts((all) => all.map((x) => (x.key === d.key ? { ...x, platform } : x)))}
+              onUrl={(url) => {
+                setDrafts((all) => all.filter((x) => x.key !== d.key));
+                savePages([...pages, { platform: d.platform, url }]);
+              }}
+              onRemove={() => setDrafts((all) => all.filter((x) => x.key !== d.key))}
+            />
+          ))}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Chip dashed onClick={addDraft}>{SOCIAL_UI.add}</Chip>
+          </div>
         </section>
       </div>
     </div>
