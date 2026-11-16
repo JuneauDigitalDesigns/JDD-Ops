@@ -123,6 +123,7 @@ import {
   smsConsentAsk,
   VOICEMAIL_OPTION,
   SIGNED_RECORDING_SETTINGS,
+  RECORDING_RETENTION_SETTINGS,
   voiceConsentInstructions,
   callerDetailsInstructions,
   SPELLING_RULE,
@@ -1233,6 +1234,9 @@ export function clientAgentCreateBody({ businessName, llmId, voiceId }) {
     voicemail_option: VOICEMAIL_OPTION,
     // Recording and log links expire instead of opening for anyone, forever. See lib/voice-consent.js.
     ...SIGNED_RECORDING_SETTINGS,
+    // Retell deletes the recording, transcript and logs one year after the call, as the privacy
+    // policy says. Unset, it keeps them forever. See lib/voice-consent.js.
+    ...RECORDING_RETENTION_SETTINGS,
   };
 }
 
@@ -1272,7 +1276,7 @@ async function createRetellAgent(content, agentPrompt, clientDir) {
     dryLog(`  opening line (begin_message): "${llm.begin_message}"`);
     dryLog(`  prompt: the generator's — refused unless it carries the approved SMS consent ask word for word`);
     dryLog(`would POST https://api.retellai.com/create-agent for "${content.brand.name}", bound to that LLM`);
-    dryLog(`  voicemail: ${agent.voicemail_option.action.type}; analysis fields: ${agent.post_call_analysis_data.map((x) => x.name).join(', ')}`);
+    dryLog(`  voicemail: ${agent.voicemail_option.action.type}; call data kept ${agent.data_storage_retention_days} days; analysis fields: ${agent.post_call_analysis_data.map((x) => x.name).join(', ')}`);
     dryLog(`would record the new LLM id and agent id in ${clientDir}/.env.local`);
     return '<dry-run-agent-id>';
   }

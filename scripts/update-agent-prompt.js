@@ -14,6 +14,7 @@
  *   ... --prompt-only                                         # prompt alone (+ the voicemail hang-up)
  *   ... --voicemail-only                                      # ONLY the voicemail hang-up; no prompt read
  *   ... --signed-recordings-only                              # ONLY the signed recording links; no prompt read
+ *   ... --retention-only                                      # ONLY the 365-day call data retention; no prompt read
  *
  * ── The voicemail hang-up does not wait on the prompt ───────────────────────
  *
@@ -30,6 +31,13 @@
  * it must not wait on a prompt regeneration. The portal has to be on the version that fetches a
  * fresh link at play time before this reaches an agent, or the link Make stores goes dead and
  * the owner's recording with it (lib/voice-consent.js). Calls already made are unaffected.
+ *
+ * ── And so does the call data retention ─────────────────────────────────────
+ *
+ * `data_storage_retention_days: 365` (RECORDING_RETENTION_SETTINGS) is pushed on its own after the
+ * signed links, for the same reason, and `--retention-only` pushes it and nothing else. The client
+ * privacy policy says recordings and transcripts are deleted one year after the call; unset,
+ * Retell keeps them forever. Once Retell deletes a recording the portal can no longer play it.
  *
  * ── Two objects, one command ────────────────────────────────────────────────
  *
@@ -55,7 +63,7 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { buildPostCallAnalysisData, inboundOpeningLine, smsConsentAsk, SIGNED_RECORDING_SETTINGS, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
+import { buildPostCallAnalysisData, inboundOpeningLine, smsConsentAsk, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
 import { applyStoredAiStatement } from '../lib/ai-statement.js';
 import { setRetellAgentConfig } from '../lib/repair-ops.js';
 import { checkPromptHasConsentAsk } from '../lib/onboard-checks.js';
@@ -67,7 +75,7 @@ function fail(msg, err) {
 }
 
 function parseArgs(argv) {
-  const args = { agentId: null, slug: null, file: null, business: null, promptOnly: false, voicemailOnly: false, signedRecordingsOnly: false };
+  const args = { agentId: null, slug: null, file: null, business: null, promptOnly: false, voicemailOnly: false, signedRecordingsOnly: false, retentionOnly: false };
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === '--slug' && argv[i + 1]) {
       args.slug = argv[i + 1];
@@ -84,6 +92,8 @@ function parseArgs(argv) {
       args.voicemailOnly = true;
     } else if (argv[i] === '--signed-recordings-only') {
       args.signedRecordingsOnly = true;
+    } else if (argv[i] === '--retention-only') {
+      args.retentionOnly = true;
     } else if (!args.agentId && !argv[i].startsWith('--')) {
       args.agentId = argv[i];
     }
@@ -104,18 +114,20 @@ function agentIdFromEnvLocal(slug) {
  * decision rather than a copy of it.
  *
  *   voicemail — client agents (`--slug`), first. Not `--file`: that is JDD's own demo line, not
- *               a client callback agent. Not with `--signed-recordings-only`.
- *   signedRecordings — client agents, next and on its own. Not with `--voicemail-only`.
+ *               a client callback agent. Not with another `--…-only` flag.
+ *   signedRecordings — client agents, next and on its own. Not with another `--…-only` flag.
+ *   retention — client agents, next and on its own. Not with another `--…-only` flag.
  *   prompt    — unless one of the `--…-only` flags.
  *   consent   — the prompt push plus the opening disclosure and analysis schema; a client
  *               agent, not `--prompt-only`.
  */
-export function planAgentUpdate({ slug, file, promptOnly = false, voicemailOnly = false, signedRecordingsOnly = false }) {
+export function planAgentUpdate({ slug, file, promptOnly = false, voicemailOnly = false, signedRecordingsOnly = false, retentionOnly = false }) {
   const client = Boolean(slug) && !file;
-  const prompt = !voicemailOnly && !signedRecordingsOnly;
+  const prompt = !voicemailOnly && !signedRecordingsOnly && !retentionOnly;
   return {
-    voicemail: client && !signedRecordingsOnly,
-    signedRecordings: client && !voicemailOnly,
+    voicemail: client && !signedRecordingsOnly && !retentionOnly,
+    signedRecordings: client && !voicemailOnly && !retentionOnly,
+    retention: client && !voicemailOnly && !signedRecordingsOnly,
     prompt,
     consent: client && prompt && !promptOnly,
   };
@@ -143,6 +155,11 @@ async function main() {
     const signed = await setRetellAgentConfig({ apiKey, agentId, patch: SIGNED_RECORDING_SETTINGS });
     if (!signed.ok) fail(`Agent ${agentId} signed recording links not updated: ${signed.reason}`);
     console.log(`✓ Agent ${agentId} signed recording links: ${JSON.stringify(signed.before)} → ${JSON.stringify(signed.after)}`);
+  }
+  if (plan.retention) {
+    const kept = await setRetellAgentConfig({ apiKey, agentId, patch: RECORDING_RETENTION_SETTINGS });
+    if (!kept.ok) fail(`Agent ${agentId} call data retention not updated: ${kept.reason}`);
+    console.log(`✓ Agent ${agentId} call data retention (days): ${JSON.stringify(kept.before?.data_storage_retention_days ?? null)} → ${JSON.stringify(kept.after?.data_storage_retention_days ?? null)}`);
   }
   if (!plan.prompt) return;
 

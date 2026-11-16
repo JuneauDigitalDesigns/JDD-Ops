@@ -18,7 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkLiveAgentSetup } from '../lib/onboard-checks.js';
-import { buildPostCallAnalysisData, inboundOpeningLine, SIGNED_RECORDING_SETTINGS, SIGNED_URL_EXPIRATION_MS, smsConsentAsk, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
+import { buildPostCallAnalysisData, inboundOpeningLine, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, SIGNED_URL_EXPIRATION_MS, smsConsentAsk, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
 import { loadFixture } from './helpers/fixtures.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,7 +47,7 @@ test('the starter fixture as found: its own LLM, but no disclosure, no ask, no s
 /** What update-prompt + onboard.js produce for a client: built from the real wording functions. */
 function correct(business = 'Your HVAC Co.') {
   return {
-    agent: { agent_name: 'Master Agent', post_call_analysis_data: buildPostCallAnalysisData(business), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS },
+    agent: { agent_name: 'Master Agent', post_call_analysis_data: buildPostCallAnalysisData(business), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS, ...RECORDING_RETENTION_SETTINGS },
     llm: { llm_id: 'llm_client_own_000000000000', begin_message: inboundOpeningLine(business), general_prompt: `## CLOSING\nAsk exactly: "${smsConsentAsk(business)}"` },
   };
 }
@@ -71,6 +71,10 @@ test('each missing piece is caught on its own', () => {
     [(x) => { x.agent.opt_in_signed_url = false; }, /recording links never expire/],
     // Signed, but on Retell's 24-hour default: a copied link would last a day.
     [(x) => { delete x.agent.signed_url_expiration_ms; }, /24-hour default/],
+    // Unset, Retell keeps every recording, transcript and log forever.
+    [(x) => { delete x.agent.data_storage_retention_days; }, /kept forever/],
+    // Retell's maximum is 730; the privacy policy promises one year.
+    [(x) => { x.agent.data_storage_retention_days = 730; }, /kept 730 days, not 365/],
     // Said aloud to a caller on 2026-11-04: "That's [spell the name letter by letter] at G as in golf…"
     [(x) => { x.llm.general_prompt += '\nThen say: "That\'s [spell the name letter by letter]."'; }, /square brackets/],
   ];
@@ -99,6 +103,22 @@ test('both test agents as recorded on 2026-11-09 fail: their recording links nev
   }
 });
 
+test('both test agents as recorded fail: their call data is kept forever', () => {
+  // The recorded agents carry no data_storage_retention_days: Retell's "retained forever".
+  for (const live of Object.values(recorded.agents)) {
+    assert.equal(live.agent.data_storage_retention_days, undefined);
+    const today = check(live);
+    assert.equal(today.ok, false);
+    assert.match(today.detail, /kept forever/);
+    assert.match(today.detail, /--retention-only/);
+    assert.doesNotMatch(today.detail, /FAIL:/);
+    // The same agent with the setting no longer reports it (it still fails for its other reasons).
+    const fixed = structuredClone(live);
+    Object.assign(fixed.agent, RECORDING_RETENTION_SETTINGS);
+    assert.doesNotMatch(check(fixed).detail, /kept forever|days, not 365/);
+  }
+});
+
 test('an unreadable agent is "could not check", never a pass', () => {
   assert.equal(checkLiveAgentSetup({ agent: null, llm: null, masterLlmId: MASTER }).ok, null);
 });
@@ -117,6 +137,7 @@ test("a new client's LLM and agent, exactly as onboard.js sends them, pass the l
   assert.equal(agent.response_engine.llm_id, llm.llm_id);
   assert.equal(agent.opt_in_signed_url, true);
   assert.equal(agent.signed_url_expiration_ms, SIGNED_URL_EXPIRATION_MS);
+  assert.equal(agent.data_storage_retention_days, 365);
   const c = checkLiveAgentSetup({ agent, llm, masterLlmId: MASTER });
   assert.equal(c.ok, true, c.detail);
 });
