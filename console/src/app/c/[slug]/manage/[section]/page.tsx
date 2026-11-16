@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getManageClient, isManageable, SLUG_RE } from '@/lib/manageSites';
 import { getOnboardingGate } from '@/lib/onboardingGate';
 import AwaitingOnboarding from '@/components/manage/AwaitingOnboarding';
-import { DEFAULT_SECTION, findSection, MANAGE_SECTIONS } from '@/lib/manageSections';
+import { DEFAULT_SECTION, findSection, MANAGE_SECTIONS, renamedSectionHref } from '@/lib/manageSections';
 import { getPendingOnboardRecord, buildPendingClientContext, pendingKvConfigured } from '@/lib/pendingKv';
 import OverviewSection from '@/components/manage/OverviewSection';
 import EnvironmentSection from '@/components/manage/EnvironmentSection';
@@ -30,10 +30,16 @@ import SectionPlaceholder from '@/components/manage/SectionPlaceholder';
  */
 export default async function ManageSectionPage({
   params,
+  searchParams,
 }: {
   params: { slug: string; section: string };
+  searchParams?: { site?: string | string[] };
 }) {
   if (!SLUG_RE.test(params.slug)) notFound();
+
+  // A renamed section (agreement → terms) keeps its old URL working, ?site= included.
+  const renamed = renamedSectionHref(params.slug, params.section, searchParams?.site);
+  if (renamed) redirect(renamed);
 
   let ctx = await getManageClient(params.slug);
 
@@ -106,7 +112,7 @@ export default async function ManageSectionPage({
       return <MessagingSection enums={await loadA2pEnums()} />;
     case 'portal':
       return <PortalSection />;
-    case 'agreement':
+    case 'terms':
       return <AgreementSection />;
     case 'featured':
       return <FeaturedSection />;

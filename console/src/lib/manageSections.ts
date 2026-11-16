@@ -19,7 +19,7 @@ export type SectionId =
   | 'search'
   | 'messaging'
   | 'portal'
-  | 'agreement'
+  | 'terms'
   | 'featured'
   | 'danger';
 
@@ -29,7 +29,7 @@ export interface ManageSection {
   /** One line under the section title. */
   lede: string;
   /** Key into ManageRail's icon map. */
-  icon: 'gauge' | 'sliders' | 'rocket' | 'globe' | 'microphone' | 'chat' | 'portal' | 'agreement' | 'warning' | 'quotes' | 'search';
+  icon: 'gauge' | 'sliders' | 'rocket' | 'globe' | 'microphone' | 'chat' | 'portal' | 'terms' | 'warning' | 'quotes' | 'search';
   /** Which plans get this section. */
   plans: Plan[];
   /** Rendered visually apart, after a spacer and rule, with a danger-toned icon. */
@@ -107,10 +107,10 @@ export const MANAGE_SECTIONS: ManageSection[] = [
     plans: ALL,
   },
   {
-    id: 'agreement',
-    label: 'Agreement',
+    id: 'terms',
+    label: 'Terms',
     lede: 'Accepted terms from a phone close, the call, and its recording.',
-    icon: 'agreement',
+    icon: 'terms',
     plans: ALL,
   },
   {
@@ -140,3 +140,20 @@ export function findSection(plan: Plan, id: string): ManageSection | undefined {
 }
 
 export const DEFAULT_SECTION: SectionId = 'overview';
+
+/**
+ * Section ids that were renamed, old → new, so a bookmark or an old link still lands on the
+ * section. `agreement` became `terms` when the client contract became the Terms of Service (v6.0).
+ */
+export const RENAMED_SECTIONS: Readonly<Record<string, SectionId>> = { agreement: 'terms' };
+
+/**
+ * Where an old section URL lives now, keeping `?site=` (the enterprise site switcher), or null
+ * when the segment was never renamed.
+ */
+export function renamedSectionHref(slug: string, section: string, site?: string | string[]): string | null {
+  if (!Object.prototype.hasOwnProperty.call(RENAMED_SECTIONS, section)) return null;
+  const s = Array.isArray(site) ? site[0] : site;
+  const qs = s ? `?site=${encodeURIComponent(s)}` : '';
+  return `/c/${slug}/manage/${RENAMED_SECTIONS[section]}${qs}`;
+}

@@ -86,12 +86,12 @@ export default function AgreementSection() {
       const body = (await res.json()) as { agreements?: Row[]; error?: string };
       if (!res.ok) {
         setRows([]);
-        return setError(body.error ?? 'Could not read the agreement.');
+        return setError(body.error ?? 'Could not read the acceptance record.');
       }
       setRows(body.agreements ?? []);
     } catch (err) {
       setRows([]);
-      setError(err instanceof Error ? err.message : 'Could not read the agreement.');
+      setError(err instanceof Error ? err.message : 'Could not read the acceptance record.');
     }
   }, [site.slug]);
 
@@ -103,7 +103,7 @@ export default function AgreementSection() {
   async function attach(orderId: string, file: File) {
     const ok = await confirmWrite({
       title: `Attach ${file.name}`,
-      effect: `Uploads this ${fileSize(file.size)} file to private storage and records its SHA-256 on the agreement. An attached recording can't be replaced.`,
+      effect: `Uploads this ${fileSize(file.size)} file to private storage and records its SHA-256 on the acceptance record. An attached recording can't be replaced.`,
     });
     if (!ok) return;
     setError(null);
@@ -120,15 +120,15 @@ export default function AgreementSection() {
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-8 py-8 lg:px-10">
-      <SectionHeader title="Agreement" lede="Accepted terms from a phone close, the call, and its recording." />
+      <SectionHeader title="Terms" lede="Accepted terms from a phone close, the call, and its recording." />
 
       {error && (
         <p role="alert" className="mb-4 text-sm" style={{ color: 'var(--danger)' }}>
           {error}
         </p>
       )}
-      {rows === null && <p className="text-xs text-fg3">Reading the agreement…</p>}
-      {rows?.length === 0 && !error && <p className="text-sm text-fg2">No phone-close agreement on this site.</p>}
+      {rows === null && <p className="text-xs text-fg3">Reading the acceptance record…</p>}
+      {rows?.length === 0 && !error && <p className="text-sm text-fg2">No phone-close acceptance on this site.</p>}
 
       {rows?.map(({ orderId, agreement: a }) => {
         const call = a.call;
@@ -140,7 +140,7 @@ export default function AgreementSection() {
             <dl className="grid grid-cols-[170px_minmax(0,1fr)] gap-x-4 gap-y-2">
               <Fact label="Accepted" value={when(a.acceptedAt)} />
               <Fact label="Accepted by" value={`${a.signerName}, ${a.signerTitle}`} />
-              <Fact label="Method" value={a.method === 'read-aloud' ? 'Read aloud' : 'Agreement link'} />
+              <Fact label="Method" value={a.method === 'read-aloud' ? 'Read aloud' : 'Terms link'} />
               {call && (
                 <>
                   <Fact label="Call reference" value={call.callRef} />
@@ -163,7 +163,7 @@ export default function AgreementSection() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <a className="btn" href={`/api/sales/orders/${orderId}/agreement-pdf`} target="_blank" rel="noopener noreferrer">
-                Open agreement
+                Open terms PDF
               </a>
               {call?.recording && (
                 <a className="btn" href={`/api/sales/orders/${orderId}/recording`}>

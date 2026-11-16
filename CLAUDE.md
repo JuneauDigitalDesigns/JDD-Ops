@@ -332,8 +332,8 @@ An API-created agent has voicemail detection OFF
 unless the field is set; the dashboard's hang-up default doesn't apply. On 2026-11-03 the growth
 fixture's agent spent 48 s talking to an unanswered lead's voicemail.
 
-**The AI statement is a per-client choice, not a prompt edit.** Contract v5.4: on a client's
-written request, the agent says near the start of each call that it is an AI. The Voice agent tab
+**The AI statement is a per-client choice, not a prompt edit.** Terms of Service v6.0 §4.4: on a
+client's written request, the agent says near the start of each call that it is an AI. The Voice agent tab
 turns it on or off per site. The sentence is `aiStatementSentence` in `lib/voice-consent.js`,
 approved word for word on 2026-11-09; don't reword it without sign-off.
 - It is **one managed line at the top of GREETING**, written by `lib/ai-statement.js`. Not
@@ -815,6 +815,22 @@ every 15 minutes, in the same run as the demo-line reconcile (`/api/cron/reconci
 - Tests replay responses recorded from `_e2e_test_growth`
   (`scripts/record-reconcile-fixtures.mjs` in the agency repo). Never replay against a real client's
   hook to test.
+
+## Terms of Service (v6.0) and exit
+
+The client contract is the month-to-month Terms of Service v6.0. It lives in the agency repo at
+`app/lib/legal/terms-of-service.ts`. v6.1 is the same text with the v2 SMS wording, picked by
+`OWNER_TEXT_CAMPAIGN`.
+
+- **Acceptance pages:** `/terms/accept` (self-serve) and `/terms/[code]` (the close wizard's private
+  link). `/agreement` and `/agree/[code]` redirect permanently. `/terms` is the public read-only
+  page Stripe links to.
+- **On exit** the client gets a zip through a private, expiring link. It holds a UI-only static
+  Next.js project, the site content file (withheld while fees are owed), and a PDF of the call log
+  plus web inquiries. A number JDD provisioned can be ported for $50 within 30 days. The domain sits
+  in the client's own Cloudflare account and is handed over regardless of fees owed.
+- **Search work** beyond the technical basics (§3.4) is a paid add-on. JDD verifies every site in
+  Search Console for its own use.
 
 ## Never wire a client to a master resource
 
