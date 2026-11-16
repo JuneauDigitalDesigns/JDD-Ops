@@ -2,7 +2,7 @@ import 'server-only';
 import { Redis } from '@upstash/redis';
 import { loadKvCredentials } from './opsSecrets';
 import { slugClaimKey, type QueuedIntake, type IntakeSummary } from '@jdd/schema';
-import { signupOrigin, type SignupOriginIds } from './signupOrigin';
+import { signupOrigin } from './signupOrigin';
 
 export type { QueuedIntake, IntakeSummary };
 
@@ -111,8 +111,8 @@ export async function countSelfServeSignupsSince(sinceMs: number): Promise<numbe
   const redis = getRedis();
   const ids = await redis.zrange<string[]>(INDEX_KEY, `(${sinceMs}`, '+inf', { byScore: true });
   if (!ids.length) return 0;
-  const items = (await redis.mget<((QueuedIntake & SignupOriginIds) | null)[]>(...ids.map(itemKey))).filter(
-    (i): i is QueuedIntake & SignupOriginIds => Boolean(i) && i!.status === 'pending',
+  const items = (await redis.mget<(QueuedIntake | null)[]>(...ids.map(itemKey))).filter(
+    (i): i is QueuedIntake => Boolean(i) && i!.status === 'pending',
   );
   const unstamped = items.filter((i) => !i.orderId && !i.purchaseId && i.slugGuess);
   const claims = unstamped.length
