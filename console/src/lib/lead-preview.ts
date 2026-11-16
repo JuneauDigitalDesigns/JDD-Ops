@@ -21,7 +21,7 @@ import { serviceSlug, townSlugs } from '@jdd/schema';
 import type { SiteContent } from '@/data/site';
 import { presetFor, VERTICALS } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
-import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { fillImagePlaceholders, placeholdersFor } from '@/data/image-placeholders';
 import { establishedYear, leadFacts, leadSitePatch, reviewComplete } from '@/lib/leadFacts';
 import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
@@ -82,6 +82,11 @@ const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-
  * the lead backs it; a founding year the lead has is put in place of the preset's.
  */
 const CLAIM = /(\bsince (19|20)\d\d|\b\d+\+? years?\b|\b\d+-year\b|\byears serving|\bnate\b|\bcertified|\b24\/7|\d\.\d\s*★|★|\bverified reviews?|\bprice-lock|\bguarantee|\bwarranty|\b100%|\$\d|\b(veteran|family|woman|women|minority|locally)[- ]owned\b|\bowner[- ]operated\b)/i;
+/**
+ * Speed and availability promises, kept off the mock service page's About placeholder (2026-11-15).
+ * Narrower than a change to CLAIM: the home page's own preset lines are Xander's call (flagged).
+ */
+const AVAILABILITY = /\bsame[- ]day\b|\bemergency\b|\btoday\b|\bfree\b|\bfast\b|\bquick|\baround the clock\b|\banytime\b/i;
 /** Licence claims: kept only when the lead has a licence on file. */
 const LICENCE = /\blicensed\b/i;
 /** Insurance claims: always cut. A licence says nothing about insurance, and a lead has no
@@ -253,6 +258,41 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     };
   }
   content = fillImagePlaceholders(content, vertical).content;
+
+  // The mock service and town pages, filled from the template (Xander, 2026-11-15, option A: no
+  // new words). A service page gets the preset's own questions (claim-filtered above), the trade's
+  // placeholder photos, the lead's towns, and its card line as About; a town page gets the photos.
+  // The questions are about the trade, not one service, and the photos are topical stock, alt
+  // and all. Preview-only, like everything here: never saved, exported or carried over.
+  const faq = ((content.faq?.items ?? []) as { q?: string; a?: string }[])
+    .filter((f) => f.q && f.a)
+    .map((f) => ({ q: String(f.q), a: String(f.a) }))
+    .slice(0, 5);
+  const stock = placeholdersFor(vertical).serviceImages;
+  const photoAt = (i: number) => (stock.length ? [stock[i % stock.length]] : []);
+  const filled = (content.services?.items ?? []).map((raw) => {
+    const item = raw as unknown as Record<string, unknown> & { page?: Record<string, unknown> };
+    const page = item.page ?? {};
+    // The card line as About, unless it promises speed or availability ("Emergency same-day
+    // service available."): then the S64 line, the same as a service with no line at all.
+    const line = String(item.d ?? '');
+    const about = line && !AVAILABILITY.test(line) ? line : PREVIEW.askAbout(String(item.t ?? ''));
+    const body = Array.isArray(page.body) && page.body.length ? page.body : [about];
+    return {
+      ...item,
+      areas: Array.isArray(item.areas) && item.areas.length ? item.areas : area,
+      page: { ...page, body, faq: Array.isArray(page.faq) && page.faq.length ? page.faq : faq },
+    };
+  });
+  const placeholderJobs = [
+    ...services.flatMap((s, i) => [...photoAt(i), ...photoAt(i + 1)].map((im) => ({ t: '', service: s.slug, image: { url: im.url, alt: im.alt } }))),
+    ...towns.flatMap((t, i) => [...photoAt(i), ...photoAt(i + 2)].map((im) => ({ t: '', town: t.town, image: { url: im.url, alt: im.alt } }))),
+  ];
+  content = {
+    ...content,
+    services: { ...content.services, items: filled as unknown as SiteContent['services']['items'] },
+    work: { ...content.work, projects: [...(content.work?.projects ?? []), ...placeholderJobs] as SiteContent['work']['projects'] },
+  };
 
   const nav = [
     { label: 'Home', href: '/' },

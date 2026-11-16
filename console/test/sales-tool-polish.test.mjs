@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PREVIEW, REVIEW_FORM } from '../src/lib/lead-sales-ui-copy.ts';
+import { PREVIEW, REVIEW_FORM, TOOL } from '../src/lib/lead-sales-ui-copy.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
@@ -53,11 +53,70 @@ test('the full-page preview closes from a floating X as well as Esc, and nothing
   const preview = code('components/leads/preview/LeadSitePreview.tsx');
   assert.match(preview, /aria-label=\{PREVIEW\.closeLabel\}[\s\S]{0,200}onClick=\{\(\) => closeRef\.current\(\)\}/);
   assert.match(preview, /className="fixed right-\[max\(16px,env\(safe-area-inset-right,0px\)\)\] z-\[121\]/);
-  // Just below the site's own header, so it never covers the nav's menu button on a phone (found
-  // live at 390px: the X sat on the template's hamburger).
+  // In the corner, nudged down only off a header control it would cover (closeButtonTop).
   assert.match(preview, /style=\{\{\s*top: closeTop,/);
-  assert.match(preview, /querySelector\('nav'\)\?\.getBoundingClientRect\(\)\.bottom/);
+  assert.match(preview, /setCloseTop\(closeButtonTop\(/);
   // The site and the X; no bar, label or toggle above the site.
   const portal = /return createPortal\(([\s\S]*?)document\.body/.exec(preview)?.[1] ?? '';
   assert.equal((portal.match(/<button/g) ?? []).length, 1, 'one control over the site: the X');
+});
+
+// Xander, 2026-11-15, second pass: "there is still a small gap under the section that contains the
+// preview their site button. also the copy for that button should just be "preview site", the
+// search bar has the magnifying glass overlapping the "Se" in "Search what they said"".
+test('the Preview site section sits flush with the panel bottom, whatever the scroll', () => {
+  const tab = code('components/leads/SitePreviewTab.tsx');
+  // A sticky child stops at its scroll container's padding edge: bottom-0 in a p-4 body floated
+  // 16px up while there was more to scroll. -bottom-4 meets the edge; mt-auto pins a short tab.
+  assert.match(tab, /className="sticky -bottom-4 -mx-4 -mb-4 mt-auto flex flex-col/);
+  assert.match(code('components/leads/SalesTool.tsx'), /className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto p-4"/);
+});
+
+test('the button reads "Preview site"', () => {
+  assert.equal(TOOL.preview, 'Preview site');
+});
+
+test('a search field with an icon inside keeps its text clear of the icon', () => {
+  // globals.css styles `.onboard-chrome input[type='text'|'search']` with `padding: 0 12px` outside
+  // a layer, which beats Tailwind's `pl-9`: the placeholder ran under the magnifying glass. The
+  // padding is inline, as IndexControls already does.
+  const tool = code('components/leads/SalesTool.tsx');
+  assert.match(tool, /placeholder=\{UI\.search\}[\s\S]{0,400}style=\{\{ paddingLeft: 36, paddingRight: 48,/);
+  // Client Lead Cards' search has no type attribute, so that rule never matches it: nothing to change.
+  assert.match(code('components/picker/IndexControls.tsx'), /style=\{\{ paddingLeft: 34 \}\}/);
+});
+
+// Xander, 2026-11-15, third pass: "the X to leave the preview is not in the exact top right of the
+// page like I asked". It goes in the corner, 16px in, and moves down only as far as it must to
+// clear a header control it would sit on (the template's phone-menu button, at phone widths).
+test('the preview X sits in the exact top-right corner unless a header control is there', async () => {
+  const { closeButtonTop, CLOSE_INSET, CLOSE_SIZE } = await import('../src/lib/previewClose.ts');
+  assert.equal(CLOSE_INSET, 16);
+  assert.equal(CLOSE_SIZE, 44);
+  assert.equal(closeButtonTop([], 1200), 16, 'nothing in the corner: the corner');
+  // Desktop: the nav's last button ends 70px from the edge, clear of the X's 44px + 16px.
+  assert.equal(closeButtonTop([{ left: 1010, right: 1130, top: 14, bottom: 54 }], 1200), 16);
+  // Phone: the menu button sits in the corner, so the X drops just below it (8px gap).
+  assert.equal(closeButtonTop([{ left: 334, right: 374, top: 14, bottom: 50 }], 390), 58);
+  // Two stacked controls push it below both.
+  assert.equal(closeButtonTop([{ left: 334, right: 374, top: 14, bottom: 50 }, { left: 330, right: 380, top: 56, bottom: 90 }], 390), 98);
+});
+
+test('the review form always shows Service and Town, before the tick and Save review', () => {
+  const tab = code('components/leads/SitePreviewTab.tsx');
+  assert.ok(!/services\.length > 0 \|\| towns\.length > 0/.test(tab), 'not hidden when the lead has none on file');
+  const service = tab.indexOf('{REVIEW_FORM.service}');
+  const town = tab.indexOf('{REVIEW_FORM.town}');
+  const tick = tab.indexOf('{REVIEW_FORM.tick}');
+  const save = tab.indexOf('{REVIEW_FORM.save}');
+  assert.ok(service > 0 && town > service && tick > town && save > tick, 'service, town, tick, save');
+});
+
+// Found live at 390px: the frame's own resize event didn't fire when the window narrowed, and the X
+// stayed on the menu button. It is measured again on the console window's resize and on any change
+// in the frame page's size too.
+test('the X is measured again whenever the preview changes size', () => {
+  const preview = code('components/leads/preview/LeadSitePreview.tsx');
+  assert.match(preview, /window\.addEventListener\('resize', measure\);/);
+  assert.match(preview, /ro\.observe\(siteWin\.document\.documentElement\);/);
 });

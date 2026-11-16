@@ -300,8 +300,11 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
           placeholder={UI.search}
           aria-label={UI.search}
           autoComplete="off"
-          className="h-10 w-full rounded-[10px] border pl-9 pr-12 text-sm outline-none transition-shadow focus:shadow-[0_0_0_3px_var(--accent-glow)]"
-          style={{ borderColor: 'var(--rule-strong)', background: 'var(--panel)' }}
+          // Padding inline, not pl-9 / pr-12: globals.css styles `.onboard-chrome input[type='text']`
+          // with `padding: 0 12px` outside a layer, which beats Tailwind's utilities, and the
+          // placeholder ran under the magnifying glass (2026-11-15). IndexControls does the same.
+          className="h-10 w-full rounded-[10px] border text-sm outline-none transition-shadow focus:shadow-[0_0_0_3px_var(--accent-glow)]"
+          style={{ paddingLeft: 36, paddingRight: 48, borderColor: 'var(--rule-strong)', background: 'var(--panel)' }}
         />
         {query ? (
           <button
@@ -402,7 +405,7 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
         )}
       </div>
 
-      {/* The Site preview tab ends on "Preview their site", pinned flush to the bottom (Xander, 2026-11-15). */}
+      {/* The Site preview tab ends on "Preview site", pinned flush to the bottom (Xander, 2026-11-15). */}
       {tab !== 'preview' && (
         <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
       )}
