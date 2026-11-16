@@ -31,12 +31,11 @@ const src = (rel) => readFileSync(fileURLToPath(new URL(`../src/${rel}`, import.
 
 // Verbatim from the Tracewell evidence (clients/tracewell-heating-air/.draft.json): the intake's
 // seo block, and the seo the copy run wrote into `generated`.
-const TRACEWELL_IMPORTED_SEO = { title: null, description: null, canonical: null, googleAnalyticsId: null, facebookPixelId: null };
+const TRACEWELL_IMPORTED_SEO = { title: null, description: null, canonical: null, facebookPixelId: null };
 const TRACEWELL_GENERATED_SEO = {
   title: 'Heating & Air in Winter Park | Tracewell Heating & Air',
   description: 'AC installation and service, furnace repair and replacement and attic fan checks across Winter Park and nearby areas. Emergency help day or night, so call now.',
   canonical: 'https://yourhvaccompany.com',
-  googleAnalyticsId: null,
   facebookPixelId: null,
 };
 

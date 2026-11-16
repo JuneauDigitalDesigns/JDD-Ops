@@ -688,7 +688,7 @@ _(verify)_ Confirm the exact parameter name and that the per-client LLM prompt r
 variables — a dynamic variable the prompt never mentions is silently ignored. The prompt is
 Claude-generated in `onboard.js`, so the template needs a line for it.
 
-This is a small change with an outsized quality effect: the difference between "hi, you enquired
+This is a small change with an outsized quality effect: the difference between "hi, you inquired
 on our website" and "hi Jane, I understand your AC has been out since this morning."
 
 ---
@@ -722,7 +722,7 @@ export interface WebLead {
 }
 ```
 
-`leadId` is a random id rather than a hash of content, because two identical enquiries from the same
+`leadId` is a random id rather than a hash of content, because two identical inquiries from the same
 person an hour apart are two leads, not one.
 
 ⚠️ **Correction (verified 2026-10-29):** an earlier draft specified a ULID. **`ulid` is not a
@@ -1041,7 +1041,7 @@ That first message **is a text to someone who has not consented.** If the premis
 required before texting, then a consent-request text is the one message the premise forbids. It is
 also the least defensible message in the thread: unsolicited, sent to someone who never asked for
 it, and carrying no transactional purpose. A carrier complaint about *that* message is harder to
-answer than a complaint about a reply to an enquiry.
+answer than a complaint about a reply to an inquiry.
 
 So the gate cannot be a message. **It has to be the web form.**
 
@@ -1131,7 +1131,7 @@ renders the thread so the UI can show the reason. Same value, two consumers, one
 
 ### Consent has a window, and inbound refreshes it
 
-Consent to be contacted about an enquiry is not perpetual. A reply four months later to a form from
+Consent to be contacted about an inquiry is not perpetual. A reply four months later to a form from
 January is not responsive, it is cold outreach.
 
 - Default window: **90 days** from the most recent consent event or inbound message _(decide the
@@ -1149,7 +1149,7 @@ outbound message in any thread must identify the business and carry opt-out lang
 carrier expectation for the campaign regardless of consent. So:
 
 - Pre-fill the first reply from a template: *"Hi {firstName}, it's {businessName} replying about your
-  enquiry. {editable} Reply STOP to opt out."*
+  inquiry. {editable} Reply STOP to opt out."*
 - The client may edit the middle; business identification and the STOP tail are **appended
   server-side and never trusted to the client-edited body** — exactly as `review-request.ts` already
   does with the review link and tail
@@ -1185,7 +1185,7 @@ audit reads.
 ### What this does not resolve
 
 **Review requests remain the weak case, and this does not fix them.** A review request weeks after a
-completed job is not responsive to an enquiry, so the consumer-initiated basis does not cover it.
+completed job is not responsive to an inquiry, so the consumer-initiated basis does not cover it.
 `PLAN-portal-crm-review-sms.md` decision 5 already accepted that as a documented-risk transactional
 follow-up with a one-per-number hard block. That posture is unchanged here — but note the gate above
 gives it a better foundation than it had: a review request to a number whose only consent basis is

@@ -332,7 +332,6 @@ export async function buildTeardownPlan(slug: string): Promise<TeardownPlan> {
     }
   }
   leftBehind.push(
-    { kind: 'ga4', detail: 'Google Analytics 4 property, if one was created — never provisioned by ops' },
     { kind: 'twilio.logs', detail: 'Call logs and recordings under the master Twilio account are retained after the number is released' },
     { kind: 'audit', detail: 'This teardown itself remains in console/.state/audit.ndjson — kept deliberately' },
   );

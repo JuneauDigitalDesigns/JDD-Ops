@@ -582,7 +582,7 @@ limits and claims the AI callback, then returns a single-use admission that `cal
 **When the call can't go out, the form offers a message box (operator decision, 2026-11-09).**
 The route answers `{ ok: true, callback: 'unavailable', followUpId: <leadId> }` on a callback site
 whose lead was recorded instead of called. The form then shows a box, and what the visitor types
-reaches `/api/ingest/lead/message`, which adds it to that lead: one enquiry, one owner text.
+reaches `/api/ingest/lead/message`, which adds it to that lead: one inquiry, one owner text.
 Starter's response and form are unchanged.
 
 **The route and the form move together.** `writeApiRoutes` rewrites the route on every run, and a

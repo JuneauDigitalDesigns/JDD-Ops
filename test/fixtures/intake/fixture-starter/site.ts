@@ -70,7 +70,7 @@ export const INTAKE = {
         sub: 'The ones we get most',
         items: [{ q: 'Do you pull permits?', a: 'Always.' }],
       },
-      seo: { title: null, description: null, canonical: null, googleAnalyticsId: null, facebookPixelId: null },
+      seo: { title: null, description: null, canonical: null, facebookPixelId: null },
       _meta: {
         schema_version: '2.1',
         variation: 'D',

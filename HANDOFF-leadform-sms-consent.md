@@ -175,7 +175,7 @@ Suggested wording — **have the operator approve before shipping**, this is car
 - Add the `consent` object to the existing `fetch('/api/contact')` body
 
 _(decide with the operator)_ **notice vs checkbox.** For a transactional reply to a consumer-initiated
-enquiry, clear notice is generally sufficient and converts better. An unchecked checkbox is stronger
+inquiry, clear notice is generally sufficient and converts better. An unchecked checkbox is stronger
 evidence but adds friction to the one element on the page that makes money. The existing owner-alert
 program uses an unchecked checkbox — but that is a *marketing-adjacent recurring* program, which is a
 different risk profile from replying to someone who just asked to be contacted. Recommend **notice**,
@@ -186,7 +186,7 @@ with the hash as the evidence, and make it a prop so it can change without a red
 You may be tempted to add a "send a consent request first" flow. **It does not work and must not be
 built.** That first message is itself a text to someone who has not consented — the one message the
 premise forbids, and the least defensible in the thread: unsolicited, no transactional purpose. The
-consent comes from the form; the reply is responsive to an enquiry the customer opened. Full reasoning
+consent comes from the form; the reply is responsive to an inquiry the customer opened. Full reasoning
 in the plan's §11.
 
 ---

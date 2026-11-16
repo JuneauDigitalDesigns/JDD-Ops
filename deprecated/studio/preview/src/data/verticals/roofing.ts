@@ -177,7 +177,6 @@ export const CONTENT: SiteContent = {
     title:             "Your Roofing Company | Roof Replacement & Repair",
     description:       "GAF-certified roofing contractor offering roof replacements, storm damage repair, gutter installation, and free inspections.",
     canonical:         "https://yourroofingcompany.com",
-    googleAnalyticsId: null,
     facebookPixelId:   null,
   },
 

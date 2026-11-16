@@ -77,12 +77,12 @@ test('the preset\'s own 24/7 badge never supports the claim', () => {
   assert.ok(got.has('hero.badge') && got.has('announcement'), [...got].join(', '));
 });
 
-test('SEO title and description are scanned, canonical and ids are not', () => {
+test('SEO title and description are scanned, canonical is not', () => {
   const c = site();
-  c.seo = { ...c.seo, title: 'Emergency HVAC service | Tracewell', canonical: 'https://247-emergency-service.example.com', googleAnalyticsId: 'G-24/7' };
+  c.seo = { ...c.seo, title: 'Emergency HVAC service | Tracewell', canonical: 'https://247-emergency-service.example.com' };
   const paths = copyRisks(c, preset).unsupportedClaims.map((x) => x.path);
   assert.ok(paths.includes('seo.title') && paths.includes('seo.description'));
-  assert.ok(!paths.some((p) => p === 'seo.canonical' || p === 'seo.googleAnalyticsId'));
+  assert.ok(!paths.some((p) => p === 'seo.canonical'));
 });
 
 // "Every hour" is the 24/7 promise too (Xander, 2026-11-14). PlumbingTrust's headline,
