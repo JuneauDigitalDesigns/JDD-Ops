@@ -8,6 +8,11 @@
  * - reviews: the whole list. A review is a real customer's words, typed by the operator.
  * - photos: the URLs to KEEP. Removal only: a photo enters the lead only through a scan.
  * - scanAllowed: the "owner allowed the scan" tick, stored as the time it was ticked.
+ * - googleRating / googleReviewCount: the business's overall Google numbers, for the cold-call
+ *   script (2026-11-16). A blank (null, '', or absent) is NOT a clear: it changes nothing, so no
+ *   card save can overwrite a stored value with a blank. A wrong value is fixed by typing the right one.
+ * - socialPages: the whole list (lib/leadSocialPages.ts). null or '' changes nothing; a row without a
+ *   real link refuses the save rather than being dropped.
  */
 import { REVIEW_SOURCES } from '@jdd/schema';
 import { normalizeUrl } from '@/lib/website-scan';
@@ -16,6 +21,8 @@ import { LEAD_TRADE_VERTICALS, type LeadReview, type LeadTrade, type LeadTradeVe
 import type { LeadPatch } from '@/lib/leadQueue';
 import { SALES_ACTIVITY, SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { colorPresetById } from '@/data/palette-presets';
+import { parseGoogleRating, parseGoogleReviewCount } from '@/lib/cold-call-script';
+import { parseSocialPages } from '@/lib/leadSocialPages';
 
 export interface SalesBody {
   websiteUrl?: unknown;
@@ -28,6 +35,9 @@ export interface SalesBody {
   services?: unknown;
   scanDismissed?: unknown;
   colorPreset?: unknown;
+  googleRating?: unknown;
+  googleReviewCount?: unknown;
+  socialPages?: unknown;
 }
 
 type Out = { ok: true; patch: LeadPatch; activity: { kind: string; text: string }[] } | { ok: false; error: string };
@@ -196,6 +206,24 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
       return { ok: false, error: 'colorPreset must be a preset id.' };
     }
     patch.colorPreset = body.colorPreset;
+  }
+  // No trail line for either: none is approved (the same call as typed services, 2026-11-14).
+  const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && !v.trim());
+  if (!blank(body.googleRating)) {
+    const r = parseGoogleRating(body.googleRating);
+    if (r === null) return { ok: false, error: 'googleRating must be a Google rating from 1 to 5, like 4.7.' };
+    patch.googleRating = r;
+  }
+  if (!blank(body.googleReviewCount)) {
+    const n = parseGoogleReviewCount(body.googleReviewCount);
+    if (n === null) return { ok: false, error: 'googleReviewCount must be a whole number of reviews, like 132.' };
+    patch.googleReviewCount = n;
+  }
+  // No trail line: none is approved.
+  if (!blank(body.socialPages)) {
+    const s = parseSocialPages(body.socialPages);
+    if (!s.ok) return { ok: false, error: s.error };
+    patch.socialPages = s.pages;
   }
   return { ok: true, patch, activity };
 }

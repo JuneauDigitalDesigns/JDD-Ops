@@ -275,7 +275,6 @@ export const CONTENT: SiteContent = {
     title:             "Peak Home Services | HVAC & Plumbing in Juneau, AK",
     description:       "Juneau's trusted HVAC, plumbing, and home services company. Same-day diagnostics, price-lock guarantee, and 24/7 emergency support.",
     canonical:         "", // never a sample: lib/placeholderCanonical.ts
-    googleAnalyticsId: null,
     facebookPixelId:   null,
   },
 
@@ -342,7 +341,6 @@ export const CONTENT: SiteContent = {
       "extensions.hours",
       "footer.legalLinks",
       "images.logo",
-      "seo.googleAnalyticsId",
       "seo.facebookPixelId",
     ],
     selectedPlan: "growth",

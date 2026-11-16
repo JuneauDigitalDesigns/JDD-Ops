@@ -246,11 +246,11 @@ test('the voicemail hang-up is pushed whatever happens to the prompt', async () 
   // It used to ride inside the consent push, so --prompt-only skipped it and a prompt without the
   // consent ask refused the run before it — i.e. every pre-consent agent, the ones that lacked it.
   const { planAgentUpdate } = await import('../scripts/update-agent-prompt.js');
-  assert.deepEqual(planAgentUpdate({ slug: 'acme' }), { voicemail: true, signedRecordings: true, prompt: true, consent: true });
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', promptOnly: true }), { voicemail: true, signedRecordings: true, prompt: true, consent: false });
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', voicemailOnly: true }), { voicemail: true, signedRecordings: false, prompt: false, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme' }), { voicemail: true, signedRecordings: true, retention: true, prompt: true, consent: true });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', promptOnly: true }), { voicemail: true, signedRecordings: true, retention: true, prompt: true, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', voicemailOnly: true }), { voicemail: true, signedRecordings: false, retention: false, prompt: false, consent: false });
   // The way to give an existing agent signed links and touch nothing else on it.
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', signedRecordingsOnly: true }), { voicemail: false, signedRecordings: true, prompt: false, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', signedRecordingsOnly: true }), { voicemail: false, signedRecordings: true, retention: false, prompt: false, consent: false });
   // JDD's own demo line is not a client callback agent.
   assert.equal(planAgentUpdate({ file: 'demo/agent-prompt.txt' }).voicemail, false);
   // The demo line's recordings play in the operator console from the stored link, so it stays out.
@@ -274,6 +274,66 @@ test('signed recording links are pushed before the prompt is read or checked', (
   assert.ok(push > 0, 'pushed on its own');
   assert.ok(push < main.indexOf('readFileSync(promptPath'), 'before the prompt is read');
   assert.ok(push < main.indexOf('checkPromptHasConsentAsk('), 'before the consent check can refuse');
+});
+
+/* ── call data retention: deleted one year after the call (2026-11-16) ────── */
+
+test('every new agent deletes its recordings, transcripts and logs 365 days after the call', async () => {
+  // Retell keeps call data forever unless data_storage_retention_days is set, and every client
+  // agent had it unset. The privacy policy (approved 2026-11-16) says one year.
+  const { RECORDING_RETENTION_SETTINGS, RECORDING_RETENTION_DAYS } = await import('../lib/voice-consent.js');
+  assert.equal(RECORDING_RETENTION_DAYS, 365);
+  assert.deepEqual(RECORDING_RETENTION_SETTINGS, { data_storage_retention_days: 365 });
+  const { clientAgentCreateBody } = await import('../onboard.js');
+  assert.equal(clientAgentCreateBody({ businessName: 'Acme', llmId: 'llm_x', voiceId: 'v' }).data_storage_retention_days, 365);
+});
+
+test('update-prompt pushes the retention on normal runs, and alone with --retention-only', async () => {
+  const { planAgentUpdate } = await import('../scripts/update-agent-prompt.js');
+  // The way to give an existing agent the retention and touch nothing else on it.
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', retentionOnly: true }), { voicemail: false, signedRecordings: false, retention: true, prompt: false, consent: false });
+  // The demo line is not a client; its data is not covered by the client privacy policy.
+  assert.equal(planAgentUpdate({ file: 'demo/agent-prompt.txt' }).retention, false);
+  // The flag is parsed, not just planned for.
+  const src = readFileSync(resolve(ROOT, 'scripts/update-agent-prompt.js'), 'utf8');
+  assert.match(src, /argv\[i\] === '--retention-only'/);
+});
+
+test('the retention is pushed before the prompt is read, checked or its LLM looked up', () => {
+  // An agent field, like the signed links: a refused prompt, or an agent on the master LLM, must
+  // not stop it landing.
+  const src = readFileSync(resolve(ROOT, 'scripts/update-agent-prompt.js'), 'utf8');
+  const main = src.slice(src.indexOf('async function main()'));
+  const push = main.indexOf('patch: RECORDING_RETENTION_SETTINGS');
+  assert.ok(push > 0, 'pushed on its own');
+  assert.ok(push < main.indexOf('readFileSync(promptPath'), 'before the prompt is read');
+  assert.ok(push < main.indexOf('checkPromptHasConsentAsk('), 'before the consent check can refuse');
+  assert.ok(push < main.indexOf('MASTER Retell LLM'), 'handled like the other agent safety settings');
+});
+
+test('the repair allow-list accepts the retention setting', async () => {
+  const { setRetellAgentConfig } = await import('../lib/repair-ops.js');
+  const { RECORDING_RETENTION_SETTINGS } = await import('../lib/voice-consent.js');
+  const realFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, init = {}) => {
+    sent.push({ url: String(url), method: init.method ?? 'GET', body: init.body });
+    return Response.json(init.method === 'PATCH' ? JSON.parse(init.body) : { data_storage_setting: 'everything' });
+  };
+  try {
+    const res = await setRetellAgentConfig({ apiKey: 'k', agentId: 'a', patch: RECORDING_RETENTION_SETTINGS });
+    assert.equal(res.ok, true, res.reason);
+    assert.deepEqual(res.after, RECORDING_RETENTION_SETTINGS);
+    assert.deepEqual(JSON.parse(sent.at(-1).body), RECORDING_RETENTION_SETTINGS);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('CLAUDE.md documents the retention and the command that pushes it', () => {
+  const doc = readFileSync(resolve(ROOT, 'CLAUDE.md'), 'utf8');
+  assert.match(doc, /RECORDING_RETENTION_SETTINGS/);
+  assert.match(doc, /npm run update-prompt -- --slug <slug> --retention-only/);
 });
 
 test('the repair allow-list accepts the signed recording settings', async () => {

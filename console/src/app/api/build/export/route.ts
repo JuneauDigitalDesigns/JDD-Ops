@@ -34,8 +34,10 @@ import {
 } from '@/lib/sharedLibs';
 import { loadUiPinRules } from '@/lib/uiPinRules';
 import { loadSiteLayout } from '@/lib/siteLayout';
+import { loadSitePrivacy } from '@/lib/sitePrivacy';
 import { loadSearchConsole } from '@/lib/searchConsoleLib';
 import { refreshSearchProfileAfterExport } from '@/lib/searchProfileStore';
+import { verifyAfterDeploy } from '@/lib/searchConsoleSetup';
 import { refreshCallProfileAfterExport } from '@/lib/callProfileStore';
 import { readApprovedSpokesFor } from '@/lib/approvedSpokesStore';
 import { unapprovedSpokeRoutes } from '@/lib/spokeApprovals';
@@ -688,6 +690,19 @@ export async function POST(req: Request) {
           step('Wiring the components into the homepage and setting up imports…');
           wirePage(repoRoot, slug, entries);
         }
+        // 3a. The privacy policy page every site publishes at /privacy (Terms of Service 7.2), on
+        //     every export, so a repo made before it existed gets it, and an approved change to the
+        //     text reaches every site. After the wiring: it takes the home page's nav and footer.
+        //     Which sections it shows comes from the client's own .env.local (the repo here is a
+        //     staged copy with no env beside it). jdd-ops/lib/site-privacy.js, shared with onboard.js.
+        {
+          const privacy = await loadSitePrivacy();
+          privacy.writeSitePrivacy(
+            repoDirFor(repoRoot, slug),
+            resolve(repoRoot, 'template'),
+            privacy.privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
+          );
+        }
         // 3b. Every page's title, description, canonical, OG and own JSON-LD, the business node,
         //     and the sitemap (SEO plan D7, D9, D10): exactly what passesSeo scored.
         if (shippedSeo) {
@@ -972,6 +987,11 @@ export async function POST(req: Request) {
         // refreshed from what just shipped, so the weekly job sees new towns, hubs and spokes.
         // Silent and best-effort: a KV problem never fails a deploy.
         if (pushed) await refreshSearchProfileAfterExport(slug).catch(() => null);
+
+        // D1 (Xander, 2026-11-16): every site is verified in Search Console at go-live, so Google
+        // collects its search data from day one. Started, not awaited: it waits for this build to
+        // serve the token file (up to 15 minutes), adds no owner, and never fails a deploy.
+        if (pushed) void verifyAfterDeploy(slug).catch(() => null);
 
         // The missed-call reconcile's view of this site (agent, base, clone hook), kept current.
         // Same terms: best-effort, refuses a master base or hook, never fails a deploy.

@@ -8,7 +8,8 @@
  *
  * For each agent it reads the agent and the LLM it is actually BOUND to, and runs
  * `checkLiveAgentSetup`: not on the master LLM, the recording disclosure as its opening line,
- * the approved consent ask in its prompt, an `sms_consent` field, the voicemail hang-up, and the
+ * the approved consent ask in its prompt, an `sms_consent` field, the voicemail hang-up, signed
+ * recording links, the 365-day call data retention, and the
  * analysis fields exactly as a new client gets them. `checkPromptParity` then holds its prompt to
  * the rules a new client's prompt is generated under, and `checkAiStatement` reports whether the
  * client's AI statement is on and still intact.

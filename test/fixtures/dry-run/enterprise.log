@@ -20,7 +20,7 @@
   [dry-run] would git init (if needed) + set origin + push (step 8c)
 
 [step 3 site 1/2] Write src/data/site.ts in local repo
-  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-enterprise/site-1/repo/src/data/site.ts (1,228 chars)
+  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-enterprise/site-1/repo/src/data/site.ts (1,203 chars)
 
 [step 4 site 1/2] Write infrastructure API routes (onboard-owned)
   [dry-run] would write src/app/api/contact/route.ts
@@ -43,7 +43,7 @@
   [dry-run]   opening line (begin_message): "This call is recorded. Hi, this is Fixture Mechanical Orlando — how can I help you today?"
   [dry-run]   prompt: the generator's — refused unless it carries the approved SMS consent ask word for word
   [dry-run] would POST https://api.retellai.com/create-agent for "Fixture Mechanical Orlando", bound to that LLM
-  [dry-run]   voicemail: hangup; analysis fields: caller_name, callback_number, caller_email, caller_address, caller_priority, sms_consent
+  [dry-run]   voicemail: hangup; call data kept 365 days; analysis fields: caller_name, callback_number, caller_email, caller_address, caller_priority, sms_consent
   [dry-run] would record the new LLM id and agent id in <ROOT>/clients/fixture-enterprise/site-1/.env.local
 
 [step 9 site 1/2] Provision JDD Twilio number (human-first routing → Retell fallback)
@@ -95,6 +95,7 @@
   [dry-run] would: git add -A && git commit -m "feat: initial provisioning for Fixture Mechanical Orlando" && git push origin main
 
 [step 15 site 1/2] Sync env to Vercel project "fixture-enterprise-1"
+  [dry-run] Turnstile: would add fixture-enterprise-1.vercel.app to widget 0x4AAAAAAF6yhu9XDUOPUEJy, so the site moves to that widget and is rebuilt
   [dry-run] would lookup/create Vercel project "fixture-enterprise-1" linked to GitHub repo JuneauDigitalDesigns/fixture-enterprise-1
   [dry-run] would push env vars from <ROOT>/clients/fixture-enterprise/site-1/.env.local + NEXT_PUBLIC_BRAND_NAME="Fixture Mechanical Orlando"
   [dry-run] would sync Vercel Firewall rules (global 200/60s per-IP → challenge; AI/search-bot 100/60s per-IP → deny)
@@ -113,7 +114,7 @@
   [dry-run] would git init (if needed) + set origin + push (step 8c)
 
 [step 19 site 2/2] Write src/data/site.ts in local repo
-  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-enterprise/site-2/repo/src/data/site.ts (1,222 chars)
+  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-enterprise/site-2/repo/src/data/site.ts (1,197 chars)
 
 [step 20 site 2/2] Write infrastructure API routes (onboard-owned)
   [dry-run] would write src/app/api/contact/route.ts
@@ -136,7 +137,7 @@
   [dry-run]   opening line (begin_message): "This call is recorded. Hi, this is Fixture Mechanical Tampa — how can I help you today?"
   [dry-run]   prompt: the generator's — refused unless it carries the approved SMS consent ask word for word
   [dry-run] would POST https://api.retellai.com/create-agent for "Fixture Mechanical Tampa", bound to that LLM
-  [dry-run]   voicemail: hangup; analysis fields: caller_name, callback_number, caller_email, caller_address, caller_priority, sms_consent
+  [dry-run]   voicemail: hangup; call data kept 365 days; analysis fields: caller_name, callback_number, caller_email, caller_address, caller_priority, sms_consent
   [dry-run] would record the new LLM id and agent id in <ROOT>/clients/fixture-enterprise/site-2/.env.local
 
 [step 25 site 2/2] Provision JDD Twilio number (human-first routing → Retell fallback)
@@ -185,6 +186,7 @@
   [dry-run] would: git add -A && git commit -m "feat: initial provisioning for Fixture Mechanical Tampa" && git push origin main
 
 [step 30 site 2/2] Sync env to Vercel project "fixture-enterprise-2"
+  [dry-run] Turnstile: would add fixture-enterprise-2.vercel.app to widget 0x4AAAAAAF6yhu9XDUOPUEJy, so the site moves to that widget and is rebuilt
   [dry-run] would lookup/create Vercel project "fixture-enterprise-2" linked to GitHub repo JuneauDigitalDesigns/fixture-enterprise-2
   [dry-run] would push env vars from <ROOT>/clients/fixture-enterprise/site-2/.env.local + NEXT_PUBLIC_BRAND_NAME="Fixture Mechanical Tampa"
   [dry-run] would sync Vercel Firewall rules (global 200/60s per-IP → challenge; AI/search-bot 100/60s per-IP → deny)

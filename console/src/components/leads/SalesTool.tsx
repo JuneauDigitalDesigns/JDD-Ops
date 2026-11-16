@@ -10,7 +10,10 @@
 // full-screen site preview (SitePreviewTab, preview/LeadSitePreview). Its words are in
 // lib/lead-sales-ui-copy.ts.
 //
-// Keys, while the panel is open: / jumps to search, 1 to 4 switch tabs, Esc clears the search and
+// The Script tab (2026-11-16) is the cold-call script, filled from the lead card (ScriptTab,
+// lib/cold-call-script.ts).
+//
+// Keys, while the panel is open: / jumps to search, 1 to 5 switch tabs, Esc clears the search and
 // then closes the panel. Esc is caught in the capture phase so the lead modal underneath doesn't
 // close in the same keypress, except while a field in the lead card itself is being edited, where
 // Esc belongs to that field.
@@ -35,6 +38,7 @@ import {
 import dynamic from 'next/dynamic';
 import type { PlanInterest, QueuedLead } from '@/lib/leadTypes';
 import SitePreviewTab from './SitePreviewTab';
+import ScriptTab from './ScriptTab';
 import type { SalesPatch } from './BusinessTab';
 
 /** The full-screen preview pulls in the whole template catalog, so it loads only when opened. */
@@ -366,6 +370,8 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
           />
         ) : tab === 'preview' ? (
           <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={() => setPreviewOpen(true)} />
+        ) : tab === 'script' ? (
+          <ScriptTab key={lead.id} lead={lead} />
         ) : tab === 'system' ? (
           <SystemView flashId={flashId} />
         ) : tab === 'plans' ? (
@@ -426,46 +432,56 @@ function KeyPointRow({ point, flash, q = '' }: { point: KeyPoint; flash?: boolea
       style={{ background: flash ? 'var(--warn-glow)' : 'transparent' }}
     >
       <Check size={14} weight="bold" className="mt-[3px]" style={{ color: 'var(--ok)' }} />
-      <span className="text-[13.5px] font-semibold text-fg">
+      {/* The line is what gets read out (2026-11-16), so it is the larger text; the title labels it. */}
+      <span className="text-[12.5px] font-semibold text-fg2">
         <Hi text={point.title} q={q} />
       </span>
-      <span className="col-start-2 text-[12.5px] leading-[1.45] text-fg2">
+      <span className="col-start-2 text-[14.5px] leading-[1.5] text-fg">
         <Hi text={point.line} q={q} />
       </span>
     </div>
   );
 }
 
+/** How a call is handled, drawn as four steps. Sits under the phone group (KEY_POINT_GROUPS `flow`). */
+function CallFlow() {
+  return (
+    <ol className="mb-2 grid grid-cols-4 overflow-hidden rounded-[12px] border border-rule" style={{ background: 'var(--surface)' }}>
+      {FLOW.map((step, i) => {
+        const Icon = FLOW_ICON[step.icon];
+        const fill = step.icon === 'ai' ? 'var(--accent)' : step.icon === 'inbox' ? 'var(--accent-2)' : null;
+        return (
+          <li
+            key={step.label}
+            className={`flex flex-col gap-2 px-3 py-3 text-[12.5px] font-semibold leading-[1.3] text-fg ${i ? 'border-l border-rule' : ''}`}
+          >
+            <span
+              className="grid h-[26px] w-[26px] place-items-center rounded-full border"
+              style={
+                fill
+                  ? { background: fill, borderColor: fill, color: 'var(--bg)' }
+                  : { background: 'var(--panel)', borderColor: 'var(--rule-strong)', color: 'var(--fg-2)' }
+              }
+            >
+              <Icon size={13} weight={fill ? 'fill' : 'regular'} />
+            </span>
+            {step.label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// The order is fixed (Xander, 2026-11-16): the website, then the phone, then signing up. The call
+// flow sits under the phone's heading, not above the website.
 function SystemView({ flashId }: { flashId: KeyPointId | null }) {
   return (
     <>
-      <ol className="grid grid-cols-4 overflow-hidden rounded-[12px] border border-rule" style={{ background: 'var(--surface)' }}>
-        {FLOW.map((step, i) => {
-          const Icon = FLOW_ICON[step.icon];
-          const fill = step.icon === 'ai' ? 'var(--accent)' : step.icon === 'inbox' ? 'var(--accent-2)' : null;
-          return (
-            <li
-              key={step.label}
-              className={`flex flex-col gap-2 px-3 py-3 text-[12.5px] font-semibold leading-[1.3] text-fg ${i ? 'border-l border-rule' : ''}`}
-            >
-              <span
-                className="grid h-[26px] w-[26px] place-items-center rounded-full border"
-                style={
-                  fill
-                    ? { background: fill, borderColor: fill, color: 'var(--bg)' }
-                    : { background: 'var(--panel)', borderColor: 'var(--rule-strong)', color: 'var(--fg-2)' }
-                }
-              >
-                <Icon size={13} weight={fill ? 'fill' : 'regular'} />
-              </span>
-              {step.label}
-            </li>
-          );
-        })}
-      </ol>
       {KEY_POINT_GROUPS.map((g) => (
-        <section key={g.label} className="flex flex-col gap-0.5">
+        <section key={g.id} className="flex flex-col gap-0.5">
           <h4 className="meta mb-1.5 text-[10.5px] uppercase tracking-[0.1em]">{g.label}</h4>
+          {g.flow && <CallFlow />}
           {g.points.map((p) => (
             <KeyPointRow key={p.id} point={p} flash={flashId === p.id} />
           ))}

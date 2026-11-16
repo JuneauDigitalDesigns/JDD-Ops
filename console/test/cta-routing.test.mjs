@@ -58,6 +58,10 @@ const SERVICE_PAGE_FILE = /^(Roofing|Plumbing|Detail)Service(Header|Detail)\.tsx
 const SERVICE_PAGE_NAV = new Set(['/services', '#pricing', '#questions', '#cta']);
 const isServicePageNav = (base, href) => SERVICE_PAGE_FILE.test(base) && SERVICE_PAGE_NAV.has(href);
 
+/** Every site's footer links its privacy policy (Terms of Service 7.2, 2026-11-16): navigation to a
+ *  legal page, not a sales button. Scoped to the footers and that one href. */
+const isFooterPrivacyLink = (base, href) => /^(Roofing|Plumbing|Detail)Footer\.tsx$/.test(base) && href === '/privacy';
+
 test('every <a> in the Roofing*/Plumbing*/Detail* catalog has an href (no dead CTA links)', () => {
   const bad = [];
   for (const file of verticalFiles()) {
@@ -80,6 +84,7 @@ test('every literal non-phone, non-mailto Roofing*/Plumbing*/Detail* CTA href is
       if (ALLOWED_LITERAL_NON_CONVERSION.has(a.href)) continue;
       if (base === D16_EXCEPTION.file && a.href === D16_EXCEPTION.href) continue;
       if (isServicePageNav(base, a.href)) continue;
+      if (isFooterPrivacyLink(base, a.href)) continue;
       if (a.href !== '/contact') bad.push(`${base}: href="${a.href}"`);
     }
   }

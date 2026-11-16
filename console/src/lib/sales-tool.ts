@@ -45,28 +45,53 @@ export const UI = {
 /** The demo receptionist a prospect can ring. Mirrors the agency's app/data/demo-line.ts. */
 export const DEMO_LINE = '(930) 222-1343';
 
-export type SalesTab = 'preview' | 'system' | 'plans' | 'objections';
+export type SalesTab = 'preview' | 'system' | 'plans' | 'objections' | 'script';
 export const TABS: { id: SalesTab; label: string }[] = [
   // S35, approved 2026-11-14 (lib/lead-sales-ui-copy.ts): the lead's site preview, first.
   { id: 'preview', label: 'Site preview' },
   { id: 'system', label: 'System' },
   { id: 'plans', label: 'Plans' },
   { id: 'objections', label: 'Objections' },
+  // NEW 2026-11-16, awaiting Xander's read (the cold-call script, lib/cold-call-script.ts). Last, so
+  // keys 1 to 4 still open the tabs they always have.
+  { id: 'script', label: 'Script' },
 ];
 
 /* ─────────────────────────────  System  ───────────────────────────── */
 
 export type FlowIcon = 'caller' | 'phone' | 'ai' | 'inbox';
 
+/*
+ * The System tab, rewritten 2026-11-16 to read aloud (Xander: "a line I can read word for word to
+ * a client", in "you" and "your business"). The order is fixed: the website, then the phone, then
+ * signing up. NEW COPY awaiting Xander's word-for-word read; k7 and k8 are unchanged on his
+ * instruction. test/sales-tool-system.test.mjs holds the order and every point each section makes.
+ *
+ * Checked against Terms of Service v6.0 and its plan summary (agency PR #150, schedules.ts), this
+ * repo's CLAUDE.md and the live code, 2026-11-16:
+ *   - pages: Home, Services, About and Contact, plus a page per service the client gives enough
+ *     detail for (the plan summary's site line). Town pages are NOT in that list, so they aren't
+ *     claimed here (flagged in the PR);
+ *   - hosting, SSL, daily backups and uptime monitoring, and two content edits a month for text and
+ *     colors (Starter and Growth; Enterprise is two per site), from the plan summary;
+ *   - web forms: Starter records them in the portal; Growth and Enterprise have the AI call the
+ *     person back first, typically within sixty seconds (plan summary), and the call lands in the portal;
+ *   - owner texts: the live campaign (v1) sends a summary after each call the receptionist handles,
+ *     only to an owner who opted in. New-lead texts for web forms wait on the v2 campaign
+ *     (agency app/lib/owner-text-campaign.ts), so no line here says a website lead sends a text;
+ *   - "in English or Spanish" is gone: nothing in provisioning sets the agent's language and no
+ *     prompt mentions Spanish (flagged in the PR).
+ */
+
 /** How a call is handled, in order. The order is real: human first, the AI only on no answer. */
 export const FLOW: { icon: FlowIcon; label: string }[] = [
   { icon: 'caller', label: 'A customer calls' },
   { icon: 'phone', label: 'Your phone rings first' },
   { icon: 'ai', label: 'No answer? The AI picks up' },
-  { icon: 'inbox', label: 'The lead lands in your portal, and you get a text' },
+  { icon: 'inbox', label: 'The lead lands in your portal' },
 ];
 
-export type KeyPointId = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'k7' | 'k8';
+export type KeyPointId = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'k7' | 'k8' | 'k9' | 'k10' | 'k11';
 
 export interface KeyPoint {
   id: KeyPointId;
@@ -74,24 +99,79 @@ export interface KeyPoint {
   line: string;
 }
 
-export const KEY_POINT_GROUPS: { label: string; points: KeyPoint[] }[] = [
+export type KeyPointGroupId = 'website' | 'phone' | 'signup';
+
+export interface KeyPointGroup {
+  id: KeyPointGroupId;
+  label: string;
+  /** Show the call flow (FLOW) under this group's heading. */
+  flow?: boolean;
+  points: KeyPoint[];
+}
+
+export const KEY_POINT_GROUPS: KeyPointGroup[] = [
   {
-    label: 'The phone',
+    id: 'website',
+    label: 'Your website',
     points: [
-      { id: 'k1', title: 'It rings you first', line: "If you don't pick up, the AI receptionist answers, 24/7, in English or Spanish." },
-      { id: 'k2', title: 'It replaces the voicemail', line: 'The AI never answers before you do.' },
-      { id: 'k3', title: 'One inbox for every lead', line: 'Every call and web enquiry lands in your portal, and you get a text the moment a new one arrives.' },
-      { id: 'k4', title: "It doesn't make things up", line: "It takes their details, puts the lead in your portal, and texts you that it's there." },
+      {
+        id: 'k5',
+        title: 'A custom website',
+        line: 'You get a custom website built for your business: a home page, a page for each service you give us the details for, and About and Contact pages.',
+      },
+      {
+        id: 'k9',
+        title: 'Lead forms that feed your portal',
+        line:
+          'Your site has lead forms, and those leads come into your own custom portal. On Starter they go straight in. On Growth and Enterprise, the AI receptionist calls them back first, usually within a minute, and the call lands in your portal.',
+      },
+      {
+        id: 'k11',
+        title: 'We look after it',
+        line: 'We handle the hosting, the SSL certificate, daily backups and uptime monitoring. You also get two content edits a month for your text and colors.',
+      },
+      {
+        id: 'k6',
+        title: 'We write it',
+        line: 'You answer some questions about your business, and we write the site. Most people are done in one sitting.',
+      },
     ],
   },
   {
-    label: 'The website',
+    id: 'phone',
+    label: 'Your phone',
+    flow: true,
     points: [
-      { id: 'k5', title: 'A custom four-page site', line: 'Home, Services, About and Contact. Hosting, SSL and maintenance included, plus 2 content edits a month.' },
-      { id: 'k6', title: 'We write it', line: 'They answer some questions about the business. Most are done in one sitting.' },
+      {
+        id: 'k2',
+        title: 'It replaces your voicemail',
+        line: "It replaces your voicemail, and it never answers before you do.",
+      },
+      {
+        id: 'k1',
+        title: 'It rings you first',
+        line: "Every call rings you first. If you don't pick up, the AI receptionist answers, 24/7.",
+      },
+      {
+        id: 'k3',
+        title: 'Every lead in one place',
+        line: "Those leads land in your custom portal too, with the caller's name, their number and what they need. Calls and website leads, all in one place.",
+      },
+      {
+        id: 'k4',
+        title: "It doesn't make things up",
+        line:
+          "It doesn't make things up about your business. It works only from what you've told us, and it doesn't quote prices. It takes the caller's details and puts them in your portal.",
+      },
+      {
+        id: 'k10',
+        title: 'A text after every call',
+        line: 'If you opt in, you get a text summary after every call the AI receptionist handles.',
+      },
     ],
   },
   {
+    id: 'signup',
     label: 'Signing up',
     points: [
       { id: 'k7', title: 'Live within a week', line: 'Preview within 72 hours of the onboarding form coming back.' },
@@ -99,6 +179,12 @@ export const KEY_POINT_GROUPS: { label: string; points: KeyPoint[] }[] = [
     ],
   },
 ];
+
+/**
+ * The text line for when the v2 owner-text campaign is approved (it adds new-lead texts for the
+ * website). NOT shown anywhere yet: it replaces k10's line when OWNER_TEXT_CAMPAIGN=v2 goes live.
+ */
+export const TEXT_LINE_V2 = 'If you opt in, you get a text whenever a new lead lands in your portal, from a call or your website.';
 
 export const KEY_POINTS: KeyPoint[] = KEY_POINT_GROUPS.flatMap((g) => g.points);
 export const keyPoint = (id: KeyPointId): KeyPoint => KEY_POINTS.find((k) => k.id === id) as KeyPoint;
