@@ -156,11 +156,10 @@ test('the card fields accept a Google rating and count, nothing else', () => {
   assert.equal(GOOGLE_FIELD_LABEL.googleReviewCount, 'Google reviews');
 });
 
-test('the lead card saves the Google fields only when they hold a value', () => {
-  // Source check, like the other card tests: both fields guard their onSave and use the shared parser.
+test('the lead card saves the Google fields through the star field, only with a value', () => {
+  // The star field (test/google-rating-field.test.mjs) sends only valid, changed values; the card passes them on.
   const modal = renderSource('components/leads/LeadModal.tsx');
-  assert.match(modal, /onSave=\{\(v\) => \{ const r = parseGoogleRating\(v\); if \(r !== null\) run\(\{ googleRating: r \}\); \}\}/);
-  assert.match(modal, /onSave=\{\(v\) => \{ const n = parseGoogleReviewCount\(v\); if \(n !== null\) run\(\{ googleReviewCount: n \}\); \}\}/);
+  assert.match(modal, /<GoogleRatingField\s+rating=\{lead\.googleRating\}\s+count=\{lead\.googleReviewCount\}\s+onRating=\{\(r\) => run\(\{ googleRating: r \}\)\}\s+onCount=\{\(n\) => run\(\{ googleReviewCount: n \}\)\}/);
 });
 
 test('the Script tab is in the sales tool, after the four it already had', () => {
