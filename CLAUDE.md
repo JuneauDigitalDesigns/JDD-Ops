@@ -367,6 +367,15 @@ a row has a recording at all.
 links stay valid for anyone who already has one, until the recording is deleted from Retell. The demo
 line is deliberately not opted in: its recordings play in the operator console from the stored link.
 
+**Every agent's call data is deleted after a year** (`RECORDING_RETENTION_SETTINGS` in
+`lib/voice-consent.js`: `data_storage_retention_days: 365`, approved 2026-11-16 for the client privacy
+policy, which says recordings and transcripts are "deleted automatically one year after the call").
+Unset, Retell keeps the recording, transcript and logs forever. onboard.js sets it at creation,
+`verify-agents` fails an agent without exactly 365, and
+`npm run update-prompt -- --slug <slug> --retention-only` gives it to an existing agent and changes
+nothing else. Normal `update-prompt` runs push it too. The portal streams recordings from Retell, so
+it can no longer play a recording older than a year; the Airtable row stays.
+
 **Live calls use the agent's latest draft.** The fixture agent is `is_published: false` at
 version 9, and its calls ran on version 9. So `update-agent` / `update-retell-llm` take effect
 with no publish step.
