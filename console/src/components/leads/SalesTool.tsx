@@ -689,6 +689,20 @@ function AnswerBody({ o, ctx }: { o: Objection; ctx: AnswerCtx }) {
             ))}
           </ul>
         )}
+        {o.sections?.map((sec) => (
+          <div key={sec.label} className="mt-2.5" data-objection-section={sec.label}>
+            <span className="meta mb-1 block" style={{ color: 'var(--accent-2)' }}>
+              {sec.label}
+            </span>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-[13.5px] leading-[1.45] text-fg">
+              {sec.bullets.map((b) => (
+                <li key={b}>
+                  <Hi text={b} q={ctx.q} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
         {o.followUp && <p className="mt-2 text-[13.5px] font-medium text-fg2">{o.followUp}</p>}
       </div>
       {links.length > 0 && (

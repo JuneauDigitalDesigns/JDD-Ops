@@ -291,6 +291,8 @@ export interface Objection {
   followUp?: string;
   /** Points to go through after the answer, shown as a list under it. */
   bullets?: string[];
+  /** Labelled lists after the answer, for an answer with more than one kind of point to pick from. */
+  sections?: { label: string; bullets: string[] }[];
   /** The key point that backs the answer, shown as an "Answered by" link. */
   answeredBy?: KeyPointId;
   /** Offer the demo line. */
@@ -332,6 +334,51 @@ export const PRESENCE_FACTS: string[] = [
   'Across 70 million business calls, only 56% reached a live person, and 52% in home services (Invoca, 2026).',
 ];
 
+
+/**
+ * "I already have a website, and it's working for me" (Xander, 2026-11-18): facts that are hard to
+ * dismiss, each checked against its original page on 2026-11-18 (the PR lists each URL, quote and
+ * caveat). Never add a figure without a source page behind it.
+ */
+export const SITE_WORKING_FACTS: string[] = [
+  // Think with Google, "Mobile site load time statistics" (Google data, March 2016; the live URL now
+  // redirects, read from Google's own page as archived in December 2023).
+  'Google found that 53% of visits are abandoned if a mobile site takes longer than three seconds to load (Google, 2016).',
+  // Think with Google, "Find out how you stack up to new industry benchmarks for mobile page speed"
+  // (chart credited Google/SOASTA Research, 2017; relative increases, not bounce rates).
+  'As a mobile page goes from one second to three seconds to load, the chance a visitor leaves goes up 32%, and at five seconds it\u2019s up 90% (Google/SOASTA, 2017).',
+  // gs.statcounter.com, Desktop vs Mobile vs Tablet, October 2026 (page views, not searches).
+  'Nearly half of US web page views, 45%, now come from phones, and about 60% worldwide (StatCounter, October 2026).',
+  // brightlocal.com/research/local-consumer-review-survey (LCRS 2026).
+  PRESENCE_FACTS.find((f) => f.includes('54% of consumers'))!,
+  'After reading positive reviews, 20% of consumers contact the business and 20% make an appointment (BrightLocal, 2026).',
+  '80% of consumers say they\u2019re likely to use a business that responds to all of its reviews (BrightLocal, 2026).',
+  // support.google.com/business/answer/10515606 (Google's own help page; no study or date given).
+  'Google says customers are 2.7 times more likely to consider a business reputable if they find a complete Business Profile on Google Search and Maps (Google Business Profile Help, checked 2026).',
+  // Invoca Lead Conversion Benchmarks 2026 (its own customers; Invoca sells call tracking).
+  PRESENCE_FACTS.find((f) => f.includes('Invoca'))!,
+];
+
+/**
+ * What a JDD build adds, strictly what Terms of Service v6.0 (agency app/lib/legal, on master) and the
+ * code include: the search-ready build, service and town pages at launch where the client's details
+ * support them, lead forms into the portal, and the receptionist on every plan but web-only. No
+ * ranking promise: the Terms say "We do not promise any search ranking, traffic or number of inquiries."
+ */
+export const SITE_WORKING_BUILD: string[] = [
+  'Pages built ahead of time so they load fast on a phone, with images sized for each screen.',
+  'Structured data that tells Google about your business, your services and how your pages fit together.',
+  'From launch, a page for each of your services, and a page for each town you work in where you give us real details about your work there.',
+  'Lead forms that bring inquiries into your own portal.',
+  'An AI receptionist that answers, 24/7, when you can\u2019t pick up, instead of sending callers to voicemail.',
+  'No ranking promises: just the technical basics search engines look for, built in from the start.',
+];
+
+/** Questions that get them to check for themselves, each grounded in a fact above. */
+export const SITE_WORKING_CHECKS: string[] = [
+  'Do you know how long your site takes to load on a phone? Google\u2019s data says more than half of visitors leave after three seconds. I can run it through Google\u2019s free PageSpeed Insights test while we talk.',
+  'Do you know how many calls you missed last month? Across 70 million business calls, only 56% reached a live person.',
+];
 
 export const OBJECTIONS: Objection[] = [
   {
@@ -383,6 +430,19 @@ export const OBJECTIONS: Objection[] = [
     answer: "I understand, and what you're doing now is probably working well for you. But did you know:",
     bullets: PRESENCE_FACTS,
     keywords: 'need website dont need online presence why internet google reviews word of mouth referrals',
+  },
+  {
+    // NEW 2026-11-18 (Xander): acknowledge, then counters he can pick from. Awaiting his word-for-word read.
+    id: 'site-working',
+    category: 'site',
+    says: "I already have a website, and it's working for me",
+    answer: "I understand, and if it's bringing you work, that's great. But did you know:",
+    sections: [
+      { label: 'The numbers', bullets: SITE_WORKING_FACTS },
+      { label: 'What we\u2019d add', bullets: SITE_WORKING_BUILD },
+      { label: 'Ask them to check', bullets: SITE_WORKING_CHECKS },
+    ],
+    keywords: 'already have website working fine happy good enough speed slow mobile phone reviews google business profile missed calls',
   },
   {
     id: 'no-time',
@@ -521,7 +581,7 @@ export function searchSalesTool(query: string): SearchResults {
   if (!q) return { objections: [], keyPoints: [], planRows: [] };
   const has = (s: string) => s.toLowerCase().includes(q);
   return {
-    objections: OBJECTIONS.filter((o) => has(`${o.says} ${o.answer} ${o.followUp ?? ''} ${(o.bullets ?? []).join(' ')} ${o.keywords}`)),
+    objections: OBJECTIONS.filter((o) => has(`${o.says} ${o.answer} ${o.followUp ?? ''} ${(o.bullets ?? []).join(' ')} ${(o.sections ?? []).flatMap((x) => [x.label, ...x.bullets]).join(' ')} ${o.keywords}`)),
     keyPoints: KEY_POINTS.filter((k) => has(`${k.title} ${k.line}`)),
     planRows: PLAN_ROWS.filter((r) => has(r.label)),
   };
@@ -543,7 +603,7 @@ export function allVisibleCopy(): string[] {
     ...cells,
     ...PLAN_FOOTNOTES,
     ...CATEGORIES.map((c) => c.label),
-    ...OBJECTIONS.flatMap((o) => [o.says, o.answer, o.followUp ?? '', ...(o.bullets ?? []), o.tag ?? '']),
+    ...OBJECTIONS.flatMap((o) => [o.says, o.answer, o.followUp ?? '', ...(o.bullets ?? []), ...(o.sections ?? []).flatMap((x) => [x.label, ...x.bullets]), o.tag ?? '']),
     ...Object.values(CALC_UI),
   ].filter(Boolean);
 }
