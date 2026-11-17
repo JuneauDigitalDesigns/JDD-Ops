@@ -289,6 +289,8 @@ export interface Objection {
   answer: string;
   /** A second, quieter line under the answer. */
   followUp?: string;
+  /** Points to go through after the answer, shown as a list under it. */
+  bullets?: string[];
   /** The key point that backs the answer, shown as an "Answered by" link. */
   answeredBy?: KeyPointId;
   /** Offer the demo line. */
@@ -308,6 +310,28 @@ export const CANT_ANSWER =
 /** The same answer for when the v2 owner-text campaign is live. Shown nowhere yet. */
 export const CANT_ANSWER_V2 =
   "It takes their details, puts the lead in your portal, and if you opt in, texts you that it's there. It doesn't guess.";
+
+/**
+ * Why an online presence matters, each with its source: verified against the source pages on
+ * 2026-11-17 (PR #162 lists each URL, quote and caveat). Never add a figure without a source page
+ * behind it. They back the "I don't need a website" objection (moved out of the Script, Xander,
+ * 2026-11-17).
+ */
+export const PRESENCE_FACTS: string[] = [
+  // brightlocal.com/research/local-consumer-review-survey (LCRS 2026, published 2026-02-11).
+  '97% of consumers read reviews for local businesses (BrightLocal, 2026).',
+  'After reading positive reviews, 54% of consumers go on to check the business’s website (BrightLocal, 2026).',
+  '45% of consumers now use ChatGPT or other AI tools for local recommendations, up from 6% a year earlier (BrightLocal, 2026).',
+  // thinkwithgoogle.com mobile-search-trends-consumers-to-stores.pdf (US smartphone users, 2016).
+  '76% of people who search on their phone for something nearby visit a business within a day (Google, 2016).',
+  // ecommons.cornell.edu, Anderson, "The Impact of Social Media on Lodging Performance" (hotels only).
+  'In hotels, a review score one point higher let a hotel charge 11.2% more and keep the same occupancy (Cornell, 2012).',
+  // Luca, HBS Working Paper 12-016: revenue, not price; independent Seattle restaurants.
+  'For independent restaurants, one more star on Yelp meant 5 to 9% more revenue (Harvard Business School, 2011).',
+  // invoca.com Lead Conversion Benchmarks 2026 and its 2026-08-19 blog (Invoca's own customers; it sells call tracking).
+  'Across 70 million business calls, only 56% reached a live person, and 52% in home services (Invoca, 2026).',
+];
+
 
 export const OBJECTIONS: Objection[] = [
   {
@@ -350,6 +374,15 @@ export const OBJECTIONS: Objection[] = [
     answer: "We build you a new one and bring over the content worth keeping. You won't have to start from scratch.",
     answeredBy: 'k5',
     keywords: 'website site already have',
+  },
+  {
+    // NEW 2026-11-17 (Xander): soft, then the facts. Awaiting his word-for-word read.
+    id: 'no-website-needed',
+    category: 'site',
+    says: "I don't need a website",
+    answer: "I understand, and what you're doing now is probably working well for you. But did you know:",
+    bullets: PRESENCE_FACTS,
+    keywords: 'need website dont need online presence why internet google reviews word of mouth referrals',
   },
   {
     id: 'no-time',
@@ -488,7 +521,7 @@ export function searchSalesTool(query: string): SearchResults {
   if (!q) return { objections: [], keyPoints: [], planRows: [] };
   const has = (s: string) => s.toLowerCase().includes(q);
   return {
-    objections: OBJECTIONS.filter((o) => has(`${o.says} ${o.answer} ${o.followUp ?? ''} ${o.keywords}`)),
+    objections: OBJECTIONS.filter((o) => has(`${o.says} ${o.answer} ${o.followUp ?? ''} ${(o.bullets ?? []).join(' ')} ${o.keywords}`)),
     keyPoints: KEY_POINTS.filter((k) => has(`${k.title} ${k.line}`)),
     planRows: PLAN_ROWS.filter((r) => has(r.label)),
   };
@@ -510,7 +543,7 @@ export function allVisibleCopy(): string[] {
     ...cells,
     ...PLAN_FOOTNOTES,
     ...CATEGORIES.map((c) => c.label),
-    ...OBJECTIONS.flatMap((o) => [o.says, o.answer, o.followUp ?? '', o.tag ?? '']),
+    ...OBJECTIONS.flatMap((o) => [o.says, o.answer, o.followUp ?? '', ...(o.bullets ?? []), o.tag ?? '']),
     ...Object.values(CALC_UI),
   ].filter(Boolean);
 }
