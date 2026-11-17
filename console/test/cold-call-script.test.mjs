@@ -114,7 +114,7 @@ const POINTS = {
   objBusy: ['No problem', 'waste your time', 'schedule a follow-up for another day?', 'Zoom call', 'get noticed and bring in more business', 'free of charge', 'no commitment', 'what you think', 'send over some information in the meantime', 'tomorrow morning or later in the week?', 'Lock in the time, then send the info', 'text you the Zoom link for {day} at {time}', 'Does that work?'],
   objHaveSite: ["That’s fine", "stay with whoever’s handling your website now", 'no hard feelings', 'a little different', 'get you noticed and bring in more business', 'more premium design', 'bring all of your content over', 'rebuild your site on our infrastructure', 'ten minutes', 'Zoom', 'free', 'no commitment', 'Tomorrow morning, or is the afternoon better?', "Don’t name whoever’s on the site", 'repeat the time and get off the phone'],
   booking: ['Sounds great', 'send you a short video by email', 'what we do', "what we’ll do for you", 'Zoom or Google Meet', 'sit down', 'talk it through', 'answer all your questions', 'How does that sound?'],
-  voicemail: ['Hi {business}', "my name’s Xander", 'local web design agency', 'I just reached your voicemail', 'a customer calling about a job', 'missed customer', 'get noticed', 'get more business', 'stop missing customers', 'Google Maps', 'good sign', '{stars} stars with {reviews} reviews', "That’s solid", 'share some ideas', 'interested in?'],
+  voicemail: ['Hi {business}', "my name’s Xander", 'local web design agency', 'I just reached your voicemail', 'get noticed', 'get more business', 'stop missing customers', 'Google Maps', 'good sign', '{stars} stars with {reviews} reviews', "That’s solid", "I’d like to share some ideas with you on how we can leverage those reviews and your ranking on Google Maps to possibly get you more business.", 'interested in?'],
 };
 
 test("every point of each phase is there", () => {
@@ -147,6 +147,23 @@ test('the Google stars and reviews are in the voicemail only', () => {
     const html = view(LEAD, s.id);
     assert.equal(/data-slot="stars"/.test(html), s.id === 'voicemail', s.id);
   }
+});
+
+test('the voicemail is word for word as Xander approved it (2026-11-18)', () => {
+  assert.equal(
+    step('voicemail').lines.map((l) => l.text).join(' '),
+    'Hi {business}, my name’s Xander. I own a local web design agency. I just reached your voicemail. ' +
+      'I work with local businesses like yours so they get noticed, get more business and stop missing customers. ' +
+      'You came up on Google Maps, which is a good sign: you’ve got {stars} stars with {reviews} reviews. That’s solid. ' +
+      'I’d like to share some ideas with you on how we can leverage those reviews and your ranking on Google Maps to possibly get you more business. ' +
+      'Is that something you’d be interested in? Give me a call back at 407-984-7493.',
+  );
+  // The missed-customer sentence is gone for good: "I just reached your voicemail." runs straight into "I work with".
+  const vm = allText('voicemail');
+  for (const gone of ['a customer calling about a job', 'missed customer', 'the kind of thing I help with']) assert.ok(!vm.includes(gone), `"${gone}" is back`);
+  assert.match(vm, /I just reached your voicemail\. I work with local businesses like yours/);
+  // The bare "I'd like to share some ideas with you." is replaced, not kept beside the new line.
+  assert.ok(!/share some ideas with you\. /.test(vm));
 });
 
 test('the voicemail ends with exactly the call-back number', () => {

@@ -268,11 +268,13 @@ export const STEPS: ScriptStep[] = [
       {
         kind: 'say',
         text:
-          'Hi {business}, my name’s Xander. I own a local web design agency. I just reached your voicemail. If I’d ' +
-          'been a customer calling about a job, that would’ve been a missed customer, and that’s the kind of thing ' +
-          'I help with. I work with local businesses like yours so they get noticed, get more business and stop missing ' +
+          // Xander, 2026-11-18, word for word: the missed-customer sentence is gone, and the ideas line
+          // says what the ideas are about.
+          'Hi {business}, my name’s Xander. I own a local web design agency. I just reached your voicemail. ' +
+          'I work with local businesses like yours so they get noticed, get more business and stop missing ' +
           'customers. You came up on Google Maps, which is a good sign: you’ve got {stars} stars with {reviews} ' +
-          'reviews. That’s solid. I’d like to share some ideas with you. Is that something you’d be interested in? ' +
+          'reviews. That’s solid. I’d like to share some ideas with you on how we can leverage those reviews and your ' +
+          'ranking on Google Maps to possibly get you more business. Is that something you’d be interested in? ' +
           `Give me a call back at ${CALLBACK_NUMBER}.`,
       },
     ],
