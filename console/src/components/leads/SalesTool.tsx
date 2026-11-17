@@ -680,6 +680,15 @@ function AnswerBody({ o, ctx }: { o: Objection; ctx: AnswerCtx }) {
         <p className="text-[15px] font-semibold leading-[1.42] text-fg">
           <Hi text={o.answer} q={ctx.q} />
         </p>
+        {o.bullets && o.bullets.length > 0 && (
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-[13.5px] leading-[1.45] text-fg" data-objection-bullets={o.id}>
+            {o.bullets.map((b) => (
+              <li key={b}>
+                <Hi text={b} q={ctx.q} />
+              </li>
+            ))}
+          </ul>
+        )}
         {o.followUp && <p className="mt-2 text-[13.5px] font-medium text-fg2">{o.followUp}</p>}
       </div>
       {links.length > 0 && (
