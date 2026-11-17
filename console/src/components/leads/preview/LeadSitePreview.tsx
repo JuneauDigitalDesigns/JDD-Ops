@@ -39,7 +39,10 @@ import ColorsDrawer from '@/components/colors/ColorsDrawer';
 import { colorPresetById, matchColorPreset, presetsForTemplate, type ColorPreset } from '@/data/palette-presets';
 import { COLORS } from '@/lib/color-presets-copy';
 
-type Route = { kind: 'home' | 'services' | 'about' | 'contact' | 'areas' } | { kind: 'service' | 'town'; slug: string };
+type Route =
+  | { kind: 'home' | 'services' | 'about' | 'contact' | 'areas' }
+  | { kind: 'service' | 'town'; slug: string }
+  | { kind: 'spoke'; town: string; service: string };
 /** Previews open now: the Back handling below counts them (see its effect). */
 let openPreviews = 0;
 
@@ -77,7 +80,10 @@ function routeOf(href: string): Route | null {
   if (path === '/') return { kind: 'home' };
   const parts = path.slice(1).split('/');
   if (parts[0] === 'services') return parts[1] ? { kind: 'service', slug: parts[1] } : { kind: 'services' };
-  if (parts[0] === 'areas') return parts[1] ? { kind: 'town', slug: parts[1] } : { kind: 'areas' };
+  if (parts[0] === 'areas') {
+    if (parts[1] && parts[2]) return { kind: 'spoke', town: parts[1], service: parts[2] };
+    return parts[1] ? { kind: 'town', slug: parts[1] } : { kind: 'areas' };
+  }
   if (parts[0] === 'about') return { kind: 'about' };
   if (parts[0] === 'contact') return { kind: 'contact' };
   return { kind: 'home' };
@@ -150,6 +156,14 @@ export default function LeadSitePreview({
         if (!t || !vt.areaSections) return byType('home');
         return { route: `areas/${t.slug}`, pageType: 'area', label: t.town, templateId: `${vertical}:area`, navVisible: false, sections: vt.areaSections() };
       }
+      case 'spoke': {
+        // A service in a town: the template's real spoke page, as the export builds it
+        // (vertical-templates syncAreaPages): route areas/<town>/<service>, pageType 'spoke'.
+        const t = model.towns.find((x) => x.slug === route.town);
+        const s = model.services.find((x) => x.slug === route.service);
+        if (!t || !s || !vt.spokeSections) return byType('home');
+        return { route: `areas/${t.slug}/${s.slug}`, pageType: 'spoke', label: `${s.name} in ${t.town}`, templateId: `${vertical}:spoke`, navVisible: false, sections: vt.spokeSections() };
+      }
       case 'areas':
         if (!vt.areasIndexSections) return byType('home');
         return { route: 'areas', pageType: 'areas', label: PREVIEW.areas, templateId: `${vertical}:areas`, navVisible: true, sections: vt.areasIndexSections() };
@@ -185,6 +199,8 @@ export default function LeadSitePreview({
   // The header is sticky, so the controls stay put while the page scrolls; they are measured again
   // on a new page or a new size.
   const [closeTop, setCloseTop] = useState(CLOSE_INSET);
+  /** The bottom of the site's (sticky) header: the spoke note sits below it, never over the nav. */
+  const [headerBottom, setHeaderBottom] = useState(0);
   useEffect(() => {
     if (!siteWin) return;
     const measure = () => {
@@ -192,6 +208,12 @@ export default function LeadSitePreview({
         .map((el) => el.getBoundingClientRect())
         .filter((r) => r.width > 0 && r.height > 0);
       setCloseTop(closeButtonTop(controls, siteWin.innerWidth));
+      // The bar pinned at the top of the page: a <header> or, in the trade templates, a <nav>. Only
+      // ones that start at the very top count, so a breadcrumb nav lower down doesn't.
+      const bars = [...siteWin.document.querySelectorAll('header, nav')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.height > 0 && r.top <= 1);
+      setHeaderBottom(Math.max(0, ...bars.map((r) => r.bottom)));
     };
     // Measured after the page draws, and again whenever the frame's page changes size: the frame's
     // own resize event doesn't always fire when the console window narrows (seen live at 390px,
@@ -347,6 +369,26 @@ export default function LeadSitePreview({
             {STOCK_CREDIT.site}
           </a>
         </p>
+      )}
+      {/* On a service-in-town page only (Xander, 2026-11-18): a small, calm note, fixed at the top
+          right below the X and the site's header (so never over the nav on a phone), saying where
+          such pages come from. Its words are PREVIEW.spokeNote. */}
+      {route.kind === 'spoke' && page?.pageType === 'spoke' && (
+        <aside
+          data-lp-spoke-note=""
+          role="note"
+          className="fixed z-[121] w-[min(288px,calc(100vw-32px))] rounded-[12px] border px-3.5 py-2.5 text-[12.5px] leading-[1.45]"
+          style={{
+            top: Math.max(closeTop + 44 + 10, headerBottom + 10),
+            right: 'max(16px, env(safe-area-inset-right, 0px))',
+            background: 'var(--panel)',
+            color: 'var(--fg-2)',
+            borderColor: 'var(--rule)',
+            boxShadow: '0 10px 28px -14px rgba(20,18,12,0.35)',
+          }}
+        >
+          {PREVIEW.spokeNote}
+        </aside>
       )}
       {/* The one thing over the site: a round X in the top-right corner, floating like a chat
           widget's launcher (Xander, 2026-11-15), in the console's own tokens. Esc and Back close
