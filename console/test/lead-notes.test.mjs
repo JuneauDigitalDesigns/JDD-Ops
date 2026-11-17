@@ -125,7 +125,8 @@ test('every lead the browser gets has its notes sanitized', () => {
 // Where lead notes are read (2026-11-16): the card, the PATCH route and patchLead. The close wizard,
 // the carryover to a client, Client Lead Cards (the same card), exports and search read none. A new
 // reader must read them as HTML (noteToText for plain text) and join this list.
-const NOTE_READERS = ['app/api/leads/route.ts', 'components/leads/LeadModal.tsx', 'lib/leadQueue.ts'];
+// The Script tab (2026-11-17) shows them read-only in Opening the sale, through noteToText as plain text.
+const NOTE_READERS = ['app/api/leads/route.ts', 'components/leads/LeadModal.tsx', 'components/leads/ScriptTab.tsx', 'lib/leadQueue.ts'];
 
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {

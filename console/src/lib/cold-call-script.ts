@@ -1,141 +1,337 @@
 /**
- * The cold-call script: the sales tool's Script tab (2026-11-16).
+ * The cold-call script: the sales tool's Script tab.
  *
- * Source: Xander's own `cold-call-script.html` (seven sections), plus his "If they say no" draft
- * (2026-11-16, the Script wizard). Tightened and punctuated on his
- * instruction ("fix punctuation and minor wording, tighten, drop no substance"); the PR that added
- * this file shows every section old beside new. These lines are NEW copy awaiting his read: don't
- * reword one without his sign-off. No em-dashes or en-dashes (house rule);
- * test/cold-call-script.test.mjs holds that.
+ * 2026-11-17: Xander's four-phase flow (Introduction, Breaking the ice, Opening the sale, Booking)
+ * plus Voicemail, from his draft, tightened with no substance dropped, pitching the outcome
+ * (getting noticed, more business, not missing customers) rather than the product. It replaced the
+ * Opener A / B / C script and its two "If they say yes" scripts; the PR shows old beside new. These
+ * lines are NEW copy awaiting his read: don't reword one without his sign-off. No em-dashes or
+ * en-dashes (house rule); test/cold-call-script.test.mjs holds that.
  *
  * Blanks are `{slot}` tokens. `fillScript` fills the ones the lead card knows and leaves the rest as
- * visible blanks, the way the source's `.blank` spans read: never a guess.
+ * visible blanks: never a guess.
  *   - business: the lead's business name;
- *   - stars / reviews: the card's Google rating and Google review count (`googleRating`,
- *     `googleReviewCount`). These are the business's overall Google numbers, NOT the reviews typed
- *     for the site preview (`reviews`), which exist only to show on the preview site;
- *   - yourNumber: no operator or agency phone setting exists in the console, so it is always a blank.
- *     (The demo line is the demo receptionist, not a number to call Xander back on.)
+ *   - town: the card's main town (leadFacts: typed, else scanned and not dismissed), spoken
+ *     without its state;
+ *   - post: their most recent social post, filled live on the call;
+ *   - stars / reviews: the card's Google rating and review count. VOICEMAIL ONLY (Xander,
+ *     2026-11-17). These are the business's overall Google numbers, NOT the reviews typed for the
+ *     site preview, which exist only to show on the preview site;
  *   - day / time: filled live on the call.
+ * The voicemail's call-back number is CALLBACK_NUMBER, Xander's own, given 2026-11-17.
  *
  * Pure and client-safe: components/leads/ScriptTab.tsx renders it.
  */
 
 import type { QueuedLead } from './leadTypes';
-import { NEW_LEAD_NAME } from './leadFacts';
+import { NEW_LEAD_NAME, leadFacts } from './leadFacts';
 
-export type ScriptSlot = 'business' | 'stars' | 'reviews' | 'yourNumber' | 'day' | 'time';
+export type ScriptSlot = 'business' | 'town' | 'post' | 'stars' | 'reviews' | 'day' | 'time';
 
-/** What a slot shows when the lead card has no value for it. Matches the source script's blanks. */
+/** What a slot shows when the lead card has no value for it: a visible blank, never a guess. */
 export const BLANK: Record<ScriptSlot, string> = {
   business: '[Business]',
+  town: '[town]',
+  post: '[their latest post]',
   stars: '[X]',
   reviews: '[X]',
-  yourNumber: '[your number]',
   day: '[day]',
   time: '[time]',
 };
 
-export type ScriptSectionId = 'openerA' | 'openerB' | 'openerC' | 'yesA' | 'yesB' | 'no' | 'tooBusy' | 'haveSite';
+/** Xander's call-back number, for the voicemail (his instruction, 2026-11-17). */
+export const CALLBACK_NUMBER = '407-984-7493';
 
-export interface ScriptSection {
-  id: ScriptSectionId;
-  title: string;
-  /** What to say, with `{slot}` blanks. */
-  say: string;
-  /** A note to self, not read out. May hold blanks and a quoted line. */
-  note?: string;
+// ── The four-phase flow (Xander, 2026-11-17) ───────────────────────────────────────────────────
+// 1 Introduction → 2 Breaking the ice → 3 Opening the sale → 4 Booking. Each step has its script
+// and, under it, the answers that lead on. A "no" to the opening is an objection with its own
+// script. Voicemail is reachable from the top at any time. Pitch the outcome, not the product.
+
+export type PhaseId = 'intro' | 'icebreaker' | 'opening' | 'booking';
+export const PHASES: { id: PhaseId; n: number; label: string }[] = [
+  { id: 'intro', n: 1, label: 'Introduction' },
+  { id: 'icebreaker', n: 2, label: 'Breaking the ice' },
+  { id: 'opening', n: 3, label: 'Opening the sale' },
+  { id: 'booking', n: 4, label: 'Booking' },
+];
+
+export type StepId = 'intro' | 'introNo' | 'icebreaker' | 'opening' | 'objNo' | 'objBusy' | 'objHaveSite' | 'booking' | 'voicemail';
+
+/**
+ * One line of a step:
+ * - say: read it out;
+ * - ask: a question to work in, in his own words;
+ * - cue: when to say the next line (not read out);
+ * - talk: a talking point to cover in his own words, with `bullets` to draw on (not read out).
+ * `only: 'website'` keeps a line to leads whose card has a website; nothing stands in for it otherwise.
+ */
+export interface ScriptLine {
+  kind: 'say' | 'ask' | 'cue' | 'talk';
+  text: string;
+  only?: 'website';
+  /** Points to draw on, under a talking point. */
+  bullets?: string[];
 }
 
-export const SCRIPT_SECTIONS: ScriptSection[] = [
+/**
+ * What goes into every site JDD builds that makes it fast and easy for search engines to read: the
+ * Terms of Service v6.0 "search-ready build" clause and plan summary (agency app/lib/legal), plus
+ * the console's image pipeline (CoverImage: the main photo first, the rest as you scroll). Built in
+ * from the start; NOT ongoing SEO, which the Terms exclude. Every item must stay true of the build.
+ */
+export const SITE_BUILD_POINTS: string[] = [
+  'Pages are built ahead of time, so they load fast.',
+  'Images are sized for each screen, in modern formats, with text descriptions.',
+  'The main photo loads first, and the rest load as you scroll.',
+  'Fonts are served with the site, not pulled from somewhere else.',
+  'The design works on phones.',
+  'Every page has its own title, description and main address for search engines.',
+  'A sitemap, and a robots file that lets search engines in.',
+  'Structured data that tells search engines about the business, its services and how the pages fit together.',
+  'Link previews when the site is shared.',
+  'A short summary for AI search tools.',
+  'Secure HTTPS on every page.',
+];
+
+/**
+ * Why an online presence matters, each with its source: verified against the source pages on
+ * 2026-11-17 (the PR lists each URL and quote). Never add a figure without a source page behind it.
+ */
+export const PRESENCE_FACTS: string[] = [
+  // brightlocal.com/research/local-consumer-review-survey (LCRS 2026, published 2026-02-11).
+  '97% of consumers read reviews for local businesses (BrightLocal, 2026).',
+  'After reading positive reviews, 54% of consumers go on to check the business’s website (BrightLocal, 2026).',
+  '45% of consumers now use ChatGPT or other AI tools for local recommendations, up from 6% a year earlier (BrightLocal, 2026).',
+  // thinkwithgoogle.com mobile-search-trends-consumers-to-stores.pdf (US smartphone users, 2016).
+  '76% of people who search on their phone for something nearby visit a business within a day (Google, 2016).',
+  // ecommons.cornell.edu, Anderson, "The Impact of Social Media on Lodging Performance" (hotels only).
+  'In hotels, a review score one point higher let a hotel charge 11.2% more and keep the same occupancy (Cornell, 2012).',
+  // Luca, HBS Working Paper 12-016: revenue, not price; independent Seattle restaurants.
+  'For independent restaurants, one more star on Yelp meant 5 to 9% more revenue (Harvard Business School, 2011).',
+  // invoca.com Lead Conversion Benchmarks 2026 and its 2026-08-19 blog (Invoca's own customers; it sells call tracking).
+  'Across 70 million business calls, only 56% reached a live person, and 52% in home services (Invoca, 2026).',
+];
+
+export type AnswerId = 'yes' | 'no' | 'next' | 'tooBusy' | 'haveSite';
+
+export interface ScriptStep {
+  id: StepId;
+  /** The phase it belongs to; voicemail stands apart. */
+  phase: PhaseId | null;
+  title: string;
+  lines: ScriptLine[];
+  /** A note to self, not read out. May hold blanks and a quoted line. */
+  note?: string;
+  /** The "They say" row: each answer and the step it opens. Empty: the flow ends here. */
+  answers: { id: AnswerId; to: StepId }[];
+  /** Show the card's social pages as links (phase 3). */
+  showSocial?: boolean;
+  /** Show the card's website and the lead's Notes, read-only, when the card has a website (phase 3). */
+  showWebsiteNotes?: boolean;
+}
+
+export const STEPS: ScriptStep[] = [
   {
-    id: 'openerA',
-    title: 'Opener A: they have a website, but they’re buried',
-    say:
-      'Hi, is this {business}? … Hey, my name’s Xander. I own a local web design agency. We’re looking at local ' +
-      'service businesses like yours, and you came up on Google Maps, which is a good sign. You’ve got {stars} stars ' +
-      'with {reviews} reviews. That’s solid. You’re just a little further down the list. We build smart websites, ' +
-      'replace your voicemail with an AI receptionist, and collect the leads from your website and your phone calls in ' +
-      'one custom portal. All of it is one low monthly price, plus a one-time fee for the website license. Is that ' +
-      'something you’d be interested in?',
+    id: 'intro',
+    phase: 'intro',
+    title: 'Introduction',
+    lines: [
+      { kind: 'cue', text: 'If they don’t say who they are when they answer:' },
+      { kind: 'say', text: 'Hi, is this {business}?' },
+      {
+        kind: 'say',
+        text: 'My name’s Xander, and I own a local web design agency. Do you have a moment? I have a few questions about your business.',
+      },
+    ],
+    answers: [{ id: 'yes', to: 'icebreaker' }, { id: 'no', to: 'introNo' }],
   },
   {
-    id: 'openerB',
-    title: 'Opener B: no website',
-    say:
-      'Hi, is this {business}? … Hey, my name’s Xander. I own a local web design agency. We’re looking at local ' +
-      'service businesses like yours, and you came up on Google Maps, which is a good sign. You’ve got {stars} stars ' +
-      'with {reviews} reviews. That’s solid. We also noticed you don’t have a website. Is that true? We’ve ' +
-      'already built you a smart website. We can also replace your voicemail with an AI receptionist and collect the ' +
-      'leads from your website and your phone calls in one custom portal. All of it is one low monthly price, plus a ' +
-      'one-time fee for the website license. Is that something you’d be interested in?',
+    id: 'introNo',
+    phase: 'intro',
+    title: 'Introduction: not a good time',
+    lines: [
+      {
+        kind: 'say',
+        text: 'Is there a better time for me to call back, or can I send you an email with my questions and some information?',
+      },
+    ],
+    answers: [],
   },
   {
-    id: 'openerC',
-    title: 'Opener C: voicemail',
-    say:
-      'Hi {business}, my name’s Xander. I own a local web design agency. I just reached your voicemail. If I’d been ' +
-      'a customer calling about a job, that would’ve been a missed lead, and that’s the problem we solve. We’re ' +
-      'looking at local service businesses like yours, and you came up on Google Maps, which is a good sign. You’ve ' +
-      'got {stars} stars with {reviews} reviews. That’s solid. We build smart websites, replace your voicemail with ' +
-      'an AI receptionist, and collect the leads from your website and your phone calls in one custom portal. All of it ' +
-      'is one low monthly price, plus a one-time fee for the website license. Is that something you’d be interested ' +
-      'in? Give me a call back at {yourNumber}.',
+    id: 'icebreaker',
+    phase: 'icebreaker',
+    title: 'Breaking the ice',
+    lines: [
+      { kind: 'say', text: 'I see you’re based in {town}.' },
+      { kind: 'ask', text: 'How long have you been in business?' },
+      { kind: 'ask', text: 'How many employees do you have?' },
+      { kind: 'ask', text: 'What exactly do you do?' },
+    ],
+    answers: [{ id: 'next', to: 'opening' }],
   },
   {
-    id: 'yesA',
-    title: 'If they say yes: Opener A',
-    say:
-      'Great. We’ve actually already built you a website, if you’d like to take a look. The easiest way is a quick ' +
-      'Zoom. Later today, or tomorrow morning?',
-    note: 'They’ve already heard the price. Don’t say it again.',
+    id: 'opening',
+    phase: 'opening',
+    title: 'Opening the sale',
+    lines: [
+      { kind: 'say', text: 'I saw your most recent post, about {post}.' },
+      { kind: 'say', text: 'I also took a look at your website.', only: 'website' },
+      // Xander, 2026-11-17: ask before pitching, in place of "I'd like to share some ideas with you."
+      {
+        kind: 'say',
+        text: 'Now that you’ve told me a bit about yourself and what you do, is it okay if I tell you a bit about what I do?',
+      },
+      // Xander, 2026-11-17: no product pitch here. His own story, what makes a site work, why it
+      // matters, then who he works with.
+      {
+        kind: 'talk',
+        text:
+          'Talk about your website work: building the website for your stepfather’s industrial air compressor business, ' +
+          'and how it taught you how much a business’s online presence matters.',
+      },
+      {
+        kind: 'talk',
+        text: 'What makes a website fast and easy for search engines to read (built in from the start, not ongoing SEO):',
+        bullets: SITE_BUILD_POINTS,
+      },
+      {
+        kind: 'talk',
+        text: 'Why an online presence matters, and why it lets a business charge more:',
+        bullets: PRESENCE_FACTS,
+      },
+      {
+        kind: 'say',
+        text:
+          'I’m looking to work with small businesses that have no online presence, or only some of one: they either have a ' +
+          'website that isn’t ranking or performing well, or no website at all. And they sometimes miss calls while ' +
+          'they’re on the job, and find it hard to win those leads back on their own.',
+      },
+      // Kept so the Yes / No answers below have a question to answer; Xander can cut it.
+      { kind: 'say', text: 'Does that sound like something you’d be interested in?' },
+    ],
+    showSocial: true,
+    showWebsiteNotes: true,
+    answers: [
+      { id: 'yes', to: 'booking' },
+      { id: 'no', to: 'objNo' },
+      { id: 'tooBusy', to: 'objBusy' },
+      { id: 'haveSite', to: 'objHaveSite' },
+    ],
   },
   {
-    id: 'yesB',
-    title: 'If they say yes: Opener B',
-    say:
-      'Sounds good. The best next step is a quick Zoom call whenever you’re next free, and I can answer the rest of ' +
-      'your questions there. In the meantime, is it okay if I send over some information about our services?',
-    note: 'They’ve already heard that the site is built, and they’ve already heard the price. Pin down a day before you hang up.',
-  },
-  {
-    // NEW 2026-11-16, from Xander's draft for the Script wizard, tightened. Awaiting his read.
-    id: 'no',
+    id: 'objNo',
+    phase: 'opening',
     title: 'If they say no',
-    say:
-      'Okay, no problem. Just so you know, the website’s already built, and you’re not being charged for ' +
-      'anything. If you have some time in the next week or so, I’d love to sit down with you on a Zoom call and ' +
-      'show you what I have.',
+    lines: [
+      {
+        kind: 'say',
+        text:
+          'Okay, no problem. Just so you know, I’ve already put together some ideas for getting you noticed, the ' +
+          'website’s already built, and you’re not being charged for anything. If you have some time in the next ' +
+          'week or so, I’d love to sit down with you on a Zoom call and show you what I have.',
+      },
+    ],
+    answers: [],
   },
   {
-    id: 'tooBusy',
+    id: 'objBusy',
+    phase: 'opening',
     title: 'Too busy',
-    say:
-      'No problem, I don’t want to waste your time. How about we schedule a follow-up for another day? We can jump on ' +
-      'a Zoom call and I’ll show you what I have, free of charge, no commitment, and you can tell me what you think ' +
-      'then. I can send over some information in the meantime. What’s better, tomorrow morning or later in the week?',
+    lines: [
+      {
+        kind: 'say',
+        text:
+          'No problem, I don’t want to waste your time. How about we schedule a follow-up for another day? We can jump ' +
+          'on a Zoom call and I’ll show you how you could get noticed and bring in more business, free of charge, no ' +
+          'commitment, and you can tell me what you think then. I can send over some information in the meantime. ' +
+          'What’s better, tomorrow morning or later in the week?',
+      },
+    ],
     note:
       'Lock in the time, then send the info: “I’ll text you the Zoom link for {day} at {time}, and I’ll send ' +
       'the information over with it. Does that work?”',
+    answers: [],
   },
   {
-    id: 'haveSite',
+    id: 'objHaveSite',
+    phase: 'opening',
     title: 'Already have a website, or someone handling it',
-    say:
-      'That’s fine. If you want to stay with whoever’s handling your website now, no hard feelings. We offer ' +
-      'something a little different from what you have now, and a more premium website design. We bring all of your ' +
-      'content over and rebuild your site on our infrastructure. If you have ten minutes, we could get on Zoom. It’s ' +
-      'free, with no commitment. Tomorrow morning, or is the afternoon better?',
+    lines: [
+      {
+        kind: 'say',
+        text:
+          'That’s fine. If you want to stay with whoever’s handling your website now, no hard feelings. What we do is ' +
+          'a little different: it’s built to get you noticed and bring in more business, with a more premium design. ' +
+          'We bring all of your content over and rebuild your site on our infrastructure. If you have ten minutes, we ' +
+          'could get on Zoom. It’s free, with no commitment. Tomorrow morning, or is the afternoon better?',
+      },
+    ],
     note: 'Don’t name whoever’s on the site. If they say yes, repeat the time and get off the phone.',
+    answers: [],
+  },
+  {
+    id: 'booking',
+    phase: 'booking',
+    title: 'Booking',
+    lines: [
+      {
+        kind: 'say',
+        text:
+          'Sounds great. What I’d like to do is send you a short video by email explaining what we do and what we’ll ' +
+          'do for you, and then set up a Zoom or Google Meet so we can sit down, talk it through, and I can answer all ' +
+          'your questions. How does that sound?',
+      },
+    ],
+    answers: [],
+  },
+  {
+    id: 'voicemail',
+    phase: null,
+    title: 'Voicemail',
+    lines: [
+      {
+        kind: 'say',
+        text:
+          'Hi {business}, my name’s Xander. I own a local web design agency. I just reached your voicemail. If I’d ' +
+          'been a customer calling about a job, that would’ve been a missed customer, and that’s the kind of thing ' +
+          'I help with. I work with local businesses like yours so they get noticed, get more business and stop missing ' +
+          'customers. You came up on Google Maps, which is a good sign: you’ve got {stars} stars with {reviews} ' +
+          'reviews. That’s solid. I’d like to share some ideas with you. Is that something you’d be interested in? ' +
+          `Give me a call back at ${CALLBACK_NUMBER}.`,
+      },
+    ],
+    answers: [],
   },
 ];
 
-/** The tab's own words. NEW UI strings (2026-11-16), listed in the PR for Xander's read. */
+export const step = (id: StepId): ScriptStep => STEPS.find((s) => s.id === id) as ScriptStep;
+
+/** The tab's own words. NEW UI strings (2026-11-17), listed in the PR for Xander's read. */
 export const SCRIPT_UI = {
   say: 'Say',
+  ask: 'Ask',
+  talk: 'Talk about',
   note: 'Note',
   fromCard: 'From the lead card',
   blank: 'Fill in on the call',
+  theyAnswer: 'They say',
+  phases: 'Phases',
+  answer: {
+    yes: 'Yes',
+    no: 'No',
+    next: 'Next: open the sale',
+    tooBusy: 'Too busy',
+    haveSite: 'Already have a website',
+  } satisfies Record<AnswerId, string>,
+  voicemail: 'Voicemail',
+  objections: 'More answers in Objections',
+  back: 'Back',
+  startOver: 'Start over',
+  ends: 'The script ends here.',
+  socialPages: 'Their social pages',
+  website: 'Their website',
+  websiteNotes: 'Your notes',
+  noNotes: 'No notes on this lead yet.',
 } as const;
 
 export type ScriptPart =
@@ -145,7 +341,7 @@ export type ScriptPart =
 
 export type ScriptValues = Partial<Record<ScriptSlot, string | null>>;
 
-const SLOT = /\{(business|stars|reviews|yourNumber|day|time)\}/g;
+const SLOT = /\{(business|town|post|stars|reviews|day|time)\}/g;
 
 /** Splits a line at its blanks: a slot with a value is filled, one without stays a visible blank. */
 export function fillScript(line: string, values: ScriptValues): ScriptPart[] {
@@ -177,58 +373,31 @@ export function formatReviewCount(n: number | undefined | null): string | null {
   return n.toLocaleString('en-US');
 }
 
+/** "Kissimmee, FL" is read aloud as "Kissimmee". */
+const spokenTown = (t: string) => t.replace(/,\s*[A-Z]{2}$/, '').trim();
+
 /** What the lead card knows, by slot. Only the card's own values: nothing is guessed or defaulted. */
-export function scriptValues(lead: Pick<QueuedLead, 'businessName' | 'googleRating' | 'googleReviewCount'>): ScriptValues {
+export function scriptValues(lead: QueuedLead): ScriptValues {
   const name = lead.businessName?.trim();
+  const town = leadFacts(lead).facts.mainTown?.value;
   return {
     // A hand-made card's placeholder name is not the business's name: it stays a blank.
     business: name && name.toLowerCase() !== NEW_LEAD_NAME.toLowerCase() ? name : null,
+    town: town ? spokenTown(town) : null,
+    post: null,
     stars: formatRating(lead.googleRating),
     reviews: formatReviewCount(lead.googleReviewCount),
-    yourNumber: null,
     day: null,
     time: null,
   };
 }
 
-// ── The Script wizard (2026-11-16) ─────────────────────────────────────────────────────────────
-// Step 1 shows one opener, picked from the card, with A / B / C always there to switch. Under A or
-// B, four answers each open their script (step 2). Voicemail (C) has no answer: it ends at step 1.
+/** The card has a website: the opening's website line and the Notes panel show. */
+export const hasWebsite = (lead: Pick<QueuedLead, 'websiteUrl'>) => Boolean(lead.websiteUrl?.trim());
 
-export type OpenerId = 'openerA' | 'openerB' | 'openerC';
-export const OPENERS: OpenerId[] = ['openerA', 'openerB', 'openerC'];
-
-export type ResponseId = 'yes' | 'no' | 'tooBusy' | 'haveSite';
-
-/** NEW UI strings (2026-11-16): the wizard's buttons and labels. */
-export const WIZARD_UI = {
-  openerLabel: { openerA: 'A: Website', openerB: 'B: No website', openerC: 'C: Voicemail' } satisfies Record<OpenerId, string>,
-  switcher: 'Opener',
-  pickedA: 'Picked from the lead card: it has a website.',
-  pickedB: 'Picked from the lead card: no website on it.',
-  theyAnswer: 'They say',
-  response: { yes: 'Yes', no: 'No', tooBusy: 'Too busy', haveSite: 'Already have a website' } satisfies Record<ResponseId, string>,
-  back: 'Back',
-  startOver: 'Start over',
-} as const;
-
-export const RESPONSES: ResponseId[] = ['yes', 'no', 'tooBusy', 'haveSite'];
-
-/** The opener the card points to: a website on the card is Opener A, anything else Opener B. */
-export function defaultOpener(lead: Pick<QueuedLead, 'websiteUrl'>): 'openerA' | 'openerB' {
-  return lead.websiteUrl?.trim() ? 'openerA' : 'openerB';
-}
-
-/** Whether an opener has an answer step. Voicemail ends where it is. */
-export const hasResponses = (opener: OpenerId) => opener !== 'openerC';
-
-/** The script an answer opens. Yes depends on the opener; the other three don't. */
-export function responseSection(opener: 'openerA' | 'openerB', response: ResponseId): ScriptSectionId {
-  if (response === 'yes') return opener === 'openerA' ? 'yesA' : 'yesB';
-  return response;
-}
-
-export const scriptSection = (id: ScriptSectionId): ScriptSection => SCRIPT_SECTIONS.find((s) => s.id === id) as ScriptSection;
+/** A step's lines for this lead: the website line only when the card has a website. */
+export const linesFor = (s: ScriptStep, lead: Pick<QueuedLead, 'websiteUrl'>) =>
+  s.lines.filter((l) => l.only !== 'website' || hasWebsite(lead));
 
 // ── The card's two Google fields ────────────────────────────────────────────────────────────────
 // Shared by the card's fields (what they accept) and PATCH /api/leads (what it stores).
