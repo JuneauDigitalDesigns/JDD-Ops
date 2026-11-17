@@ -27,6 +27,7 @@ import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type Queu
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import { primaryCity } from '@/lib/serviceLinks';
 import { PREVIEW_PLACEHOLDER_COPY } from '@/lib/preview-placeholder-copy';
+import { SOCIAL_PLATFORM_LABEL, type SocialPlatform } from '@/lib/leadSocialPages';
 
 export const DEFAULT_PREVIEW_VERTICAL: LeadTradeVertical = 'hvac';
 
@@ -162,6 +163,19 @@ export interface LeadPreview {
   counts: { facts: number; photos: number; reviews: number; towns: number; services: number };
 }
 
+/** The footers' own profile kinds; the card's other platforms show under their own name. */
+const PROFILE_KIND: Partial<Record<SocialPlatform, 'facebook' | 'instagram' | 'yelp' | 'google' | 'nextdoor'>> = {
+  facebook: 'facebook', instagram: 'instagram', yelp: 'yelp', google: 'google', nextdoor: 'nextdoor',
+};
+
+/** The lead card's social pages as the site's profiles (extensions.profiles), for the preview only. */
+export function previewProfiles(lead: Pick<QueuedLead, 'socialPages'>): { kind: string; url: string; label?: string }[] {
+  return (lead.socialPages ?? []).map((p) => {
+    const kind = PROFILE_KIND[p.platform];
+    return kind ? { kind, url: p.url } : { kind: 'other', url: p.url, label: SOCIAL_PLATFORM_LABEL[p.platform] };
+  });
+}
+
 export function buildLeadPreview(lead: QueuedLead): LeadPreview {
   const vertical = previewVertical(lead);
   const preset = presetFor(vertical);
@@ -197,6 +211,10 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     town: townList.find((t) => t.toLowerCase() === townName(r.town ?? '').toLowerCase()) ?? '',
   }));
   if (items.length) patch['testimonials.items'] = items;
+
+  // The footer's social icons (2026-11-18): the social pages on the lead card, linking to them, and
+  // none when there are none. Preview only: leadSitePatch doesn't carry them to the client's site.
+  patch['extensions.profiles'] = previewProfiles(lead);
 
   let content = effectiveContent(vertical, null, null, patch);
   const year = facts.established ? establishedYear(facts.established.value) : '';

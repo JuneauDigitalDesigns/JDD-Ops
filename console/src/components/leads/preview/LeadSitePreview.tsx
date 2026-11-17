@@ -51,10 +51,14 @@ const LG = 1024;
  * 2026-11-15). Below lg the nav is the phone menu, where Areas opens the Areas page, so no arrow.
  */
 const CARET = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E";
+// The link is laid out as one row that never wraps (2026-11-18): as a plain inline link the arrow
+// could drop onto a line of its own under "Areas" and push the word up. Now it sits to the right,
+// inline, about where the Services arrow sits on the client sites.
 const AREAS_CARET_CSS = `
 @media (min-width: ${LG}px) {
+  nav a[href="/areas"] { display: inline-flex; flex-direction: row; align-items: center; white-space: nowrap; }
   nav a[href="/areas"]::after {
-    content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px;
+    content: ""; display: inline-block; flex: none; width: 14px; height: 14px; margin-left: 6px;
     background: var(--ink-soft, currentColor);
     -webkit-mask: url("${CARET}") center / contain no-repeat; mask: url("${CARET}") center / contain no-repeat;
   }
