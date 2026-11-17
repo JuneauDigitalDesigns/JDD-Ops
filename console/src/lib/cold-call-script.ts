@@ -61,14 +61,56 @@ export type StepId = 'intro' | 'introNo' | 'icebreaker' | 'opening' | 'objNo' | 
  * One line of a step:
  * - say: read it out;
  * - ask: a question to work in, in his own words;
- * - cue: when to say the next line (not read out).
+ * - cue: when to say the next line (not read out);
+ * - talk: a talking point to cover in his own words, with `bullets` to draw on (not read out).
  * `only: 'website'` keeps a line to leads whose card has a website; nothing stands in for it otherwise.
  */
 export interface ScriptLine {
-  kind: 'say' | 'ask' | 'cue';
+  kind: 'say' | 'ask' | 'cue' | 'talk';
   text: string;
   only?: 'website';
+  /** Points to draw on, under a talking point. */
+  bullets?: string[];
 }
+
+/**
+ * What goes into every site JDD builds that makes it fast and easy for search engines to read: the
+ * Terms of Service v6.0 "search-ready build" clause and plan summary (agency app/lib/legal), plus
+ * the console's image pipeline (CoverImage: the main photo first, the rest as you scroll). Built in
+ * from the start; NOT ongoing SEO, which the Terms exclude. Every item must stay true of the build.
+ */
+export const SITE_BUILD_POINTS: string[] = [
+  'Pages are built ahead of time, so they load fast.',
+  'Images are sized for each screen, in modern formats, with text descriptions.',
+  'The main photo loads first, and the rest load as you scroll.',
+  'Fonts are served with the site, not pulled from somewhere else.',
+  'The design works on phones.',
+  'Every page has its own title, description and main address for search engines.',
+  'A sitemap, and a robots file that lets search engines in.',
+  'Structured data that tells search engines about the business, its services and how the pages fit together.',
+  'Link previews when the site is shared.',
+  'A short summary for AI search tools.',
+  'Secure HTTPS on every page.',
+];
+
+/**
+ * Why an online presence matters, each with its source: verified against the source pages on
+ * 2026-11-17 (the PR lists each URL and quote). Never add a figure without a source page behind it.
+ */
+export const PRESENCE_FACTS: string[] = [
+  // brightlocal.com/research/local-consumer-review-survey (LCRS 2026, published 2026-02-11).
+  '97% of consumers read reviews for local businesses (BrightLocal, 2026).',
+  'After reading positive reviews, 54% of consumers go on to check the business’s website (BrightLocal, 2026).',
+  '45% of consumers now use ChatGPT or other AI tools for local recommendations, up from 6% a year earlier (BrightLocal, 2026).',
+  // thinkwithgoogle.com mobile-search-trends-consumers-to-stores.pdf (US smartphone users, 2016).
+  '76% of people who search on their phone for something nearby visit a business within a day (Google, 2016).',
+  // ecommons.cornell.edu, Anderson, "The Impact of Social Media on Lodging Performance" (hotels only).
+  'In hotels, a review score one point higher let a hotel charge 11.2% more and keep the same occupancy (Cornell, 2012).',
+  // Luca, HBS Working Paper 12-016: revenue, not price; independent Seattle restaurants.
+  'For independent restaurants, one more star on Yelp meant 5 to 9% more revenue (Harvard Business School, 2011).',
+  // invoca.com Lead Conversion Benchmarks 2026 and its 2026-08-19 blog (Invoca's own customers; it sells call tracking).
+  'Across 70 million business calls, only 56% reached a live person, and 52% in home services (Invoca, 2026).',
+];
 
 export type AnswerId = 'yes' | 'no' | 'next' | 'tooBusy' | 'haveSite';
 
@@ -139,12 +181,33 @@ export const STEPS: ScriptStep[] = [
         kind: 'say',
         text: 'Now that you’ve told me a bit about yourself and what you do, is it okay if I tell you a bit about what I do?',
       },
+      // Xander, 2026-11-17: no product pitch here. His own story, what makes a site work, why it
+      // matters, then who he works with.
+      {
+        kind: 'talk',
+        text:
+          'Talk about your website work: building the website for your stepfather’s industrial air compressor business, ' +
+          'and how it taught you how much a business’s online presence matters.',
+      },
+      {
+        kind: 'talk',
+        text: 'What makes a website fast and easy for search engines to read (built in from the start, not ongoing SEO):',
+        bullets: SITE_BUILD_POINTS,
+      },
+      {
+        kind: 'talk',
+        text: 'Why an online presence matters, and why it lets a business charge more:',
+        bullets: PRESENCE_FACTS,
+      },
       {
         kind: 'say',
         text:
-          'I work with local small businesses, building out their online presence so they can get noticed and get more ' +
-          'business. Does that sound like something you’d be interested in?',
+          'I’m looking to work with small businesses that have no online presence, or only some of one: they either have a ' +
+          'website that isn’t ranking or performing well, or no website at all. And they sometimes miss calls while ' +
+          'they’re on the job, and find it hard to win those leads back on their own.',
       },
+      // Kept so the Yes / No answers below have a question to answer; Xander can cut it.
+      { kind: 'say', text: 'Does that sound like something you’d be interested in?' },
     ],
     showSocial: true,
     showWebsiteNotes: true,
@@ -247,6 +310,7 @@ export const step = (id: StepId): ScriptStep => STEPS.find((s) => s.id === id) a
 export const SCRIPT_UI = {
   say: 'Say',
   ask: 'Ask',
+  talk: 'Talk about',
   note: 'Note',
   fromCard: 'From the lead card',
   blank: 'Fill in on the call',

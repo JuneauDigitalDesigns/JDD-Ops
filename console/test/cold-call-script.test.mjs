@@ -29,6 +29,8 @@ import {
   PHASES,
   SCRIPT_UI,
   STEPS,
+  SITE_BUILD_POINTS,
+  PRESENCE_FACTS,
   applyGoogleNumbers,
   fillScript,
   linesFor,
@@ -100,7 +102,16 @@ const POINTS = {
   intro: ["If they don’t say who they are", 'Hi, is this {business}?', "My name’s Xander", 'I own a local web design agency', 'Do you have a moment?', 'a few questions about your business'],
   introNo: ['a better time for me to call back', 'send you an email', 'my questions and some information'],
   icebreaker: ["based in {town}", 'How long have you been in business?', 'How many employees do you have?', 'What exactly do you do?'],
-  opening: ['your most recent post', '{post}', 'I also took a look at your website', "Now that you’ve told me a bit about yourself and what you do, is it okay if I tell you a bit about what I do?", 'local small businesses', 'building out their online presence', 'get noticed', 'get more business', "something you’d be interested in?"],
+  opening: [
+    'your most recent post', '{post}', 'I also took a look at your website',
+    "Now that you’ve told me a bit about yourself and what you do, is it okay if I tell you a bit about what I do?",
+    'Talk about your website work', "your stepfather’s industrial air compressor business", "how much a business’s online presence matters",
+    'fast and easy for search engines to read', 'not ongoing SEO',
+    'Why an online presence matters', 'charge more',
+    'small businesses that have no online presence, or only some of one', "a website that isn’t ranking or performing well", 'no website at all',
+    "miss calls while they’re on the job", 'win those leads back on their own',
+    "something you’d be interested in?",
+  ],
   objNo: ['Okay, no problem', 'get', 'noticed', "website’s already built", 'not being charged for anything', 'some time in the next week or so', 'Zoom call', 'show you what I have'],
   objBusy: ['No problem', 'waste your time', 'schedule a follow-up for another day?', 'Zoom call', 'get noticed and bring in more business', 'free of charge', 'no commitment', 'what you think', 'send over some information in the meantime', 'tomorrow morning or later in the week?', 'Lock in the time, then send the info', 'text you the Zoom link for {day} at {time}', 'Does that work?'],
   objHaveSite: ["That’s fine", "stay with whoever’s handling your website now", 'no hard feelings', 'a little different', 'get you noticed and bring in more business', 'more premium design', 'bring all of your content over', 'rebuild your site on our infrastructure', 'ten minutes', 'Zoom', 'free', 'no commitment', 'Tomorrow morning, or is the afternoon better?', "Don’t name whoever’s on the site", 'repeat the time and get off the phone'],
@@ -117,13 +128,20 @@ test("every point of each phase is there", () => {
   // Xander, 2026-11-17: the opening asks before it pitches, in place of "I'd like to share some ideas".
   assert.ok(!allText('opening').includes('share some ideas'), 'the opening asks instead of announcing ideas');
   const opening = step('opening').lines.map((l) => l.text);
-  assert.ok(opening.findIndex((t) => t.startsWith('Now that you')) < opening.findIndex((t) => t.startsWith('I work with')), 'the ask comes before the pitch');
+  const at = (start) => opening.findIndex((t) => t.startsWith(start));
+  // In order: the ask, his story, what makes a site work, why it matters, who he works with, the question.
+  const order = ['Now that you', 'Talk about your website work', 'What makes a website fast', 'Why an online presence matters', 'I’m looking to work with', 'Does that sound like'].map(at);
+  assert.ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]), `opening order: ${order}`);
+  // Xander, 2026-11-17: the "I work with local small businesses, building out their online presence" line is cut.
+  assert.ok(!allText('opening').includes('building out their online presence'), 'the old pitch line is gone');
 });
 
 test('the Google stars and reviews are in the voicemail only', () => {
   for (const s of STEPS) {
-    const all = [...s.lines.map((l) => l.text), s.note ?? ''].join(' ');
-    const has = /\{stars\}|\{reviews\}|\bstars\b|Google Maps/.test(all);
+    const all = [...s.lines.flatMap((l) => [l.text, ...(l.bullets ?? [])]), s.note ?? ''].join(' ');
+    // The business's own stars and reviews ({stars}, {reviews}, Google Maps). A sourced fact in a bullet
+    // that mentions a star rating in general is not the business's stars.
+    const has = /\{stars\}|\{reviews\}|Google Maps/.test(all) || /\bstars\b/.test([...s.lines.map((l) => l.text), s.note ?? ''].join(' '));
     assert.equal(has, s.id === 'voicemail', `${s.id}: stars ${has ? 'present' : 'missing'}`);
   }
   // As rendered: the numbers show on voicemail and nowhere else.
@@ -208,6 +226,39 @@ test('Back retraces the path, Start over returns to the introduction, and the ta
   assert.match(renderSource('components/leads/SalesTool.tsx'), /<ScriptTab\s+key=\{lead\.id\}/);
   // The tab opens on the introduction.
   assert.match(renderToStaticMarkup(React.createElement(ScriptTab, { lead: LEAD })), /data-step="intro"/);
+});
+
+test('the website points are what every build has, and none of it is ongoing SEO', () => {
+  const talk = step('opening').lines.find((l) => l.text.startsWith('What makes a website fast'));
+  assert.equal(talk.kind, 'talk');
+  assert.deepEqual(talk.bullets, SITE_BUILD_POINTS);
+  // Each one is a line of the Terms' search-ready build or plan summary, or the image pipeline.
+  for (const want of ['load fast', 'sized for each screen', 'modern formats', 'text descriptions', 'main photo loads first', 'Fonts are served with the site', 'works on phones', 'title, description and main address', 'sitemap', 'robots file', 'Structured data', 'Link previews', 'AI search tools', 'HTTPS']) {
+    assert.ok(SITE_BUILD_POINTS.some((b) => b.includes(want)), `missing "${want}"`);
+  }
+  // Nothing the Terms exclude or forbid promising.
+  const all = SITE_BUILD_POINTS.join(' ');
+  assert.ok(!/rank|guarantee|keyword|ongoing|link building|first page|#1|top of google/i.test(all), all);
+});
+
+test('the presence facts are sourced, and say why a business can charge more', () => {
+  const talk = step('opening').lines.find((l) => l.text.startsWith('Why an online presence matters'));
+  assert.equal(talk.kind, 'talk');
+  assert.deepEqual(talk.bullets, PRESENCE_FACTS);
+  assert.ok(PRESENCE_FACTS.length >= 3, 'at least three facts');
+  // Every fact names its source and year, in brackets at the end.
+  for (const f of PRESENCE_FACTS) assert.match(f, /\([^()]*\b(19|20)\d\d\)\.?$/, `no source: ${f}`);
+  assert.ok(PRESENCE_FACTS.some((f) => /charge (\d+(\.\d+)?% )?more/i.test(f)), 'a fact on charging more');
+  // Sourced only: none of the figures that couldn't be traced to a primary source (2026-11-17).
+  const all = PRESENCE_FACTS.join(' ');
+  for (const unverified of ['62%', '$126,000', '85%', '27%', '88%']) assert.ok(!all.includes(unverified), `unverified figure ${unverified}`);
+});
+
+test('talking points and their bullets show as rendered, not as read-out lines', () => {
+  const html = view(LEAD, 'opening');
+  assert.equal((html.match(/data-line="talk"/g) ?? []).length, 3);
+  assert.equal((html.match(/data-bullet="true"/g) ?? []).length, SITE_BUILD_POINTS.length + PRESENCE_FACTS.length);
+  assert.match(html, new RegExp(SCRIPT_UI.talk));
 });
 
 test('the old openers are gone', () => {

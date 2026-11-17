@@ -186,6 +186,21 @@ export function ScriptStepView({ lead, stepId, canBack, onGo, onBack, onStartOve
             <p key={i} data-line="cue" className="-mb-2 text-[12.5px] italic text-fg3">
               <Parts parts={fillScript(l.text, values)} />
             </p>
+          ) : l.kind === 'talk' ? (
+            // A talking point: his own words, with points to draw on. Not read out, so no quotes.
+            <div key={i} data-line="talk" className="rounded-[10px] border border-dashed border-rule px-3 py-2.5" style={{ background: 'var(--panel)' }}>
+              <span className="meta mb-0.5 block">{SCRIPT_UI.talk}</span>
+              <p className="text-[14.5px] font-medium leading-[1.45] text-fg">
+                <Parts parts={fillScript(l.text, values)} />
+              </p>
+              {l.bullets && l.bullets.length > 0 && (
+                <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-[13.5px] leading-[1.45] text-fg2">
+                  {l.bullets.map((b) => (
+                    <li key={b} data-bullet="true">{b}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ) : (
             <div key={i} data-line={l.kind}>
               <span className="meta mb-0.5 block" style={{ color: 'var(--accent-2)' }}>
