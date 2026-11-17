@@ -341,8 +341,14 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     ...content,
     nav,
     servicePages: services.map((s) => s.slug),
-    areaPages: towns.map((t) => ({ town: t.town, slug: t.slug, spokes: [] })),
-    areaCopy,
+    // Every town gets a page for each service (Xander, 2026-11-18): the preview shows prospects where
+    // their site can grow. On a real site these come only from Search Growth, so the preview marks
+    // them (LeadSitePreview's note). Preview only: none of this reaches an export or the lead's record.
+    areaPages: towns.map((t) => ({ town: t.town, slug: t.slug, spokes: services.map((s) => s.slug) })),
+    // A spoke's intro is the town's own S68 line, unchanged.
+    areaCopy: Object.fromEntries(
+      Object.entries(areaCopy).map(([slug, c]) => [slug, { ...c, spokes: Object.fromEntries(services.map((s) => [s.slug, { intro: c.intro }])) }]),
+    ),
   } as SiteContent;
 
   const factCount = Object.keys(facts).length + view.serviceTowns.length + view.services.length;

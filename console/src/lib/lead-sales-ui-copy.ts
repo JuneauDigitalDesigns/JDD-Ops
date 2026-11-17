@@ -172,6 +172,8 @@ export const PREVIEW = {
       ? `${business} offers ${service} in ${town} and nearby towns. Call ${phone} to book.` // S66
       : `${business} offers ${service}. Call ${phone} to book.`, // S66, no town on file
   townIntro: (business: string, town: string, phone: string) => `${business} works in ${town}. Call ${phone} to book a visit.`, // S68
+  /** NEW 2026-11-18, awaiting Xander's word-for-word approval: the note on a preview's service-in-town page. Consistent with W147 and W151. */
+  spokeNote: 'Pages like this come with Search Growth: once Google has had the site for about 3 months, we propose one when people keep searching for a service in that town.',
 } as const;
 
 /**
