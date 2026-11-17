@@ -32,6 +32,7 @@ import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
 import { areasIndex } from '@/lib/townLinks';
 import { CLOSE_INSET, closeButtonTop } from '@/lib/previewClose';
+import { STOCK_CREDIT, creditLinks } from '@/lib/stockPhotos';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
@@ -329,6 +330,24 @@ export default function LeadSitePreview({
   return createPortal(
     <div className="fixed inset-0 z-[120] bg-white" role="dialog" aria-modal="true" aria-label={lead.businessName}>
       {frame}
+      {/* The hero's Unsplash photo (2026-11-18), credited as Unsplash asks: "Photo by {name} on
+          Unsplash", both linked with UTM parameters. Small, bottom left, in the console's tokens. */}
+      {model.stockPhoto && (
+        <p
+          data-lp-photo-credit=""
+          className="fixed bottom-3 left-3 z-[121] max-w-[calc(100vw-24px)] rounded-full border px-3 py-1 text-[11.5px]"
+          style={{ background: 'var(--panel)', color: 'var(--fg-2)', borderColor: 'var(--rule)' }}
+        >
+          {STOCK_CREDIT.before}{' '}
+          <a href={creditLinks(model.stockPhoto).photographer} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            {model.stockPhoto.photographer}
+          </a>{' '}
+          {STOCK_CREDIT.middle}{' '}
+          <a href={creditLinks(model.stockPhoto).unsplash} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            {STOCK_CREDIT.site}
+          </a>
+        </p>
+      )}
       {/* The one thing over the site: a round X in the top-right corner, floating like a chat
           widget's launcher (Xander, 2026-11-15), in the console's own tokens. Esc and Back close
           it too. The colour presets session's Colors tab sits half-way down the right edge. */}

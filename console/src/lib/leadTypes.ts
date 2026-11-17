@@ -131,6 +131,33 @@ export interface QueuedLead {
    * lib/leadSocialPages.ts: a save never blanks them.
    */
   socialPages?: LeadSocialPage[];
+
+  /**
+   * The preview's stock photo (2026-11-18): an Unsplash photo picked for a lead with no photos of
+   * its own, so the preview looks like their trade. PREVIEW ONLY: never a client's image. It is not
+   * one of `photos`, so leadFacts, the carryover, the close and the Studio never see it. Written only
+   * by POST /api/leads/stock-photo; PATCH /api/leads ignores it.
+   */
+  stockPhoto?: LeadStockPhoto;
+}
+
+/** An Unsplash photo shown in a lead's preview, with what its credit needs (lib/stockPhotos.ts). */
+export interface LeadStockPhoto {
+  source: 'unsplash';
+  id: string;
+  /** The hotlinked image (Unsplash requires hotlinking): urls.raw sized for a hero, ixid kept. */
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  photographer: string;
+  /** The photographer's Unsplash profile, without UTM parameters (added when shown). */
+  photographerUrl: string;
+  /** The UTM source for the credit links: the Unsplash app's name. */
+  utmSource: string;
+  /** The search it came from: a new search runs only when this changes. */
+  query: string;
+  pickedAt: number;
 }
 
 /** One social page: the platform, picked from a list with Other, and the page's link. */

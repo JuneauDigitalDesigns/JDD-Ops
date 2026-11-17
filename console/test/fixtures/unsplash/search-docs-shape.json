@@ -1,0 +1,52 @@
+{
+  "_note": "NOT A RECORDED RESPONSE. Built from the search example in Unsplash's published API docs (unsplash.com/documentation, read 2026-11-18), plus cases the docs don't show: a premium result, an Unsplash+ host, and one with no photographer link. Replace with recorded responses from scripts/record-unsplash-fixture.mjs once UNSPLASH_ACCESS_KEY exists.",
+  "total": 133,
+  "total_pages": 7,
+  "results": [
+    {
+      "id": "eOLpJytrbsQ",
+      "width": 4000,
+      "height": 3000,
+      "alt_description": "technician servicing an outdoor air conditioner",
+      "description": null,
+      "urls": {
+        "raw": "https://images.unsplash.com/photo-1416339306562-f3d12fefd36f?ixid=M3wxMjA3fDB8MXxzZWFyY2h8MXx8",
+        "regular": "https://images.unsplash.com/photo-1416339306562-f3d12fefd36f?ixid=M3wxMjA3fDB8MXxzZWFyY2h8MXx8&w=1080&fit=max"
+      },
+      "links": {
+        "html": "http://unsplash.com/photos/eOLpJytrbsQ",
+        "download_location": "https://api.unsplash.com/photos/eOLpJytrbsQ/download?ixid=M3wxMjA3fDB8MXxzZWFyY2h8MXx8"
+      },
+      "user": { "name": "Jeff Sheldon", "username": "ugmonk", "links": { "html": "http://unsplash.com/@ugmonk" } }
+    },
+    {
+      "id": "premium01",
+      "premium": true,
+      "urls": { "raw": "https://images.unsplash.com/premium_photo-1?ixid=a" },
+      "links": {},
+      "user": { "name": "Paid Photographer", "links": { "html": "https://unsplash.com/@paid" } }
+    },
+    {
+      "id": "plus01",
+      "urls": { "raw": "https://plus.unsplash.com/premium_photo-2?ixid=b" },
+      "links": {},
+      "user": { "name": "Plus Photographer", "links": { "html": "https://unsplash.com/@plus" } }
+    },
+    {
+      "id": "nouser01",
+      "urls": { "raw": "https://images.unsplash.com/photo-3?ixid=c" },
+      "links": {},
+      "user": { "name": "" }
+    },
+    {
+      "id": "Dwu85P9SOIk",
+      "width": 5472,
+      "height": 3648,
+      "alt_description": null,
+      "description": "Roof repair",
+      "urls": { "raw": "https://images.unsplash.com/photo-1533157961145-8cb586c448e1?ixid=M3wxMjA3fDB8MXxzZWFyY2h8Mnx8" },
+      "links": { "html": "https://unsplash.com/photos/Dwu85P9SOIk" },
+      "user": { "name": "Ann Smith", "username": "annsmith", "links": { "html": "https://unsplash.com/@annsmith" } }
+    }
+  ]
+}

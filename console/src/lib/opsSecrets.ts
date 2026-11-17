@@ -306,3 +306,21 @@ export function loadGoogleCredentialPaths(): { GOOGLE_OAUTH_CLIENT_FILE: string;
   const token = process.env.GOOGLE_SEARCH_CONSOLE_TOKEN_FILE || ops.GOOGLE_SEARCH_CONSOLE_TOKEN_FILE;
   return client && token ? { GOOGLE_OAUTH_CLIENT_FILE: client, GOOGLE_SEARCH_CONSOLE_TOKEN_FILE: token } : null;
 }
+
+/**
+ * The Unsplash Access Key for the preview's stock photos (2026-11-18), from jdd-ops/.env
+ * (`UNSPLASH_ACCESS_KEY`), or null when it isn't there: the preview then keeps the template's
+ * placeholders. Server side only. Never put it in a response, a log line or an error message.
+ */
+export function loadUnsplashKey(): string | null {
+  if (process.env.UNSPLASH_ACCESS_KEY) return process.env.UNSPLASH_ACCESS_KEY;
+  const ops = parseEnvFile(resolve(opsRoot(), '.env'));
+  return ops.UNSPLASH_ACCESS_KEY || null;
+}
+
+/** The Unsplash app's name, for the credit's UTM source; null leaves the default. Not a secret. */
+export function loadUnsplashAppName(): string | null {
+  if (process.env.UNSPLASH_APP_NAME) return process.env.UNSPLASH_APP_NAME;
+  const ops = parseEnvFile(resolve(opsRoot(), '.env'));
+  return ops.UNSPLASH_APP_NAME || null;
+}
