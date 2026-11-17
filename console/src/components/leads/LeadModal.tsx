@@ -229,9 +229,11 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false,
+  lead, previewSlug, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false,
 }: {
   lead: QueuedLead;
+  /** The lead's preview address on the board (lib/leadSlug.ts). */
+  previewSlug?: string;
   call: DemoCall | null;
   siteUrl: string;
   onClose: () => void;
@@ -739,6 +741,7 @@ export default function LeadModal({
       {!clientCard && (toolOpen && (
         <SalesTool
           lead={lead}
+          previewSlug={previewSlug}
           planInterest={lead.planInterest}
           onSetPlan={(p) => run({ planInterest: p })}
           onPatch={(p) => run(p)}

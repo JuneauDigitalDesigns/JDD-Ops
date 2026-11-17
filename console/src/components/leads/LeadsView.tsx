@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowsClockwise, CircleNotch, Plus, X } from '@phosphor-icons/react';
@@ -18,6 +18,7 @@ import WarnBanner from '@/components/shell/WarnBanner';
 import CallsTab from './CallsTab';
 import LeadBoard from './LeadBoard';
 import LeadModal from './LeadModal';
+import { leadSlugs } from '@/lib/leadSlug';
 
 /**
  * Live Leads (board mockup v4, Xander 2026-11-15): the funnel, and the raw call feed behind it.
@@ -36,6 +37,8 @@ export default function LeadsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [leads, setLeads] = useState<QueuedLead[]>([]);
+  /** Each lead's preview address (/leads/live/{slug}); a name two leads share gets a suffix. */
+  const previewSlugs = useMemo(() => leadSlugs(leads), [leads]);
   const [calls, setCalls] = useState<DemoCall[]>([]);
   const [siteUrl, setSiteUrl] = useState('https://juneaudigitaldesigns.com');
   const [tab, setTab] = useState<Tab>('board');
@@ -400,6 +403,7 @@ export default function LeadsView() {
       {openLead && (
         <LeadModal
           lead={openLead}
+          previewSlug={previewSlugs.get(openLead.id)}
           call={openCall}
           siteUrl={siteUrl}
           startEditing={freshId === openLead.id ? 'businessName' : undefined}

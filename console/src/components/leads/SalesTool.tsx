@@ -35,14 +35,12 @@ import {
   User,
   X,
 } from '@phosphor-icons/react';
-import dynamic from 'next/dynamic';
 import type { PlanInterest, QueuedLead } from '@/lib/leadTypes';
 import SitePreviewTab from './SitePreviewTab';
+import { baseSlug, idSuffix, previewHref } from '@/lib/leadSlug';
 import ScriptTab from './ScriptTab';
 import type { SalesPatch } from './BusinessTab';
 
-/** The full-screen preview pulls in the whole template catalog, so it loads only when opened. */
-const LeadSitePreview = dynamic(() => import('./preview/LeadSitePreview'), { ssr: false });
 import {
   CALC_UI,
   CATEGORIES,
@@ -121,6 +119,8 @@ function Hi({ text, q }: { text: string; q: string }) {
 interface SalesToolProps {
   /** The lead the tool is open beside: the Site preview tab reads and edits it. */
   lead: QueuedLead;
+  /** The lead's preview address on the board (lib/leadSlug.ts); its own suffixed one when absent. */
+  previewSlug?: string;
   planInterest: PlanInterest | null;
   /** Set the lead's plan. Same toggle as the plan pills: picking the current plan clears it. */
   onSetPlan: (plan: PlanInterest | null) => void;
@@ -134,13 +134,10 @@ interface SalesToolProps {
   overlay: boolean;
 }
 
-export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onReplace, onAddToCalendar, onClose, overlay }: SalesToolProps) {
+export default function SalesTool({ lead, previewSlug, planInterest, onSetPlan, onPatch, onReplace, onAddToCalendar, onClose, overlay }: SalesToolProps) {
   const reduce = useReducedMotion();
   const [tab, setTabState] = useState<SalesTab>(readTab);
   /** The full-screen site preview. While it's open, its own keys win (Esc closes it, not this). */
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const previewOpenRef = useRef(false);
-  previewOpenRef.current = previewOpen;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ObjectionCategory | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(DEFAULT_OBJECTION);
@@ -161,6 +158,12 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
     writeTab(t);
   };
 
+  /** "Preview site" opens the preview in its own tab (Xander, 2026-11-18): /leads/live/{slug}. */
+  function openPreview() {
+    const slug = previewSlug ?? `${baseSlug(lead.businessName)}-${idSuffix(lead.id)}`;
+    window.open(previewHref(slug), '_blank', 'noopener');
+  }
+
   const results = useMemo(() => searchSalesTool(query), [query]);
   const searching = query.trim().length > 0;
 
@@ -171,7 +174,6 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (previewOpenRef.current) return;
       const el = e.target as HTMLElement | null;
       const inTool = Boolean(el && rootRef.current?.contains(el));
       const typing = Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));
@@ -369,7 +371,7 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
             onSetPlan={onSetPlan}
           />
         ) : tab === 'preview' ? (
-          <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={() => setPreviewOpen(true)} />
+          <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={openPreview} />
         ) : tab === 'script' ? (
           <ScriptTab
             key={lead.id}
@@ -417,13 +419,6 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
       {/* The Site preview tab ends on "Preview site", pinned flush to the bottom (Xander, 2026-11-15). */}
       {tab !== 'preview' && (
         <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
-      )}
-      {previewOpen && (
-        <LeadSitePreview
-          lead={lead}
-          onClose={() => setPreviewOpen(false)}
-          onPickColorPreset={(colorPreset) => { void onPatch({ colorPreset }); }}
-        />
       )}
     </motion.aside>
   );

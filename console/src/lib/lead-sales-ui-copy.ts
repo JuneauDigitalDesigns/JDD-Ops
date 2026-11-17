@@ -173,3 +173,15 @@ export const PREVIEW = {
       : `${business} offers ${service}. Call ${phone} to book.`, // S66, no town on file
   townIntro: (business: string, town: string, phone: string) => `${business} works in ${town}. Call ${phone} to book a visit.`, // S68
 } as const;
+
+/**
+ * The preview's own tab, /leads/live/{slug} (2026-11-18). Console only: the operator sees these,
+ * never a client. NEW strings, listed in the PR.
+ */
+export const PREVIEW_TAB = {
+  notFoundTitle: 'No lead at this address',
+  notFoundBody: 'This preview link doesn’t match any lead. It may have been deleted, or its business name changed.',
+  sharedTitle: (n: number) => `${n} leads share this name`,
+  sharedBody: 'Pick the one you meant. Each has its own preview address.',
+  back: 'Back to Live Leads',
+} as const;
