@@ -1,9 +1,12 @@
 // Record real Unsplash search responses for the preview's stock photos (test/fixtures/unsplash/),
-// to replace the docs-shaped fixture once Xander's UNSPLASH_ACCESS_KEY exists in jdd-ops/.env.
+// with Xander's UNSPLASH_ACCESS_KEY from jdd-ops/.env. First recorded 2026-11-18.
 // Read only: one search per trade term, no download events (nothing is "used"). The key is sent in
 // the request header only and never written to a file or printed.
 //
 //   node scripts/record-unsplash-fixture.mjs
+//
+// It reads the .env one level above console/. A worktree has none there, so pass the key in the
+// environment instead (UNSPLASH_ACCESS_KEY), resolved inside the command so it is never echoed.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

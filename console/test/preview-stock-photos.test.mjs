@@ -3,9 +3,10 @@
 // results of ONE search, stored on the lead, credited as Unsplash asks, and never anywhere but the
 // preview. No key, or any failure, keeps the template's placeholders.
 //
-// The search response here is test/fixtures/unsplash/search-docs-shape.json, built from Unsplash's
-// published docs example because no key exists yet to record one. scripts/record-unsplash-fixture.mjs
-// records real ones once UNSPLASH_ACCESS_KEY is in jdd-ops/.env.
+// The searches in test/fixtures/unsplash/search-<term>.json are RECORDED (2026-11-18, one per trade
+// term, by scripts/record-unsplash-fixture.mjs with Xander's key). search-docs-shape.json is built
+// from Unsplash's docs example and adds the cases no recorded search had: a premium result, an
+// Unsplash+ host, no photographer link, no download_location.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,7 @@ import {
   needsStockPhoto,
   pickResult,
   stockQuery,
+  stockSubject,
   stockTrade,
   toStockPhoto,
   usableResults,
@@ -30,7 +32,19 @@ import { parseSalesFields } from '../src/lib/leadSalesInput.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
-const FIXTURE = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/unsplash/search-docs-shape.json', import.meta.url)), 'utf8'));
+const fixture = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/unsplash/${name}.json`, import.meta.url)), 'utf8'));
+const FIXTURE = fixture('search-docs-shape');
+/** The recorded search for each trade's own term. */
+const RECORDED = {
+  hvac: fixture('search-air-conditioner-repair'),
+  roofing: fixture('search-roof-repair'),
+  plumbing: fixture('search-plumber'),
+  'lawn-care': fixture('search-lawn-mowing'),
+  'car-detailing': fixture('search-car-detailing'),
+};
+/** Every pick rand can make: one per slot of the first 12. */
+const everyPick = (results, subject) =>
+  new Set(Array.from({ length: 12 }, (_, i) => pickResult(results, () => i / 12, subject)?.id ?? null));
 
 const lead = (extra = {}) => ({
   id: 'l1', receivedAt: 1, source: 'manual', stage: 'new', name: 'Sam', businessName: 'Sample Heating & Air',
@@ -76,6 +90,45 @@ test('only free photos with a photographer to credit, picked at random from the 
   // Never past the 12th usable result.
   const many = Array.from({ length: 20 }, (_, i) => ({ ...FIXTURE.results[0], id: `p${i}` }));
   assert.equal(pickResult(many, () => 0.9999).id, 'p11');
+  // What real responses carry instead of premium/plus: sponsored, or not a photo, is skipped.
+  const real = RECORDED.roofing.results[0];
+  assert.equal(real.asset_type, 'photo');
+  assert.equal(real.sponsorship, null);
+  assert.deepEqual(usableResults([{ ...real, sponsorship: { tagline: 'Ad' } }, { ...real, asset_type: 'illustration' }]), []);
+});
+
+test('recorded searches: every result is free, hotlinkable and creditable, as the code assumes', () => {
+  for (const [trade, body] of Object.entries(RECORDED)) {
+    assert.equal(body.results.length, 12, trade);
+    assert.equal(usableResults(body.results).length, 12, `${trade}: all 12 are free photos with a credit`);
+    for (const r of body.results) {
+      assert.match(r.urls.raw, /^https:\/\/images\.unsplash\.com\/.*[?&]ixid=/, `${trade} ${r.id}`);
+      assert.equal(downloadLocation(r), r.links.download_location, `${trade} ${r.id}: its own download link`);
+    }
+  }
+});
+
+test('recorded searches: only photos that show the trade are picked, never the off-topic ones', () => {
+  // Off-topic results really returned in the first 12 (2026-11-18), by id and Unsplash's own alt text.
+  const OFF = {
+    hvac: ['gSvCiyLnCeU' /* a solar panel on a roof */, '32sdOfMXRC8' /* a white phone mounted to the side of a building */, 'oM9Ygakc8tI' /* a view of a building through a window */],
+    plumbing: ['DcLs-PGA2XQ' /* a man wearing a hard hat and holding a gun */, '60krlMMeWxU' /* mechanics tool lot */],
+    roofing: ['Mu9uo42SXEY' /* black and white glass building */],
+    'car-detailing': ['tmAynVA_ihE' /* red sports car */, 'pWGUMQSWBwI' /* black car gps turned on in car */],
+  };
+  // Lawn care is all 12: the aerial sports-field shot's description reads "Croke Park grass cutter".
+  const ON = { hvac: 6, roofing: 11, plumbing: 6, 'lawn-care': 12, 'car-detailing': 3 };
+  for (const [trade, body] of Object.entries(RECORDED)) {
+    const subject = stockSubject({ trades: [{ kind: 'vertical', id: trade }] });
+    const picks = everyPick(body.results, subject);
+    assert.ok(!picks.has(null), `${trade}: always a pick`);
+    for (const id of OFF[trade] ?? []) assert.ok(!picks.has(id), `${trade}: never ${id}`);
+    assert.equal(picks.size, ON[trade], `${trade}: on-subject results`);
+  }
+  // A result with no description can't show it's on subject; with nothing on subject, no pick.
+  const plumbing = stockSubject({ trades: [{ kind: 'vertical', id: 'plumbing' }] });
+  assert.equal(pickResult([{ ...RECORDED.plumbing.results[0], alt_description: null, description: null }], () => 0, plumbing), null);
+  assert.equal(pickResult(RECORDED['car-detailing'].results, () => 0, plumbing), null);
 });
 
 test('Unsplash\'s rules: hotlinked URL with ixid kept, the download event, the credit with UTM links', () => {
@@ -132,8 +185,16 @@ test('no key or any failure keeps the placeholders, and the key never leaves the
   const route = read('app/api/leads/stock-photo/route.ts');
   assert.match(route, /if \(!key\) return answer\(lead, 'no-key'\);/);
   // One search at a time per lead: a second call meanwhile doesn't search again.
-  assert.match(route, /if \(inFlight\.has\(lead\.id\)\) return answer\(lead, 'in-progress'\);\s*inFlight\.add\(lead\.id\);/);
+  assert.match(route, /if \(inFlight\.has\(lead\.id\)\) return answer\(lead, 'in-progress'\);/);
+  assert.match(route, /inFlight\.add\(lead\.id\);\s*try \{/);
   assert.match(route, /\} finally \{\s*inFlight\.delete\(lead\.id\);/);
+  // Picks are on subject; a services term with nothing on subject retries once with the trade's term.
+  assert.match(route, /pickResult\(await searchUnsplash\(query, key\), Math\.random, subject\)/);
+  assert.match(route, /if \(!picked && tradeTerm && tradeTerm !== query\) picked = pickResult\(await searchUnsplash\(tradeTerm, key\), Math\.random, subject\);/);
+  // A miss is remembered for an hour, checked before any search, so reopening spends no request.
+  assert.match(route, /const MISS_MS = 60 \* 60 \* 1000;/);
+  assert.match(route, /if \(Date\.now\(\) - \(missed\.get\(missKey\) \?\? 0\) < MISS_MS\) return answer\(lead, 'no-results'\);\s*inFlight\.add/);
+  assert.match(route, /missed\.set\(missKey, Date\.now\(\)\);\s*return answer\(lead, 'no-results'\);/);
   assert.match(route, /return answer\(lead, 'failed'\);/);
   // The answer carries the lead and a reason, never the key; the log carries only the error code.
   assert.match(route, /NextResponse\.json\(\{ lead: withSanitizedNotes\(l\), \.\.\.\(skipped \? \{ skipped \} : \{\}\) \}\)/);

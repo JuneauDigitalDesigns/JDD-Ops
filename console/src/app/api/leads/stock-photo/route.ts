@@ -2,7 +2,17 @@ import { NextResponse } from 'next/server';
 import { getLead, leadQueueConfigured, patchLead } from '@/lib/leadQueue';
 import { loadUnsplashAppName, loadUnsplashKey } from '@/lib/opsSecrets';
 import { searchUnsplash, trackUnsplashDownload } from '@/lib/unsplash';
-import { DEFAULT_UTM_SOURCE, downloadLocation, needsStockPhoto, pickResult, stockQuery, toStockPhoto } from '@/lib/stockPhotos';
+import {
+  DEFAULT_UTM_SOURCE,
+  TRADE_QUERY,
+  downloadLocation,
+  needsStockPhoto,
+  pickResult,
+  stockQuery,
+  stockSubject,
+  stockTrade,
+  toStockPhoto,
+} from '@/lib/stockPhotos';
 import { withSanitizedNotes } from '@/lib/notesSanitize';
 
 export const runtime = 'nodejs';
@@ -12,9 +22,17 @@ export const dynamic = 'force-dynamic';
 const inFlight = new Set<string>();
 
 /**
- * Pick the preview's stock photo for a lead (2026-11-18): POST { id }. Runs ONE Unsplash search for
- * the lead's search term, picks at random from the first 12 free results, sends Unsplash's download
- * event for it, and stores the pick on the lead so the preview stays the same until the term changes.
+ * Searches that found nothing on subject, by lead and term, with when: reopening the preview within
+ * the hour doesn't spend another request (the key allows 50 an hour). In memory: a restart forgets.
+ */
+const missed = new Map<string, number>();
+const MISS_MS = 60 * 60 * 1000;
+
+/**
+ * Pick the preview's stock photo for a lead (2026-11-18): POST { id }. Runs one Unsplash search for
+ * the lead's search term (and, if a services term finds nothing on subject, one for its trade's term),
+ * picks at random from the first 12 free results on subject, sends Unsplash's download event for it,
+ * and stores the pick on the lead so the preview stays the same until the term changes.
  *
  * Never an error the preview has to handle: with photos of its own, no key, or any failure, it answers
  * `{ lead, skipped }` and the preview keeps the template's placeholders. The key never leaves the server.
@@ -37,11 +55,20 @@ export async function POST(req: Request) {
   if (!key) return answer(lead, 'no-key');
 
   if (inFlight.has(lead.id)) return answer(lead, 'in-progress');
-  inFlight.add(lead.id);
   const query = stockQuery(lead);
+  const missKey = `${lead.id}\n${query}`;
+  if (Date.now() - (missed.get(missKey) ?? 0) < MISS_MS) return answer(lead, 'no-results');
+  inFlight.add(lead.id);
   try {
-    const picked = pickResult(await searchUnsplash(query, key));
-    if (!picked) return answer(lead, 'no-results');
+    const subject = stockSubject(lead);
+    let picked = pickResult(await searchUnsplash(query, key), Math.random, subject);
+    // A term from the lead's services found nothing on subject: once more with the trade's own term.
+    const tradeTerm = TRADE_QUERY[stockTrade(lead)];
+    if (!picked && tradeTerm && tradeTerm !== query) picked = pickResult(await searchUnsplash(tradeTerm, key), Math.random, subject);
+    if (!picked) {
+      missed.set(missKey, Date.now());
+      return answer(lead, 'no-results');
+    }
     await trackUnsplashDownload(downloadLocation(picked), key);
     const updated = await patchLead(lead.id, { stockPhoto: toStockPhoto(picked, query, loadUnsplashAppName() || DEFAULT_UTM_SOURCE) });
     return answer(updated ?? lead);

@@ -29,6 +29,28 @@ export const TRADE_QUERY: Record<string, string> = {
   'car-detailing': 'car detailing',
 };
 
+/**
+ * What a result's own description must name for its trade, matched at the start of a word ("mow"
+ * covers "mowing"). Recorded searches (test/fixtures/unsplash/, 2026-11-18) showed why: the first 12
+ * for "plumber" included "a man wearing a hard hat and holding a gun", "car detailing" was mostly
+ * plain cars, and "air conditioner repair" had a solar panel, a phone and a window. Only the trade's
+ * words count, never the search's, so a service like "gutter guards" can't let in a security guard.
+ * A result with no description is skipped. With nothing on subject, the preview keeps its placeholders.
+ */
+export const TRADE_SUBJECT: Record<string, string[]> = {
+  hvac: ['air condition', 'hvac', 'heat pump', 'furnace', 'condenser', 'thermostat', 'duct'],
+  roofing: ['roof', 'shingle', 'gutter'],
+  plumbing: ['plumb', 'pipe', 'faucet', 'sink', 'water heater', 'drain', 'toilet', 'valve'],
+  'lawn-care': ['lawn', 'mow', 'grass', 'yard', 'turf', 'hedge'],
+  'car-detailing': ['wash', 'wax', 'polish', 'detail', 'sponge', 'splash', 'clean', 'foam'],
+};
+
+/** The lead's subject test: its trade's words, as one case-insensitive pattern. */
+export function stockSubject(lead: Pick<QueuedLead, 'trades' | 'trade'>): RegExp {
+  const words = TRADE_SUBJECT[stockTrade(lead)] ?? TRADE_SUBJECT.hvac;
+  return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'i');
+}
+
 /** Words that search badly on Unsplash, spelled out. */
 const TUNE: [RegExp, string][] = [
   [/\b(a\/c|ac|hvac)\b/gi, 'air conditioner'],
@@ -77,6 +99,8 @@ export interface UnsplashResult {
   description?: unknown;
   premium?: unknown;
   plus?: unknown;
+  asset_type?: unknown;
+  sponsorship?: unknown;
   urls?: { raw?: unknown; regular?: unknown };
   links?: { download_location?: unknown };
   user?: { name?: unknown; links?: { html?: unknown } };
@@ -86,9 +110,10 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const UNSPLASH_IMAGE_HOST = /^https:\/\/images\.unsplash\.com\//;
 
 /**
- * The results we may use: free photos only (Unsplash+ / premium are paid, and aren't documented in
- * the API, so anything flagged or not served from images.unsplash.com is skipped), with an id, an
- * image and a photographer to credit.
+ * The results we may use: free photos only, with an id, an image and a photographer to credit.
+ * Unsplash+ isn't documented in the API, and the recorded searches carry no `premium` or `plus`
+ * field at all, only `asset_type: "photo"` and `sponsorship: null`. So anything flagged premium or
+ * plus, sponsored, not a photo, or not served from images.unsplash.com is skipped.
  */
 export function usableResults(results: UnsplashResult[]): UnsplashResult[] {
   return results.filter(
@@ -96,15 +121,26 @@ export function usableResults(results: UnsplashResult[]): UnsplashResult[] {
       str(r.id) &&
       r.premium !== true &&
       r.plus !== true &&
+      (r.asset_type === undefined || r.asset_type === 'photo') &&
+      (r.sponsorship === undefined || r.sponsorship === null) &&
       UNSPLASH_IMAGE_HOST.test(str(r.urls?.raw)) &&
       str(r.user?.name) &&
       /^https:\/\/(www\.)?unsplash\.com\/@/.test(str(r.user?.links?.html).replace(/^http:/, 'https:')),
   );
 }
 
-/** A random pick from the first 12 usable results. `rand` is Math.random unless a test passes one. */
-export function pickResult(results: UnsplashResult[], rand: () => number = Math.random): UnsplashResult | null {
-  const pool = usableResults(results).slice(0, 12);
+/**
+ * A random pick from the first 12 results that are usable and, given a subject, on it. `rand` is
+ * Math.random unless a test passes one.
+ */
+export function pickResult(
+  results: UnsplashResult[],
+  rand: () => number = Math.random,
+  subject?: RegExp,
+): UnsplashResult | null {
+  const pool = usableResults(results.slice(0, 12)).filter(
+    (r) => !subject || subject.test(`${str(r.alt_description)} ${str(r.description)}`),
+  );
   if (!pool.length) return null;
   return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
 }
