@@ -1,16 +1,20 @@
-// The sales tool's Script tab (2026-11-16): Xander's cold-call script, filled from the lead card.
+// The sales tool's Script tab: Xander's four-phase cold-call flow (2026-11-17), filled from the
+// lead card.
 //
 // What it must do, and what each test holds:
-//   - put the lead's business name, Google rating and Google review count in their own blanks;
-//   - leave any value the card lacks as a visible blank ("[X]", "[Business]"), never a guess, and
-//     always leave "[your number]", "[day]" and "[time]" blank (no source exists for the first; the
-//     other two are filled live on the call);
-//   - keep the card's Google numbers apart from the preview's typed reviews;
-//   - never let a card save overwrite a stored rating or count with a blank;
-//   - walk it as a wizard: one opener picked from the card (website = A, else B) with A / B / C
-//     always there, four answers under A and B opening their scripts, voicemail ending at step 1;
-//   - keep the "If they say no" script's points (Xander's draft, 2026-11-16);
-//   - keep every point of Xander's source script (his instruction: tighten, drop no substance).
+//   - walk 1 Introduction → 2 Breaking the ice → 3 Opening the sale → 4 Booking, each step with its
+//     "They say" answers; a no at the introduction ends with a call-back ask; a no to the opening
+//     opens No, Too busy or Already have a website, with a way into the Objections tab;
+//   - keep every point of each phase (his draft, tightened, nothing dropped);
+//   - fill the business name and town from the card, and leave the post, day and time as visible
+//     blanks: never a guess;
+//   - put the Google stars and reviews in the voicemail only, and end the voicemail with exactly
+//     "Give me a call back at 407-984-7493.";
+//   - show the website line, the website and the read-only Notes only when the card has a website,
+//     and the social pages as links when it has them;
+//   - Voicemail from the top, Back retraces the path, Start over returns to the introduction, and
+//     the tab resets per lead;
+//   - never let a card save overwrite a stored rating or count with a blank.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -20,32 +24,26 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BLANK,
-  SCRIPT_SECTIONS,
-  SCRIPT_UI,
+  CALLBACK_NUMBER,
   GOOGLE_FIELD_LABEL,
+  PHASES,
+  SCRIPT_UI,
+  STEPS,
   applyGoogleNumbers,
   fillScript,
-  OPENERS,
-  RESPONSES,
-  WIZARD_UI,
-  defaultOpener,
-  hasResponses,
-  responseSection,
+  linesFor,
   parseGoogleRating,
   parseGoogleReviewCount,
   scriptText,
   scriptValues,
+  step,
 } from '../src/lib/cold-call-script.ts';
 import { parseSalesFields } from '../src/lib/leadSalesInput.ts';
 import { TABS } from '../src/lib/sales-tool.ts';
 import * as ScriptTabModule from '../src/components/leads/ScriptTab.tsx';
 // tsx hands a .tsx default export back wrapped when 'use client' leads the file.
 const ScriptTab = ScriptTabModule.default?.default ?? ScriptTabModule.default;
-const ScriptStep = ScriptTabModule.ScriptStep ?? ScriptTabModule.default?.ScriptStep;
-const noop = () => {};
-const step = (lead, opener, response = null) =>
-  renderToStaticMarkup(React.createElement(ScriptStep, { lead, opener, response, onOpener: noop, onResponse: noop, onBack: noop, onStartOver: noop }));
-const shown = (html) => [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
+const ScriptStepView = ScriptTabModule.ScriptStepView ?? ScriptTabModule.default?.ScriptStepView;
 
 globalThis.React = React;
 
@@ -55,124 +53,168 @@ const renderSource = (rel) => readFileSync(join(SRC, rel), 'utf8');
 const LEAD = {
   id: 'l1', receivedAt: 1, source: 'manual', stage: 'new', name: 'Luis Rivera', businessName: 'Rivera Heating & Air',
   phone: '(407) 555-0142', planInterest: null, activity: [],
+  mainTown: 'Kissimmee, FL',
   googleRating: 4.7, googleReviewCount: 1204,
   // The preview's typed reviews: never the script's numbers.
   reviews: [{ id: 'r1', q: 'Fixed our AC.', a: 'Maria G.', stars: 5, source: 'google', verbatim: true }],
 };
-const BARE = { ...LEAD, googleRating: undefined, googleReviewCount: undefined };
+const WITH_SITE = {
+  ...LEAD,
+  websiteUrl: 'https://riveraheatingair.com/',
+  notes: '<h2>Site</h2><p>Slow home page, no <strong>service pages</strong>.</p>',
+  socialPages: [{ platform: 'facebook', url: 'https://facebook.com/riveraheatingair' }, { platform: 'yelp', url: 'https://www.yelp.com/biz/rivera' }],
+};
+const BARE = { ...LEAD, mainTown: undefined, googleRating: undefined, googleReviewCount: undefined };
 
-const section = (id) => SCRIPT_SECTIONS.find((s) => s.id === id);
+const noop = () => {};
+const view = (lead, stepId, extra = {}) =>
+  renderToStaticMarkup(React.createElement(ScriptStepView, { lead, stepId, canBack: false, onGo: noop, onBack: noop, onStartOver: noop, onObjections: noop, ...extra }));
+const answers = (html) => [...html.matchAll(/data-answer="([^"]+)" data-to="([^"]+)"/g)].map((m) => [m[1], m[2]]);
 const slots = (parts) => parts.filter((p) => p.kind !== 'text').map((p) => [p.slot, p.kind, p.text]);
+const allText = (id, lead = WITH_SITE) => {
+  const s = step(id);
+  return [...linesFor(s, lead).map((l) => l.text), s.note ?? ''].join(' ');
+};
 
-test('the business name, rating and review count land in their own blanks', () => {
-  const parts = fillScript(section('openerA').say, scriptValues(LEAD));
-  assert.deepEqual(slots(parts), [
-    ['business', 'filled', 'Rivera Heating & Air'],
-    ['stars', 'filled', '4.7'],
-    ['reviews', 'filled', '1,204'],
+test('four phases in order, each step leading to the next by its answers', () => {
+  assert.deepEqual(PHASES.map((p) => [p.n, p.label]), [[1, 'Introduction'], [2, 'Breaking the ice'], [3, 'Opening the sale'], [4, 'Booking']]);
+  assert.deepEqual(step('intro').answers, [{ id: 'yes', to: 'icebreaker' }, { id: 'no', to: 'introNo' }]);
+  assert.deepEqual(step('icebreaker').answers, [{ id: 'next', to: 'opening' }]);
+  assert.deepEqual(step('opening').answers, [
+    { id: 'yes', to: 'booking' }, { id: 'no', to: 'objNo' }, { id: 'tooBusy', to: 'objBusy' }, { id: 'haveSite', to: 'objHaveSite' },
   ]);
-  const text = scriptText(parts);
-  assert.ok(text.startsWith('Hi, is this Rivera Heating & Air? '), text);
-  assert.ok(text.includes('got 4.7 stars with 1,204 reviews. That’s solid.'), text);
-  // Every opener reads the same three values the same way.
-  for (const id of ['openerB', 'openerC']) {
-    assert.ok(scriptText(fillScript(section(id).say, scriptValues(LEAD))).includes('4.7 stars with 1,204 reviews'), id);
+  // These end the flow: Start over is the way on.
+  for (const id of ['introNo', 'objNo', 'objBusy', 'objHaveSite', 'booking', 'voicemail']) assert.deepEqual(step(id).answers, [], id);
+  // Every step can be reached: from the introduction, or Voicemail from the top.
+  const seen = new Set(['intro', 'voicemail']);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const s of STEPS) if (seen.has(s.id)) for (const a of s.answers) if (!seen.has(a.to)) { seen.add(a.to); grew = true; }
   }
-  // A whole-number rating is read as "5", not "5.0".
-  assert.equal(scriptValues({ ...LEAD, googleRating: 5 }).stars, '5');
+  assert.deepEqual(STEPS.map((s) => s.id).filter((id) => !seen.has(id)), []);
+  assert.equal(SCRIPT_UI.answer.next, 'Next: open the sale');
 });
 
-test('a value the card lacks stays a visible blank, never a guess', () => {
-  const parts = fillScript(section('openerA').say, scriptValues({ ...BARE, businessName: 'New lead' }));
-  assert.deepEqual(slots(parts), [
-    ['business', 'blank', '[Business]'],
-    ['stars', 'blank', '[X]'],
-    ['reviews', 'blank', '[X]'],
-  ]);
-  // The preview's typed reviews are not the business's Google numbers: no rating or count from them.
-  assert.equal(scriptValues(BARE).stars, null);
-  assert.equal(scriptValues(BARE).reviews, null);
-  // No operator number exists, and day and time are filled live on the call: always blank.
-  assert.deepEqual(slots(fillScript(section('openerC').say, scriptValues(LEAD))).at(-1), ['yourNumber', 'blank', '[your number]']);
-  assert.deepEqual(
-    slots(fillScript(section('tooBusy').note, scriptValues(LEAD))),
-    [['day', 'blank', '[day]'], ['time', 'blank', '[time]']],
-  );
-  assert.deepEqual(BLANK, { business: '[Business]', stars: '[X]', reviews: '[X]', yourNumber: '[your number]', day: '[day]', time: '[time]' });
-});
+// Every point Xander's draft makes, by step (2026-11-17), plus the objections' old substance.
+const POINTS = {
+  intro: ["If they don’t say who they are", 'Hi, is this {business}?', "My name’s Xander", 'I own a local web design agency', 'Do you have a moment?', 'a few questions about your business'],
+  introNo: ['a better time for me to call back', 'send you an email', 'my questions and some information'],
+  icebreaker: ["based in {town}", 'How long have you been in business?', 'How many employees do you have?', 'What exactly do you do?'],
+  opening: ['your most recent post', '{post}', 'I also took a look at your website', "Now that you’ve told me a bit about yourself and what you do, is it okay if I tell you a bit about what I do?", 'local small businesses', 'building out their online presence', 'get noticed', 'get more business', "something you’d be interested in?"],
+  objNo: ['Okay, no problem', 'get', 'noticed', "website’s already built", 'not being charged for anything', 'some time in the next week or so', 'Zoom call', 'show you what I have'],
+  objBusy: ['No problem', 'waste your time', 'schedule a follow-up for another day?', 'Zoom call', 'get noticed and bring in more business', 'free of charge', 'no commitment', 'what you think', 'send over some information in the meantime', 'tomorrow morning or later in the week?', 'Lock in the time, then send the info', 'text you the Zoom link for {day} at {time}', 'Does that work?'],
+  objHaveSite: ["That’s fine", "stay with whoever’s handling your website now", 'no hard feelings', 'a little different', 'get you noticed and bring in more business', 'more premium design', 'bring all of your content over', 'rebuild your site on our infrastructure', 'ten minutes', 'Zoom', 'free', 'no commitment', 'Tomorrow morning, or is the afternoon better?', "Don’t name whoever’s on the site", 'repeat the time and get off the phone'],
+  booking: ['Sounds great', 'send you a short video by email', 'what we do', "what we’ll do for you", 'Zoom or Google Meet', 'sit down', 'talk it through', 'answer all your questions', 'How does that sound?'],
+  voicemail: ['Hi {business}', "my name’s Xander", 'local web design agency', 'I just reached your voicemail', 'a customer calling about a job', 'missed customer', 'get noticed', 'get more business', 'stop missing customers', 'Google Maps', 'good sign', '{stars} stars with {reviews} reviews', "That’s solid", 'share some ideas', 'interested in?'],
+};
 
-test('the tab marks filled values and blanks apart, as rendered', () => {
-  const html = renderToStaticMarkup(React.createElement(ScriptTab, { lead: LEAD }));
-  assert.match(html, /data-slot="business" data-filled="true"[^>]*>Rivera Heating &amp; Air</);
-  assert.match(html, /data-slot="stars" data-filled="true"[^>]*>4\.7</);
-  assert.match(html, /data-slot="reviews" data-filled="true"[^>]*>1,204</);
-  assert.match(step(LEAD, 'openerC'), /data-slot="yourNumber" data-filled="false"[^>]*>\[your number\]</);
-  const bare = renderToStaticMarkup(React.createElement(ScriptTab, { lead: BARE }));
-  assert.match(bare, /data-slot="stars" data-filled="false"[^>]*>\[X\]</);
-  assert.ok(!/data-slot="stars" data-filled="true"/.test(bare), 'no rating is shown that the card does not hold');
-  // Blanks fill the same way on step 2.
-  assert.match(step(LEAD, 'openerA', 'tooBusy'), /data-slot="day" data-filled="false"[^>]*>\[day\]</);
-});
-
-test('step 1 shows one opener, picked from the card: a website is A, anything else B', () => {
-  const withSite = { ...LEAD, websiteUrl: 'https://riveraheatingair.com/' };
-  assert.equal(defaultOpener(withSite), 'openerA');
-  assert.equal(defaultOpener(LEAD), 'openerB');
-  assert.equal(defaultOpener({ ...LEAD, websiteUrl: '  ' }), 'openerB');
-  // The tab opens on the card's pick, and only that opener shows.
-  assert.deepEqual(shown(renderToStaticMarkup(React.createElement(ScriptTab, { lead: withSite }))), ['openerA']);
-  assert.deepEqual(shown(renderToStaticMarkup(React.createElement(ScriptTab, { lead: LEAD }))), ['openerB']);
-  assert.match(step(withSite, 'openerA'), new RegExp(WIZARD_UI.pickedA.replace(/[.:]/g, '.')));
-  assert.match(step(LEAD, 'openerB'), new RegExp(WIZARD_UI.pickedB.replace(/[.:]/g, '.')));
-});
-
-test('the A / B / C switcher is always there, on both steps, with the one on screen pressed', () => {
-  for (const [opener, response] of [['openerA', null], ['openerB', null], ['openerC', null], ['openerA', 'yes'], ['openerB', 'no']]) {
-    const html = step(LEAD, opener, response);
-    for (const o of OPENERS) assert.match(html, new RegExp(`aria-pressed="${o === opener}" data-opener="${o}"`), `${opener}/${response}: ${o}`);
+test("every point of each phase is there", () => {
+  assert.deepEqual(STEPS.map((s) => s.id).sort(), Object.keys(POINTS).sort());
+  for (const [id, points] of Object.entries(POINTS)) {
+    const all = allText(id);
+    for (const p of points) assert.ok(all.includes(p), `${id} lost "${p}"`);
   }
-  assert.deepEqual(OPENERS.map((o) => WIZARD_UI.openerLabel[o]), ['A: Website', 'B: No website', 'C: Voicemail']);
+  // Xander, 2026-11-17: the opening asks before it pitches, in place of "I'd like to share some ideas".
+  assert.ok(!allText('opening').includes('share some ideas'), 'the opening asks instead of announcing ideas');
+  const opening = step('opening').lines.map((l) => l.text);
+  assert.ok(opening.findIndex((t) => t.startsWith('Now that you')) < opening.findIndex((t) => t.startsWith('I work with')), 'the ask comes before the pitch');
 });
 
-test('A and B offer four answers; voicemail has none and ends at step 1', () => {
-  const answers = (html) => [...html.matchAll(/data-response="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(answers(step(LEAD, 'openerA')), ['yes', 'no', 'tooBusy', 'haveSite']);
-  assert.deepEqual(answers(step(LEAD, 'openerB')), ['yes', 'no', 'tooBusy', 'haveSite']);
-  assert.deepEqual(answers(step(LEAD, 'openerC')), []);
-  assert.equal(hasResponses('openerC'), false);
-  // Even with an answer somehow set, voicemail stays on its own script.
-  assert.deepEqual(shown(step(LEAD, 'openerC', 'yes')), ['openerC']);
-  assert.deepEqual(RESPONSES.map((r) => WIZARD_UI.response[r]), ['Yes', 'No', 'Too busy', 'Already have a website']);
-});
-
-test('each answer opens its own script, with Back and Start over', () => {
-  const cases = [
-    ['openerA', 'yes', 'yesA'], ['openerB', 'yes', 'yesB'],
-    ['openerA', 'no', 'no'], ['openerB', 'no', 'no'],
-    ['openerA', 'tooBusy', 'tooBusy'], ['openerB', 'tooBusy', 'tooBusy'],
-    ['openerA', 'haveSite', 'haveSite'], ['openerB', 'haveSite', 'haveSite'],
-  ];
-  for (const [opener, response, want] of cases) {
-    assert.equal(responseSection(opener, response), want, `${opener}/${response}`);
-    const html = step(LEAD, opener, response);
-    assert.deepEqual(shown(html), [want], `${opener}/${response} shows only ${want}`);
-    assert.ok(html.includes(`>${WIZARD_UI.back}</button>`) || html.includes(` ${WIZARD_UI.back}</button>`), 'Back');
-    assert.ok(html.includes(` ${WIZARD_UI.startOver}</button>`), 'Start over');
+test('the Google stars and reviews are in the voicemail only', () => {
+  for (const s of STEPS) {
+    const all = [...s.lines.map((l) => l.text), s.note ?? ''].join(' ');
+    const has = /\{stars\}|\{reviews\}|\bstars\b|Google Maps/.test(all);
+    assert.equal(has, s.id === 'voicemail', `${s.id}: stars ${has ? 'present' : 'missing'}`);
   }
-  // Step 1 has neither.
-  assert.ok(!step(LEAD, 'openerA').includes(WIZARD_UI.startOver));
-  // Every script the source has is reachable from the wizard.
-  const reachable = new Set([...OPENERS, ...cases.map((c) => c[2])]);
-  assert.deepEqual(SCRIPT_SECTIONS.map((s) => s.id).filter((id) => !reachable.has(id)), []);
+  // As rendered: the numbers show on voicemail and nowhere else.
+  for (const s of STEPS) {
+    const html = view(LEAD, s.id);
+    assert.equal(/data-slot="stars"/.test(html), s.id === 'voicemail', s.id);
+  }
 });
 
-test('the tab resets per lead, and Start over returns to the pick from the card', () => {
-  const tool = renderSource('components/leads/SalesTool.tsx');
-  assert.match(tool, /<ScriptTab key=\{lead\.id\} lead=\{lead\} \/>/);
+test('the voicemail ends with exactly the call-back number', () => {
+  assert.equal(CALLBACK_NUMBER, '407-984-7493');
+  const vm = step('voicemail').lines.at(-1).text;
+  assert.ok(vm.endsWith('Give me a call back at 407-984-7493.'), vm);
+  assert.ok(!('yourNumber' in BLANK), 'the [your number] blank is gone');
+  assert.ok(!/\[your number\]/.test(view(LEAD, 'voicemail')));
+  assert.match(view(LEAD, 'voicemail'), /Give me a call back at 407-984-7493\./);
+});
+
+test('the business name and town fill from the card; the post, day and time stay blanks', () => {
+  const values = scriptValues(LEAD);
+  assert.deepEqual(slots(fillScript(step('intro').lines[1].text, values)), [['business', 'filled', 'Rivera Heating & Air']]);
+  // The town is said without its state.
+  assert.equal(scriptText(fillScript(step('icebreaker').lines[0].text, values)), "I see you’re based in Kissimmee.");
+  assert.deepEqual(slots(fillScript(step('opening').lines[0].text, values)), [['post', 'blank', '[their latest post]']]);
+  assert.deepEqual(slots(fillScript(step('objBusy').note, values)), [['day', 'blank', '[day]'], ['time', 'blank', '[time]']]);
+  // A card without them: visible blanks, never a guess.
+  const bare = scriptValues({ ...BARE, businessName: 'New lead' });
+  assert.deepEqual(slots(fillScript(step('icebreaker').lines[0].text, bare)), [['town', 'blank', '[town]']]);
+  assert.deepEqual(slots(fillScript(step('voicemail').lines[0].text, bare)), [['business', 'blank', '[Business]'], ['stars', 'blank', '[X]'], ['reviews', 'blank', '[X]']]);
+  // A scanned town counts; a dismissed one doesn't.
+  const scanned = { ...BARE, scan: { at: 1, url: 'https://x.com/', pages: ['https://x.com/'], facts: { mainTown: { value: 'St. Cloud, FL', sourceUrl: 'https://x.com/' } }, serviceTowns: [], services: [], photosChecked: 0 } };
+  assert.equal(scriptValues(scanned).town, 'St. Cloud');
+  assert.equal(scriptValues({ ...scanned, scanDismissed: ['fact:mainTown'] }).town, null);
+  // As rendered.
+  assert.match(view(LEAD, 'intro'), /data-slot="business" data-filled="true"[^>]*>Rivera Heating &amp; Air</);
+  assert.match(view(BARE, 'icebreaker'), /data-slot="town" data-filled="false"[^>]*>\[town\]</);
+});
+
+test('with a website on the card: the website line, the site and the Notes, read-only; without: none of it', () => {
+  const withSite = view(WITH_SITE, 'opening');
+  assert.match(withSite, /I also took a look at your website\./);
+  assert.match(withSite, /data-ref="website"[\s\S]*href="https:\/\/riveraheatingair\.com\/"/);
+  // The Notes show as text: the formatting markup never reaches the page as markup.
+  assert.match(withSite, /data-ref="notes"[^>]*>Site\nSlow home page, no service pages\.</);
+  assert.ok(!/<strong>service pages/.test(withSite));
+  const without = view(LEAD, 'opening');
+  assert.ok(!/took a look at your website/.test(without), 'no website line without a website');
+  assert.ok(!/data-ref="website"|data-ref="notes"/.test(without));
+  assert.equal(linesFor(step('opening'), LEAD).length, step('opening').lines.length - 1);
+});
+
+test('social pages show as links for reference when the card has them', () => {
+  const html = view(WITH_SITE, 'opening');
+  assert.match(html, /data-ref="social"/);
+  assert.match(html, /href="https:\/\/facebook\.com\/riveraheatingair"[^>]*>.*Facebook/);
+  assert.match(html, /href="https:\/\/www\.yelp\.com\/biz\/rivera"[^>]*>.*Yelp/);
+  assert.ok(!/data-ref="social"/.test(view(LEAD, 'opening')));
+  // Only the opening shows them.
+  assert.ok(!/data-ref="social"/.test(view(WITH_SITE, 'icebreaker')));
+});
+
+test('the answers on screen lead where the steps say, with a way into the Objections tab', () => {
+  assert.deepEqual(answers(view(LEAD, 'intro')), [['yes', 'icebreaker'], ['no', 'introNo']]);
+  assert.deepEqual(answers(view(LEAD, 'opening')), [['yes', 'booking'], ['no', 'objNo'], ['tooBusy', 'objBusy'], ['haveSite', 'objHaveSite']]);
+  assert.match(view(LEAD, 'opening'), /data-go="objections"/);
+  assert.ok(!/data-go="objections"/.test(view(LEAD, 'intro')));
+  for (const id of ['introNo', 'objNo', 'booking', 'voicemail']) assert.match(view(LEAD, id), /data-ends="true"/, id);
+  // Voicemail is at the top of every step.
+  for (const s of STEPS) assert.match(view(LEAD, s.id), /data-go="voicemail"/, s.id);
+  // The phase on screen is marked.
+  assert.match(view(LEAD, 'objBusy'), /data-phase="opening" aria-current="step"/);
+});
+
+test('Back retraces the path, Start over returns to the introduction, and the tab resets per lead', () => {
+  assert.match(view(LEAD, 'opening', { canBack: true }), new RegExp(` ${SCRIPT_UI.back}</button>`));
+  assert.ok(!new RegExp(` ${SCRIPT_UI.back}</button>`).test(view(LEAD, 'intro')));
+  assert.match(view(LEAD, 'booking', { canBack: true }), new RegExp(` ${SCRIPT_UI.startOver}</button>`));
   const tab = renderSource('components/leads/ScriptTab.tsx');
-  assert.match(tab, /onStartOver=\{\(\) => \{\s*setOverride\(null\);\s*setResponse\(null\);/);
-  assert.match(tab, /onBack=\{\(\) => setResponse\(null\)\}/);
-  assert.match(tab, /const opener = override \?\? defaultOpener\(lead\);/);
+  assert.match(tab, /useState<StepId\[\]>\(\['intro'\]\)/);
+  assert.match(tab, /onStartOver=\{\(\) => setPath\(\['intro'\]\)\}/);
+  assert.match(tab, /onBack=\{\(\) => setPath\(\(p\) => \(p\.length > 1 \? p\.slice\(0, -1\) : p\)\)\}/);
+  assert.match(renderSource('components/leads/SalesTool.tsx'), /<ScriptTab\s+key=\{lead\.id\}/);
+  // The tab opens on the introduction.
+  assert.match(renderToStaticMarkup(React.createElement(ScriptTab, { lead: LEAD })), /data-step="intro"/);
+});
+
+test('the old openers are gone', () => {
+  const all = [...STEPS.flatMap((s) => [s.title, ...s.lines.map((l) => l.text), s.note ?? '']), ...Object.values(SCRIPT_UI).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v)))].join('\n');
+  for (const gone of ['Opener A', 'Opener B', 'Opener C', 'If they say yes:', 'A: Website', 'B: No website', 'Picked from the lead card', 'AI receptionist', 'low monthly price', 'website license', 'custom portal']) {
+    assert.ok(!all.includes(gone), `"${gone}" is still in the script`);
+  }
 });
 
 test('a card save never overwrites a stored rating or count with a blank', () => {
@@ -231,27 +273,7 @@ test('the Script tab is in the sales tool, after the four it already had', () =>
 });
 
 test('no em-dashes or en-dashes in the script (house rule)', () => {
-  const wizard = [WIZARD_UI.switcher, WIZARD_UI.pickedA, WIZARD_UI.pickedB, WIZARD_UI.theyAnswer, WIZARD_UI.back, WIZARD_UI.startOver, ...Object.values(WIZARD_UI.openerLabel), ...Object.values(WIZARD_UI.response)];
-  const all = [...SCRIPT_SECTIONS.flatMap((s) => [s.title, s.say, s.note ?? '']), ...Object.values(SCRIPT_UI), ...Object.values(GOOGLE_FIELD_LABEL), ...wizard];
-  assert.deepEqual(all.filter((s) => /[–—]/.test(s)), []);
-});
-
-// Xander: "drop no substance from any section". Each point his source script makes, by section.
-const POINTS = {
-  openerA: ['is this {business}?', 'Xander', 'I own a local web design agency', 'local service businesses like yours', 'Google Maps', 'good sign', '{stars} stars', '{reviews} reviews', 'That’s solid', 'a little further down the list', 'smart websites', 'replace your voicemail with an AI receptionist', 'leads from your website and your phone calls in one custom portal', 'low monthly price', 'one-time fee for the website license', 'interested in?'],
-  openerB: ['is this {business}?', 'Xander', 'I own a local web design agency', 'local service businesses like yours', 'Google Maps', 'good sign', '{stars} stars', '{reviews} reviews', 'That’s solid', 'noticed you don’t have a website. Is that true?', 'already built you a smart website', 'replace your voicemail with an AI receptionist', 'leads from your website and your phone calls in one custom portal', 'low monthly price', 'one-time fee for the website license', 'interested in?'],
-  openerC: ['Hi {business}', 'Xander', 'I own a local web design agency', 'I just reached your voicemail', 'a customer calling about a job', 'missed lead', 'the problem we solve', 'local service businesses like yours', 'Google Maps', 'good sign', '{stars} stars', '{reviews} reviews', 'That’s solid', 'smart websites', 'replace your voicemail with an AI receptionist', 'leads from your website and your phone calls in one custom portal', 'low monthly price', 'one-time fee for the website license', 'interested in?', 'call back at {yourNumber}'],
-  yesA: ['already built you a website', 'take a look', 'quick Zoom', 'Later today, or tomorrow morning?', 'already heard the price. Don’t say it again.'],
-  yesB: ['Sounds good', 'Zoom call', 'whenever you’re next free', 'answer the rest of your questions', 'In the meantime', 'send over some information about our services?', 'already heard that the site is built', 'already heard the price', 'a day before you hang up'],
-  no: ['Okay, no problem', 'the website’s already built', 'not being charged for anything', 'some time in the next week or so', 'Zoom call', 'show you what I have'],
-  tooBusy: ['No problem', 'waste your time', 'schedule a follow-up for another day?', 'Zoom call', 'show you what I have', 'free of charge', 'no commitment', 'what you think', 'send over some information in the meantime', 'tomorrow morning or later in the week?', 'Lock in the time, then send the info', 'text you the Zoom link for {day} at {time}', 'send the information over with it', 'Does that work?'],
-  haveSite: ['That’s fine', 'stay with whoever’s handling your website now', 'no hard feelings', 'something a little different', 'more premium website design', 'bring all of your content over', 'rebuild your site on our infrastructure', 'ten minutes', 'Zoom', 'free', 'no commitment', 'Tomorrow morning, or is the afternoon better?', 'Don’t name whoever’s on the site', 'repeat the time and get off the phone'],
-};
-
-test('every point of the source script is still there, section by section', () => {
-  assert.deepEqual(SCRIPT_SECTIONS.map((s) => s.id), Object.keys(POINTS));
-  for (const s of SCRIPT_SECTIONS) {
-    const all = `${s.say} ${s.note ?? ''}`;
-    for (const p of POINTS[s.id]) assert.ok(all.includes(p), `${s.id} lost "${p}"`);
-  }
+  const ui = Object.values(SCRIPT_UI).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v)));
+  const all = [...STEPS.flatMap((s) => [s.title, ...s.lines.map((l) => l.text), s.note ?? '']), ...ui, ...Object.values(GOOGLE_FIELD_LABEL), ...PHASES.map((p) => p.label)];
+  assert.deepEqual(all.filter((s) => /[\u2013\u2014]/.test(s)), []);
 });

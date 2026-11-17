@@ -371,7 +371,14 @@ export default function SalesTool({ lead, planInterest, onSetPlan, onPatch, onRe
         ) : tab === 'preview' ? (
           <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={() => setPreviewOpen(true)} />
         ) : tab === 'script' ? (
-          <ScriptTab key={lead.id} lead={lead} />
+          <ScriptTab
+            key={lead.id}
+            lead={lead}
+            onObjections={() => {
+              setQuery('');
+              setTab('objections');
+            }}
+          />
         ) : tab === 'system' ? (
           <SystemView flashId={flashId} />
         ) : tab === 'plans' ? (
