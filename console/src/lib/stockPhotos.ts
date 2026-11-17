@@ -182,8 +182,31 @@ export function creditLinks(p: Pick<LeadStockPhoto, 'photographerUrl' | 'utmSour
   return { photographer: utm(p.photographerUrl, p.utmSource), unsplash: utm('https://unsplash.com/', p.utmSource) };
 }
 
-/** NEW 2026-11-18, for Xander's read: the credit's words around the two links. */
-export const STOCK_CREDIT = { before: 'Photo by', middle: 'on', site: 'Unsplash' } as const;
+/**
+ * The credit's words around the two links, Unsplash's own wording, and the hidden label of the "i"
+ * icon that shows them (Xander, 2026-11-18: an icon on the photo, not a visible pill).
+ */
+export const STOCK_CREDIT = { before: 'Photo by', middle: 'on', site: 'Unsplash', label: 'Photo credit' } as const;
+
+/** The photo's address without its sizing: how the preview finds it on the page at any size. */
+export function stockPhotoBase(url: string): string {
+  return url.split('?')[0];
+}
+
+/** The "i" icon: its size and its inset from the photo's bottom-left corner, in px. */
+export const CREDIT_ICON = { size: 22, inset: 10 } as const;
+
+/**
+ * Where the icon sits: the photo's bottom-left corner, inset, in the same coordinates as `box`.
+ * Not the right: the console's Colors tab is fixed half-way down the right edge, and the hero's
+ * bottom-right corner passed under it while scrolling (seen in the browser, 2026-11-18).
+ */
+export function creditIconSpot(box: { left: number; top: number; width: number; height: number }): { left: number; top: number } {
+  return {
+    left: Math.max(0, box.left + CREDIT_ICON.inset),
+    top: Math.max(0, box.top + box.height - CREDIT_ICON.inset - CREDIT_ICON.size),
+  };
+}
 
 /** The default UTM source, until UNSPLASH_APP_NAME names the app Xander registers. */
 export const DEFAULT_UTM_SOURCE = 'jdd_console';

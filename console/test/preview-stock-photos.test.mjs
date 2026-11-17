@@ -25,7 +25,16 @@ import {
   stockTrade,
   toStockPhoto,
   usableResults,
+  creditIconSpot,
+  stockPhotoBase,
 } from '../src/lib/stockPhotos.ts';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as PhotoCreditIconModule from '../src/components/leads/preview/PhotoCreditIcon.tsx';
+// tsx hands a .tsx default export over wrapped, as test/cold-call-script.test.mjs notes.
+const PhotoCreditIcon = PhotoCreditIconModule.default?.default ?? PhotoCreditIconModule.default;
+// tsx compiles JSX to React.createElement, as the other render tests note.
+globalThis.React = React;
 import { buildLeadPreview, previewVertical } from '../src/lib/lead-preview.ts';
 import { leadFacts, leadSitePatch } from '../src/lib/leadFacts.ts';
 import { parseSalesFields } from '../src/lib/leadSalesInput.ts';
@@ -147,7 +156,7 @@ test('Unsplash\'s rules: hotlinked URL with ixid kept, the download event, the c
     photographer: 'https://unsplash.com/@ugmonk?utm_source=jdd_console&utm_medium=referral',
     unsplash: 'https://unsplash.com/?utm_source=jdd_console&utm_medium=referral',
   });
-  assert.deepEqual(STOCK_CREDIT, { before: 'Photo by', middle: 'on', site: 'Unsplash' });
+  assert.deepEqual(STOCK_CREDIT, { before: 'Photo by', middle: 'on', site: 'Unsplash', label: 'Photo credit' });
 });
 
 test('the preview\'s hero is the pick, credited; photos of their own win', () => {
@@ -159,11 +168,57 @@ test('the preview\'s hero is the pick, credited; photos of their own win', () =>
   const withOwn = buildLeadPreview(lead({ stockPhoto: pick, photos: [own], scanAllowedAt: 1 }));
   assert.equal(withOwn.stockPhoto, null);
   assert.notEqual(withOwn.content.images.hero.portrait, pick.url);
-  // The credit renders in the preview, both links from creditLinks.
+});
+
+test('the credit is a tiny "i" on the photo: hover or focus shows Unsplash\'s wording with both UTM links', () => {
+  const pick = toStockPhoto(RECORDED.roofing.results[0], 'roof repair', 'jdd_console', 5);
+  const render = (open) =>
+    renderToStaticMarkup(React.createElement(PhotoCreditIcon, { photo: pick, left: 100, top: 50, open, onOpenChange: () => {} }));
+  const closed = render(false);
+  const open = render(true);
+  // Closed: one small labelled button; the credit is in the page but hidden.
+  assert.match(closed, /<button type="button" aria-label="Photo credit" aria-expanded="false" aria-controls="[^"]+"/);
+  assert.match(closed, />i<\/button>/);
+  assert.match(closed, /width:22px;height:22px/);
+  assert.match(closed, /<div id="[^"]+" hidden=""/);
+  // Open: "Photo by {name} on Unsplash", both linked with Unsplash's UTM parameters, in a new tab.
+  assert.match(open, /aria-expanded="true"/);
+  assert.ok(!/hidden=""/.test(open));
+  const links = creditLinks(pick);
+  const text = open.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+  assert.ok(text.includes(`Photo by ${pick.photographer} on Unsplash`), text);
+  for (const href of [links.photographer, links.unsplash]) {
+    assert.ok(open.includes(`href="${href.replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer"`), href);
+    assert.match(href, /\?utm_source=jdd_console&utm_medium=referral$/);
+  }
+  // Hover, keyboard focus and a tap open it; leaving closes it (read from source: events don't render).
+  const icon = read('components/leads/preview/PhotoCreditIcon.tsx');
+  for (const h of ['onMouseEnter={() => onOpenChange(true)}', 'onMouseLeave={() => onOpenChange(false)}', 'onFocus={() => onOpenChange(true)}', 'onClick={() => onOpenChange(true)}']) {
+    assert.ok(icon.includes(h), h);
+  }
+  assert.match(icon, /onBlur=\{\(e\) => \{\s*if \(!e\.currentTarget\.contains\(e\.relatedTarget as Node \| null\)\) onOpenChange\(false\);/);
+  // In the photo's bottom-left corner, inset by 10px: the right edge has the console's Colors tab.
+  assert.deepEqual(creditIconSpot({ left: 0, top: 80, width: 1200, height: 600 }), { left: 10, top: 648 });
+  assert.match(icon, /position: 'absolute', left: 0, bottom: '100%'/);
+  assert.equal(stockPhotoBase(pick.url), RECORDED.roofing.results[0].urls.raw.split('?')[0]);
+});
+
+test('the preview shows the "i" only over an Unsplash hero, outside the wrapper that cancels links; no pill', () => {
   const preview = read('components/leads/preview/LeadSitePreview.tsx');
-  assert.match(preview, /\{model\.stockPhoto && \(/);
-  assert.match(preview, /creditLinks\(model\.stockPhoto\)\.photographer/);
-  assert.match(preview, /creditLinks\(model\.stockPhoto\)\.unsplash/);
+  // Only with a stock photo, found on the page by its address.
+  assert.match(preview, /\{model\.stockPhoto && creditSpot && \(/);
+  assert.match(preview, /const stockBase = model\.stockPhoto \? stockPhotoBase\(model\.stockPhoto\.url\) : '';/);
+  assert.match(preview, /\(i\.currentSrc \|\| i\.src \|\| ''\)\.includes\(stockBase\)/);
+  // Its layer comes before the site's wrapper, whose click capture would cancel the credit's links.
+  const layer = preview.indexOf('<PhotoCreditIcon');
+  const wrapper = preview.indexOf('ref={attachSite}');
+  assert.ok(layer > 0 && wrapper > layer, 'the icon sits outside [data-lp-site]');
+  assert.match(preview, /<div style=\{\{ position: 'relative', height: 0, zIndex: 40 \}\}>/);
+  // Esc closes an open credit before the preview.
+  assert.match(preview, /else if \(areasMenu\) setAreasMenu\(null\);\s*else if \(creditOpen\) setCreditOpen\(false\);/);
+  // The visible pill is gone.
+  assert.ok(!/fixed bottom-3 left-3/.test(preview));
+  assert.ok(!/STOCK_CREDIT/.test(preview), 'the words live in PhotoCreditIcon only');
 });
 
 test('preview only: a stock photo never reaches the lead\'s photos, the carryover, the Studio or an export', () => {
