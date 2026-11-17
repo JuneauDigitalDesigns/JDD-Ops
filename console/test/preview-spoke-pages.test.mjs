@@ -1,7 +1,7 @@
 // The preview's service-in-town pages (Xander, 2026-11-18, option b): every preview town gets a
 // page for each of its services, rendered as the template's real spoke page (areas/<town>/<service>,
 // pageType 'spoke'), to show prospects where their site can grow. On a real site these pages come
-// only from Search Growth, so on them alone a small note says so. Preview only: nothing reaches an
+// only from Search Growth, so on them alone a small note names it. Preview only: nothing reaches an
 // export, the close carryover or the lead's record.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,16 +60,9 @@ test('the note shows on spoke pages only, below the close button and the site\'s
   assert.match(preview, /\{PREVIEW\.spokeNote\}/);
 });
 
-test('the note says the real rule, in words consistent with the approved Search Growth copy', () => {
-  assert.equal(
-    PREVIEW.spokeNote,
-    'Pages like this come with Search Growth: once Google has had the site for about 3 months, we propose one when people keep searching for a service in that town.',
-  );
-  // W151 "usually about 3 months"; W147 "When people keep searching for a service in a town ... we propose one".
-  assert.match(PREVIEW.spokeNote, /about 3 months/);
-  assert.match(PREVIEW.spokeNote, /we propose one when people keep searching for a service in that town/);
-  assert.ok(!/guarantee|rank|every|always/i.test(PREVIEW.spokeNote));
-  assert.ok(!/[–—]/.test(PREVIEW.spokeNote));
+test('the note is exactly "Search Growth:", as Xander approved it (2026-11-18)', () => {
+  // The add-on's name alone, with its colon and nothing after it: he explains the rest on the call.
+  assert.equal(PREVIEW.spokeNote, 'Search Growth:');
 });
 
 function walk(dir) {
