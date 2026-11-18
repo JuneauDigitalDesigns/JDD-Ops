@@ -139,7 +139,8 @@ test('the preview footer shows the lead card\'s social pages, and none when ther
   });
   assert.deepEqual(previewProfiles(withPages), [
     { kind: 'facebook', url: 'https://www.facebook.com/peakair' },
-    { kind: 'other', url: 'https://www.linkedin.com/company/peakair', label: 'LinkedIn' },
+    // A kind of its own since @jdd/schema v1.39.0 (2026-11-17); it was "other" with a label before.
+    { kind: 'linkedin', url: 'https://www.linkedin.com/company/peakair' },
   ]);
   const content = buildLeadPreview(withPages).content;
   assert.deepEqual(content.extensions.profiles, previewProfiles(withPages));

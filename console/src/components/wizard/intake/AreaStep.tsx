@@ -22,7 +22,8 @@ import { ClientFactRows, useClientFacts, CLIENT_TAG } from './ClientFacts';
 
 const KIND_LABEL: Record<ProfileKind, string> = {
   google: 'Google', facebook: 'Facebook', yelp: 'Yelp', bbb: 'BBB', angi: 'Angi',
-  nextdoor: 'Nextdoor', instagram: 'Instagram', other: 'Other',
+  nextdoor: 'Nextdoor', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube',
+  tiktok: 'TikTok', x: 'X', other: 'Other',
 };
 
 type Profile = { kind: ProfileKind; url: string; label?: string };

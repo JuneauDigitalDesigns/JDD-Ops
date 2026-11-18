@@ -221,7 +221,9 @@ export const serviceMessage = (s: ServiceRef) => `Service: ${s.t}`;
  *  read it, so the site never links a profile it doesn't tell Google about, or the reverse.
  *  Only real profiles: https, a host that matches the kind (a typo or a mislabelled link is left
  *  out, not published under the wrong name), never a Google search page, no duplicates. */
-export const PROFILE_ORDER = ['google', 'facebook', 'yelp', 'bbb', 'angi', 'nextdoor', 'instagram', 'other'] as const;
+// KEEP IN STEP with @jdd/schema PROFILE_KINDS (console/test/profile-kinds-mirror.test.mjs). v1.39.0 added
+// linkedin, youtube, tiktok and x, which were stored as "other" before.
+export const PROFILE_ORDER = ['google', 'facebook', 'yelp', 'bbb', 'angi', 'nextdoor', 'instagram', 'linkedin', 'youtube', 'tiktok', 'x', 'other'] as const;
 export type ProfileKind = (typeof PROFILE_ORDER)[number];
 const PROFILE_HOSTS: Record<Exclude<ProfileKind, 'other'>, RegExp> = {
   google: /(^|\.)(google\.[a-z.]+|goo\.gl|g\.page)$/i,
@@ -231,10 +233,15 @@ const PROFILE_HOSTS: Record<Exclude<ProfileKind, 'other'>, RegExp> = {
   angi: /(^|\.)(angi\.com|angieslist\.com|homeadvisor\.com)$/i,
   nextdoor: /(^|\.)nextdoor\.com$/i,
   instagram: /(^|\.)instagram\.com$/i,
+  linkedin: /(^|\.)linkedin\.com$/i,
+  youtube: /(^|\.)(youtube\.com|youtu\.be)$/i,
+  tiktok: /(^|\.)tiktok\.com$/i,
+  x: /(^|\.)(x\.com|twitter\.com)$/i,
 };
 export function profileLinks(content: unknown): { kind: ProfileKind; url: string; label: string; path: string }[] {
   const LABEL: Record<ProfileKind, string> = {
-    google: 'Google', facebook: 'Facebook', yelp: 'Yelp', bbb: 'BBB', angi: 'Angi', nextdoor: 'Nextdoor', instagram: 'Instagram', other: '',
+    google: 'Google', facebook: 'Facebook', yelp: 'Yelp', bbb: 'BBB', angi: 'Angi', nextdoor: 'Nextdoor', instagram: 'Instagram',
+    linkedin: 'LinkedIn', youtube: 'YouTube', tiktok: 'TikTok', x: 'X', other: '',
   };
   const seen = new Set<string>();
   return arr(obj(obj(content).extensions).profiles)

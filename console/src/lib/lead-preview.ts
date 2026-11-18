@@ -166,8 +166,10 @@ export interface LeadPreview {
 }
 
 /** The footers' own profile kinds; the card's other platforms show under their own name. */
-const PROFILE_KIND: Partial<Record<SocialPlatform, 'facebook' | 'instagram' | 'yelp' | 'google' | 'nextdoor'>> = {
+const PROFILE_KIND: Partial<Record<SocialPlatform, 'facebook' | 'instagram' | 'yelp' | 'google' | 'nextdoor' | 'linkedin' | 'youtube' | 'tiktok' | 'x'>> = {
   facebook: 'facebook', instagram: 'instagram', yelp: 'yelp', google: 'google', nextdoor: 'nextdoor',
+  // Kinds of their own since @jdd/schema v1.39.0 (2026-11-17); they used to show as "other".
+  linkedin: 'linkedin', youtube: 'youtube', tiktok: 'tiktok', x: 'x',
 };
 
 /** The lead card's social pages as the site's profiles (extensions.profiles), for the preview only. */
