@@ -24,13 +24,14 @@ import { E } from '@/lib/editable';
 import { BrandBox } from '@/lib/BrandBox';
 import { useDisclosure } from '@/lib/disclosure';
 import { linkedServices } from '@/lib/serviceLinks';
+import { areaRefs, areaHref } from '@/lib/townLinks';
 
 export const meta = {
   id: 'detail-nav',
   category: 'nav',
   label: 'Car Detailing / Nav',
-  consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks'],
+  consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
+  sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -50,6 +51,16 @@ export default function DetailNav({
   const { brand, nav } = content;
   const pages = linkedServices(content);
   const dd = useDisclosure({ hover: true });
+  // The Areas menu (2026-11-17): the site's town pages, opened beside "Areas" exactly as Services
+  // is, and only when the site has any. Each menu is its own disclosure.
+  const towns = areaRefs(content);
+  const ad = useDisclosure({ hover: true });
+  const menuFor = (href: string) =>
+    isServices(href) && pages.length > 0
+      ? { d: dd, label: 'Services menu', items: pages.map((p) => ({ key: p.slug, href: p.href!, text: <E p={`services.items.${p.index}.t`}>{p.t}</E> })) }
+      : href === '/areas' && towns.length > 0
+        ? { d: ad, label: 'Areas menu', items: towns.map((a) => ({ key: a.slug, href: areaHref(a.slug), text: <>{a.town}</> })) }
+        : null;
   const mm = useDisclosure();
   const linkCls =
     'group relative px-[13px] py-2 text-[14.5px] font-semibold text-inkSoft transition-colors hover:text-ink aria-[current=page]:text-ink';
@@ -104,30 +115,31 @@ export default function DetailNav({
                 {underline}
               </a>
             );
-            if (!isServices(item.href) || pages.length === 0) return link;
+            const menu = menuFor(item.href);
+            if (!menu) return link;
             return (
-              <span key={item.href + i} className="relative flex items-center" {...dd.root}>
+              <span key={item.href + i} className="relative flex items-center" {...menu.d.root}>
                 {link}
                 <button
-                  {...dd.button}
-                  aria-label="Services menu"
+                  {...menu.d.button}
+                  aria-label={menu.label}
                   className={`-ml-2.5 grid h-8 w-[26px] place-items-center rounded-[6px] text-inkSoft transition-colors hover:text-accent aria-expanded:text-accent ${focusRing}`}
                 >
-                  <CaretDown size={14} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ${dd.open ? 'rotate-180' : ''}`} />
+                  <CaretDown size={14} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ${menu.d.open ? 'rotate-180' : ''}`} />
                 </button>
                 <div
-                  {...dd.panel}
+                  {...menu.d.panel}
                   className="shadow-brand-3 absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[12px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
                 >
                   <ul>
-                    {pages.map((s) => (
-                      <li key={s.slug}>
+                    {menu.items.map((s) => (
+                      <li key={s.key}>
                         <a
-                          href={s.href!}
+                          href={s.href}
                           aria-current={currentPath === s.href ? 'page' : undefined}
                           className={`block whitespace-nowrap rounded-[8px] px-3 py-[11px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] hover:text-accent aria-[current=page]:text-accent ${focusRing}`}
                         >
-                          <E p={`services.items.${s.index}.t`}>{s.t}</E>
+                          {s.text}
                         </a>
                       </li>
                     ))}
@@ -182,16 +194,16 @@ export default function DetailNav({
               >
                 <E p={`nav.${i}.label`}>{item.label}</E>
               </a>
-              {isServices(item.href) && pages.length > 0 && (
+              {menuFor(item.href) && (
                 <ul className="border-b border-rule py-1.5 pl-4">
-                  {pages.map((s) => (
-                    <li key={s.slug}>
+                  {menuFor(item.href)!.items.map((s) => (
+                    <li key={s.key}>
                       <a
-                        href={s.href!}
+                        href={s.href}
                         aria-current={currentPath === s.href ? 'page' : undefined}
                         className={`block border-l-2 border-rule py-[9px] pl-3 text-[15px] font-semibold text-inkSoft transition-colors hover:border-accent hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent ${focusRing}`}
                       >
-                        <E p={`services.items.${s.index}.t`}>{s.t}</E>
+                        {s.text}
                       </a>
                     </li>
                   ))}

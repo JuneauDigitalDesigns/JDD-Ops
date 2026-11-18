@@ -162,7 +162,9 @@ test('menus: Escape closes and returns focus, opening focuses the first link, le
   for (const f of navs) {
     const nav = read(path.join(CONSOLE, 'src/components/catalog/nav', f));
     if (!nav.includes('useDisclosure')) continue;
-    assert.match(nav, /\{\.\.\.dd\.button\}/, `${f}: the Services chevron is a disclosure button`);
+    // Each chevron spreads its menu's disclosure (Services and, since 2026-11-17, Areas).
+    assert.match(nav, /\{\.\.\.menu\.d\.button\}/, `${f}: the Services chevron is a disclosure button`);
+    assert.match(nav, /isServices\(href\) && pages\.length > 0\s*\? \{ d: dd, label: 'Services menu'/, `${f}: Services keeps its own disclosure`);
     assert.match(nav, /\{\.\.\.mm\.button\}/, `${f}: the phone menu button is a disclosure button`);
     assert.match(nav, /aria-label=\{mm\.open \? 'Close menu' : 'Open menu'\}/, `${f}: the phone menu button says what it does`);
     assert.match(nav, /linkedServices\(content\)/, `${f}: the menu lists only services with their own page`);
