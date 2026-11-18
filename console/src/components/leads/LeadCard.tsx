@@ -12,6 +12,7 @@
 
 import Link from 'next/link';
 import { useSortable } from '@dnd-kit/sortable';
+import { hasWebsite } from '@/lib/leadFilters';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowRight, DotsThree, EnvelopeSimple, MapPin, PencilSimple, Phone, Star } from '@phosphor-icons/react';
 import { LEAD_SOURCE_LABEL, isStale } from '@/lib/lead-meta';
@@ -49,7 +50,8 @@ export interface FaceExtras {
 }
 
 /** "Website" when the card's website field has a value, "No website" when it's empty (Xander, 2026-11-18). */
-export const hasWebsite = (lead: Pick<QueuedLead, 'websiteUrl'>) => Boolean(lead.websiteUrl?.trim());
+// The Website line's rule is the Website filter's (lib/leadFilters.ts): one rule, two places.
+export { hasWebsite };
 
 /**
  * The top contender star (Xander, 2026-11-18): outline when off, filled when on. A button of its

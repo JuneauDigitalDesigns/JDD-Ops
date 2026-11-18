@@ -181,7 +181,8 @@ test('the board opens it from a Site preview button, and the sales tool no longe
   const view = code('components/leads/LeadsView.tsx');
   assert.match(view, /data-open-site-preview="" onClick=\{\(\) => setPreviewOpen\(true\)\}/);
   assert.match(view, /\{BOARD\.sitePreview\}/);
-  assert.match(view, /actions=\{<div className="flex items-center gap-2">\{live\.length > 0 && sitePreviewButton\}\{newLeadButton\}<\/div>\}/);
+  // Top right of the board, beside New lead.
+  assert.match(view, /<div className="flex shrink-0 items-center gap-2">\{live\.length > 0 && sitePreviewButton\}\{newLeadButton\}<\/div>/);
   assert.match(view, /\{previewOpen && \(\s*<BoardSitePreview\s+leads=\{live\}/);
   const tool = code('components/leads/SalesTool.tsx');
   assert.ok(!/SitePreviewTab|'preview'/.test(tool));
