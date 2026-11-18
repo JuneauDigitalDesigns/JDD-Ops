@@ -7,8 +7,8 @@
 //
 // A job with a before photo (@jdd/schema v1.41.0, Project.before; Xander, 2026-11-18) is drawn as
 // ONE pair split by the clean line: the before on the left, the after (`image`) on the right, a lime
-// stripe in accent2 between them, labelled "Before" and "After" as on the approved look board. A job
-// with one photo shows it whole. Each photo's alt is its own caption, nothing added.
+// stripe in accent2 between them, labelled "Before" and "After" (BS1, BS2: approved word for word by
+// Xander, 2026-11-18). A job with one photo shows it whole. Each photo's alt is its own caption, nothing added.
 // The caption and location show only when the client gave them. Every colour is a palette token.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';

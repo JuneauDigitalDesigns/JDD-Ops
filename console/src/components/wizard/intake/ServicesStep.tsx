@@ -724,8 +724,9 @@ function PreviewBlock({ on, title, lines, hl, cap }: { on: boolean; title: strin
 function JobPhotos({
   name, photos, onAdd, onCaption, onRemove, towns, onTown, keptUrls, onBefore,
 }: {
-  /** A job's before photo (v1.41.0), on trades whose site shows the pair (lib/beforeAfter.ts):
-   *  a photo, or null to remove it. Absent: no before control at all. */
+  /** A job's before photo (v1.41.0), on trades whose site shows the pair (lib/beforeAfter.ts). Its
+   *  wording, "Before" and "Remove before photo" (BC1 to BC3), Xander approved on 2026-11-18.
+   *  Called with a photo, or null to remove it. Absent: no before control at all. */
   onBefore?: (k: number, before: { url: string; alt: string } | null) => void;
   /** Image urls of photos the client sent and the operator kept: tagged Client (W130). */
   keptUrls?: Set<string>;
