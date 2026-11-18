@@ -328,7 +328,7 @@ export function buildReport(facts: ProfileFacts | null, jdd: JddProfileValues): 
     label: 'Rating and reviews',
     status: !f ? null : f.reviewCount ? 'info' : 'work',
     profile: !f ? null
-      : f.reviewCount ? `${f.rating != null ? f.rating.toFixed(1) : 'No rating'} from ${f.reviewCount} review${f.reviewCount === 1 ? '' : 's'}`
+      : f.reviewCount ? `${f.rating != null ? f.rating.toFixed(1) : 'No rating'} from ${f.reviewCount.toLocaleString('en-US')} review${f.reviewCount === 1 ? '' : 's'}`
       : 'No reviews',
     note: null,
     jdd: [],

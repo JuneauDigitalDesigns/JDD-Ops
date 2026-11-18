@@ -1,0 +1,13 @@
+{
+  "_recorded": {
+    "source": "Recorded from the Places API (New) by scripts/record-places-fixtures.mjs. Response body only: no key, no request headers.",
+    "recordedAt": "2026-11-18T17:19:42.789Z",
+    "endpoint": "https://places.googleapis.com/v1/places:searchText",
+    "method": "POST",
+    "fieldMask": "places.id",
+    "textQuery": "Qzxvwq Jjvkp Plumbing Zzqx Nowhere 00000",
+    "pageSize": 1,
+    "regionCode": "US",
+    "status": 200
+  }
+}

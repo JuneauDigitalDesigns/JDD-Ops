@@ -1,0 +1,274 @@
+{
+  "_recorded": {
+    "source": "Recorded from the Places API (New) by scripts/record-places-fixtures.mjs. Response body only: no key, no request headers.",
+    "recordedAt": "2026-11-18T17:20:36.544Z",
+    "endpoint": "https://places.googleapis.com/v1/places/{placeId}",
+    "method": "GET",
+    "fieldMask": "id,photos,formattedAddress,types,displayName,primaryType,primaryTypeDisplayName,businessStatus,pureServiceAreaBusiness,googleMapsUri,nationalPhoneNumber,internationalPhoneNumber,websiteUri,regularOpeningHours,rating,userRatingCount,editorialSummary",
+    "foundBy": "Katz’s Delicatessen 205 E Houston St, New York, NY 10002",
+    "status": 200
+  },
+  "id": "ChIJCar0f49ZwokR6ozLV-dHNTE",
+  "types": [
+    "deli",
+    "sandwich_shop",
+    "american_restaurant",
+    "food_store",
+    "restaurant",
+    "food",
+    "store",
+    "point_of_interest",
+    "establishment"
+  ],
+  "nationalPhoneNumber": "(212) 254-2246",
+  "internationalPhoneNumber": "+1 212-254-2246",
+  "formattedAddress": "205 E Houston St, New York, NY 10002, USA",
+  "rating": 4.5,
+  "googleMapsUri": "https://maps.google.com/?cid=3545819340560108778&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+  "websiteUri": "https://katzsdelicatessen.com/",
+  "regularOpeningHours": {
+    "openNow": true,
+    "periods": [
+      {
+        "open": {
+          "day": 1,
+          "hour": 8,
+          "minute": 0
+        },
+        "close": {
+          "day": 1,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 2,
+          "hour": 8,
+          "minute": 0
+        },
+        "close": {
+          "day": 2,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 3,
+          "hour": 8,
+          "minute": 0
+        },
+        "close": {
+          "day": 3,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 4,
+          "hour": 8,
+          "minute": 0
+        },
+        "close": {
+          "day": 4,
+          "hour": 23,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 5,
+          "hour": 8,
+          "minute": 0
+        },
+        "close": {
+          "day": 5,
+          "hour": 23,
+          "minute": 30
+        }
+      },
+      {
+        "open": {
+          "day": 6,
+          "hour": 0,
+          "minute": 0
+        },
+        "close": {
+          "day": 0,
+          "hour": 23,
+          "minute": 0
+        }
+      }
+    ],
+    "weekdayDescriptions": [
+      "Monday: 8:00 AM – 11:00 PM",
+      "Tuesday: 8:00 AM – 11:00 PM",
+      "Wednesday: 8:00 AM – 11:00 PM",
+      "Thursday: 8:00 AM – 11:00 PM",
+      "Friday: 8:00 AM – 11:30 PM",
+      "Saturday: Open 24 hours",
+      "Sunday: 12:00 AM – 11:00 PM"
+    ],
+    "nextCloseTime": "2026-11-19T04:00:00Z"
+  },
+  "businessStatus": "OPERATIONAL",
+  "userRatingCount": 56811,
+  "displayName": {
+    "text": "Katz's Delicatessen",
+    "languageCode": "en"
+  },
+  "primaryTypeDisplayName": {
+    "text": "Deli",
+    "languageCode": "en-US"
+  },
+  "primaryType": "deli",
+  "editorialSummary": {
+    "text": "No-frills deli with theatrically cranky service serving mile-high sandwiches since 1888.",
+    "languageCode": "en"
+  },
+  "photos": [
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLdDQfJKHD7iu4WLVs17KdZHJ_SIE1pFSy8tHG3b_oBvxa88IrxAaSoYGsMrQRkw_QCzggjdnDDv4heyBJpJYI8rMcQOGxxBTmkeNhlTJS_35uJAeuRp79psmIUJBK1_zF7GuEr8BNkIDfo4QQmGoJN3CpCjU4SKZwp1wdX1m5sr3lmkXIbNRRxpEUeA8tZ_pWIcCH4SP8F8cG4OyWkaz3zm7ucZ9dlI6qbuAwNQoNgJAuvLvsz2VklEO_5EK-yYK2vRBnGSGM8Zzm5YwQFWMM6581F7owCeSwTLm1DlFuNwkBpJDchuYOFIqQVqzFFp6VFZSSEWnLMAkOGanfyYoU-pce3gLwJrCU6M-2yrlDjNtHNPLZlb93fhr_59lFOFgu8HsWhFXP8rJPHdnWg31JMX2lEkYXw",
+      "widthPx": 1048,
+      "heightPx": 699,
+      "authorAttributions": [
+        {
+          "displayName": "Katz's Delicatessen",
+          "uri": "https://maps.google.com/maps/contrib/103429166294766916333",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjXip49YUJ_qR81enyBZujdzcakGDx4hyKiajqZqp9IQjkjdexg=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgIDCx92MtgE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgIDCx92MtgE!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLfiRaC4wUedMnI9BdZXHtGN-exRzF8kp9VUyNZmUh25Lr96ugUeUaBubdFRcTO9ZtsX-5rDclNbmqhQO4vvTzDl-FkMWu58hiQM4uyWvFC1yJG6ISCyp-gm5oPO84vfaNHf5nUVFfZJqtp0wKQIQaxzYFwfJGjWTedY68anI3IGOKBjDlPxDgExrR4avSGRhEC03_sqNWajm7IhJB00C7XfjzXcd6sU6GXBuhy4Mz9Ni4TBMsYPuqPPHo97aDERFVOwAGIw7OIhb8VZ9GzPCPFsowAwmRvjKIJaqs2nr1JZUoE08e_y_pYI0cBwL94ARE5bLqR7Rw4iyZ_t-uNKzh7pgQPzqDofztc7m-BeKhNjR1Fc9-HDFPz3_6RX4lHJQ8Rj5bF3VOp6OkC7dS6SkFfyHCF4vAUaKA84AoCe1reojQ",
+      "widthPx": 3024,
+      "heightPx": 4032,
+      "authorAttributions": [
+        {
+          "displayName": "Salman Sigari",
+          "uri": "https://maps.google.com/maps/contrib/116823783074196077333",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjUw5NdosNSFX3vytkW8y8519uRDsAWZLQPBxCKQynwvDt2FTkVL=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhB-IeMu1IvN75UXjLL_MjR6&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhB-IeMu1IvN75UXjLL_MjR6!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLeWc4P8m4MARK-5WGVGhnPpmB7N_SZ2-obULdrcqUg9zg3mQ4IdXhiL88uq_JXgCORIeMRLQ1jJni7fIeTuJVb5Vb2grZ7vCdhInzySMeRpiRmB2gqz2EuYW10GyD9kbbag3eE0oFE43eajxVYyD5OMwDcF4wVKJd4K418xa9Qp0wmFfeQS_ZQW_-uWVJXraANHP0KHknoTlUr1_cfA6WYnS34bS0lSeQ1hoBO8qSYNngmcclGzp2NF_lpy5j2owa7BCNYmJYMNo7dSXQTbDZqEFi3W9zrbhhoOU3Y9h3u9QwgCLuflxRgoOLv75jMHCoC4EaR1UxBHi4MIUS5DLfygKcLjPcLG_6yBI2q7Grn94qYglMmbfWQpmkb7VLQQYhjl6P5RlsDnlJvuM5HmIrGfkhE",
+      "widthPx": 4800,
+      "heightPx": 3200,
+      "authorAttributions": [
+        {
+          "displayName": "Katz's Delicatessen",
+          "uri": "https://maps.google.com/maps/contrib/103429166294766916333",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjXip49YUJ_qR81enyBZujdzcakGDx4hyKiajqZqp9IQjkjdexg=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgIDCx72RZA&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgIDCx72RZA!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLfgezQpzdx3h2dTyI5ES3D_VlFrCWJLg62IvxMIAbqxJ2L4CEGT1yK1gJbmLAlTTaHsRLN_slUywDOlVZo2cbDmR76Yh4QHVWU2JAumydWfBOZpbtEordKksqbD18SLn2IYn0x6MB8zHcrwefCwshIbf2ur_SZT3rrJBNrfv1-j0GC4jGujhnTRVDjPbbgoFct0t-dtLSQn-8AC15VcEeNzkw0a7pGyaa1E2l4ydKDa-TaGwX8H-qMfoFnZK4LQOyAobZiuMsp8Tzkv7QHPEQGquu4qiWS9ZHA4xWDeQZ35pgqwgLvT65Q2kSZuB4fNQ5-6_azoLE1uN690HigJgeN93UGCgBtbnJjoddN-4J5fq8vx6RIu6aaRUep4M2vhb2NpC5EiIW16lV871wq1vxyLc7XvI76PXkQaoetT4_Odnw",
+      "widthPx": 3840,
+      "heightPx": 2160,
+      "authorAttributions": [
+        {
+          "displayName": "Salman Sigari",
+          "uri": "https://maps.google.com/maps/contrib/116823783074196077333",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjUw5NdosNSFX3vytkW8y8519uRDsAWZLQPBxCKQynwvDt2FTkVL=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhDmwyiYY_TVbrYmDxXTetmD&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhDmwyiYY_TVbrYmDxXTetmD!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLdR0ftmPxwZFUzr5Bv5gEfG5apUEHYiinHwiwRV29pJzgKo3k7mmYwS2zCgGuG9ujea3ZFgAzhRPzTVR5zgKkMd_63cxRAU9RdNES-AOzbKCDmIeDwlSz1JRrTLa0hkFJ-_kxhbw2vV3Z2mGIcl_IWvAtvoiTDSlGeqUPxAdqRbQATLTZ_OTFlF5PHc9rRR6WvqYbkLv69PGSkrsjVbBA5dF6IXlnBLZ2yNG4l5s9JSUR3Y8s0JHZenatxvUKCqXX4JPPw-niEksdALUIn_L-eOuFwuplG6yfYAW1hmYeLGTNJXALKGr-4inMmvbB23xfHNLC5_PlDWHWxtnCiTcbJCQGqoPYEoxf15IVmMiCfERudvZEAhtVSjnJZExbIMSxCvDDkxUNRK5-UN-Q9s0VujYm4KiUw4rKibb5dWKB55yw",
+      "widthPx": 4032,
+      "heightPx": 3024,
+      "authorAttributions": [
+        {
+          "displayName": "Daniel Alfonso Viveros Mena",
+          "uri": "https://maps.google.com/maps/contrib/110367835389332012333",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjWqa7LFockEPXc1W01-B9omzwmt3xoUtAhJ0t4xACduaWuwCdNw=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhCn-Hzw9SyPn-vQdB05noms&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhCn-Hzw9SyPn-vQdB05noms!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLcmL1SspjSDeO14OV2DlgEmiu_Tq-y6xiTddChtdX109rR2YD7YjC0R0uEMtGyfZW2Inn-SjE-IJS6tdIxgiVw9UAVm0HuUXh4rlFLv7BO_fHJCge-f9z7SneK8oNj35RD__vUx3Vrcl_ukTTo4fOIhvvq9WwDIcC-nhzfPnEE61j0jx_p1OAGxNfZvW9EF2CDTj0QZ6-76JU9y-r3oZGcn5AjxF95uOv0B5iHglwMrOmyFwBJbu6SwPSvoyVJVlRDxs9V0RTx-xlC0YIn5u4UuQaHOnsUqGQ1vobzljha0Msh1oSx5B3KFZqZUQvNisA6vtOo5sN_YN34n1fRlg7mOMh4k3smwpXKSmf2D_3XGCW6Cd-2J8suCrpmKtj6SPzHHzVD--IK64ThBFTWJbfpfQQikvVbWTZuDXH3Mgmhr",
+      "widthPx": 4800,
+      "heightPx": 3600,
+      "authorAttributions": [
+        {
+          "displayName": "seyyah cihat",
+          "uri": "https://maps.google.com/maps/contrib/102807038915990602160",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjVY18TtiopVNr77hjEWjSNOnkqzj-udO6FhFPlye3maqv_Mun6LZA=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhCuOtJZEcbqx-Pit3qnMQwe&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhCuOtJZEcbqx-Pit3qnMQwe!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLfRuxWaLfiDYMZvLeQCSLdFlcFq7zFX_omPYhp6Z3QssYwS_wEduzqTla3MybiQ6RiDBRkHuow9w9TRO-pW0dxjqhLfhJL3E77GqhIp3jN2iAbKr34yHw24GZbyNt7bbWbcqAOblRP5GfgSKtMlJ4q8gRKK8eRClmO-Wlx6WjGMn4948z2GAk1s-75uGsBzWH30RKxx7A29cBNdJ5qk6lKaOLnJxjs7qsfgF4rbQa-4hyp4udaDQyIUmwB476bFZD6s3Eo2JhNbl0Bxtrptst4RyaK06wj7oS935BE72kUceVgbf8YWm6_DrIwhYad2o56DFPQfF7SZcdw7gMIoVD3tAd2aa9jIH3ekMrI1PMwVCTI7wf44PIQ0OEbvYlsOTKyi3nxNUdMnc65tf296xi_kyURNafuxfeaJu_tWqnRv1Q",
+      "widthPx": 4800,
+      "heightPx": 2700,
+      "authorAttributions": [
+        {
+          "displayName": "Atsugari",
+          "uri": "https://maps.google.com/maps/contrib/113539365243878057265",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjVVFlppDoC0xDE6jbqgzEJuRdNmE8FuNbQ-7J8F8oqiVnsT0BA=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhAzfHqfhALNDuKc_ehq863m&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhAzfHqfhALNDuKc_ehq863m!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLfPkxkkn3I8D-gn-ltD5yZb0O5Nv20JFfPDU8pkmvV8LlEVnrVYD5yBQYS5hJzCQzxTLyj3Mp7wAkKkvo5BRJhTY19hhrwyL6QMwJwVQOHgvUQJlOdXwedvEW5Dtv7TufXRGO2k2k05rkWKRPOsPla0xg-okY34Ve9qsvBTO0j_Weod77i0DMRmbvguSH93leW4kvetqGmF7oRY_gbSTIN1c4LIJxGqJ4XsS7n21ACFfjeje1JG49mDYXgxReHgNEgbW6SIZe_y9A5RvwgpMtZghT9L2zb41wcisISrwaKBps-omkgpG4O1Z1Nds6IMfHcCrF_d3yLqI522bYsWDOog0sGdJrICkYHmBXRfUcUEyej8ZXdfFALUWxQRJyaq-Q_FSiRdoy3U8KjwtaFw7AmTQmo5UdW3mNYap9foop_6",
+      "widthPx": 845,
+      "heightPx": 562,
+      "authorAttributions": [
+        {
+          "displayName": "Firdaws Shaibu",
+          "uri": "https://maps.google.com/maps/contrib/100575979121250765507",
+          "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocL3dDSyaAQJy-3oiI9yb2f0ZGAU1iMyMjJ00JF0OpXxAeUwKg=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhA7vCTtjq9ONTuY7eSAMbD3&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhA7vCTtjq9ONTuY7eSAMbD3!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLeeN9QWBDTCsLpkBssDVrLQmmPCNWU2O8btd9nlYS9P8McUwHfc-JWSDE4mpJ60rG9Vf_t62iLZo-QSZCh7Iz619YvCsDOA5y2cjAjUUF-mNLzYAsF9v6Ra2xNfhV5uI8M8cV-EiTXVf2cJqaUBNEh4EW6b1uMqkCpFUFM9ciJFGpBYrE4zpR5k-eDrTjEaPYmT7AtcTllw_N2bgu-G5_5Y8i7Y8td2okvAK-XO-Q1ZPCUAoae0IgrO58QPfFdJ0hB40v8kPKHmTragSnaATULrmqeZTDUgasBtoZ3HAL4zrKadfrsla22kD_unc-wB2-2nHOi8XGn6-SIFAAkB4sor9fuRFIlsvCiT-kLSW1M4EfpYG1X5sjqAyzgsGrFndAOANrnoN_lA0hn12cdip8xQvkpJzgErewcP4vAQr9MMgA",
+      "widthPx": 3023,
+      "heightPx": 2268,
+      "authorAttributions": [
+        {
+          "displayName": "Shreya R",
+          "uri": "https://maps.google.com/maps/contrib/111835215540824699623",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjUzu6tsPMRk0KoDH6zN42BIzBLYaa5NPEE_XRJTVQSbaw8YmVTi=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhChwRbXhH-noz8vvhgHZGOx&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhChwRbXhH-noz8vvhgHZGOx!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    },
+    {
+      "name": "places/ChIJCar0f49ZwokR6ozLV-dHNTE/photos/AV-0GLetR4mXIL4QCjHw2NNsxhdqQ4EOCBeooeUsNbUqCWaW8-5_oXr80oJ4LQZIwtF_R60sXmTPCbTXjjDgtbsDgyyg8Q78sRnC8ccAgYdpfGZhAAQRlzZNjU-D82V_lVKaRw-s-D1ac1qGBzyT2AmbxN1Aoioic92tO0e0Q7u7Hd5WJhK1xq01nx9wJi6kNjDEPCgCQGp-amCZFUUH2Du9aNtslc12FmE-z1n_3VWlVGvW--0RBbfseh6jMTNbfQDMTMoeiIGFqFacTXfbYDZJXkBqluLwVw93H_gmWt-k9Z4tEuqy2lUI45Tbmb-1hs9XiFoht1ko-uewZF8PbVbW2gKlTu_Vu550qujqATp2QnCWFLkc8km9EsAJsAhMOVLSNnrxcngn0Bmbcg9bdNox5CGNA96qj6oAEL7TPbjUJ7wUMA",
+      "widthPx": 1063,
+      "heightPx": 1393,
+      "authorAttributions": [
+        {
+          "displayName": "Aseel Albreed",
+          "uri": "https://maps.google.com/maps/contrib/106034886122534482281",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjV7kFyXACyz5boeTI7lvo3ErISlRq22iOWAkYrNiLQx3o6taVI=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhCpFaXS9mL6HYe3fuvWFlTU&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhCpFaXS9mL6HYe3fuvWFlTU!2e10!4m2!3m1!1s0x89c2598f7ff4aa09:0x313547e757cb8cea"
+    }
+  ],
+  "pureServiceAreaBusiness": false
+}

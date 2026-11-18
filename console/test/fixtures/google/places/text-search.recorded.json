@@ -1,0 +1,18 @@
+{
+  "_recorded": {
+    "source": "Recorded from the Places API (New) by scripts/record-places-fixtures.mjs. Response body only: no key, no request headers.",
+    "recordedAt": "2026-11-18T17:20:36.544Z",
+    "endpoint": "https://places.googleapis.com/v1/places:searchText",
+    "method": "POST",
+    "fieldMask": "places.id",
+    "textQuery": "Katz’s Delicatessen 205 E Houston St, New York, NY 10002",
+    "pageSize": 1,
+    "regionCode": "US",
+    "status": 200
+  },
+  "places": [
+    {
+      "id": "ChIJCar0f49ZwokR6ozLV-dHNTE"
+    }
+  ]
+}

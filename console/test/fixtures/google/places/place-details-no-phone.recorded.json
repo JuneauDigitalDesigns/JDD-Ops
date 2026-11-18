@@ -1,0 +1,281 @@
+{
+  "_recorded": {
+    "source": "Recorded from the Places API (New) by scripts/record-places-fixtures.mjs. Response body only: no key, no request headers.",
+    "recordedAt": "2026-11-18T17:19:42.789Z",
+    "endpoint": "https://places.googleapis.com/v1/places/{placeId}",
+    "method": "GET",
+    "fieldMask": "id,photos,formattedAddress,types,displayName,primaryType,primaryTypeDisplayName,businessStatus,pureServiceAreaBusiness,googleMapsUri,nationalPhoneNumber,internationalPhoneNumber,websiteUri,regularOpeningHours,rating,userRatingCount,editorialSummary",
+    "status": 200
+  },
+  "id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+  "types": [
+    "observation_deck",
+    "historical_landmark",
+    "tourist_attraction",
+    "museum",
+    "historical_place",
+    "point_of_interest",
+    "establishment"
+  ],
+  "formattedAddress": "20 W 34th St., New York, NY 10001, USA",
+  "rating": 4.7,
+  "googleMapsUri": "https://maps.google.com/?cid=15074921902713971043&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+  "websiteUri": "https://www.esbnyc.com/",
+  "regularOpeningHours": {
+    "openNow": true,
+    "periods": [
+      {
+        "open": {
+          "day": 0,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 0,
+          "hour": 22,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 1,
+          "hour": 10,
+          "minute": 0
+        },
+        "close": {
+          "day": 1,
+          "hour": 22,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 2,
+          "hour": 10,
+          "minute": 0
+        },
+        "close": {
+          "day": 2,
+          "hour": 22,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 3,
+          "hour": 10,
+          "minute": 0
+        },
+        "close": {
+          "day": 3,
+          "hour": 22,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 4,
+          "hour": 10,
+          "minute": 0
+        },
+        "close": {
+          "day": 4,
+          "hour": 22,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 5,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 5,
+          "hour": 22,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 6,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 6,
+          "hour": 22,
+          "minute": 0
+        }
+      }
+    ],
+    "weekdayDescriptions": [
+      "Monday: 10:00 AM – 10:00 PM",
+      "Tuesday: 10:00 AM – 10:00 PM",
+      "Wednesday: 10:00 AM – 10:00 PM",
+      "Thursday: 10:00 AM – 10:00 PM",
+      "Friday: 9:00 AM – 10:00 PM",
+      "Saturday: 9:00 AM – 10:00 PM",
+      "Sunday: 9:00 AM – 10:00 PM"
+    ],
+    "nextCloseTime": "2026-11-19T03:00:00Z"
+  },
+  "businessStatus": "OPERATIONAL",
+  "userRatingCount": 131585,
+  "displayName": {
+    "text": "Empire State Building",
+    "languageCode": "en"
+  },
+  "primaryTypeDisplayName": {
+    "text": "Observation Deck",
+    "languageCode": "en-US"
+  },
+  "primaryType": "observation_deck",
+  "editorialSummary": {
+    "text": "Iconic, art deco office tower from 1931 with exhibits & observatories on the 86th & 102nd floors.",
+    "languageCode": "en"
+  },
+  "photos": [
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLd11s8T7kRlHWtvWnJCK8QaopnewjWayHGHDbTq9mFmwx1Zvu-CUF5HNdI3V9Abl7g9rajfdd3pvNKrq29Q8yrfBt7l9XEdPQJWSeRLRBY5-qSDba0geHK28sC0o6TIEe-Y5KEqT7H-GZ7TBjyToCKgqQ8BfTrag-mPa5pQjW7eL2x1ksm3POGj5LU7eAMht1rBsQGo4hhuOOQ-0TZ3upRwOqo52Xh85939SVkLqrnYaBZxuvhzflF_OUOGIgvRD-9y8_wIY6cUjWeO2nOUqQEYu-haGebrpHW1UsXJYf-C8SQTObXEARZz1P62KB2F_Wsm4KHFicWjRM_hNiU_A8sCrzHhkWfGRDSjycMzd36t4LoDww4WE4lmh85aLoB9DF74jBCgwkCOTdZ5EKLEUrouKxIntTA",
+      "widthPx": 3510,
+      "heightPx": 4800,
+      "authorAttributions": [
+        {
+          "displayName": "Cale O'Day",
+          "uri": "https://maps.google.com/maps/contrib/113686961824946879782",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjWXNz9WYjuj3RyQml69tJg0Gm-2W6m9Err3h5vJ54-Iyb0h58vZ=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICRye-HxgE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICRye-HxgE!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLcl8sSUnZ9Xz-h0UwcERJWZWvepwrXa1i7_B5c2CEJnaw0wxAAZXWDs0dA36mWzOuf7s6s-LOWtbY-S5Qktiff4xR-OrSaGLTRVr078yKLfNr2BPYYRcGuSpTBOFLk47gEM-JEjHEK-kM_Ziz29vmO3rR0a0JRIlUE_nPmh0Jl1uGCz5ygyjOT9jaEtubEEGbk2sW41nPCS9KRMJYcMkFtMf5xUwt_DuOhQ5o0BcM_FTVMfmP-JZ7eeQUY9g1Vmm_N_jd87kzfDenVrLRItnv3l68MNvllCOtRisBJ3tAtZWBL7quT6QoHOHkG322r-ZVJDh_RVM_6XJviVTyG8bASEIqYuqf2dx8r8FaJbO4XEeC4yBLYfmT9rGDztjVkD4uiMsCAxiE1oQ1WKARadP_5d02HXjCg",
+      "widthPx": 1200,
+      "heightPx": 2389,
+      "authorAttributions": [
+        {
+          "displayName": "Reza B",
+          "uri": "https://maps.google.com/maps/contrib/112895004797918685720",
+          "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocIJCz6GZUeAFRhfNQR1qRnVOgjLtAv3bkZRqn12cO00N-JUcg=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICOxfiMsQE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICOxfiMsQE!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLftU7Sp-41UIaJdDqSSK2EXS6R0quIwd6HbOUOrH2yqXgRtae6KcLIXo4sEGINpHalTT3knGnvDeYANVOzKXF1v_DG341-ryqdV1zBTGVTkoPxe9idPFNCyw8Xpc6tCDlnzfb6oHiyiEXEk4dtkpoFcoAQcahD7ZV-jlHrs4Y45q_dXpxZXFoTAvqnLQmWEoUQaKZCn4QuKCdDUNaJdNa5uGs4TzH0F_vbg0gkehT9ewQ5HnFZsibN2Jjkugc-rIEaeT91JKu1I1jZ5O1eAY419n0bNaGfVLR0uzQ-Ffr2KxKestUEGeBfRZ0Eq5IfsEvm64n9R7zUZubUwA2E_sKiPfZQeUCr2cPY8CL4jRTFVsOWXfdWSUpTWOaTu_Khf0xJ7nqdyhoF0DlZT19hSJIrn3ncoT_L8y-_Nx4z5elzkZw",
+      "widthPx": 4096,
+      "heightPx": 3732,
+      "authorAttributions": [
+        {
+          "displayName": "Nir Datta",
+          "uri": "https://maps.google.com/maps/contrib/112531288858433459640",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjVnIKUMpDSTJ8k0Sr0c3HE5FRI-qNmcn4NwlxD6pz93w5RRsHFr=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIABIhDtJ7YW41M48_CBpoLkbd6W&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIABIhDtJ7YW41M48_CBpoLkbd6W!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLfJ7MeTXrxU6WUF-c9mlq7F0XezkC0J_y0BvMXkGQGdL3ZXu14CxqMy61Sz3pIeH5GaC9Mg6u3rliNvQ9hchsy-pc5PLLKUdnHcrFFfdCc2-nZpFzrlrduZEst-eQTh-39sJe-K_gJ1Qlp0M6hsc8uwwqWS6BTu_Dj-k7lxU8jspbqqcGUM6T_C1vD4btHVfHKXmVixqX_4y_jOOah61TTDtqTx2ATXpgwXq2RmXVVCB0DYlLhjChahkTGBDrYKVcUOM37ko12dUHpxZKkoEs-YOi20obfDEzozv4sodJsCt_Q4ohfc40TYk8xB9KqfYOhGlGYcMfQkaL3pLoEbXCLSX_1xeQHpqzIeItbTKBOU55oWBXBGlx6S85jBMOBAQDm-gjzBmNXsrE6NDHsUlBzLBHI8sN0",
+      "widthPx": 3024,
+      "heightPx": 4032,
+      "authorAttributions": [
+        {
+          "displayName": "DaliMystik",
+          "uri": "https://maps.google.com/maps/contrib/104654967069266568656",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjUsSmMSRBc-hJn1ga_LH1WUJF65e9D1BDNTavwtvx0EPjCFP7U=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgIDuorq7vgE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgIDuorq7vgE!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLevEn1xDH55fuifnSrCMtsG8TBGunY4WeMU9AEF3CIQqiM5qe-lUJFlJvxfvBCCwJy9-xrWGeTqImEC-_y_Osz9NWUzY6b0VycZUN5gyaKBScp5OyGiMR2Txjs34dWyqp9gYohdinHNpddQrKpLEb-MKNpopEy9e8D-gX5rwN4myxX_5ZWaPZjbomsnVhLjvAKBya690WKuxUYm284MBhJQzTJuJOnqgD_i6g5mA66lOUCeVTFc5AjMDCVqOEWMvpbFAEerw4OHfZgyzW0d5YoZfr1dUh7MARUGnA7tqu7rCr2oRZCLa6r8a7C1OF68HPLKQaHUwDt1X6I8TG-RIPgm343g56J8MJJxLENO5HCaxeS46oQx7S63XJSi8OXRR3nDBWD2cYU7eExoyAOjaQ22XiM",
+      "widthPx": 612,
+      "heightPx": 406,
+      "authorAttributions": [
+        {
+          "displayName": "Enzo Maidana",
+          "uri": "https://maps.google.com/maps/contrib/118104937107456265019",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjUSpFCRJHCb9xXASD4jbPzxTL7J2q8EjSYf_Bd7qbSXpldkQnPNDA=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICK_suQCA&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICK_suQCA!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLciOiAMXKegYKhW0RB2oU2-_B1XUV0gNJED17yKcg9gSGOt7r6yly3nF6UHHgDiQj9-SImT_BCtjMiC4fLy2aSAqdcKl9eNofjA-c6WF0OklY-fLWrgGHJlgEHRDFVTuzsQA4UtrxxS062bYPLWAkI1fx8KWEjWsJZRk_z2mXRvWafKggdl5ZSA60R7xHtRDau7rSAmbsL6J-xKAkG9d8TLjCpBPA7NeeDT4K35mBFaYSeNwdg13Y76jLiqHEJ1I9FU8neDc4-NqUbLD-8K4fk7GWiQtDoQFzSDOOTixE1G42YG81Hnn1ZtH1jOPVZ5xupBFqTpK-vbiLaqB4h2TCpkDD6hepmeQCfVbeMeEyarcf9aPMP9aWr-uCZwcaHWTR2s44krGR9Six8K3nfiHJqDOw",
+      "widthPx": 1080,
+      "heightPx": 1350,
+      "authorAttributions": [
+        {
+          "displayName": "Reality",
+          "uri": "https://maps.google.com/maps/contrib/103708121703610031139",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjVOy4GkiPS-EpgFCIp9cI4-8P2dPvKFcu6XgTOO5tqD4u4DkawH=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICL3NHKEQ&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICL3NHKEQ!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLfJXq3uwVZLA8We3L_gYwHk908TdOBKq4ANi8g02JNM4Kax6K9XT4hiuJcrTUAM3ZTEMB3MHGmf84tUZSATNN27gNSMpZzNhgc8YSiN1CcPAf73wYN1CbbS7MrVIgClckKijgAaRv3NW5pOEjL6i9c3c1imPzWwWZHuMMw14hpdlL661Nls3ufaG6ctKqAdckWi3Xp3l0VWMqa-lKMx44eaT8HSPTkqu_twyMw4KuKgnzZ2EY4953QVWtyHXncvkEwRENcp6oJQMO2jm99coRPG7TXoK7OFgGn2DSqguYU2z0HFiO9M1IXYheG685cEXXBc4jEGPbJod07kilTN1rt9wfzCba8XP3j8Zqa0KzHIdi51YJaBBAE_ddu1aOp2_yzbzt4-CX1VzRC5auLMIPNcU6TvRvU",
+      "widthPx": 408,
+      "heightPx": 612,
+      "authorAttributions": [
+        {
+          "displayName": "Rosangela Souza dos Santos",
+          "uri": "https://maps.google.com/maps/contrib/106511694682357750170",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjV1CiTN4KDfWSvj8KpYcrJ8fRRjO1rlpPhEOlFKHv1DmbCPhtY=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICyxKzSkAE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICyxKzSkAE!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLdgAr06FF6FyAG5R-zkcYbe9vZKNid8QqXgGRscnqL9jkzbYNkaUuADuT9Hio4Jecikl9PC_6Ddhv8lVIqFekD6ceI-KrHU-K62fyrGzbXwDMhT05WCI0RZyHGk3HQNHxW_itF_4lmwQ8nkqiCNDGtc_FgEKG4QiPiAXiXoyrJBAJJW3k5tnEB1u53EWYJVBeFEKvk0FQ24pX3cXb_R5p3AtqrmGTycPj_0FzUVTe8Ae__pQppo1oleydRTzyzIA6xPQw-17n7hRHIl4bhtnKfp5KQvalEtC6lq7JbOEeFjWDeKqgBsC1ckEDm9t4rI-TbHXjpwLfG5tzQd-tKF_zHgY2FvyPyJie61Afzpw4XkDll7JFctU_d0hVznp0G0r_HU-RQY0nWTBqDVkPIdALvwHxN342A",
+      "widthPx": 1080,
+      "heightPx": 1350,
+      "authorAttributions": [
+        {
+          "displayName": "Emerson Watts",
+          "uri": "https://maps.google.com/maps/contrib/100353405943361152703",
+          "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocIrFNbCl0lC-2VAlxCzDlsVYxwlRmnnADE-m2aCCnchiSrSAw=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgID-hJjyxAE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgID-hJjyxAE!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLcPv-S23Jyur3_AgIlZbcUfDYa7J0FrYEmht_MpUocKE-aUJlcqDGIINTDv-U7BTF5-3Sukqn6QjepN_Z0LVmIm0SX9hjN2rvbyNCSkdDhne1B5ZE4LzwBf_2pRfIMUwv416Y9QlebhUj6lcEQma5uFhLJEN6cOg_HRiip5VF_ay-KNOBcvhXxYluS22v5UmeHlKk41-4N6X2o2Xi8Msq74YvoRrBL9eSdFovsd4BAurWV_xx-tdtzr_GxX1PaGnlmWkbfEsjcE5YAr7zWHdOQ9JWcS7EASiVQd5clwZZgcBfbXfRNNNe9Vv1VUnJJg0u5gZB9KCr3ZsdsgnRfpYXhXk03L_Voxj45H6x4vcqzRI1MsHJdCmnF0dE931taRw7MLWOnx0eqC8VungtmlneeT9y4",
+      "widthPx": 3024,
+      "heightPx": 4032,
+      "authorAttributions": [
+        {
+          "displayName": "Aleksandra Mucek",
+          "uri": "https://maps.google.com/maps/contrib/110983002109611921166",
+          "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjXdY6nzn6-oZa0E3-h0R20cyb_kFu-WBLhxxV6yG9eq-62GnCI1=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICRvYfTFQ&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICRvYfTFQ!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    },
+    {
+      "name": "places/ChIJaXQRs6lZwokRY6EFpJnhNNE/photos/AV-0GLc-5Pe72MIlCS5SkOTS0WKPNPLNaZc5IHWrtP4fBUK_SjUsnqBUQl6BIVRL0Xsep8y7Vfm9_ra-02XkmTshc-qKRyEaNAjq7rMCXwW_OzV55vabDckxZHAC6T9IVxs1lIFLZeO3nsZMjyJHekHNRZWIBkM9lwiEYBQyNPFxoE4WsFEaegSG3LC-Xr-r_U_T9o1K8kzlfNywEJmhZgB9k54te6MYYKvYXHNrbOXjtJ0QyfRW1SSJNEiYjX0tsy7ucex44LfTIg6iTBWUYx5u_9l2OwEK8LNJSKT7NO39xrzXh5kOLPAgH41yVkUN7ICMSnvS94wT9h4PctDD1t047MgY1tTvwaIn410QDrjPE5mc58nO2XNKOhRX_yjGNvRuEYdOJhVkHwK3Gm4prHIEpvXeCfOOIAA",
+      "widthPx": 2268,
+      "heightPx": 4032,
+      "authorAttributions": [
+        {
+          "displayName": "Alexandre Bazille",
+          "uri": "https://maps.google.com/maps/contrib/101554189025405548320",
+          "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocJq4rBeTCTXyHW4LuLrsHOhVBrERhxiq7oH3dGMI3mtLqfw7A=s100-p-k-no-mo"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=!1e10!2sCIHM0ogKEICAgICE4ZTD5wE&t=27&cb_client=maps_api_places.places_api&hl=en-US",
+      "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgICE4ZTD5wE!2e10!4m2!3m1!1s0x89c259a9b3117469:0xd134e199a405a163"
+    }
+  ],
+  "pureServiceAreaBusiness": false
+}
