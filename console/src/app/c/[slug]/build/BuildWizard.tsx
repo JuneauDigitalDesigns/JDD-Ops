@@ -39,6 +39,8 @@ import NavSlot from '@/components/NavSlot';
 import { useHistory, type ContentSnapshot } from '@/lib/useContentHistory';
 import type { StudioReadBack } from '@/lib/studio-readback';
 import { startingBundle } from '@/lib/wizardBundle';
+import { draftLagsSite, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
+import SiteDriftBanner from './SiteDriftBanner';
 import { withStagedPreviews } from '@/lib/stagedUploads';
 import { useHydrationGate } from '@/lib/hydrationGate';
 
@@ -98,6 +100,13 @@ type WizardBundle = {
   /** A review being typed on the intake's Reviews step, not yet complete enough to be a review
    *  (autosave, 2026-11-10). Kept here so it survives a step change, a reload and a closed tab. */
   reviewDraft?: ReviewDraft | null;
+  /**
+   * The fingerprint of the clients/{slug}/site.ts this draft last agreed with (lib/siteDrift.ts):
+   * set when the draft starts, reloads the file, or keeps itself on purpose. A draft whose value is
+   * not today's file shows the "site file changed" banner, and the export refuses it. Drafts saved
+   * before this field are judged by their `imported` content instead.
+   */
+  siteFingerprint?: string | null;
 };
 
 /**
@@ -237,6 +246,10 @@ export default function BuildWizard({
   const [imported, setImported] = useState<SiteContent | null>(null);
   const [generated, setGenerated] = useState<Partial<SiteContent> | null>(null);
   const [edits, setEdits] = useState<Record<string, unknown>>({});
+  /** The site.ts this draft last agreed with; see WizardBundle.siteFingerprint. */
+  const [siteFp, setSiteFp] = useState<string | null>(null);
+  /** Today's site.ts, as the server read it for this page. */
+  const currentSiteFp = useMemo(() => (seed ? siteFingerprint(seed) : null), [seed]);
 
   // ── Intake inputs ─────────────────────────────────────────────────────────
   // The Brief's eleven blocks (lib/copy-brief) now own everything that used to live here as
@@ -422,7 +435,7 @@ export default function BuildWizard({
     if (!hydrated) return;
     const bundle: WizardBundle = {
       vertical, imported, generated, edits, selections, skins, order,
-      intakeStage, brief, copyModel, siteComposition, reviewDraft,
+      intakeStage, brief, copyModel, siteComposition, reviewDraft, siteFingerprint: siteFp,
       savedAt: Date.now(),
     };
     try {
@@ -438,7 +451,7 @@ export default function BuildWizard({
     draftSaver.current?.schedule({ slug, bundle });
   }, [
     hydrated, slug, vertical, imported, generated, edits, selections, skins, order,
-    intakeStage, brief, copyModel, siteComposition, reviewDraft,
+    intakeStage, brief, copyModel, siteComposition, reviewDraft, siteFp,
   ]);
 
   // Persist the brief durably to clients/{slug}/site.ts (_meta.copyBrief) — separate from the
@@ -640,6 +653,24 @@ export default function BuildWizard({
     setEdits({});
   }, [intakeCheckpoint]);
 
+  // ── A site.ts rewritten outside the wizard (lib/siteDrift.ts) ────────────
+  const siteDrifted = hydrated && currentSiteFp !== null && siteFp !== currentSiteFp;
+  const driftLayers = useMemo(
+    () => (siteDrifted ? hidingLayers({ imported, seed, edits, generated: generated as Record<string, unknown> | null }) : []),
+    [siteDrifted, imported, seed, edits, generated],
+  );
+  /** Keep the draft as it is: the banner stays away until site.ts changes again. */
+  const keepDraft = useCallback(() => setSiteFp(currentSiteFp), [currentSiteFp]);
+  /** Reload site.ts under the draft, dropping the layers the operator chose to drop. One undo step. */
+  const reloadSite = useCallback((drop: { kind: 'edit' | 'generated'; key: string }[]) => {
+    const next = reloadedLayers({ seed, edits, generated, drop });
+    intakeCheckpoint();
+    setImported(next.imported as SiteContent | null);
+    setEdits(next.edits);
+    setGenerated(next.generated);
+    setSiteFp(next.siteFingerprint);
+  }, [seed, edits, generated, intakeCheckpoint]);
+
   // ── Page composition setters (multi-page studio) ─────────────────────────
   // Apply the whole-site vertical template. Defaults to the current intake vertical; pass an
   // explicit id to apply any vertical's template (used by the "show all" QA mode in PageStudio).
@@ -813,9 +844,15 @@ export default function BuildWizard({
         copyModel: saved?.copyModel ?? draftBundle?.copyModel as string | undefined,
         reviewDraft: saved?.reviewDraft ?? (draftBundle?.reviewDraft as ReviewDraft | null | undefined),
       });
+      // The repo is this client's baseline by design, so it agrees with today's site.ts as it opens.
+      setSiteFp(currentSiteFp);
     } else {
       // ── A saved draft (the newer of this browser's and the server's), else a fresh start. ──
       applyBundle(start.bundle ?? freshBundle(seed));
+      // A draft that lags site.ts keeps its old fingerprint (none, if it predates them), so the
+      // banner shows and the export refuses until the operator chooses (lib/siteDrift.ts).
+      const draft = start.bundle as Partial<WizardBundle> | null;
+      setSiteFp(draft && draftLagsSite(draft, seed, exportedContent) ? (draft.siteFingerprint ?? null) : currentSiteFp);
     }
 
     // Undo across a client switch would restore another client's content into this one.
@@ -915,6 +952,10 @@ export default function BuildWizard({
         )}
       </NavSlot>
 
+      {siteDrifted && (
+        <SiteDriftBanner slug={slug} layers={driftLayers} onKeep={keepDraft} onReload={reloadSite} />
+      )}
+
       {/* ── Sliding step viewport ──────────────────────────────────────────── */}
       <div className="relative flex-1 overflow-hidden">
         <AnimatePresence custom={dir} initial={false} mode="popLayout">
@@ -968,6 +1009,7 @@ export default function BuildWizard({
               <div className="h-full">
                 <PageStudio
                   stepNav={stepNav}
+                  siteFingerprint={siteFp}
                   composition={siteComposition}
                   effective={effective}
                   categories={categories}

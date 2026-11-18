@@ -47,10 +47,12 @@ export default function PageStudio({
   onApplyColorPreset,
   onResetEdits, setField,
   onUndo, onRedo, canUndo, canRedo,
-  alreadyDeployed = false, onExported, brandName, reverts, briefFacts = '', servicePicks,
+  alreadyDeployed = false, onExported, brandName, reverts, briefFacts = '', servicePicks, siteFingerprint,
 }: {
   /** The facts the copy brief gave the copywriter, for the SEO check (copy-brief/brief-facts.ts). */
   briefFacts?: string;
+  /** Passed to the export (lib/siteDrift.ts). */
+  siteFingerprint?: string | null;
   /** The service names and tags the intake picked, for the SEO check (copyRisks.ts). */
   servicePicks?: ServicePicks;
   stepNav?: React.ReactNode;
@@ -337,6 +339,7 @@ export default function PageStudio({
             // Offered after any successful export: the repo exists by then, even on a first Launch.
             onDeploy={() => { setLaunchOpen(false); setDeployOpen(true); }}
             briefFacts={briefFacts}
+            siteFingerprint={siteFingerprint}
             servicePicks={servicePicks}
           />
         )}
@@ -355,6 +358,7 @@ export default function PageStudio({
           vertical={vertical}
           reverts={reverts}
           briefFacts={briefFacts}
+          siteFingerprint={siteFingerprint}
           servicePicks={servicePicks}
           onClose={() => setDeployOpen(false)}
         />

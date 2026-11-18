@@ -108,11 +108,13 @@ const GROUP_ORDER: ContentChange['kind'][] = ['copy', 'color', 'image', 'number'
 const IDLE_TIMEOUT_MS = 90_000;
 
 export default function DeployDialog({
-  slug, brandName, selections, skins, order, composition, effective, exportEntries, vertical, reverts, onClose, briefFacts = '', servicePicks,
+  slug, brandName, selections, skins, order, composition, effective, exportEntries, vertical, reverts, onClose, briefFacts = '', servicePicks, siteFingerprint,
 }: {
   /** The facts the copy brief gave the copywriter (copy-brief/brief-facts.ts): shown in the SEO
    *  check and posted with the export, so both score against the same text. */
   briefFacts?: string;
+  /** The site.ts this draft last agreed with (lib/siteDrift.ts); the export refuses any other. */
+  siteFingerprint?: string | null;
   /** The service names and tags the intake picked (copyRisks.ts), posted and checked the same way. */
   servicePicks?: ServicePicks;
   slug: string;
@@ -275,6 +277,7 @@ export default function DeployDialog({
             vertical,
             content: effective,
             briefFacts,
+            siteFingerprint,
             servicePicks,
             deploy: true,
             commitMessage,

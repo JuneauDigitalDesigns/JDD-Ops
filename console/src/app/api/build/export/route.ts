@@ -61,6 +61,7 @@ import { loadGithubToken } from '@/lib/opsSecrets';
 import { deleteDraft } from '@/lib/draft';
 import { beginStagedExport, type StagedExport } from '@/lib/stagedExport';
 import { lockedReason } from '@/lib/onboardingGate';
+import { exportDriftRefusal } from '@/lib/siteDrift';
 import { loadProvisionedFields } from '@/lib/provisionedFields';
 import { stripSampleReviews } from '@/lib/sampleReviews';
 import { stripSampleProjects } from '@/lib/sampleProjects';
@@ -143,6 +144,12 @@ type Body = {
   /** The service names and tags the intake picked (copyRisks.ts intakeServicePicks), which the
    *  preset-copy warning skips. Posted by the Studio, like briefFacts; a warning only, never a gate. */
   servicePicks?: { names?: unknown; tags?: unknown };
+  /**
+   * The fingerprint of the clients/{slug}/site.ts the Studio's draft last agreed with
+   * (lib/siteDrift.ts). The export refuses when it isn't today's file: the draft holds an older
+   * copy, and the operator hasn't chosen to reload or keep it (Xander, 2026-11-18).
+   */
+  siteFingerprint?: string;
 };
 
 export async function POST(req: Request) {
@@ -215,6 +222,15 @@ export async function POST(req: Request) {
         // from preset content and, with `deploy`, push it.
         const lockedMsg = await lockedReason(slug);
         if (lockedMsg) throw new Error(lockedMsg);
+        // The safety net for a site.ts rewritten outside the wizard (lib/siteDrift.ts): a draft that
+        // still holds the older copy would write it back over the newer file. Before anything is
+        // written, and thrown so it reports on the stream like any other failure.
+        {
+          const { loadIntake } = await import('@/lib/intake');
+          const current = await loadIntake(resolve(resolveRepoRoot(), 'clients', slug, 'site.ts')).catch(() => null);
+          const drift = exportDriftRefusal(body.siteFingerprint, current?.sites?.[0] ?? null, slug);
+          if (drift) throw new Error(drift);
+        }
         /**
          * Structural validation of the composition, SERVER-SIDE, before anything is written.
          *
