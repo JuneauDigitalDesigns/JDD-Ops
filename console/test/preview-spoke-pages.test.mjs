@@ -14,7 +14,8 @@ import { townServices } from '../src/lib/townLinks.ts';
 import { PREVIEW } from '../src/lib/lead-sales-ui-copy.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const LEAD = {
   id: 'l1', receivedAt: 1, source: 'manual', stage: 'new', name: 'Sam', businessName: 'Sample Heating & Air',

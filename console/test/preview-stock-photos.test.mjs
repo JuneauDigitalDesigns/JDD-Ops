@@ -40,7 +40,8 @@ import { leadFacts, leadSitePatch } from '../src/lib/leadFacts.ts';
 import { parseSalesFields } from '../src/lib/leadSalesInput.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const fixture = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/unsplash/${name}.json`, import.meta.url)), 'utf8'));
 const FIXTURE = fixture('search-docs-shape');
 /** The recorded search for each trade's own term. */
