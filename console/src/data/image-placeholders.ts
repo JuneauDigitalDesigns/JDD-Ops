@@ -164,6 +164,25 @@ export const PREVIEW_PLACEHOLDERS: Record<VerticalId, PreviewImageSet> = {
       { t: 'Fleet Wash Program', loc: 'Gilbert, AZ', yr: '2022', scope: 'Fleet', size: '12-vehicle fleet', caption: 'Recurring fleet maintenance', image: img('1567808291548-fc3ee04dbcf0', 'Fleet vehicle wash') },
     ],
   },
+  // Pressure washing (2026-11-18). Four real Unsplash photos of pressure washing, each looked at:
+  // a sidewalk, a paved plaza, stadium seating and a bridge sidewalk. Unsplash has no photo of a house
+  // being soft washed, so W65's alts could not honestly go on any of them. These alts describe what
+  // each photo shows; Xander approved them word for word on 2026-11-18. No sample job cards:
+  // the other trades' invented projects are not repeated here.
+  'pressure-washing': {
+    heroSlides: [
+      img('1724026822916-3da5df1260f8', "A crew pressure washing a paved plaza (topical stock, not the client's own crew)"),
+      img('1677956787377-a0f32c0974af', "A worker pressure washing a sidewalk (topical stock, not the client's own crew)"),
+    ],
+    aboutFeature: img('1677956787377-a0f32c0974af', "A worker pressure washing a sidewalk (topical stock, not the client's own crew)"),
+    serviceImages: [
+      img('1724026822916-3da5df1260f8', "A crew pressure washing a paved plaza (topical stock, not the client's own crew)"),
+      img('1677956787377-a0f32c0974af', "A worker pressure washing a sidewalk (topical stock, not the client's own crew)"),
+      img('1774031159721-aec9230f38db', 'A worker pressure washing stadium seating (topical stock)'),
+      img('1741394556992-b2a082d157d5', 'A worker washing a bridge sidewalk (topical stock)'),
+    ],
+    workProjects: [],
+  },
   health: {
     heroSlides: [
       img('1600334089648-b0d9d3028eb2', 'Calm spa and wellness space'),

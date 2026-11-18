@@ -286,6 +286,55 @@ function detailTemplate(): SiteComposition {
   };
 }
 
+/**
+ * Pressure washing (Xander, approved 2026-11-18; mockup claude.ai/artifact/Bu2LvYcwRxDbUbUbYQG3a5,
+ * version 11). The home page follows the approved board top to bottom: hero with the quote form, the
+ * proof strip, the services, about, the numbers, real job photos, real reviews, the FAQ, the areas
+ * served and the closing quote form. Every section that shows client facts hides until there are some.
+ */
+function washTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'WashNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'WashFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'pressure-washing:home', [
+        S('hero', 'WashHero'),
+        S('trust', 'WashTrust'),
+        S('services', 'WashServices'),
+        S('about', 'WashAbout'),
+        S('stats', 'WashStats'),
+        S('work', 'WashWork'),
+        S('testimonials', 'WashReviews'),
+        S('faq', 'WashFaq'),
+        S('trust', 'WashServiceArea'),
+        S('finalCta', 'WashFinalCta'),
+      ]),
+      page('services', 'pressure-washing:services', [
+        S('pageHeader', 'WashPageHeader'),
+        S('services', 'WashServices'),
+        S('faq', 'WashFaq'),
+        S('finalCta', 'WashFinalCta'),
+      ]),
+      page('about', 'pressure-washing:about', [
+        S('pageHeader', 'WashPageHeader'),
+        S('about', 'WashAbout'),
+        S('trust', 'WashServiceArea'),
+        S('testimonials', 'WashReviews'),
+        S('finalCta', 'WashFinalCta'),
+      ]),
+      page('contact', 'pressure-washing:contact', [
+        S('pageHeader', 'WashPageHeader'),
+        S('contact', 'WashContact'),
+        S('faq', 'WashFaq'),
+        S('finalCta', 'WashFinalCta'),
+      ]),
+    ],
+  };
+}
+
 export type VerticalTemplate = {
   /** Operator-facing name shown on the Studio's single template card. */
   label: string;
@@ -433,6 +482,12 @@ export const VERTICAL_TEMPLATES: Partial<Record<VerticalId, VerticalTemplate>> =
     build: detailTemplate,
     serviceSections: () => [S('pageHeader', 'DetailServiceHeader'), S('services', 'DetailServiceDetail'), S('finalCta', 'DetailFinalCta')],
     ...townPages('Detail'),
+  },
+  'pressure-washing': {
+    label: 'Pressure Washing — Standard',
+    build: washTemplate,
+    serviceSections: () => [S('pageHeader', 'WashServiceHeader'), S('services', 'WashServiceDetail'), S('finalCta', 'WashFinalCta')],
+    ...townPages('Wash'),
   },
 };
 

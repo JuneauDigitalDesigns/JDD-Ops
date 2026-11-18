@@ -77,6 +77,13 @@ function collectSlots(c: SiteContent): Slot[] {
       get: () => projects[i]?.image?.url,
       set: (v) => { projects[i].image!.url = v; },
     }));
+    // A job's before photo (@jdd/schema v1.41.0): the other half of a Before and After pair, so it
+    // takes the same ratio and the same encoder as the job photo beside it.
+    projects.forEach((_, i) => slots.push({
+      ratioKey: 'work',
+      get: () => projects[i]?.before?.url,
+      set: (v) => { projects[i].before!.url = v; },
+    }));
   }
   const avatars = imgs?.testimonials?.avatars;
   if (Array.isArray(avatars)) {

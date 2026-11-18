@@ -19,14 +19,15 @@ import { buildLeadPreview } from '../src/lib/lead-preview.ts';
 globalThis.React = React;
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const BUILD = 'app/c/[slug]/build';
 const unwrap = (m) => (m.default?.default ? { ...m, ...m.default } : m);
 const { verticalTemplateFor, verticalServicePage } = unwrap(await import(`../src/${BUILD}/vertical-templates.tsx`));
 const { buildCategories } = unwrap(await import(`../src/${BUILD}/categories.tsx`));
 const { pageNodes } = unwrap(await import(`../src/${BUILD}/page-nodes.tsx`));
 
-const VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing'];
+const VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing', 'pressure-washing'];
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
@@ -78,7 +79,7 @@ test('the preview assembles pages with the shared builder, and has no component 
   assert.match(preview, /\{nodes\.map\(\(n\) => <Fragment key=\{`\$\{visit\}-\$\{n\.key\}`\}>\{n\.node\}<\/Fragment>\)\}/);
   // Nothing under the preview imports a catalog component directly or declares one.
   for (const f of walk(join(SRC, 'components/leads/preview'))) {
-    const src = readFileSync(f, 'utf8');
+    const src = readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
     assert.ok(!/from '@\/components\/catalog\//.test(src), `${relative(SRC, f)}: no direct catalog import`);
     assert.ok(!/export const meta = \{\s*id:/.test(src), `${relative(SRC, f)}: not a catalog component`);
   }

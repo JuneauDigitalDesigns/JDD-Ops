@@ -17,7 +17,7 @@ import { validateComposition } from '../src/lib/pages.ts';
 // The built-in verticals. Hardcoded rather than imported from src/lib/verticals.ts, which
 // runtime-imports '@jdd/schema' (bare specifier, no "." export) and so cannot load under the
 // node test runner. Kept in step with src/data/verticals/*.ts by vertical-language.test.mjs.
-const KNOWN_VERTICALS = new Set(['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing', 'health']);
+const KNOWN_VERTICALS = new Set(['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing', 'pressure-washing', 'health']);
 
 // CATALOG read by regex from export.ts source — importing the module would pull its
 // `@jdd/schema` runtime import (no "." export under node). Same technique as catalog-invariants.
@@ -193,6 +193,41 @@ test('the Car Detailing home section order exactly matches home-mockups.html #de
     'DetailFaq',
     'DetailFinalCta',
   ]);
+});
+
+test('Pressure Washing services, about, and contact use the standard sections', () => {
+  const pages = Object.fromEntries(
+    applyVerticalTemplate('pressure-washing').pages.map((p) => [p.route, p.sections.map((s) => s.name)]),
+  );
+  assert.deepEqual(pages.services, ['WashPageHeader', 'WashServices', 'WashFaq', 'WashFinalCta']);
+  assert.deepEqual(pages.about, ['WashPageHeader', 'WashAbout', 'WashServiceArea', 'WashReviews', 'WashFinalCta']);
+  assert.deepEqual(pages.contact, ['WashPageHeader', 'WashContact', 'WashFaq', 'WashFinalCta']);
+});
+
+test('the Pressure Washing home follows the approved board (2026-11-18, version 11) top to bottom', () => {
+  // Hero with the quote form, the proof strip, services, about, the numbers, real job photos, real
+  // reviews, the FAQ, the areas served, then the closing quote form right before the footer.
+  const home = applyVerticalTemplate('pressure-washing').pages.find((p) => p.route === '');
+  assert.deepEqual(home.sections.map((s) => s.name), [
+    'WashHero',
+    'WashTrust',
+    'WashServices',
+    'WashAbout',
+    'WashStats',
+    'WashWork',
+    'WashReviews',
+    'WashFaq',
+    'WashServiceArea',
+    'WashFinalCta',
+  ]);
+});
+
+test('every Pressure Washing page ends on the closing quote form, service and town pages included', () => {
+  const t = verticalTemplateFor('pressure-washing');
+  for (const p of applyVerticalTemplate('pressure-washing').pages) assert.equal(p.sections.at(-1).name, 'WashFinalCta', p.route);
+  for (const list of [t.serviceSections(), t.areaSections(), t.spokeSections(), t.areasIndexSections()]) {
+    assert.equal(list.at(-1).name, 'WashFinalCta');
+  }
 });
 
 test('the HVAC home section order exactly matches the Northstar Standard tab (D6c)', () => {

@@ -27,6 +27,7 @@ export const TRADE_QUERY: Record<string, string> = {
   plumbing: 'plumber',
   'lawn-care': 'lawn mowing',
   'car-detailing': 'car detailing',
+  'pressure-washing': 'pressure washing', // W64
 };
 
 /**
@@ -43,6 +44,8 @@ export const TRADE_SUBJECT: Record<string, string[]> = {
   plumbing: ['plumb', 'pipe', 'faucet', 'sink', 'water heater', 'drain', 'toilet', 'valve'],
   'lawn-care': ['lawn', 'mow', 'grass', 'yard', 'turf', 'hedge'],
   'car-detailing': ['wash', 'wax', 'polish', 'detail', 'sponge', 'splash', 'clean', 'foam'],
+  // W64 (Xander, 2026-11-18): kept only when the description says pressure, power wash or washing.
+  'pressure-washing': ['pressure', 'power wash', 'washing'],
 };
 
 /** The lead's subject test: its trade's words, as one case-insensitive pattern. */

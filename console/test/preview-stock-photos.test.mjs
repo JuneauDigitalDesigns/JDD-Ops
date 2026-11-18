@@ -40,7 +40,8 @@ import { leadFacts, leadSitePatch } from '../src/lib/leadFacts.ts';
 import { parseSalesFields } from '../src/lib/leadSalesInput.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const fixture = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/unsplash/${name}.json`, import.meta.url)), 'utf8'));
 const FIXTURE = fixture('search-docs-shape');
 /** The recorded search for each trade's own term. */
@@ -50,6 +51,7 @@ const RECORDED = {
   plumbing: fixture('search-plumber'),
   'lawn-care': fixture('search-lawn-mowing'),
   'car-detailing': fixture('search-car-detailing'),
+  'pressure-washing': fixture('search-pressure-washing'),
 };
 /** Every pick rand can make: one per slot of the first 12. */
 const everyPick = (results, subject) =>
@@ -67,7 +69,8 @@ test('the search term comes from the lead\'s services, tuned per trade', () => {
   // No services: the trade's own term.
   assert.equal(stockQuery(lead()), 'air conditioner repair');
   assert.equal(stockQuery(lead({ trades: [{ kind: 'vertical', id: 'lawn-care' }] })), 'lawn mowing');
-  assert.deepEqual(Object.keys(TRADE_QUERY).sort(), ['car-detailing', 'hvac', 'lawn-care', 'plumbing', 'roofing']);
+  assert.deepEqual(Object.keys(TRADE_QUERY).sort(), ['car-detailing', 'hvac', 'lawn-care', 'plumbing', 'pressure-washing', 'roofing']);
+  assert.equal(stockQuery(lead({ trades: [{ kind: 'vertical', id: 'pressure-washing' }] })), 'pressure washing'); // W64
 });
 
 test('the stock search uses the same trade as the preview', () => {
@@ -124,9 +127,11 @@ test('recorded searches: only photos that show the trade are picked, never the o
     plumbing: ['DcLs-PGA2XQ' /* a man wearing a hard hat and holding a gun */, '60krlMMeWxU' /* mechanics tool lot */],
     roofing: ['Mu9uo42SXEY' /* black and white glass building */],
     'car-detailing': ['tmAynVA_ihE' /* red sports car */, 'pWGUMQSWBwI' /* black car gps turned on in car */],
+    // Recorded 2026-11-18. W64: kept only when the description says pressure, power wash or washing.
+    'pressure-washing': ['AIljyZlF5ZE' /* man in yellow jacket standing near gas pump */, 'u7B2HTbzVko' /* white porsche 911 parked near white house */, '79fI9OWwxMA' /* Worker washes a bridge sidewalk with a hose */],
   };
   // Lawn care is all 12: the aerial sports-field shot's description reads "Croke Park grass cutter".
-  const ON = { hvac: 6, roofing: 11, plumbing: 6, 'lawn-care': 12, 'car-detailing': 3 };
+  const ON = { hvac: 6, roofing: 11, plumbing: 6, 'lawn-care': 12, 'car-detailing': 3, 'pressure-washing': 2 };
   for (const [trade, body] of Object.entries(RECORDED)) {
     const subject = stockSubject({ trades: [{ kind: 'vertical', id: trade }] });
     const picks = everyPick(body.results, subject);

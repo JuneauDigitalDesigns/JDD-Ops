@@ -268,6 +268,11 @@ export async function moveDueClientCards(
   return { leads: leads.map((l) => byId.get(l.id) ?? l), moved };
 }
 
+/** Whether a lead's record still exists, for the lead-files orphan sweep (lib/leadFiles.ts). */
+export async function leadExists(id: string): Promise<boolean> {
+  return (await getRedis().exists(leadKey(id))) > 0;
+}
+
 /** Hard-delete one lead: removes the item key and the index entry. Returns false if not found. */
 export async function deleteLead(id: string): Promise<boolean> {
   const redis = getRedis();

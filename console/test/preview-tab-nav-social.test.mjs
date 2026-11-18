@@ -20,7 +20,8 @@ import { CONTENT } from '../src/data/site.ts';
 
 globalThis.React = React;
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const lead = (id, businessName, extra = {}) => ({ id, businessName, receivedAt: 1, source: 'manual', stage: 'new', name: '', phone: '', planInterest: null, activity: [], ...extra });
 
@@ -109,7 +110,7 @@ async function footerHtml(file, content) {
 }
 
 test('every footer shows the site\'s social profiles, each link with an accessible name', async () => {
-  const vertical = { HvacFooter: 'hvac', RoofingFooter: 'roofing', LawnFooter: 'lawn-care', PlumbingFooter: 'plumbing', DetailFooter: 'car-detailing' };
+  const vertical = { HvacFooter: 'hvac', RoofingFooter: 'roofing', LawnFooter: 'lawn-care', PlumbingFooter: 'plumbing', DetailFooter: 'car-detailing', WashFooter: 'pressure-washing' };
   for (const [file, v] of Object.entries(vertical)) {
     const base = presetFor(v);
     const html = await footerHtml(file, { ...base, extensions: { ...base.extensions, profiles: PROFILES } });

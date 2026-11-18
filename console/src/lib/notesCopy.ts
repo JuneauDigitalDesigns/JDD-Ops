@@ -25,4 +25,13 @@ export const NOTES_UI = {
   applyLink: 'Apply',
   removeLink: 'Remove link',
   clear: 'Clear formatting',
+  // Images dropped or pasted into a note (2026-11-18). NEW UI strings, listed in the PR.
+  imageAdding: 'Adding image…',
+  imageErrors: {
+    type: 'Only PNG, JPEG, WebP or GIF images go in notes.',
+    'image-only': 'Only PNG, JPEG, WebP or GIF images go in notes.',
+    size: 'That image is over 10 MB.',
+    count: 'This lead already holds 50 files.',
+    failed: 'That image couldn’t be added.',
+  } as Record<string, string>,
 } as const;

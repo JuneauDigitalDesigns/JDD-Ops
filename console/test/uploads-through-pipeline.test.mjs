@@ -98,6 +98,43 @@ test('an intake photo exports as pipeline files (upright, no EXIF or GPS, WebP w
   }
 });
 
+test("a job's before photo (v1.41.0) exports through the same pipeline as the job photo beside it", async () => {
+  // Pressure washing's Before and After pairs (Xander, 2026-11-18): a before photo the pipeline
+  // skipped would ship as the raw upload ref, or as nothing, and break the pair on the live site.
+  const root = mkdtempSync(path.join(tmpdir(), 'export-'));
+  const stage = path.join(root, '.uploads');
+  const BEFORE = 'upload://11111111-1111-1111-1111-111111111111.jpg';
+  try {
+    mkdirSync(stage, { recursive: true });
+    mkdirSync(path.join(root, 'clients', 'demo', 'repo'), { recursive: true });
+    writeFileSync(path.join(stage, FILE), await phoneJpeg());
+    writeFileSync(path.join(stage, BEFORE.slice('upload://'.length)), await phoneJpeg());
+    const content = {
+      _meta: {},
+      images: { hero: { slides: [] }, about: {}, testimonials: {}, footer: {} },
+      services: { items: [] },
+      work: { projects: [{ t: 'Driveway', image: { url: REF, alt: 'Driveway' }, before: { url: BEFORE, alt: 'Driveway' } }] },
+    };
+    const script = path.join(root, 'run.mjs');
+    writeFileSync(script, `
+      import { materializeImages } from ${JSON.stringify(pathToFileURL(path.join(CONSOLE, 'src/lib/image-pipeline.ts')).href)};
+      const content = JSON.parse(process.argv[2]);
+      const r = await materializeImages(process.argv[3], 'demo', content, () => {}, process.argv[4]);
+      process.stdout.write(JSON.stringify(r));
+    `);
+    const out = JSON.parse(execFileSync(process.execPath, ['--conditions=react-server', '--import', 'tsx', script, JSON.stringify(content), root, stage], { cwd: CONSOLE, encoding: 'utf8' }));
+    const p = out.content.work.projects[0];
+    assert.match(p.before.url, /^\/img\/[0-9a-f]{16}$/, 'the before photo holds a pipeline base');
+    assert.match(p.image.url, /^\/img\/[0-9a-f]{16}$/);
+    assert.equal(out.content._meta.local_images[BEFORE], p.before.url);
+    const img = path.join(root, 'clients', 'demo', 'repo', 'public', 'img');
+    for (const w of [640, 1024, 1536, 2048]) assert.ok(existsSync(path.join(img, `${p.before.url.slice(5)}-${w}.webp`)), `before ${w}w`);
+    assert.deepEqual(out.failed, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the export refuses a staged photo the pipeline could not encode, and never copies a raw original', () => {
   const route = read('src/app/api/build/export/route.ts');
   assert.match(route, /resolveUploads\(content\)/);

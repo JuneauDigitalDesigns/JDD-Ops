@@ -32,6 +32,7 @@ import { removalPlan, removalRows, removeService, serviceFromClient } from '@/li
 import { addServiceItems } from '@/lib/service-structure';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { withPhotoTown } from '@/lib/service-towns';
+import { showsBeforeAfter } from '@/lib/beforeAfter';
 
 type Item = SiteContent['services']['items'][number];
 type Project = SiteContent['work']['projects'][number];
@@ -514,6 +515,14 @@ function GuidedService({
             towns={area}
             onTown={(k, town) => setField('work.projects', projects.map((p, j) => (j === k ? withPhotoTown(content, p, town) : p)))}
             onRemove={(k) => setField('work.projects', projects.filter((_, j) => j !== k))}
+            onBefore={showsBeforeAfter(vertical)
+              ? (k, before) => setField('work.projects', projects.map((p, j) => {
+                  if (j !== k) return p;
+                  if (before) return { ...p, before };
+                  const { before: _gone, ...rest } = p;
+                  return rest;
+                }))
+              : undefined}
           />
         )}
 
@@ -713,8 +722,11 @@ function PreviewBlock({ on, title, lines, hl, cap }: { on: boolean; title: strin
 }
 
 function JobPhotos({
-  name, photos, onAdd, onCaption, onRemove, towns, onTown, keptUrls,
+  name, photos, onAdd, onCaption, onRemove, towns, onTown, keptUrls, onBefore,
 }: {
+  /** A job's before photo (v1.41.0), on trades whose site shows the pair (lib/beforeAfter.ts):
+   *  a photo, or null to remove it. Absent: no before control at all. */
+  onBefore?: (k: number, before: { url: string; alt: string } | null) => void;
   /** Image urls of photos the client sent and the operator kept: tagged Client (W130). */
   keptUrls?: Set<string>;
   name: string;
@@ -731,15 +743,26 @@ function JobPhotos({
   // The upload route's own refusal ("Unsupported image type.", "Max 8 MB."), shown here, not dropped.
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // Which job's before photo the hidden picker is choosing, or null for a new job photo.
+  const beforeFor = useRef<number | null>(null);
+
   async function upload(file: File) {
     setBusy(true);
     setUploadError(null);
+    const k = beforeFor.current;
+    beforeFor.current = null;
     try {
       const fd = new FormData();
       fd.append('file', file);
       const r = await fetch('/api/build/upload', { method: 'POST', body: fd });
       const d = (await r.json()) as { ref?: string; error?: string };
       if (!d.ref) { setUploadError(d.error ?? 'Unsupported image type.'); return; }
+      // A before photo: the same alt as the job photo it sits beside (its own words come later).
+      if (k !== null && onBefore) {
+        const job = photos.find((x) => x.k === k)?.p;
+        onBefore(k, { url: d.ref, alt: job?.image?.alt ?? job?.caption ?? '' });
+        return;
+      }
       // A caption is required: it is the photo's alt text. The service name until one is typed.
       const caption = name?.trim() || 'Job photo';
       onAdd({ t: name, loc: '', yr: null, scope: name, size: '', caption, image: { url: d.ref, alt: caption } });
@@ -780,12 +803,26 @@ function JobPhotos({
                 </select>
               </label>
               {keptUrls?.has(url) && <Tag tone="teal">{CLIENT_TAG}</Tag>}
+              {onBefore && (p.before?.url ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  <span className="flex h-10 w-14 items-center justify-center overflow-hidden rounded-md bg-uiSurface font-chromeMono text-[9px] text-uiFg3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {previewSrc(p.before.url) ? <img src={previewSrc(p.before.url) ?? undefined} alt="" className="h-full w-full object-cover" /> : 'staged'}
+                  </span>
+                  <Tag tone="neutral">Before</Tag>
+                  <button type="button" aria-label="Remove before photo" onClick={() => onBefore(k, null)} className="rounded p-1 text-uiFg3 hover:text-uiInk"><Trash size={13} /></button>
+                </span>
+              ) : (
+                <button type="button" disabled={busy} onClick={() => { beforeFor.current = k; ref.current?.click(); }} className="btn btn-sm shrink-0 disabled:opacity-50">
+                  <UploadSimple size={12} /> Before
+                </button>
+              ))}
               <button type="button" aria-label="Remove photo" onClick={() => onRemove(k)} className="shrink-0 rounded p-1 text-uiFg3 hover:text-uiInk"><Trash size={13} /></button>
             </li>
           );
         })}
       </ul>
-      <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="btn btn-sm mt-2 disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => { beforeFor.current = null; ref.current?.click(); }} className="btn btn-sm mt-2 disabled:opacity-50">
         {busy ? <CircleNotch size={12} className="animate-spin" /> : <UploadSimple size={12} />} Photo
       </button>
       <input

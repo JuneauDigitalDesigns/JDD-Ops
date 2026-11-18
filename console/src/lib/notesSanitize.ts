@@ -13,7 +13,7 @@
  */
 
 import sanitizeHtml from 'sanitize-html';
-import { MAX_NOTE_HTML, NOTE_ALLOWLIST, isHtmlNote, noteIsBlank } from './notesHtml';
+import { MAX_NOTE_HTML, NOTE_ALLOWLIST, isHtmlNote, noteImageAllowed, noteIsBlank } from './notesHtml';
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -44,10 +44,25 @@ const OPTIONS: sanitizeHtml.IOptions = {
   // A span whose style was refused stays as a bare <span>: its words are never dropped with it.
 };
 
+/**
+ * The options for one lead's note: the allowlist above, plus <img> with `src` and `alt` only, kept
+ * only when its src is one of this lead's own files (noteImageAllowed, lib/notesHtml.ts). Any other
+ * image goes whole: a remote address, a data: URI, another lead's file, a src missing. With no lead
+ * id, every image goes.
+ */
+function optionsFor(leadId: string | undefined): sanitizeHtml.IOptions {
+  return {
+    ...OPTIONS,
+    allowedTags: [...NOTE_ALLOWLIST.tags, 'img'],
+    allowedAttributes: { ...OPTIONS.allowedAttributes, img: ['src', 'alt'] },
+    exclusiveFilter: (frame) => frame.tag === 'img' && !noteImageAllowed(frame.attribs.src, leadId),
+  };
+}
+
 /** A note as stored: an HTML note sanitized, a plain-text note left exactly as it is. */
-export function sanitizeNote(stored: string): string {
+export function sanitizeNote(stored: string, leadId?: string): string {
   if (!isHtmlNote(stored)) return stored;
-  return sanitizeHtml(stored, OPTIONS);
+  return sanitizeHtml(stored, optionsFor(leadId));
 }
 
 export type NoteInput = { ok: true; notes: string | undefined } | { ok: false; error: string };
@@ -56,16 +71,16 @@ export type NoteInput = { ok: true; notes: string | undefined } | { ok: false; e
  * What PATCH stores for a `notes` value. `undefined` means "no change": a blank note never
  * overwrites a stored one, the same rule as the card's other fields.
  */
-export function parseNoteInput(v: unknown): NoteInput {
+export function parseNoteInput(v: unknown, leadId?: string): NoteInput {
   if (v === undefined || v === null) return { ok: true, notes: undefined };
   if (typeof v !== 'string') return { ok: false, error: 'notes must be a string.' };
   if (v.length > MAX_NOTE_HTML) return { ok: false, error: `notes must be at most ${MAX_NOTE_HTML} characters.` };
-  const clean = sanitizeNote(v);
+  const clean = sanitizeNote(v, leadId);
   if (noteIsBlank(clean)) return { ok: true, notes: undefined };
   return { ok: true, notes: clean };
 }
 
 /** A lead on its way to the browser: its notes sanitized. Every route that returns a lead uses it. */
-export function withSanitizedNotes<T extends { notes?: string }>(lead: T): T {
-  return typeof lead.notes === 'string' ? { ...lead, notes: sanitizeNote(lead.notes) } : lead;
+export function withSanitizedNotes<T extends { id?: string; notes?: string }>(lead: T): T {
+  return typeof lead.notes === 'string' ? { ...lead, notes: sanitizeNote(lead.notes, lead.id) } : lead;
 }

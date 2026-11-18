@@ -151,14 +151,14 @@ test('LinkedIn: the white bug on a dark footer when there is one, else the blue'
 // ── The footers ──────────────────────────────────────────────────────────────────────────────
 
 const FOOTERS = readdirSync(at('../src/components/catalog/footer')).filter((f) => f.endsWith('.tsx')).map((f) => f.replace(/\.tsx$/, ''));
-const VERTICAL_FOOTERS = ['HvacFooter', 'RoofingFooter', 'PlumbingFooter', 'LawnFooter', 'DetailFooter'];
+const VERTICAL_FOOTERS = ['HvacFooter', 'RoofingFooter', 'PlumbingFooter', 'LawnFooter', 'DetailFooter', 'WashFooter'];
 const footer = async (name) => {
   const mod = await import(`../src/components/catalog/footer/${name}.tsx`);
   return mod.default?.default ?? mod.default;
 };
 
 test('every footer draws them through lib/officialMarks, and the export carries it', () => {
-  assert.equal(FOOTERS.length, 7);
+  assert.equal(FOOTERS.length, 8);
   for (const f of FOOTERS) {
     const src = read(`../src/components/catalog/footer/${f}.tsx`);
     assert.match(src, /import \{[^}]*\bOfficialMark\b[^}]*\bofficialMarkFor\b[^}]*\} from '@\/lib\/officialMarks';/, f);

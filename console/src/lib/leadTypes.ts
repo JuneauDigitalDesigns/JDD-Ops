@@ -189,8 +189,8 @@ export interface LeadPhotoReject {
   reason: PhotoRejectReason;
 }
 
-/** The five vertical templates a trade chip can name. */
-export const LEAD_TRADE_VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing'] as const;
+/** The vertical templates a trade chip can name. */
+export const LEAD_TRADE_VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing', 'pressure-washing'] as const;
 export type LeadTradeVertical = (typeof LEAD_TRADE_VERTICALS)[number];
 
 /** A trade chip: one of the vertical templates, or a trade typed in. */

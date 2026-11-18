@@ -73,7 +73,12 @@ export type AuditAction =
   // D1 (2026-11-16): the same setup, run automatically after a Deploy, with no owner added.
   | 'search-console.auto-verify'
   // Phase 3: a Search Console proposal decided. The proposal id and the decision only.
-  | 'search-console.decide';
+  | 'search-console.decide'
+  // A file kept on, or removed from, a lead (lib/leadFiles.ts). Ids and sizes only, never the
+  // file's name: a name can carry a prospect's name. Logged under the slug "leads".
+  | 'lead.file.add'
+  | 'lead.file.remove'
+  | 'lead.files.purge';
 
 export interface AuditEntry {
   /** ISO timestamp. */

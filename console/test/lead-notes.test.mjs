@@ -106,7 +106,8 @@ test('a save never blanks a stored note', () => {
   assert.equal(noteIsBlank('<h2></h2><ul><li><p></p></li></ul>'), true);
   // The route stores only what the parser returns; patchLead writes nothing for undefined.
   const route = read('app/api/leads/route.ts');
-  assert.match(route, /const note = parseNoteInput\(body\.notes\);/);
+  // With the lead's id since 2026-11-18: a note's images are held to that lead's own files.
+  assert.match(route, /const note = parseNoteInput\(body\.notes, body\.id\);/);
   assert.match(route, /notes: note\.notes,/);
   assert.match(read('lib/leadQueue.ts'), /if \(patch\.notes !== undefined\) next\.notes = patch\.notes;/);
   // The card's Save is off for a blank note.

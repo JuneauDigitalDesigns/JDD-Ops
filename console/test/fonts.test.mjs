@@ -150,6 +150,7 @@ test('the authored presets all sit on a real pairing', () => {
     'src/data/verticals/plumbing.ts',
     'src/data/verticals/lawn-care.ts',
     'src/data/verticals/car-detailing.ts',
+    'src/data/verticals/pressure-washing.ts',
     'src/data/verticals/health.ts',
   ];
   for (const rel of files) {
