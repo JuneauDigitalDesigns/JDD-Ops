@@ -34,8 +34,13 @@ const SAMPLE_URL = {
   x: 'https://x.com/sampleroofing',
   other: 'https://example.com/sample-roofing',
 };
-/** Platforms with no vetted mark: Simple Icons removed LinkedIn at LinkedIn's request. */
-const NO_VETTED_MARK = ['linkedin'];
+/** Platforms with no vetted mark. Simple Icons removed LinkedIn at LinkedIn's request. Google
+ *  allows its G beside a link to a Business Profile only in full colour, never recoloured
+ *  (partnermarketinghub.withgoogle.com, "How to show Google's brand"), and Simple Icons' G is one
+ *  colour, so a Google profile keeps the footer's neutral symbol. Simple Icons' Nextdoor is the
+ *  full "nextdoor" wordmark in a 24 by 24 box, which at footer size draws as an unreadable line
+ *  (seen in the browser, 2026-11-17), so Nextdoor keeps the neutral symbol too. */
+const NO_VETTED_MARK = ['linkedin', 'google', 'nextdoor']; // in the lead card's order
 
 test('the marks are Simple Icons\' own files, vendored at one pinned version, unmodified', () => {
   assert.match(SIMPLE_ICONS_VERSION, /^\d+\.\d+\.\d+$/, 'an exact version, never a range');
@@ -79,6 +84,16 @@ test('every platform the lead card offers has its mark, except the pinned few wi
   // A look-alike host is not the brand.
   assert.equal(brandMarkFor({ kind: 'other', url: 'https://notyoutube.com/@x' }), null);
   assert.equal(brandMarkFor({ kind: 'other', url: 'https://youtubeXcom.example/@x' }), null);
+});
+
+test("Google's G is never drawn in one colour: not by kind, not by address", () => {
+  // Google: "Always use the full-color Google G" and never change its colour (2026-11-17).
+  assert.ok(!('google' in BRAND_MARKS), 'a single-colour G is in the marks');
+  for (const url of ['https://g.page/sampleroofing', 'https://maps.google.com/?cid=1', 'https://www.google.com/maps/place/x', 'https://goo.gl/maps/x']) {
+    assert.equal(brandMarkFor({ kind: 'google', url }), null, url);
+    assert.equal(brandMarkFor({ kind: 'other', url }), null, url);
+  }
+  assert.ok(!/google/i.test(read('../scripts/vendor-brand-marks.mjs').match(/export const SLUGS = \{[\s\S]*?\};/)[0]), 'the vendoring script still takes the G');
 });
 
 test('a mark is drawn as published: square, unstretched, one colour, decorative', () => {

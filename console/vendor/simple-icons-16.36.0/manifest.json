@@ -21,18 +21,6 @@
       "source": "https://www.yelp.com/brand",
       "guidelines": "https://www.yelp.com/brand"
     },
-    "google": {
-      "title": "Google",
-      "hex": "4285F4",
-      "source": "https://partnermarketinghub.withgoogle.com",
-      "guidelines": "https://about.google/brand-resource-center/brand-elements/"
-    },
-    "nextdoor": {
-      "title": "Nextdoor",
-      "hex": "8ED500",
-      "source": "https://about.nextdoor.com/us-media/",
-      "guidelines": null
-    },
     "youtube": {
       "title": "YouTube",
       "hex": "FF0000",

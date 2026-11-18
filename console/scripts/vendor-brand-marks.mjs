@@ -14,14 +14,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const SIMPLE_ICONS_VERSION = '16.36.0';
-/** Simple Icons slug → its title there. Only brands Simple Icons carries: LinkedIn, BBB, Angi and
- *  Google Business Profile's own icon aren't in it, so they have no mark here. */
+/** Simple Icons slug → its title there. Only brands Simple Icons carries: LinkedIn, BBB and Angi
+ *  aren't in it. Google is left out on purpose: it allows its G only in full colour, never
+ *  recoloured, and this G is one colour. Nextdoor's is its
+ *  wordmark, unreadable at footer size (lib/brandMarks.tsx). */
 export const SLUGS = {
   facebook: 'Facebook',
   instagram: 'Instagram',
   yelp: 'Yelp',
-  google: 'Google',
-  nextdoor: 'Nextdoor',
   youtube: 'YouTube',
   tiktok: 'TikTok',
   x: 'X',

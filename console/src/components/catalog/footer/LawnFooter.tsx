@@ -25,8 +25,9 @@ import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
 
 /** D11 heading, approved word for word by Xander on 2026-11-10. */
 const FIND_US_ON = 'Find us on';
-/** The plain symbol for a profile with no brand mark (lib/brandMarks.tsx): BBB, Angi, anything else. */
-const PROFILE_SYMBOL: Partial<Record<ProfileKind, Icon>> = { bbb: SealCheck, angi: HouseLine };
+/** The plain symbol for a profile with no brand mark (lib/brandMarks.tsx): Google Business Profile
+ *  (Google allows its G only in full colour), BBB, Angi, anything else. */
+const PROFILE_SYMBOL: Partial<Record<ProfileKind, Icon>> = { google: MapPin, bbb: SealCheck, angi: HouseLine };
 
 export const meta = {
   id: 'lawn-footer',
