@@ -291,6 +291,20 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
       } as SiteContent['images'],
     };
   }
+  // Photos chosen per section in the board's Site preview (2026-11-18, lib/leadPreviewPhotos.ts):
+  // each wins over the lead's scanned photos, the Unsplash pick and the placeholder, for its
+  // section only. Preview only.
+  const chosen = lead.previewPhotos ?? {};
+  if (Object.keys(chosen).length) {
+    const images = { ...content.images } as SiteContent['images'];
+    if (chosen.hero) images.hero = { ...images.hero, portrait: chosen.hero.url, slides: [{ url: chosen.hero.url, alt: '' }] };
+    if (chosen.about) images.about = { ...images.about, feature: chosen.about.url };
+    const items = ((content.services?.items ?? []) as unknown as Record<string, unknown>[]).map((it) => {
+      const own = chosen[`service:${String(it.slug ?? '')}`];
+      return own ? { ...it, image: { url: own.url, alt: String(it.t ?? '') } } : it;
+    });
+    content = { ...content, images, services: { ...content.services, items: items as unknown as SiteContent['services']['items'] } };
+  }
   content = fillImagePlaceholders(content, vertical).content;
 
   // The mock service and town pages, filled from the template (Xander, 2026-11-15, option A: no
@@ -373,7 +387,8 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     content,
     services,
     towns,
-    stockPhoto: photos.length ? null : lead.stockPhoto ?? null,
+    // No credit once the hero shows a photo chosen for it (2026-11-18): the stock photo isn't shown.
+    stockPhoto: photos.length || lead.previewPhotos?.hero ? null : lead.stockPhoto ?? null,
     counts: { facts: factCount, photos: photos.length, reviews: items.length, towns: townList.length, services: leadServices.length },
   };
 }

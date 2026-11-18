@@ -237,17 +237,13 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, previewSlug, call, siteUrl, onClose, onPatch, onReplace, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false,
+  lead, call, siteUrl, onClose, onPatch, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false,
 }: {
   lead: QueuedLead;
-  /** The lead's preview address on the board (lib/leadSlug.ts). */
-  previewSlug?: string;
   call: DemoCall | null;
   siteUrl: string;
   onClose: () => void;
   onPatch: (patch: ModalPatch) => Promise<void>;
-  /** The server's copy of this lead after a scan (POST /api/leads/scan returns the whole lead). */
-  onReplace: (lead: QueuedLead) => void;
   onDelete: (id: string) => Promise<void>;
   /** Navigate to /calendar with this lead's details prefilled. Board owns navigation. */
   onAddToCalendar: () => void;
@@ -788,11 +784,8 @@ export default function LeadModal({
               <SalesTool
                 key="sales-tool"
                 lead={lead}
-                previewSlug={previewSlug}
                 planInterest={lead.planInterest}
                 onSetPlan={(p) => run({ planInterest: p })}
-                onPatch={(p) => run(p)}
-                onReplace={onReplace}
                 onAddToCalendar={onAddToCalendar}
                 onClose={() => tool('close')}
                 overlay={toolOverlay}

@@ -49,6 +49,9 @@ const CHANGES = {
   services: [{ services: ['Roof Repair', 'Gutters'] }, /^Service added: Gutters$/],
   scanDismissed: [{ scanDismissed: ['service:Roof Leaks'] }, /^Scanned item removed: Roof Leaks$/],
   colorPreset: [{ colorPreset: null }, /^Colors set to /],
+  // 2026-11-18: the board's star and the Site preview window's section photos.
+  starred: [{ starred: true }, /^Marked as a top contender$/],
+  previewPhotos: [{ previewPhotos: { hero: { kind: 'link', url: 'https://example.com/hero.jpg' } } }, /^Preview photo set: Hero$/],
   googleRating: [{ googleRating: 4.8 }, /^Google rating corrected: "4\.5" → "4\.8"$/],
   googleReviewCount: [{ googleReviewCount: 126 }, /^Google reviews corrected: "100" → "126"$/],
   socialPages: [{ socialPages: [{ platform: 'facebook', url: 'https://www.facebook.com/a' }, { platform: 'instagram', url: 'https://www.instagram.com/a' }] }, /^Social page added: Instagram$/],
@@ -149,7 +152,8 @@ test('every lead route that writes a lead or its files writes activity with it',
 });
 
 test('every copy on the card records an event, or is named with why not; every request goes to a covered route', () => {
-  const CARD = ['components/leads/LeadModal.tsx', 'components/leads/BusinessTab.tsx', 'components/leads/LeadFiles.tsx', 'components/leads/NotesEditor.tsx', 'components/leads/SitePreviewTab.tsx', 'components/leads/SalesTool.tsx', 'components/leads/ScriptTab.tsx', 'components/leads/GoogleRatingField.tsx'];
+  // The card, and since 2026-11-18 the board's Site preview window, its section photos and the star.
+  const CARD = ['components/leads/LeadModal.tsx', 'components/leads/BusinessTab.tsx', 'components/leads/LeadFiles.tsx', 'components/leads/NotesEditor.tsx', 'components/leads/SitePreviewTab.tsx', 'components/leads/SalesTool.tsx', 'components/leads/ScriptTab.tsx', 'components/leads/GoogleRatingField.tsx', 'components/leads/BoardSitePreview.tsx', 'components/leads/PreviewPhotos.tsx', 'components/leads/LeadCard.tsx'];
   /** Copies that change nothing about the lead, and why they aren't in its trail. */
   const COPY_NOT_RECORDED = {
     shownPhone: "the lead's own phone number, copied to dial it: nothing is sent or changed",
@@ -165,7 +169,7 @@ test('every copy on the card records an event, or is named with why not; every r
     }
   }
   // The card's requests: each to a route the tests above cover.
-  const COVERED = [/^'\/api\/leads'$/, /^`\/api\/leads\/\$\{leadId\}\/files\?purpose=note`$/, /^base$/, /^`\$\{base\}\/\$\{id\}`$/, /^'\/api\/leads\/scan'$/, /^'\/api\/leads\/stock-photo'$/];
+  const COVERED = [/^'\/api\/leads'$/, /^`\/api\/leads\/\$\{leadId\}\/files\?purpose=(note|preview)`$/, /^base$/, /^`\$\{base\}\/\$\{id\}`$/, /^'\/api\/leads\/scan'$/, /^'\/api\/leads\/stock-photo'$/];
   for (const rel of CARD) {
     for (const m of read(rel).matchAll(/fetch\(([^,)]+)/g)) {
       assert.ok(COVERED.some((r) => r.test(m[1].trim())), `${rel}: fetch(${m[1].trim()}) goes to a route this test doesn't cover`);

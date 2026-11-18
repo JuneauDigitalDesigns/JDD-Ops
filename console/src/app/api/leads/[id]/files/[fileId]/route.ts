@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { isLoopback } from '@/lib/loopback';
 import { deleteLeadFile, fileHeaders, isFileId, isLeadId, readLeadFile } from '@/lib/leadFiles';
 import { appendAudit } from '@/lib/audit';
-import { leadQueueConfigured, patchLead } from '@/lib/leadQueue';
+import { getLead, leadQueueConfigured, patchLead } from '@/lib/leadQueue';
 import { ACTIVITY_TEXT } from '@/lib/leadActivity';
+import { previewPhotosActivity, withoutFile } from '@/lib/leadPreviewPhotos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,10 +31,18 @@ export async function DELETE(req: Request, { params }: { params: { id: string; f
   if (!isLeadId(params.id) || !isFileId(params.fileId)) return NextResponse.json({ error: 'not-found' }, { status: 404 });
   const had = deleteLeadFile(params.id, params.fileId);
   if (!had) return NextResponse.json({ error: 'not-found' }, { status: 404 });
-  // The lead's trail (lib/leadActivity.ts). Best effort: the file is already gone.
+  // The lead's trail (lib/leadActivity.ts). Best effort: the file is already gone. A preview section
+  // that showed it (lib/leadPreviewPhotos.ts) goes back to its stock photo, in the same write.
   if (leadQueueConfigured()) {
-    await patchLead(params.id, { activity: { kind: 'file', text: ACTIVITY_TEXT.fileRemoved } })
-      .catch((e) => console.error('[/api/leads/files] trail not written', e instanceof Error ? e.message : 'unknown'));
+    try {
+      const lead = await getLead(params.id);
+      const photos = lead ? withoutFile(lead.previewPhotos, params.fileId) : null;
+      const names = [...(lead?.services ?? []), ...(lead?.scan?.services ?? []).map((s) => s.value)];
+      const cleared = photos && lead ? previewPhotosActivity(lead.previewPhotos, photos, names) : [];
+      await patchLead(params.id, { activity: [{ kind: 'file', text: ACTIVITY_TEXT.fileRemoved }, ...cleared], previewPhotos: photos ?? undefined });
+    } catch (e) {
+      console.error('[/api/leads/files] trail not written', e instanceof Error ? e.message : 'unknown');
+    }
   }
   appendAudit({
     slug: 'leads',

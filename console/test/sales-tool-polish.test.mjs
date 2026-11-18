@@ -17,9 +17,11 @@ const SRC = fileURLToPath(new URL('../src', import.meta.url));
 const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const code = (rel) => read(rel).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
 
-test('the Site preview tab has no footer line under "Preview their site"', () => {
-  const tool = code('components/leads/SalesTool.tsx');
-  assert.match(tool, /\{tab !== 'preview' && \(\s*<div className="border-t border-rule px-4 py-2 text-\[11\.5px\] text-fg3">\{UI\.hint\}<\/div>/);
+test('the Site preview has no footer line under "Preview their site"', () => {
+  // It moved to the board's Site preview window (2026-11-18), which ends on the Preview section;
+  // the sales tool's hint line now shows on every one of its tabs.
+  assert.ok(!/UI\.hint/.test(code('components/leads/BoardSitePreview.tsx')));
+  assert.match(code('components/leads/SalesTool.tsx'), /<\/div>\n+ {6}<div className="border-t border-rule px-4 py-2 text-\[11\.5px\] text-fg3">\{UI\.hint\}<\/div>\n {4}<\/motion\.aside>/);
 });
 
 test('a review saves only from its Save button, enabled once complete and ticked', () => {
@@ -71,7 +73,7 @@ test('the Preview site section sits flush with the panel bottom, whatever the sc
   // A sticky child stops at its scroll container's padding edge: bottom-0 in a p-4 body floated
   // 16px up while there was more to scroll. -bottom-4 meets the edge; mt-auto pins a short tab.
   assert.match(tab, /className="sticky -bottom-4 -mx-4 -mb-4 mt-auto flex flex-col/);
-  assert.match(code('components/leads/SalesTool.tsx'), /className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto p-4"/);
+  assert.match(code('components/leads/BoardSitePreview.tsx'), /className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto p-4"/);
 });
 
 test('the button reads "Preview site"', () => {

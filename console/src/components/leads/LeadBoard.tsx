@@ -13,14 +13,16 @@
 // midpoint of its two new neighbours, so reordering touches exactly ONE record instead of
 // reindexing a column.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DndContext, DragOverlay, PointerSensor, closestCorners, useDroppable, useSensor, useSensors,
+  DndContext, DragOverlay, MeasuringStrategy, PointerSensor, useDroppable, useSensor, useSensors,
   type DragEndEvent, type DragOverEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CaretRight, Tray } from '@phosphor-icons/react';
 import { orderAt, renormalise } from '@/lib/kanban';
+import { edgeScrollStep } from '@/lib/boardAutoScroll';
+import { boardCollision } from '@/lib/boardCollision';
 import { LEAD_COLOR, LEAD_LABEL, isUnseen } from '@/lib/lead-meta';
 import { BOARD_STAGES, dropAction } from '@/lib/leadStages';
 import { BOARD } from '@/lib/lead-board-copy';
@@ -57,7 +59,10 @@ function Column({
   return (
     <div
       ref={setNodeRef}
-      className="flex min-w-[236px] flex-1 flex-col rounded-[14px] border transition-colors"
+      data-board-column={stage}
+      // Full height always (2026-11-18): a card can be dropped on any column whatever the scroll of
+      // the one it came from. Its cards scroll inside it.
+      className="flex h-full min-h-0 min-w-[236px] flex-1 flex-col rounded-[14px] border transition-colors"
       style={{
         borderColor: over ? (client ? 'var(--ok)' : 'var(--accent)') : 'var(--rule)',
         borderWidth: over ? 1.5 : 1,
@@ -87,7 +92,7 @@ function Column({
       </div>
       <div className="mx-3 h-[3px] rounded-[3px]" style={{ background: LEAD_COLOR[stage], opacity: stage === 'contacted' ? 0.55 : 1 }} />
       {client && <p className="px-3 pt-2 text-[11.5px] text-fg3">{BOARD.clientNote}</p>}
-      <div className="flex min-h-[140px] flex-col gap-[9px] p-2.5">
+      <div data-col-scroll="" className="no-scrollbar flex min-h-0 flex-1 flex-col gap-[9px] overflow-y-auto p-2.5">
         {hint && (
           <span
             className="self-center rounded-full px-[11px] py-[3px] text-xs font-semibold"
@@ -180,6 +185,42 @@ export default function LeadBoard({
 
   const cols = draft ?? committed;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  /**
+   * Edge scrolling while a card is dragged (2026-11-18, lib/boardAutoScroll.ts): near the top or
+   * bottom of the column under the pointer scrolls that column, near the board's left or right
+   * scrolls the board. Every frame of the drag, from the last pointer position.
+   */
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!activeId) return;
+    let pointer: { x: number; y: number } | null = null;
+    const onMove = (e: PointerEvent) => { pointer = { x: e.clientX, y: e.clientY }; };
+    window.addEventListener('pointermove', onMove);
+    let frame = 0;
+    const tick = () => {
+      const board = boardRef.current;
+      if (pointer && board) {
+        const b = board.getBoundingClientRect();
+        if (pointer.y >= b.top && pointer.y <= b.bottom) board.scrollLeft += edgeScrollStep(pointer.x, b.left, b.right);
+        const column = [...board.querySelectorAll<HTMLElement>('[data-board-column]')].find((c) => {
+          const r = c.getBoundingClientRect();
+          return pointer!.x >= r.left && pointer!.x <= r.right;
+        });
+        const list = column?.querySelector<HTMLElement>('[data-col-scroll]');
+        if (list) {
+          const r = list.getBoundingClientRect();
+          list.scrollTop += edgeScrollStep(pointer.y, r.top, r.bottom);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, [activeId]);
   const activeLead = activeId ? byId.get(activeId) ?? null : null;
 
   const columnOf = useCallback(
@@ -287,7 +328,11 @@ export default function LeadBoard({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={boardCollision}
+      // Our own edge scrolling (above) instead of dnd-kit's, which only scrolls the containers around
+      // where the drag started; and the columns measured on every move, since they scroll mid-drag.
+      autoScroll={false}
+      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
@@ -297,7 +342,9 @@ export default function LeadBoard({
         setDraft(null);
       }}
     >
-      <div className="flex items-start gap-3 overflow-x-auto pb-3">
+      {/* The window's height (2026-11-18): every column runs the full height of the board and
+          scrolls its own cards, so any column takes a drop wherever the others are scrolled. */}
+      <div ref={boardRef} data-board="" className="flex h-full min-h-0 items-stretch gap-3 overflow-x-auto pb-3">
         {BOARD_STAGES.map((stage) => renderColumn(stage))}
         {lostOpen
           ? renderColumn('lost', () => toggleLost(false))

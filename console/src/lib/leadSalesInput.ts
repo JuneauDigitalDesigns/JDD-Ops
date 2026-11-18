@@ -23,7 +23,8 @@ import { SALES_ACTIVITY, SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { colorPresetById } from '@/data/palette-presets';
 import { parseGoogleRating, parseGoogleReviewCount } from '@/lib/cold-call-script';
 import { parseSocialPages } from '@/lib/leadSocialPages';
-import { colorPresetActivity, corrected, dismissedActivity, servicesActivity, socialActivity } from '@/lib/leadActivity';
+import { ACTIVITY_TEXT, colorPresetActivity, corrected, dismissedActivity, servicesActivity, socialActivity } from '@/lib/leadActivity';
+import { parsePreviewPhotos, previewPhotosActivity } from '@/lib/leadPreviewPhotos';
 
 export interface SalesBody {
   websiteUrl?: unknown;
@@ -39,6 +40,10 @@ export interface SalesBody {
   googleRating?: unknown;
   googleReviewCount?: unknown;
   socialPages?: unknown;
+  /** The preview's section photos (lib/leadPreviewPhotos.ts), the whole set. */
+  previewPhotos?: unknown;
+  /** The board's top contender star. */
+  starred?: unknown;
 }
 
 type Out = { ok: true; patch: LeadPatch; activity: { kind: string; text: string }[] } | { ok: false; error: string };
@@ -231,6 +236,18 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
     if (!s.ok) return { ok: false, error: s.error };
     patch.socialPages = s.pages;
     activity.push(...socialActivity(existing.socialPages ?? [], s.pages));
+  }
+  // The preview's section photos and the board's star (2026-11-18), each in the trail.
+  if (body.previewPhotos !== undefined) {
+    const p = parsePreviewPhotos(body.previewPhotos, existing.id);
+    if (!p.ok) return { ok: false, error: p.error };
+    patch.previewPhotos = p.photos;
+    activity.push(...previewPhotosActivity(existing.previewPhotos, p.photos, [...(existing.services ?? []), ...(existing.scan?.services ?? []).map((s) => s.value)]));
+  }
+  if (body.starred !== undefined) {
+    if (typeof body.starred !== 'boolean') return { ok: false, error: 'starred must be true or false.' };
+    patch.starred = body.starred;
+    if (body.starred !== Boolean(existing.starred)) activity.push({ kind: 'star', text: body.starred ? ACTIVITY_TEXT.starOn : ACTIVITY_TEXT.starOff });
   }
   return { ok: true, patch, activity };
 }

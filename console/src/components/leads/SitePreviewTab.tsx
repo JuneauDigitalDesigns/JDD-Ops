@@ -1,6 +1,8 @@
 'use client';
-// The sales tool's first tab (mockup v3.3, Xander 2026-11-14): their website and its permitted
-// scan, the reviews typed in for them, then "Preview their site".
+// The lead's site preview panel (mockup v3.3, Xander 2026-11-14): their website and its permitted
+// scan, the reviews typed in for them, then "Preview their site". It was the sales tool's first tab;
+// since 2026-11-18 it lives in the board's Site preview (BoardSitePreview), with the photos for the
+// preview's sections above the Preview button.
 //
 // The scan is the only step that costs anything: it runs only on a click, once per click, and only
 // with the owner's-OK tick (POST /api/leads/scan refuses without it). Its failures are shown by
@@ -87,12 +89,14 @@ function sameReview(saved: LeadReview | undefined, draft: LeadReview): boolean {
 }
 
 export default function SitePreviewTab({
-  lead, onPatch, onReplace, onOpenPreview,
+  lead, onPatch, onReplace, onOpenPreview, children,
 }: {
   lead: QueuedLead;
   onPatch: (p: SalesPatch) => Promise<void>;
   onReplace: (lead: QueuedLead) => void;
   onOpenPreview: () => void;
+  /** More sections above the Preview button: the board's photos for the preview (2026-11-18). */
+  children?: React.ReactNode;
 }) {
   const [site, setSite] = useState(lead.websiteUrl ?? '');
   useEffect(() => setSite(lead.websiteUrl ?? ''), [lead.websiteUrl]);
@@ -460,6 +464,8 @@ export default function SitePreviewTab({
           </div>
         </div>
       </section>
+
+      {children}
 
       {/* ── Preview ── */}
       <div className="sticky -bottom-4 -mx-4 -mb-4 mt-auto flex flex-col gap-1.5 border-t border-rule px-4 py-3" style={{ background: 'var(--panel-2)' }}>

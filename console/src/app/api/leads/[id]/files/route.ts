@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic';
  *   GET  → { files }                 the list, newest first
  *   POST → { file, url }             one file; the body is its bytes, `x-file-name` its name
  *          ?purpose=note             an image for Notes: a raster image or nothing
+ *          ?purpose=preview          a photo for a preview section (2026-11-18): the same rule
  * Loopback only, here as well as in the middleware: the middleware leaves GET alone.
  * Errors come back as a short code (`type`, `size`, `count`, `image-only`, ...) the card words.
  */
@@ -31,7 +32,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!leadQueueConfigured()) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
   if (!(await getLead(params.id))) return NextResponse.json({ error: 'no-lead' }, { status: 404 });
 
-  const imageOnly = new URL(req.url).searchParams.get('purpose') === 'note';
+  const purpose = new URL(req.url).searchParams.get('purpose');
+  const imageOnly = purpose === 'note' || purpose === 'preview';
   let name = '';
   try {
     name = decodeURIComponent(req.headers.get('x-file-name') ?? '');
@@ -51,14 +53,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   await patchLead(params.id, {
     activity: {
       kind: 'file',
-      text: imageOnly ? ACTIVITY_TEXT.noteImageAdded(sizeText(out.file.size)) : ACTIVITY_TEXT.fileAttached(fileKindText(out.file.ext), sizeText(out.file.size)),
+      text:
+        purpose === 'preview' ? ACTIVITY_TEXT.previewImageUploaded(sizeText(out.file.size))
+        : purpose === 'note' ? ACTIVITY_TEXT.noteImageAdded(sizeText(out.file.size))
+        : ACTIVITY_TEXT.fileAttached(fileKindText(out.file.ext), sizeText(out.file.size)),
     },
   }).catch((e) => console.error('[/api/leads/files] trail not written', e instanceof Error ? e.message : 'unknown'));
   appendAudit({
     slug: 'leads',
     action: 'lead.file.add',
     ok: true,
-    summary: imageOnly ? 'Image added to a lead’s notes' : 'File attached to a lead',
+    summary: purpose === 'preview' ? 'Photo uploaded for a lead’s preview' : imageOnly ? 'Image added to a lead’s notes' : 'File attached to a lead',
     // Ids and the size only, never the name.
     detail: { leadId: params.id, fileId: out.file.id, size: out.file.size },
   });

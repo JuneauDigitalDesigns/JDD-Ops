@@ -90,6 +90,8 @@ export function stockQuery(lead: QueuedLead): string {
 /** A lead whose preview wants a stock photo: none of its own, and no pick for today's search. */
 export function needsStockPhoto(lead: QueuedLead): boolean {
   if (leadFacts(lead).photos.length > 0) return false;
+  // A hero photo chosen in the board's Site preview (2026-11-18) replaces the Unsplash pick: no search.
+  if (lead.previewPhotos?.hero) return false;
   return !lead.stockPhoto || lead.stockPhoto.query !== stockQuery(lead);
 }
 

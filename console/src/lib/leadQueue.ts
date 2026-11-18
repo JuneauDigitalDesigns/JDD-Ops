@@ -145,6 +145,10 @@ export interface LeadPatch {
   googleReviewCount?: number;
   /** The whole list (lib/leadSocialPages.ts). Absent leaves the stored pages alone. */
   socialPages?: LeadSocialPage[];
+  /** The whole set of section photos (lib/leadPreviewPhotos.ts), as parsed. Absent leaves them alone. */
+  previewPhotos?: QueuedLead['previewPhotos'];
+  /** The top contender star. */
+  starred?: boolean;
   /** Appended to the trail. Callers describe the change; this file timestamps it. Accepts one or many. */
   activity?: { kind: string; text: string } | { kind: string; text: string }[];
 }
@@ -197,6 +201,8 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.photosRejected !== undefined) next.photosRejected = patch.photosRejected;
   if (patch.colorPreset !== undefined) next.colorPreset = patch.colorPreset;
   if (patch.stockPhoto !== undefined) next.stockPhoto = patch.stockPhoto;
+  if (patch.previewPhotos !== undefined) next.previewPhotos = patch.previewPhotos;
+  if (patch.starred !== undefined) next.starred = patch.starred;
   // Only a valid number is ever written: a missing or blank value leaves the stored one as it is.
   applyGoogleNumbers(next, patch);
   applySocialPages(next, patch);
