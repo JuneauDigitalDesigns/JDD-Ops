@@ -39,6 +39,8 @@ import { RATING_UI } from '@/lib/googleRatingInput';
 import GoogleRatingField from './GoogleRatingField';
 import LeadFiles from './LeadFiles';
 import TodoTab from './TodoTab';
+import CopyButton from './CopyButton';
+import { COPY_UI } from '@/lib/leadCopy';
 import { TODO_UI, openTaskCount, type TaskOp } from '@/lib/leadTasks';
 
 const PLAN_LABEL: Record<string, string> = {
@@ -94,7 +96,7 @@ function signupUrl(siteUrl: string, plan: string | null): string {
  * keystroke.
  */
 function EditField({
-  label, value, type = 'text', inputMode, format, valid, onSave, missingLabel, autoEdit,
+  label, value, type = 'text', inputMode, format, valid, onSave, missingLabel, autoEdit, copy,
 }: {
   label: string;
   value: string | undefined | null;
@@ -107,6 +109,8 @@ function EditField({
   onSave: (v: string | null) => void;
   missingLabel?: string;
   autoEdit?: boolean;
+  /** A copy button after the value (2026-11-18): the value itself still opens the edit. */
+  copy?: { text: string | null | undefined; label: string };
 }) {
   // What the field shows for the stored value: formatted when it has a format. Opening and
   // closing the field without a change saves nothing, even when that differs from the stored text.
@@ -189,13 +193,16 @@ function EditField({
     <div className={ROW} data-edit-field="">
       {labelEl}
       {value ? (
-        <button
-          type="button"
-          onClick={() => { setDraft(shown); setEditing(true); }}
-          className="w-full cursor-text text-left text-xs text-fg hover:opacity-70"
-        >
-          {shown}
-        </button>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => { setDraft(shown); setEditing(true); }}
+            className="min-w-0 cursor-text truncate text-left text-xs text-fg hover:opacity-70"
+          >
+            {shown}
+          </button>
+          {copy?.text && <CopyButton text={copy.text} label={copy.label} />}
+        </div>
       ) : (
         <button
           type="button"
@@ -609,10 +616,11 @@ export default function LeadModal({
                       value={lead.businessName}
                       autoEdit={startEditing === 'businessName'}
                       onSave={(v) => { if (v) run({ businessName: v }); }}
+                      copy={{ text: lead.businessName, label: COPY_UI.business }}
                     />
                     <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
                     <EditField label="Phone" value={lead.phone} type="tel" format={typePhone} valid={isCompleteUsPhone} onSave={(v) => { if (v) run({ phone: v }); }} />
-                    <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
+                    <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} copy={{ text: lead.email, label: COPY_UI.email }} />
                   </section>
 
                   <section data-plan="">

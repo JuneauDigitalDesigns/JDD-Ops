@@ -7,12 +7,16 @@
 // - The number beside them is a box for a precise rating (4.7): it saves on blur or Enter.
 // - The count is a whole-number box with up and down arrows that step it and save.
 // The save rules are lib/googleRatingInput.ts: a blank never saves, an invalid value is refused.
+// - A copy button after the rating and after "reviews" (2026-11-18) copies the saved number alone
+//   ("4.8", "127"): lib/leadCopy.ts. The boxes stay where you edit.
 // No placeholder numbers: an empty box must never look like a rating the business has.
 
 import { useEffect, useRef, useState } from 'react';
 import { CaretDown, CaretUp, Star } from '@phosphor-icons/react';
 import { formatRating } from '@/lib/cold-call-script';
 import { RATING_UI, commitRating, commitReviewCount, starFill, stepReviewCount, stepStars } from '@/lib/googleRatingInput';
+import { COPY_UI, ratingCopy, reviewCountCopy } from '@/lib/leadCopy';
+import CopyButton from './CopyButton';
 
 const STAR_GOLD = '#f4b400';
 const BOX = 'h-7 rounded-[7px] border bg-transparent px-1.5 text-xs tabular-nums outline-none focus:border-[var(--accent)]';
@@ -131,6 +135,7 @@ export default function GoogleRatingField({ rating, count, onRating, onCount }: 
         className={`${BOX} w-[42px] font-semibold`}
         style={{ borderColor: ratingBad ? 'var(--danger)' : 'var(--rule)' }}
       />
+      {ratingCopy(rating) && <CopyButton text={ratingCopy(rating)!} label={COPY_UI.rating} />}
 
       <span className="text-fg3" aria-hidden="true">·</span>
 
@@ -162,6 +167,7 @@ export default function GoogleRatingField({ rating, count, onRating, onCount }: 
         </span>
       </span>
       <span className="text-fg2">{RATING_UI.reviews(count ?? null)}</span>
+      {reviewCountCopy(count) && <CopyButton text={reviewCountCopy(count)!} label={COPY_UI.reviews} />}
     </div>
   );
 }

@@ -156,11 +156,13 @@ test('every lead route that writes a lead or its files writes activity with it',
 
 test('every copy on the card records an event, or is named with why not; every request goes to a covered route', () => {
   // The card, and since 2026-11-18 the board's Site preview window, its section photos and the star.
-  const CARD = ['components/leads/LeadModal.tsx', 'components/leads/BusinessTab.tsx', 'components/leads/LeadFiles.tsx', 'components/leads/NotesEditor.tsx', 'components/leads/SitePreviewTab.tsx', 'components/leads/SalesTool.tsx', 'components/leads/ScriptTab.tsx', 'components/leads/GoogleRatingField.tsx', 'components/leads/BoardSitePreview.tsx', 'components/leads/PreviewPhotos.tsx', 'components/leads/LeadCard.tsx', 'components/leads/TodoTab.tsx'];
+  const CARD = ['components/leads/LeadModal.tsx', 'components/leads/BusinessTab.tsx', 'components/leads/LeadFiles.tsx', 'components/leads/NotesEditor.tsx', 'components/leads/SitePreviewTab.tsx', 'components/leads/SalesTool.tsx', 'components/leads/ScriptTab.tsx', 'components/leads/GoogleRatingField.tsx', 'components/leads/BoardSitePreview.tsx', 'components/leads/PreviewPhotos.tsx', 'components/leads/LeadCard.tsx', 'components/leads/TodoTab.tsx', 'components/leads/CopyButton.tsx'];
   /** Copies that change nothing about the lead, and why they aren't in its trail. */
   const COPY_NOT_RECORDED = {
     shownPhone: "the lead's own phone number, copied to dial it: nothing is sent or changed",
     DEMO_LINE: "JDD's demo number, the same for every lead: not an action on this lead",
+    // CopyButton (2026-11-18): the business name, email, rating, review count, a town or a trade.
+    text: "one of the card's own values, copied to paste elsewhere: nothing is sent or changed, like the phone",
   };
   for (const rel of CARD) {
     const src = read(rel);

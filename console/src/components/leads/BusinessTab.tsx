@@ -12,6 +12,8 @@
 // emptied or broken on a saved row puts the saved one back. Only a row's X removes a page.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CopyButton from './CopyButton';
+import { COPY_UI, townCopy, tradeCopy } from '@/lib/leadCopy';
 import { DotsSixVertical, Star, X } from '@phosphor-icons/react';
 import { VERTICALS } from '@/lib/verticals';
 import { leadFacts } from '@/lib/leadFacts';
@@ -45,6 +47,20 @@ export type SalesPatch = {
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * A trade that is on, with its copy button just after it (2026-11-18, lib/leadCopy.ts). The chip
+ * stays the toggle (or the remove, for a typed-in trade); the copy is a button of its own beside it,
+ * so a click on one never does the other.
+ */
+function CopyableChip({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span data-copy-chip="" className="inline-flex items-center gap-1">
+      {children}
+      <CopyButton text={tradeCopy(label)} label={COPY_UI.value(tradeCopy(label))} />
+    </span>
+  );
+}
 
 function Chip({ on, children, onClick, dashed }: { on?: boolean; dashed?: boolean; children: React.ReactNode; onClick?: () => void }) {
   return (
@@ -314,13 +330,16 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
         <section>
           <h3 className="meta mb-2">Trade</h3>
           <div className="flex flex-wrap gap-1.5">
-            {TRADE_CHIPS.map((v) => (
-              <Chip key={v.id} on={isOn(v.id)} onClick={() => toggleVertical(v.id)}>{v.label}</Chip>
-            ))}
+            {TRADE_CHIPS.map((v) => {
+              const chip = <Chip key={v.id} on={isOn(v.id)} onClick={() => toggleVertical(v.id)}>{v.label}</Chip>;
+              return isOn(v.id) ? <CopyableChip key={v.id} label={v.label}>{chip}</CopyableChip> : chip;
+            })}
             {chips.filter((c): c is { kind: 'custom'; label: string } => c.kind === 'custom').map((c) => (
-              <Chip key={`c-${c.label}`} on onClick={() => onPatch({ trades: chips.filter((x) => !(x.kind === 'custom' && same(x.label, c.label))) })}>
-                {c.label} <X size={10} aria-hidden="true" />
-              </Chip>
+              <CopyableChip key={`c-${c.label}`} label={c.label}>
+                <Chip on onClick={() => onPatch({ trades: chips.filter((x) => !(x.kind === 'custom' && same(x.label, c.label))) })}>
+                  {c.label} <X size={10} aria-hidden="true" />
+                </Chip>
+              </CopyableChip>
             ))}
             <AddBox label={CARD.addNew} placeholder={CARD.tradeName} onAdd={addCustom} />
           </div>
@@ -346,6 +365,7 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
               <span className={pill} style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>
                 <Star size={11} weight="fill" aria-hidden="true" /> {main.value}
                 <span className="text-2xs opacity-75">{SALES_FIELD_LABEL.mainTown}</span>
+                <CopyButton text={townCopy(main.value)} label={COPY_UI.value(townCopy(main.value))} />
                 <button type="button" aria-label={`${CARD.towns}: ${main.value}`} onClick={() => removeTown(main.value, main.from, true)} className="opacity-60 hover:opacity-100"><X size={10} /></button>
               </span>
             )}
@@ -355,6 +375,7 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
                   <Star size={11} aria-hidden="true" />
                 </button>
                 {t.value}
+                <CopyButton text={townCopy(t.value)} label={COPY_UI.value(townCopy(t.value))} />
                 <button type="button" aria-label={`${CARD.towns}: ${t.value}`} onClick={() => removeTown(t.value, t.from, false)} className="opacity-60 hover:opacity-100"><X size={10} /></button>
               </span>
             ))}
