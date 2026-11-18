@@ -42,10 +42,11 @@ test('a "+" badge at the top right of the review form starts a new review', () =
   assert.equal(REVIEW_FORM.newReview, 'New review');
 });
 
-test('the preview’s Areas menu shows a down arrow, like the template’s Services dropdown', () => {
+// Since 2026-11-18 the Areas menu and its down arrow are the template nav's own (#169), the same
+// component as the Services dropdown; the preview draws neither (test/preview-wiring.test.mjs).
+test('the preview’s Areas menu is the template’s own dropdown, not one the preview draws', () => {
   const preview = code('components/leads/preview/LeadSitePreview.tsx');
-  assert.match(preview, /nav a\[href="\/areas"\]::after/);
-  assert.match(preview, /AREAS_CARET_CSS/);
+  assert.ok(!/nav a\[href="\/areas"\]::after|AREAS_CARET_CSS|data-lp-areas/.test(preview));
 });
 
 test('the full-page preview closes from a floating X as well as Esc, and nothing else overlays it', () => {

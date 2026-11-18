@@ -19,10 +19,11 @@
 //   /services/<slug>        the one mock service page, with that service's name
 //   /areas                  the template's "Areas we serve" index
 //   /areas/<slug>           the one mock town page, with that town's name
-// The nav's "Areas" item opens a menu of the lead's towns on a wide window; on a narrow one it opens
-// the index. Both list the towns as the template's areasIndex does: the main city links home (L4)
-// and has no mock page. Every link is a fresh page, as on the live site, so an open phone menu
-// closes even on a link to the page it is on. tel:, mailto:, outside links and forms do nothing.
+// The nav's Areas menu is the template's own (#169, 2026-11-18), built from the preview's town pages;
+// the preview only routes its links, as it routes every link. It used to fake that menu with
+// injected CSS and a menu of its own, because the live navs had none. Every link is a fresh page,
+// as on the live site, so an open phone menu closes even on a link to the page it is on. tel:,
+// mailto:, outside links and forms do nothing.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -33,7 +34,6 @@ import { pageNodes } from '@/app/c/[slug]/build/page-nodes';
 import { verticalServicePage, verticalTemplateFor } from '@/app/c/[slug]/build/vertical-templates';
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
-import { areasIndex } from '@/lib/townLinks';
 import { CLOSE_INSET, closeButtonTop } from '@/lib/previewClose';
 import { creditIconSpot, stockPhotoBase } from '@/lib/stockPhotos';
 import PhotoCreditIcon from './PhotoCreditIcon';
@@ -49,28 +49,6 @@ type Route =
   | { kind: 'spoke'; town: string; service: string };
 /** Previews open now: the Back handling below counts them (see its effect). */
 let openPreviews = 0;
-
-/** Tailwind's lg: the template navs show their desktop links from here up. */
-const LG = 1024;
-
-/**
- * On a wide window the nav's Areas opens a menu here, so it carries the same down arrow as the
- * template's Services dropdown: Phosphor's bold CaretDown at 14px in the nav's soft ink (Xander,
- * 2026-11-15). Below lg the nav is the phone menu, where Areas opens the Areas page, so no arrow.
- */
-const CARET = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E";
-// The link is laid out as one row that never wraps (2026-11-18): as a plain inline link the arrow
-// could drop onto a line of its own under "Areas" and push the word up. Now it sits to the right,
-// inline, about where the Services arrow sits on the client sites.
-const AREAS_CARET_CSS = `
-@media (min-width: ${LG}px) {
-  nav a[href="/areas"] { display: inline-flex; flex-direction: row; align-items: center; white-space: nowrap; }
-  nav a[href="/areas"]::after {
-    content: ""; display: inline-block; flex: none; width: 14px; height: 14px; margin-left: 6px;
-    background: var(--ink-soft, currentColor);
-    -webkit-mask: url("${CARET}") center / contain no-repeat; mask: url("${CARET}") center / contain no-repeat;
-  }
-}`;
 
 function routeOf(href: string): Route | null {
   let path: string;
@@ -132,7 +110,6 @@ export default function LeadSitePreview({
   const [route, setRoute] = useState<Route>({ kind: 'home' });
   // Bumped by every link: the page is drawn anew, as a live site reloads it (the phone menu closes).
   const [visit, setVisit] = useState(0);
-  const [areasMenu, setAreasMenu] = useState<{ left: number; top: number } | null>(null);
   /** The Unsplash credit, open on hover, focus or a tap of its "i". */
   const [creditOpen, setCreditOpen] = useState(false);
   const siteRef = useRef<HTMLDivElement | null>(null);
@@ -177,9 +154,6 @@ export default function LeadSitePreview({
     return null;
   }, [comp, vt, route, model, vertical]);
 
-  // The computer Areas menu: the Areas page's own list (main city home, each other town its page).
-  const areasMenuTowns = useMemo(() => areasIndex(content), [content]);
-
   const nodes = useMemo(() => (page && comp ? pageNodes(page, comp.chrome, categories, content) : []), [page, comp, categories, content]);
 
   // Esc closes, before the sales tool or the lead card see it. The site runs in its own frame, and
@@ -188,18 +162,22 @@ export default function LeadSitePreview({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // A menu of the template's own nav (Services, Areas, the phone menu) is open and has the
+      // focus: the template closes it on Esc and puts the focus back on its button, as on the live
+      // site, so the key goes on to it and the preview stays open.
+      const target = e.target as Element | null;
+      if (!colorsOpenRef.current && target?.closest?.('nav') && siteWin?.document.querySelector('nav [aria-expanded="true"]')) return;
       e.preventDefault();
       e.stopPropagation();
-      // The Colors drawer closes first, then the Areas menu, then the photo credit, then the preview.
+      // The Colors drawer closes first, then the photo credit, then the preview.
       if (colorsOpenRef.current) setColorsOpen(false);
-      else if (areasMenu) setAreasMenu(null);
       else if (creditOpen) setCreditOpen(false);
       else closeRef.current();
     };
     const wins = [window, ...(siteWin && siteWin !== window ? [siteWin] : [])];
     for (const w of wins) w.addEventListener('keydown', onKey, true);
     return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
-  }, [areasMenu, creditOpen, siteWin]);
+  }, [creditOpen, siteWin]);
 
   // The X sits in the exact top-right corner (Xander, 2026-11-15), and moves down only as far as it
   // must to clear a header control it would cover: at phone widths, the template's menu button.
@@ -287,16 +265,6 @@ export default function LeadSitePreview({
     };
   }, [siteWin, nodes, stockBase]);
 
-  // The Areas arrow lives in the frame's own document, beside the template's styles.
-  useEffect(() => {
-    const doc = siteWin?.document;
-    if (!doc || doc.getElementById('lp-areas-caret')) return;
-    const style = doc.createElement('style');
-    style.id = 'lp-areas-caret';
-    style.textContent = AREAS_CARET_CSS;
-    doc.head.appendChild(style);
-  }, [siteWin]);
-
   // Back closes it. Opening adds one history entry, so Back pops that entry and closes the preview
   // without leaving the console page. Closing any other way (Esc) takes the entry off again, so the
   // next Back does what it would have before the preview opened. Next 14.2 copies its own state into
@@ -323,7 +291,6 @@ export default function LeadSitePreview({
 
   // Each page opens at its top.
   useEffect(() => {
-    setAreasMenu(null);
     setCreditOpen(false);
     siteRef.current?.ownerDocument.defaultView?.scrollTo(0, 0);
   }, [route, visit]);
@@ -333,35 +300,17 @@ export default function LeadSitePreview({
     setVisit((v) => v + 1);
   }
 
+  // Every link becomes a preview page: the nav's own Areas link and its menu's town links included.
+  // Buttons (the template's menu buttons) are left alone, so its menus open as on the live site.
   function onClickCapture(e: ReactMouseEvent<HTMLDivElement>) {
-    const target = e.target as HTMLElement;
-    const a = target.closest('a');
-    if (!a) {
-      if (areasMenu && !target.closest('[data-lp-areas]')) setAreasMenu(null);
-      return;
-    }
+    const a = (e.target as HTMLElement).closest('a');
+    if (!a) return;
     const href = a.getAttribute('href') ?? '';
     e.preventDefault();
     if (!href || /^(tel|mailto|sms):/i.test(href) || href.startsWith('#')) return;
     const r = routeOf(href);
     if (!r) return;
-    const win = a.ownerDocument.defaultView;
-    const wide = (win?.innerWidth ?? 0) >= LG;
-    if (r.kind === 'areas' && wide && a.closest('nav') && model.towns.length) {
-      const rect = a.getBoundingClientRect();
-      setAreasMenu(areasMenu ? null : { left: rect.left, top: rect.bottom + 8 });
-      return;
-    }
     go(r);
-  }
-
-  function onMouseOverCapture(e: ReactMouseEvent<HTMLDivElement>) {
-    const a = (e.target as HTMLElement).closest('a');
-    if (!a || !a.closest('nav') || a.getAttribute('href') !== '/areas' || !model.towns.length) return;
-    const win = a.ownerDocument.defaultView;
-    if ((win?.innerWidth ?? 0) < LG) return;
-    const rect = a.getBoundingClientRect();
-    setAreasMenu({ left: rect.left, top: rect.bottom + 8 });
   }
 
   const frame = (
@@ -377,7 +326,6 @@ export default function LeadSitePreview({
         ref={attachSite}
         data-lp-site=""
         onClickCapture={onClickCapture}
-        onMouseOverCapture={onMouseOverCapture}
         onSubmitCapture={(e) => e.preventDefault()}
         className="relative min-h-screen bg-bg font-sans text-ink"
       >
@@ -385,29 +333,6 @@ export default function LeadSitePreview({
             export does, so the template's sticky nav pins to the page. The key still changes on
             every visit, so each link draws the page anew. */}
         {nodes.map((n) => <Fragment key={`${visit}-${n.key}`}>{n.node}</Fragment>)}
-        {areasMenu && (
-          <div
-            data-lp-areas=""
-            onMouseLeave={() => setAreasMenu(null)}
-            className="fixed z-[60] min-w-[260px] rounded-[14px] border border-rule bg-bg p-2 shadow-[0_24px_48px_-18px_rgba(0,0,0,0.35)]"
-            style={{ left: areasMenu.left, top: areasMenu.top }}
-          >
-            <div className="px-3 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-inkSoft">{PREVIEW.areasWeServe}</div>
-            <ul>
-              {areasMenuTowns.map((t) => (
-                <li key={t.town}>
-                  {t.href ? (
-                    <a href={t.href} className="block whitespace-nowrap rounded-[8px] px-3 py-[10px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-bgSoft hover:text-accent">
-                      {t.town}
-                    </a>
-                  ) : (
-                    <span className="block whitespace-nowrap px-3 py-[10px] text-[14.5px] font-semibold text-inkSoft">{t.town}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
     </PreviewFrame>
   );

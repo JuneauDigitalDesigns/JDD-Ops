@@ -262,14 +262,16 @@ test('with no photo kept, the photo line reads "{n} left out" and there is no "0
 
 // L4, and Xander 2026-11-14 after #118: the main city links home and never gets a mock town page.
 // The phone view's Areas page already did (the template's areasIndex); the computer menu opened one.
-test('the main town goes Home from the computer Areas menu, as from the Areas page', () => {
+// Since 2026-11-18 the computer Areas menu is the template nav's own (#169), which lists the site's
+// town pages, as on a live site; the main town has none (L4). The preview's own menu, which listed
+// the main town going Home, is gone (test/preview-wiring.test.mjs). The Areas page still does.
+test('the main town goes Home from the Areas page, and has no mock town page', () => {
   const p = buildLeadPreview(FULL);
   assert.ok(!p.towns.some((t) => t.town === 'Kissimmee'), 'no mock page for the main town');
   const index = areasIndex(p.content);
   assert.deepEqual(index.map((t) => [t.town, t.href]), [['Kissimmee', '/'], ['St. Cloud', `/areas/${p.towns[0].slug}`], ['Celebration', `/areas/${p.towns[1].slug}`]]);
   const preview = read('components/leads/preview/LeadSitePreview.tsx');
-  assert.match(preview, /areasIndex\(content\)/, 'the menu is the Areas page\'s own list');
-  assert.ok(!/model\.towns\.map\(/.test(preview), 'the menu is not drawn from the mock town pages');
+  assert.ok(!/areasIndex\(content\)|model\.towns\.map\(/.test(preview), 'the preview draws no Areas menu of its own');
 });
 
 // Found clicking through (2026-11-14): on a phone, tapping Areas on the Areas page left the menu

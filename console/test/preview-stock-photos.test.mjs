@@ -215,7 +215,7 @@ test('the preview shows the "i" only over an Unsplash hero, outside the wrapper 
   assert.ok(layer > 0 && wrapper > layer, 'the icon sits outside [data-lp-site]');
   assert.match(preview, /<div style=\{\{ position: 'relative', height: 0, zIndex: 40 \}\}>/);
   // Esc closes an open credit before the preview.
-  assert.match(preview, /else if \(areasMenu\) setAreasMenu\(null\);\s*else if \(creditOpen\) setCreditOpen\(false\);/);
+  assert.match(preview, /if \(colorsOpenRef\.current\) setColorsOpen\(false\);\s*else if \(creditOpen\) setCreditOpen\(false\);\s*else closeRef\.current\(\);/);
   // The visible pill is gone.
   assert.ok(!/fixed bottom-3 left-3/.test(preview));
   assert.ok(!/STOCK_CREDIT/.test(preview), 'the words live in PhotoCreditIcon only');
