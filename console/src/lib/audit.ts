@@ -35,6 +35,8 @@ export type AuditAction =
   // A hostname put on the site's lead-form Turnstile widget: hostnames only, never a secret.
   | 'turnstile.hostnames'
   | 'domain.verify'
+  // The Google listing the Business Profile report reads, pinned or unpinned by place ID.
+  | 'gbp.place'
   | 'canonical.set'
   | 'plan.upgrade'
   | 'plan.downgrade'
