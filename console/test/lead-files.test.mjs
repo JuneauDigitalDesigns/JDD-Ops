@@ -18,7 +18,8 @@ import { isHtmlNote, noteImageAllowed, noteIsBlank } from '../src/lib/notesHtml.
 import { parseNoteInput, sanitizeNote, withSanitizedNotes } from '../src/lib/notesSanitize.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const LEAD = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const tmpRoot = () => mkdtempSync(join(tmpdir(), 'lead-files-'));
@@ -129,7 +130,7 @@ test('lifecycle: a lead\'s folder goes with it, an orphaned one is swept, a doub
   }
   // The folder: console/.state/lead-files, gitignored with the rest of .state/.
   assert.match(LEAD_FILES_ROOT.replace(/\\/g, '/'), /\/\.state\/lead-files$/);
-  assert.match(readFileSync(fileURLToPath(new URL('../.gitignore', import.meta.url)), 'utf8'), /^\.state\/$/m);
+  assert.match(readFileSync(fileURLToPath(new URL('../.gitignore', import.meta.url)), 'utf8').replace(/\r\n/g, '\n'), /^\.state\/$/m);
 });
 
 test('a note keeps only this lead\'s own images: never remote, data:, srcset, a handler or another lead\'s', () => {

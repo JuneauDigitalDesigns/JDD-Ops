@@ -12,7 +12,8 @@ import {
   CARD_GROW_MS, TOOL_IN_S, TOOL_OUT_S, TOOL_SLIDE_PX, cardGrown, nextToolPhase, toolShown,
 } from '../src/lib/salesToolMotion.ts';
 
-const read = (rel) => readFileSync(fileURLToPath(new URL(`../src/${rel}`, import.meta.url)), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(fileURLToPath(new URL(`../src/${rel}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 const MODAL = read('components/leads/LeadModal.tsx');
 const TOOL = read('components/leads/SalesTool.tsx');
 

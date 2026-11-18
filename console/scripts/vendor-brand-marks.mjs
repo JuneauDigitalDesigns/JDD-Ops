@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const SIMPLE_ICONS_VERSION = '16.36.0';
@@ -27,6 +27,16 @@ export const SLUGS = {
   x: 'X',
 };
 
+/**
+ * Runs only when this file is run (`node scripts/vendor-brand-marks.mjs`), never when imported.
+ * test/brand-marks.test.mjs imports the constants above, and until 2026-11-18 importing ran the
+ * whole thing: every `npm test` packed Simple Icons over the network and rewrote vendor/, which a
+ * Windows checkout then showed as changed (LF written over its CRLF copies).
+ */
+const isMain = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) vendor();
+
+function vendor() {
 const CONSOLE = fileURLToPath(new URL('..', import.meta.url));
 const out = join(CONSOLE, 'vendor', `simple-icons-${SIMPLE_ICONS_VERSION}`);
 const tmp = mkdtempSync(join(tmpdir(), 'simple-icons-'));
@@ -51,4 +61,5 @@ try {
   console.log(`vendored ${Object.keys(SLUGS).length} marks from simple-icons@${SIMPLE_ICONS_VERSION} → ${out}`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
+}
 }

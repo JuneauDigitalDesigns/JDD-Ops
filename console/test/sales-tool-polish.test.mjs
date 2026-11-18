@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { PREVIEW, REVIEW_FORM, TOOL } from '../src/lib/lead-sales-ui-copy.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+// Line endings normalised on read: a Windows checkout has CRLF (git autocrlf), and patterns here expect \n.
+const read = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const code = (rel) => read(rel).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
 
 test('the Site preview tab has no footer line under "Preview their site"', () => {
