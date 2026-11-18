@@ -50,6 +50,9 @@ export type Block =
   | { t: 'prompt-tuner'; siteSlug?: string; stacked?: boolean }
   // Two columns: instructions left, the thing they act on right. One column below lg.
   | { t: 'split'; left: Block[]; right: Block[] }
+  // What the client's Google listing shows now, item by item, beside what JDD has for it
+  // (Places API (New) today; lib/gbpReport.ts). On the Google Business Profile step.
+  | { t: 'gbp-report'; siteSlug?: string }
   // Success criteria: what you should observe if the step worked. Previously written as a
   // trailing "You should see: …" info callout, which read as advice rather than a check.
   | { t: 'verify'; title?: string; items: { text: string; detail?: string }[] }
@@ -81,7 +84,7 @@ export type Block =
  * width while the prose stays centred under them. One place decides, so the two stages can't
  * disagree.
  */
-const WIDE_BLOCKS = new Set(['diagram', 'make-module', 'site-hero', 'prompt-tuner', 'split']);
+const WIDE_BLOCKS = new Set(['diagram', 'make-module', 'site-hero', 'prompt-tuner', 'split', 'gbp-report']);
 export function isWideBlock(b: Block): boolean {
   return WIDE_BLOCKS.has(b.t);
 }

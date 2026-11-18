@@ -11,6 +11,7 @@ import PostCallFlow from './flow/PostCallFlow';
 import MakeModulePair from './onboard/MakeModulePair';
 import SiteHero from './onboard/SiteHero';
 import PromptTuner from './onboard/PromptTuner';
+import GbpReport from './onboard/GbpReport';
 
 const CALLOUT_TONE = {
   info: { color: 'var(--accent)', bg: 'var(--accent-glow)', Icon: Info },
@@ -81,6 +82,12 @@ export default function BlockView({ block }: { block: Block }) {
       if (!rb) return null;
       const site = (block.siteSlug ? rb.ctx.sites.find((s) => s.slug === block.siteSlug) : rb.ctx.sites[0]) ?? rb.ctx.sites[0];
       return site ? <PromptTuner ctx={rb.ctx} site={site} stacked={block.stacked} /> : null;
+    }
+
+    case 'gbp-report': {
+      if (!rb) return null;
+      const site = (block.siteSlug ? rb.ctx.sites.find((s) => s.slug === block.siteSlug) : rb.ctx.sites[0]) ?? rb.ctx.sites[0];
+      return site ? <GbpReport clientSlug={rb.ctx.slug} site={site} /> : null;
     }
 
     case 'split':
