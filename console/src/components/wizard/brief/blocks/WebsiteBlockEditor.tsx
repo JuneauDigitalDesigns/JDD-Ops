@@ -8,6 +8,8 @@ import type { SetField } from '@/components/fields';
 import type { WebsiteBlock } from '@/lib/copy-brief/types';
 import { setBlockEnabled, setBlockOverride, setWebsiteUrl } from '@/lib/copy-brief/mutations';
 import { BlockHeader, FieldLabel, OverrideInput, OverrideTextarea, type BlockVariant } from '../BlockPrimitives';
+import { useWebsiteLead } from '../../intake/WebsiteLeadContext';
+import { planWebsite, WEBSITE_TEXT } from '@/lib/intakeWebsite';
 
 type Update = (mutate: (brief: CopyBrief) => CopyBrief) => void;
 
@@ -73,6 +75,11 @@ export default function WebsiteBlockEditor({
   }
 
   const scanning = scan.kind === 'scanning';
+  // On the intake's "Their words" step the field also knows the client's lead card (WordsStep
+  // provides it): where the website came from, a lead card that disagrees, and the save back.
+  const lead = useWebsiteLead();
+  const plan = lead?.loaded ? planWebsite(block.url, lead.lead) : null;
+  const empty = !block.url.trim();
 
   return (
     <div>
@@ -85,13 +92,22 @@ export default function WebsiteBlockEditor({
       />
       <div className="mb-4">
         <FieldLabel>
-          <span className="inline-flex items-center gap-1.5"><Globe size={13} /> Existing website</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Globe size={13} /> {lead ? WEBSITE_TEXT.fieldLabel : 'Existing website'}
+            {plan?.source === 'lead' && (
+              <span data-website-source="lead" className="rounded-full border border-uiCardRule px-1.5 py-px text-2xs font-normal normal-case tracking-normal text-uiFg3">
+                {WEBSITE_TEXT.fromLead}
+              </span>
+            )}
+          </span>
         </FieldLabel>
         <div className="flex gap-2">
           <div className="flex-1">
             <OverrideInput
               value={block.url}
               onChange={(v) => onUpdate((b) => setWebsiteUrl(b, v))}
+              onBlur={lead ? (v) => lead.onTyped(v) : undefined}
+              ariaLabel={lead ? WEBSITE_TEXT.fieldLabel : undefined}
               placeholder="theirbusiness.com"
             />
           </div>
@@ -99,6 +115,24 @@ export default function WebsiteBlockEditor({
             {scanning ? <CircleNotch size={14} className="animate-spin" /> : 'Scan'}
           </button>
         </div>
+        {lead?.loaded && empty && (
+          <p data-website-hint className="mt-1.5 text-2xs text-uiFg3">
+            {lead.lead ? WEBSITE_TEXT.noneAnywhere : WEBSITE_TEXT.noneNoLead}
+          </p>
+        )}
+        {plan?.leadDiffers && (
+          <p data-website-differs className="mt-1.5 flex flex-wrap items-center gap-2 text-2xs text-uiFg3">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{WEBSITE_TEXT.leadDiffers(plan.leadDiffers)}</span>
+            <button type="button" className="mono text-2xs text-uiAccent hover:text-uiInk" onClick={() => onUpdate((b) => setWebsiteUrl(b, plan.leadDiffers!))}>
+              {WEBSITE_TEXT.useLeads}
+            </button>
+          </p>
+        )}
+        {lead && lead.save !== 'idle' && lead.save !== 'saving' && (
+          <p data-website-save={lead.save} className="mt-1.5 text-2xs" style={{ color: lead.save === 'failed' ? 'var(--danger)' : 'var(--fg-3)' }}>
+            {lead.save === 'saved' ? WEBSITE_TEXT.savedToLead : lead.save === 'kept' ? WEBSITE_TEXT.leadKept : WEBSITE_TEXT.saveFailed}
+          </p>
+        )}
         {scan.kind === 'error' && (
           <p className="mt-1.5 flex items-center gap-1.5 text-2xs text-danger"><Warning size={12} /> {scan.message}</p>
         )}

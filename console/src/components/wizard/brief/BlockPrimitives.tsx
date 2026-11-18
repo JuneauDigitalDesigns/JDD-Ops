@@ -111,15 +111,18 @@ export function BlockHeader({
 }
 
 export function OverrideInput({
-  value, onChange, placeholder, monospace,
+  value, onChange, placeholder, monospace, onBlur, ariaLabel,
 }: {
   value: string; onChange: (v: string) => void; placeholder?: string; monospace?: boolean;
+  onBlur?: (v: string) => void; ariaLabel?: string;
 }) {
   return (
     <input
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur ? (e) => onBlur(e.target.value) : undefined}
+      aria-label={ariaLabel}
       placeholder={placeholder}
       className={`${INPUT_CLS}${monospace ? ' font-chromeMono' : ''}`}
     />
