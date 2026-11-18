@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Cards, Rocket, RocketLaunch, CaretLeft, CaretRight,
@@ -13,6 +13,7 @@ import type { StudioReverts } from './page-order';
 import type { CategoryEntry } from './categories';
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { withStagedPreviews } from '@/lib/stagedUploads';
+import { popoverPosition } from '@/lib/popoverPosition';
 import { homeLegacyView, navLinksFor } from '@/lib/pages';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
@@ -26,6 +27,9 @@ import StickyCallBar from '@template/lib/StickyCallBar';
 import LaunchDialog from './LaunchDialog';
 import DeployDialog from './DeployDialog';
 import type { ServicePicks } from '@/lib/copyRisks';
+
+/** The Templates popover's width when the window has room for it. */
+const TEMPLATES_WIDTH = 680;
 
 /**
  * PageStudio — the multi-page build surface. A template card over a live preview that snaps
@@ -79,15 +83,24 @@ export default function PageStudio({
   const trackRef = useRef<HTMLDivElement>(null);
   // Templates popover. Rendered in a portal to document.body because PageStudio's root is
   // overflow-hidden, which would clip a popover anchored inside the toolbar. Transient — no
-  // persisted state. Position is measured from the button on open.
+  // persisted state. Position is measured from the button on open and again on every resize,
+  // clamped on screen by popoverPosition (it used to run off the right edge).
   const templatesBtnRef = useRef<HTMLButtonElement>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [templatesPos, setTemplatesPos] = useState<{ top: number; left: number } | null>(null);
-  const openTemplates = () => {
+  const [templatesPos, setTemplatesPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const placeTemplates = useCallback(() => {
     const r = templatesBtnRef.current?.getBoundingClientRect();
-    if (r) setTemplatesPos({ top: r.bottom + 6, left: r.left });
+    if (r) setTemplatesPos(popoverPosition(r, document.documentElement.clientWidth, TEMPLATES_WIDTH));
+  }, []);
+  const openTemplates = () => {
+    placeTemplates();
     setTemplatesOpen(true);
   };
+  useEffect(() => {
+    if (!templatesOpen) return;
+    window.addEventListener('resize', placeTemplates);
+    return () => window.removeEventListener('resize', placeTemplates);
+  }, [templatesOpen, placeTemplates]);
 
   // Keep the active route valid as pages are added/removed.
   useEffect(() => {
@@ -265,8 +278,8 @@ export default function PageStudio({
         <>
           <div className="fixed inset-0 z-[60]" onClick={() => setTemplatesOpen(false)} />
           <div
-            className="fixed z-[61] w-[min(680px,90vw)] rounded-xl border border-rule bg-panel p-4 shadow-panel"
-            style={{ top: templatesPos.top, left: templatesPos.left }}
+            className="fixed z-[61] max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl border border-rule bg-panel p-4 shadow-panel"
+            style={{ top: templatesPos.top, left: templatesPos.left, width: templatesPos.width }}
           >
             <div className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-fg3">
               Templates

@@ -312,6 +312,17 @@ export function loadGoogleCredentialPaths(): { GOOGLE_OAUTH_CLIENT_FILE: string;
  * (`UNSPLASH_ACCESS_KEY`), or null when it isn't there: the preview then keeps the template's
  * placeholders. Server side only. Never put it in a response, a log line or an error message.
  */
+/**
+ * The Places API (New) key for the onboarding wizard's Business Profile report. Server-only, like
+ * every value here: the report route uses it in a request header and never returns it. Null when
+ * unset, which the report shows as "could not check".
+ */
+export function loadPlacesApiKey(): string | null {
+  if (process.env.GOOGLE_PLACES_API_KEY) return process.env.GOOGLE_PLACES_API_KEY;
+  const ops = parseEnvFile(resolve(opsRoot(), '.env'));
+  return ops.GOOGLE_PLACES_API_KEY || null;
+}
+
 export function loadUnsplashKey(): string | null {
   if (process.env.UNSPLASH_ACCESS_KEY) return process.env.UNSPLASH_ACCESS_KEY;
   const ops = parseEnvFile(resolve(opsRoot(), '.env'));

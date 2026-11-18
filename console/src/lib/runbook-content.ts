@@ -27,7 +27,8 @@ export type Block =
   | { t: 'fields'; caption?: string; rows: { label: string; value: string; pending?: boolean }[] }
   | { t: 'env'; file: string; vars: { key: string; value: string; note?: string; pending?: boolean }[] }
   | { t: 'json'; label: string; json: string }
-  | { t: 'substeps'; items: { text: string; detail?: string }[] }
+  // `start` numbers the first item, for a list split across two columns (the test-call step).
+  | { t: 'substeps'; items: { text: string; detail?: string }[]; start?: number }
   // "Get it from → Put it here → looks like" context card. value (when known) renders a copy
   // button; otherwise example shows the format.
   | { t: 'context'; label: string; from: string; to: string; example?: string; value?: string; pending?: boolean }
@@ -45,7 +46,13 @@ export type Block =
   // type plus a live preview frame.
   | { t: 'site-hero'; siteSlug?: string }
   // In-step prompt editor + version history, for the call → edit → push → call-again loop.
-  | { t: 'prompt-tuner'; siteSlug?: string }
+  // `stacked` puts the versions under a tall editor instead of beside it, for a narrow column.
+  | { t: 'prompt-tuner'; siteSlug?: string; stacked?: boolean }
+  // Two columns: instructions left, the thing they act on right. One column below lg.
+  | { t: 'split'; left: Block[]; right: Block[] }
+  // What the client's Google listing shows now, item by item, beside what JDD has for it
+  // (Places API (New) today; lib/gbpReport.ts). On the Google Business Profile step.
+  | { t: 'gbp-report'; siteSlug?: string }
   // Success criteria: what you should observe if the step worked. Previously written as a
   // trailing "You should see: …" info callout, which read as advice rather than a check.
   | { t: 'verify'; title?: string; items: { text: string; detail?: string }[] }
@@ -77,7 +84,7 @@ export type Block =
  * width while the prose stays centred under them. One place decides, so the two stages can't
  * disagree.
  */
-const WIDE_BLOCKS = new Set(['diagram', 'make-module', 'site-hero', 'prompt-tuner']);
+const WIDE_BLOCKS = new Set(['diagram', 'make-module', 'site-hero', 'prompt-tuner', 'split', 'gbp-report']);
 export function isWideBlock(b: Block): boolean {
   return WIDE_BLOCKS.has(b.t);
 }
@@ -355,23 +362,39 @@ function voiceReviewPhase(ctx: ClientContext): Phase {
         site: s.slug,
         title: ctx.isEnterprise ? `Test-call & tune (${s.brandName})` : 'Test-call & tune the agent',
         est: '~20 min',
-        why: 'Hear the greeting and the qualifying flow on a real call, then fix anything wrong and push it straight to the live agent.',
+        // No `why`: its sentence opens the left column instead, beside the editor it describes.
         blocks: [
-          { t: 'copy', label: 'Call this number', value: num.value, pending: num.pending },
           {
-            t: 'substeps',
-            items: [
+            t: 'split',
+            // Left: what to do on the call. Right: step 5 and the editor it points at, tall enough
+            // to read a whole prompt (Xander, 2026-11-18). "You should hear" stays full width below.
+            left: [
+              { t: 'text', body: 'Hear the greeting and the qualifying flow on a real call, then fix anything wrong and push it straight to the live agent.' },
+              { t: 'copy', label: 'Call this number', value: num.value, pending: num.pending },
               {
-                text: `Call from a phone that is NOT the client’s, and let their real line ring out for ~${ring}s.`,
-                detail: 'Only then does the agent pick up — answering inside the ring window connects a normal call and the AI never engages. See Reference → Call routing.',
+                t: 'substeps',
+                items: [
+                  {
+                    text: `Call from a phone that is NOT the client’s, and let their real line ring out for ~${ring}s.`,
+                    detail: 'Only then does the agent pick up — answering inside the ring window connects a normal call and the AI never engages. See Reference → Call routing.',
+                  },
+                  { text: 'Confirm the greeting names the business correctly.' },
+                  { text: 'Run a fake lead: ask about a service, give a name and a callback number, mention a timeline.' },
+                  { text: 'Note anything off — wrong hours, missing services, awkward phrasing, quoting a price.' },
+                ],
               },
-              { text: 'Confirm the greeting names the business correctly.' },
-              { text: 'Run a fake lead: ask about a service, give a name and a callback number, mention a timeline.' },
-              { text: 'Note anything off — wrong hours, missing services, awkward phrasing, quoting a price.' },
-              { text: 'Fix it in the editor below, push it to Retell, then call again.', detail: 'Every save and push is kept, so any change is reversible.' },
+            ],
+            right: [
+              {
+                t: 'substeps',
+                start: 5,
+                items: [
+                  { text: 'Fix it in the editor below, push it to Retell, then call again.', detail: 'Every save and push is kept, so any change is reversible.' },
+                ],
+              },
+              { t: 'prompt-tuner', siteSlug: s.slug, stacked: true },
             ],
           },
-          { t: 'prompt-tuner', siteSlug: s.slug },
           {
             t: 'verify',
             title: 'You should hear',

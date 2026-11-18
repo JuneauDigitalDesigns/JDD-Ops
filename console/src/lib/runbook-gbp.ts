@@ -35,6 +35,8 @@ export function gbpPhase(ctx: ClientContext): Phase {
         why: 'The profile’s phone and website must be the ones the site shows. A different phone on the profile is a local-ranking negative, and on a site with a receptionist it sends callers past the call routing.',
         ...(ctx.sites.length > 1 ? { site: site.brandName } : {}),
         blocks: [
+          // What the listing shows now, read from Google, before the values to put on it.
+          { t: 'gbp-report', siteSlug: site.slug },
           { t: 'fields', caption: 'Values for the profile', rows: [
             { label: 'Primary phone', value: phone.value, pending: phone.pending },
             { label: 'Website', value: url.value, pending: url.pending },
