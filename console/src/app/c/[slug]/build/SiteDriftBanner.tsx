@@ -22,13 +22,15 @@ function describe(value: unknown): string {
 }
 
 export default function SiteDriftBanner({
-  slug, layers, onKeep, onReload,
+  slug, layers, onKeep, onReload, onRepoBaseline = false,
 }: {
   slug: string;
   /** The operator's edits and generated sections that would hide what site.ts changed. */
   layers: HidingLayer[];
   onKeep: () => void;
   onReload: (drop: Pick<HidingLayer, 'kind' | 'key'>[]) => void;
+  /** The draft shows the repo's content, so the difference may be the export's own (lib/siteDrift.ts). */
+  onRepoBaseline?: boolean;
 }) {
   const [reviewing, setReviewing] = useState(false);
   const initial = useMemo(() => Object.fromEntries(layers.map((l) => [layerId(l), l.suggested])) as Record<string, Choice>, [layers]);
@@ -41,7 +43,7 @@ export default function SiteDriftBanner({
         <Warning size={16} weight="fill" style={{ color: 'var(--warn)' }} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-fg">{T.banner}</p>
-          <p className="text-xs text-fg2">{T.bannerDetail(slug)}</p>
+          <p className="text-xs text-fg2">{onRepoBaseline ? T.bannerDetailRepo(slug) : T.bannerDetail(slug)}</p>
         </div>
         {!reviewing && (
           <div className="flex shrink-0 items-center gap-2">

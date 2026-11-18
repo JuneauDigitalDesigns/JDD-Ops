@@ -18,7 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { presetFor } from '../src/lib/verticals.ts';
 import {
-  changedPaths, covers, draftLagsSite, exportDriftRefusal, hidingLayers, normalizedSite, reloadedLayers, siteFingerprint,
+  changedPaths, covers, draftLagsSite, draftOnRepoBaseline, exportDriftRefusal, hidingLayers, normalizedSite, reloadedLayers, siteFingerprint,
   SITE_DRIFT_TEXT,
 } from '../src/lib/siteDrift.ts';
 
@@ -64,7 +64,6 @@ test('a draft lags site.ts: by fingerprint, and for a draft saved before fingerp
   // Legacy drafts (no siteFingerprint), judged by their imported content.
   assert.equal(draftLagsSite({ imported: HVAC }, DETAILING), true, 'the _e2e_test_starter case');
   assert.equal(draftLagsSite({ imported: { ...Object.fromEntries(Object.entries(DETAILING).reverse()), _meta: { selectedPlan: 'starter' } } }, DETAILING), false);
-  assert.equal(draftLagsSite({ imported: HVAC }, DETAILING, HVAC), false, 'an exported client’s repo baseline is not drift');
   assert.equal(draftLagsSite({ imported: null }, DETAILING), true);
   assert.equal(draftLagsSite({ imported: HVAC }, null), false, 'no site.ts, nothing to lag');
 });
@@ -107,7 +106,7 @@ test('the wizard: reload is one undo step, keep sets today’s file, and every l
   assert.match(w, /const intakeHistory = useHistory\(\{ vertical, imported, generated, edits \}/, 'the undo snapshot holds those layers');
   assert.match(w, /const keepDraft = useCallback\(\(\) => setSiteFp\(currentSiteFp\), \[currentSiteFp\]\);/);
   // Hydration: the repo and a fresh start agree with today's file; a draft only if it can show it does.
-  assert.match(w, /setSiteFp\(draft && draftLagsSite\(draft, seed, exportedContent\) \? \(draft\.siteFingerprint \?\? null\) : currentSiteFp\);/);
+  assert.match(w, /setSiteFp\(draft && draftLagsSite\(draft, seed\) \? \(draft\.siteFingerprint \?\? null\) : currentSiteFp\);/);
   assert.match(w, /\{siteDrifted && \(\s*<SiteDriftBanner/);
   assert.match(w, /siteFingerprint: siteFp,/, 'saved in the draft');
   assert.match(w, /siteFingerprint=\{siteFp\}/, 'passed to the Studio');
@@ -129,4 +128,54 @@ test('the export refuses a draft that has not caught up with site.ts, before wri
     assert.ok(at === -1 || check < at, `checked before ${later}`);
   }
   assert.match(route.slice(check - 300, check + 200), /if \(drift\) throw new Error\(drift\);/);
+});
+
+// ── #195 missed the case it was built for (Xander, 2026-11-18) ─────────────────────────────────
+
+import { staleDraftSave, draftBaseOf, DRAFT_CONFLICT_TEXT } from '../src/lib/wizardBundle.ts';
+
+test('the exact _e2e_test_starter case: a legacy draft matching the repo, while site.ts moved past both, lags', () => {
+  // The onboard.js repo is the old HVAC site; an open tab saved the HVAC `imported` with a one-item
+  // services edit and no fingerprint; site.ts is the detailing rewrite.
+  const REPO = clone(HVAC);
+  const draft = { imported: clone(HVAC), edits: { 'services.items': [{ t: 'New service' }] } };
+  assert.notEqual(siteFingerprint(DETAILING), siteFingerprint(REPO), 'site.ts differs from the repo');
+  assert.equal(draftLagsSite(draft, DETAILING), true, 'matching the repo is no excuse when site.ts moved');
+  assert.equal(draftOnRepoBaseline(draft, REPO), true, 'the banner words it for a repo baseline');
+  assert.match(SITE_DRIFT_TEXT.bannerDetailRepo('demo'), /repo/);
+  // The edit that hid the new services is listed for review.
+  assert.ok(hidingLayers({ imported: draft.imported, seed: DETAILING, edits: draft.edits, generated: null }).some((l) => l.key === 'services.items'));
+  // And the export refuses it: a lagging legacy draft keeps no fingerprint.
+  assert.equal(exportDriftRefusal(null, DETAILING, 'demo'), SITE_DRIFT_TEXT.exportRefused('demo'));
+  // The wizard words the banner from draftOnRepoBaseline, never from an excuse in draftLagsSite.
+  const w = read('src/app/c/[slug]/build/BuildWizard.tsx');
+  assert.match(w, /setDriftOnRepo\(Boolean\(draft\) && draftOnRepoBaseline\(draft as Partial<WizardBundle>, exportedContent\)\);/);
+  assert.doesNotMatch(read('src/lib/siteDrift.ts'), /export function draftLagsSite\([^)]*exportedContent/);
+});
+
+test('a tab left open cannot save its old draft over a newer one on disk', () => {
+  const disk = { savedAt: 2000 };
+  assert.equal(staleDraftSave(null, 1000), false, 'no draft on disk: nothing to overwrite');
+  assert.equal(staleDraftSave(null, undefined), false);
+  assert.equal(staleDraftSave(disk, 2000), false, 'this tab’s own last save');
+  assert.equal(staleDraftSave(disk, 1000), true, 'changed elsewhere since this tab saw it');
+  assert.equal(staleDraftSave(disk, undefined), true, 'a tab from before the check can’t vouch for itself');
+  assert.equal(staleDraftSave({}, 0), false, 'an unstamped draft never locks a tab out');
+  assert.equal(draftBaseOf({}), 0);
+  assert.equal(draftBaseOf(null), null);
+  assert.equal(draftBaseOf({ savedAt: 5 }), 5);
+
+  const route = read('src/app/api/build/save-draft/route.ts');
+  assert.ok(route.indexOf('staleDraftSave(readDraft(slug)') < route.indexOf('writeDraft(slug, bundle)'), 'checked before the write');
+  assert.match(route, /status: 409/);
+  const w = read('src/app/c/[slug]/build/BuildWizard.tsx');
+  assert.match(w, /JSON\.stringify\(\{ \.\.\.value, baseSavedAt: draftBase\.current \}\)/, 'every save carries its base');
+  assert.match(w, /if \(typeof value\.bundle\.savedAt === 'number'\) draftBase\.current = value\.bundle\.savedAt;/, 'the base moves with each save');
+  // On a refusal: say so, drop this browser's stale copy, and stop writing either copy.
+  const onConflict = w.slice(w.indexOf('if (r.status === 409) {'), w.indexOf('throw new Error(DRAFT_CONFLICT_TEXT.message);'));
+  assert.match(onConflict, /setDraftConflict\(true\)/);
+  assert.match(onConflict, /localStorage\.removeItem\(bundleKey\(value\.slug\)\)/);
+  assert.match(w, /if \(conflictRef\.current\) return;\n    const bundle: WizardBundle = \{/);
+  assert.match(w, /\{draftConflict && \(/);
+  assert.match(DRAFT_CONFLICT_TEXT.message, /changed elsewhere/);
 });

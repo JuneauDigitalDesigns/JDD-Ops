@@ -33,13 +33,13 @@ import { areaPageRefs, chosenAreaPages, chosenSpokePages, type ApprovedSpoke } f
 import { compositionFromBundle, ensureSectionIds, type SiteComposition } from '@/lib/pages';
 import IntakeStep, { type IntakeStageId } from '@/components/wizard/IntakeStep';
 import { landingStepId } from '@/lib/intake-steps';
-import { createAutosaver, combineStatus, postJson, type Autosaver, type SaveStatus } from '@/lib/autosave';
+import { createAutosaver, combineStatus, postJson, type Autosaver, type SaveStatus, type Send } from '@/lib/autosave';
 import type { ReviewDraft } from '@/lib/review-draft';
 import NavSlot from '@/components/NavSlot';
 import { useHistory, type ContentSnapshot } from '@/lib/useContentHistory';
 import type { StudioReadBack } from '@/lib/studio-readback';
-import { startingBundle } from '@/lib/wizardBundle';
-import { draftLagsSite, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
+import { startingBundle, draftBaseOf, DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
+import { draftLagsSite, draftOnRepoBaseline, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
 import SiteDriftBanner from './SiteDriftBanner';
 import { withStagedPreviews } from '@/lib/stagedUploads';
 import { useHydrationGate } from '@/lib/hydrationGate';
@@ -248,6 +248,8 @@ export default function BuildWizard({
   const [edits, setEdits] = useState<Record<string, unknown>>({});
   /** The site.ts this draft last agreed with; see WizardBundle.siteFingerprint. */
   const [siteFp, setSiteFp] = useState<string | null>(null);
+  /** The lagging draft is the repo's content: the banner words it for that case (lib/siteDrift.ts). */
+  const [driftOnRepo, setDriftOnRepo] = useState(false);
   /** Today's site.ts, as the server read it for this page. */
   const currentSiteFp = useMemo(() => (seed ? siteFingerprint(seed) : null), [seed]);
 
@@ -280,8 +282,35 @@ export default function BuildWizard({
   const [draftStatus, setDraftStatus] = useState<SaveStatus>({ state: 'idle', failures: 0 });
   const [briefStatus, setBriefStatus] = useState<SaveStatus>({ state: 'idle', failures: 0 });
   const [localSaveError, setLocalSaveError] = useState<string | null>(null);
+  /**
+   * The `savedAt` of the server draft this tab last saw: the one it loaded, then each of its own
+   * saves. Sent with every save; the server refuses one whose draft on disk is newer, so a tab left
+   * open can't save old state over newer work (lib/wizardBundle.ts staleDraftSave).
+   */
+  const draftBase = useRef<number | null>(draftBaseOf(draftBundle as { savedAt?: number } | null));
+  /** The server refused a save: the draft changed elsewhere. This tab stops saving until it reloads. */
+  const [draftConflict, setDraftConflict] = useState(false);
+  const conflictRef = useRef(false);
   useEffect(() => {
-    const d = createAutosaver<{ slug: string; bundle: WizardBundle }>(postJson('/api/build/save-draft'));
+    const sendDraft: Send<{ slug: string; bundle: WizardBundle }> = async (value, { keepalive }) => {
+      const body = JSON.stringify({ ...value, baseSavedAt: draftBase.current });
+      const r = await fetch('/api/build/save-draft', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        keepalive: keepalive && body.length < 60_000,
+      });
+      if (r.status === 409) {
+        conflictRef.current = true;
+        setDraftConflict(true);
+        // This browser's copy is the stale one; left in place, it would open again on reload.
+        try { window.localStorage.removeItem(bundleKey(value.slug)); } catch { /* storage blocked */ }
+        throw new Error(DRAFT_CONFLICT_TEXT.message);
+      }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (typeof value.bundle.savedAt === 'number') draftBase.current = value.bundle.savedAt;
+    };
+    const d = createAutosaver<{ slug: string; bundle: WizardBundle }>(sendDraft);
     const b = createAutosaver<{ slug: string; brief: CopyBrief }>(postJson('/api/build/save-brief'));
     draftSaver.current = d;
     briefSaver.current = b;
@@ -295,6 +324,9 @@ export default function BuildWizard({
       d.dispose(); b.dispose();
     };
   }, [slug]);
+  useEffect(() => {
+    if (draftConflict) draftSaver.current?.dispose();
+  }, [draftConflict]);
   const saveStatus = useMemo<SaveStatus>(() => {
     const s = combineStatus(draftStatus, briefStatus);
     return localSaveError && s.state !== 'error' ? { state: 'error', error: localSaveError, failures: 1 } : s;
@@ -433,6 +465,9 @@ export default function BuildWizard({
   // the first commit's empty state would clobber what's in storage. See `hydrated`.
   useEffect(() => {
     if (!hydrated) return;
+    // The draft changed elsewhere (a refused save): writing either copy now would put this tab's
+    // older state back. The banner asks for a reload.
+    if (conflictRef.current) return;
     const bundle: WizardBundle = {
       vertical, imported, generated, edits, selections, skins, order,
       intakeStage, brief, copyModel, siteComposition, reviewDraft, siteFingerprint: siteFp,
@@ -852,7 +887,8 @@ export default function BuildWizard({
       // A draft that lags site.ts keeps its old fingerprint (none, if it predates them), so the
       // banner shows and the export refuses until the operator chooses (lib/siteDrift.ts).
       const draft = start.bundle as Partial<WizardBundle> | null;
-      setSiteFp(draft && draftLagsSite(draft, seed, exportedContent) ? (draft.siteFingerprint ?? null) : currentSiteFp);
+      setSiteFp(draft && draftLagsSite(draft, seed) ? (draft.siteFingerprint ?? null) : currentSiteFp);
+      setDriftOnRepo(Boolean(draft) && draftOnRepoBaseline(draft as Partial<WizardBundle>, exportedContent));
     }
 
     // Undo across a client switch would restore another client's content into this one.
@@ -953,7 +989,13 @@ export default function BuildWizard({
       </NavSlot>
 
       {siteDrifted && (
-        <SiteDriftBanner slug={slug} layers={driftLayers} onKeep={keepDraft} onReload={reloadSite} />
+        <SiteDriftBanner slug={slug} layers={driftLayers} onKeep={keepDraft} onReload={reloadSite} onRepoBaseline={driftOnRepo} />
+      )}
+      {draftConflict && (
+        <div data-draft-conflict className="flex shrink-0 items-center gap-3 border-b px-6 py-2.5" style={{ borderColor: 'var(--danger)', background: 'var(--danger-glow)' }}>
+          <p className="min-w-0 flex-1 text-sm font-semibold text-fg">{DRAFT_CONFLICT_TEXT.message}</p>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => window.location.reload()}>{DRAFT_CONFLICT_TEXT.reload}</button>
+        </div>
       )}
 
       {/* ── Sliding step viewport ──────────────────────────────────────────── */}
