@@ -61,8 +61,14 @@ test('the exporter and the Studio preview put the same class on the same section
   // `slugAttr` adds serviceSlug to a per-service page's own sections; it never touches the reveal.
   assert.match(exporter, /lines\.push\(\.\.\.emit\(`<\$\{ref\.name\}\$\{skinAttr\(ref\)\}\$\{slugAttr\(ref\)\} \/>`, ref, revealsOnScroll\(ref, i\)\)\);/);
   assert.match(exporter, /reveal \? REVEAL_CLASS : ''/);
-  const studio = read(path.join(CONSOLE, 'src/app/c/[slug]/build/PageStudio.tsx'));
-  assert.match(studio, /reveal=\{chromeSlot === null && revealsOnScroll\(ref, i - 1\)\}/);
+  // The Studio and the lead preview draw pages through page-nodes.tsx (2026-11-18): body sections by
+  // their own index, never the nav or footer, as the exporter does.
+  const nodes = read(path.join(CONSOLE, 'src/app/c/[slug]/build/page-nodes.tsx'));
+  assert.match(nodes, /\{ ref: chrome\.nav, reveal: false \}/);
+  assert.match(nodes, /page\.sections\.map\(\(ref, i\) => \(\{ ref, reveal: revealsOnScroll\(ref, i\) \}\)\)/);
+  assert.match(nodes, /\{ ref: chrome\.footer, reveal: false \}/);
+  assert.match(nodes, /reveal \? REVEAL_CLASS : ''/);
+  assert.match(read(path.join(CONSOLE, 'src/app/c/[slug]/build/PageStudio.tsx')), /pageNodes\(page, composition\.chrome, categories, previewContent\)/);
 });
 
 test('the reveal CSS is in the template and the console, guarded for support and reduced motion', () => {

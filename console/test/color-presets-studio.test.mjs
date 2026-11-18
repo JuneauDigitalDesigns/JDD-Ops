@@ -56,6 +56,8 @@ test('the hover editor is removed from the Studio (D5)', () => {
 test('sections still render their saved sectionStyles, so the preview matches what an export ships', () => {
   // The export keeps reading sectionStyles (lib/export.ts wirePages); the Studio must too, or an old
   // saved session would preview one colour and ship another.
-  assert.match(src('app/c/[slug]/build/PageStudio.tsx'), /sectionVars\(/);
+  // The Studio draws its sections through page-nodes.tsx (2026-11-18), which applies them.
+  assert.match(src('app/c/[slug]/build/page-nodes.tsx'), /sectionVars\(content\.brand, content\.sectionStyles\?\.\[styleKeyFor\(ref\)\]\)/);
+  assert.match(src('app/c/[slug]/build/PageStudio.tsx'), /pageNodes\(/);
   assert.match(src('lib/export.ts'), /sectionVars\(CONTENT\.brand, CONTENT\.sectionStyles/);
 });

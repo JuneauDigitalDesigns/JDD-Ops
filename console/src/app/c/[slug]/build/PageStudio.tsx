@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Cards, Rocket, RocketLaunch, CaretLeft, CaretRight,
@@ -11,17 +11,16 @@ import type { SiteContent } from '@/data/site';
 import type { VerticalId } from '@/lib/verticals';
 import type { StudioReverts } from './page-order';
 import type { CategoryEntry } from './categories';
-import type { PageInstance, SectionRef, SectionRhythm, SiteComposition } from '@/lib/pages';
+import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { withStagedPreviews } from '@/lib/stagedUploads';
-import { homeLegacyView, navLinksFor, styleKeyFor, rhythmClass } from '@/lib/pages';
-import { REVEAL_CLASS, revealsOnScroll } from '@/lib/revealPolicy';
+import { homeLegacyView, navLinksFor } from '@/lib/pages';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
 import { EditProvider } from '@/lib/editable';
-import { sectionVars } from '@/lib/palette';
 import { VERTICAL_TEMPLATES, templateIdFor } from './vertical-templates';
 import { renderSection } from './compose-page';
+import { pageNodes } from './page-nodes';
 import PreviewFrame from './PreviewFrame';
 import StickyCallBar from '@template/lib/StickyCallBar';
 import LaunchDialog from './LaunchDialog';
@@ -131,40 +130,15 @@ export default function PageStudio({
   }, [legacy, categories]);
 
   /**
-   * The active page's nodes, each wrapped in a SectionShell that scopes that section's saved palette
-   * override (sectionVars). The Studio no longer writes overrides (the Colors drawer sets the whole
-   * site's palette), but the export still applies any saved ones, so the preview must too.
-   * Separate from composePage (used for the template thumbnails and all-pages preview). Every
-   * section gets it: body sections keyed by stable id, chrome (nav/footer) by slot name.
+   * Each page's nodes as the export writes them (./page-nodes.tsx, shared with the lead's site
+   * preview): a section is wrapped only for a saved palette override (sectionVars), a rhythm or the
+   * scroll reveal, so an unwrapped nav pins to the page as on the live site. Separate from
+   * composePage (used for the template thumbnails and all-pages preview).
    */
-  const nodesByRoute = useMemo(() => {
-    const build = (page: PageInstance) => {
-    const items: { ref: SectionRef; chromeSlot: 'nav' | 'footer' | null }[] = [
-      { ref: composition.chrome.nav, chromeSlot: 'nav' },
-      ...page.sections.map((ref) => ({ ref, chromeSlot: null as 'nav' | 'footer' | null })),
-      { ref: composition.chrome.footer, chromeSlot: 'footer' as const },
-    ];
-    return items.map(({ ref, chromeSlot }, i) => {
-      const node = renderSection(ref, page, categories, previewContent);
-      const key = `${page.route}-${ref.categoryId}-${i}`;
-      const style = sectionVars(previewContent.brand, previewContent.sectionStyles?.[styleKeyFor(ref)]);
-      return {
-        key,
-        node: (
-          <SectionShell
-            style={style}
-            rhythm={ref.rhythm}
-            // The same reveal the export writes, so the preview scrolls the way the site will.
-            reveal={chromeSlot === null && revealsOnScroll(ref, i - 1)}
-          >
-            {node}
-          </SectionShell>
-        ),
-      };
-    });
-    };
-    return new Map(composition.pages.map((page) => [page.route, build(page)]));
-  }, [composition.pages, composition.chrome, categories, previewContent]);
+  const nodesByRoute = useMemo(
+    () => new Map(composition.pages.map((page) => [page.route, pageNodes(page, composition.chrome, categories, previewContent)])),
+    [composition.pages, composition.chrome, categories, previewContent],
+  );
 
   // The Colors drawer: this template's presets, the one the palette matches (null = Current colors),
   // and the top of the page in view for the cards to render (nav + the first section).
@@ -373,23 +347,5 @@ export default function PageStudio({
         />
       )}
     </div>
-  );
-}
-
-/**
- * Wraps one rendered section: scopes its saved palette override via `style` (sectionVars) and gives it
- * the page rhythm and scroll reveal the export writes. The per-section hover editor that used to open
- * from here was removed on 2026-11-15 (colour presets, D5).
- */
-function SectionShell({
-  style, rhythm, reveal = false, children,
-}: {
-  style: CSSProperties;
-  rhythm?: SectionRhythm;
-  reveal?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={[rhythmClass(rhythm), reveal ? REVEAL_CLASS : ''].filter(Boolean).join(' ') || undefined} style={style}>{children}</div>
   );
 }
