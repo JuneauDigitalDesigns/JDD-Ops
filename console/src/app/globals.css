@@ -645,18 +645,6 @@
    The pair sits side by side joined by a dot trail running Airtable blue → Twilio red. Below
    the breakpoint the panels stack and the trail rotates to point down, so the "these two are
    one flow" reading survives the reflow. */
-/* The two module panels, side by side under the canvas that draws their modules
-   (MakeCanvas). One column when there is no room for two. */
-.make-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-@media (max-width: 1180px) {
-  .make-pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-}
-
 /* Make's own scrollbar inside a module panel — the panels scroll internally exactly as the
    real ones do, which is what keeps the fields below the fold reachable without the step
    growing to three screens. */

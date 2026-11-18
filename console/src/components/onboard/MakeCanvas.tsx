@@ -1,8 +1,8 @@
 'use client';
-// The two modules as Make draws them on the scenario canvas, above the panels they open.
+// The Make canvas pieces the Make step lays out beside its two module panels.
 //
-// Drawn from a screenshot of the master scenario (Xander, 2026-11-18), at the screenshot's own
-// pixel scale: the viewBox below uses its coordinates, so every size and gap is the measured one.
+// Drawn from a screenshot of the master scenario (Xander, 2026-11-18), in the screenshot's own pixel
+// units, so every size and gap is the measured one; each glyph is then rendered at GLYPH_SCALE.
 // What Make draws, and this copies:
 //   - a large filled circle per module, in the app's colour, on a white ring;
 //   - a half-circle connector stub either side in a lighter tint, the last one carrying a "+";
@@ -11,14 +11,19 @@
 //   - the name in bold with a grey id badge beside it, and a second line under it: the action for
 //     Airtable, a POST pill and the path for HTTP.
 //
+// LAYOUT (Xander, 2026-11-18, correcting #181): each module sits to the LEFT of its own panel, the
+// way Make opens a module's window beside it, and the dotted link runs DOWN from the Airtable module
+// to the HTTP module. #181 put both modules in one strip above the two panels. MakeModulePair does
+// the layout; this file only draws.
+//
 // The Airtable mark is drawn, not vendored: vendor/simple-icons-16.36.0 has only the six social
 // marks the client sites use. It traces the white mark in the screenshot (lid, left flap, right
-// face). Every colour is a literal sampled from the screenshot, like the panels below it.
+// face). Every colour is a literal sampled from the screenshot, like the panels beside it.
 
 import type { MakeModule } from '@/lib/make-modules';
 import { AIRTABLE_FILTER_NAME } from '@/lib/make-modules';
 
-const CANVAS_BG = '#f5f5f5';
+export const CANVAS_BG = '#f5f5f5';
 const INK = '#333333';
 const INK_2 = '#555555';
 const BADGE_BG = '#dbdbdb';
@@ -26,51 +31,27 @@ const POST_BG = '#d9f4f7';
 const POST_INK = '#316c73';
 const FUNNEL = '#4a4a4a';
 
-/** Module circle radius and the white ring around it, in screenshot pixels. */
+/** Module circle radius, the white ring around it, and the stubs, in screenshot pixels. */
 const R = 66;
 const RING = 71;
 const STUB_R = 22;
 const STUB_DX = 71;
-const CY = 318;
-/** The two module centres, as in the screenshot. */
-const X_AIRTABLE = 194;
-const X_HTTP = 540;
+/** The glyph is drawn at screenshot size and shown at this scale: a 99px circle. */
+const GLYPH_SCALE = 0.75;
+const VIEW_W = (STUB_DX + STUB_R + 3) * 2;
+const VIEW_H = (RING + 4) * 2;
 
-/** Dots on a link: 13px across, 21px apart, coloured along a gradient. */
-function Dots({ from, to, colors, fadeIn = false }: { from: number; to: number; colors: [string, string]; fadeIn?: boolean }) {
-  const xs: number[] = [];
-  for (let x = from; x <= to; x += 21) xs.push(x);
-  const mix = (t: number) => {
-    const a = colors[0].match(/\w\w/g)!.map((h) => parseInt(h, 16));
-    const b = colors[1].match(/\w\w/g)!.map((h) => parseInt(h, 16));
-    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
-  };
-  return (
-    <>
-      {xs.map((x, i) => (
-        <circle
-          key={x}
-          cx={x}
-          cy={CY}
-          r={6.5}
-          fill={mix(xs.length > 1 ? i / (xs.length - 1) : 0)}
-          opacity={fadeIn ? Math.min(1, 0.3 + i * 0.25) : 1}
-        />
-      ))}
-    </>
-  );
-}
+/** The link's dots: 13px across, 21px apart in the screenshot; scaled with the glyph. */
+const DOT = 13 * GLYPH_SCALE;
+const DOT_GAP = 21 * GLYPH_SCALE;
+const LINK_COLORS = { incoming: ['#8dcee9', '#8dcee9'], between: ['#84d3f8', '#7dc0f0'] } as const;
 
 /** Make's funnel: an outline when no filter is set, the same shape inside a named pill. */
-function Funnel({ x, y, color = FUNNEL }: { x: number; y: number; color?: string }) {
+function Funnel({ size = 12, color = FUNNEL }: { size?: number; color?: string }) {
   return (
-    <path
-      d={`M${x - 5.5} ${y - 5.5} h11 l-4.2 5.4 v5.1 l-2.6 1.4 v-6.5 z`}
-      fill="none"
-      stroke={color}
-      strokeWidth={1.3}
-      strokeLinejoin="round"
-    />
+    <svg width={size} height={size} viewBox="-6 -6 12 12" aria-hidden style={{ flexShrink: 0 }}>
+      <path d="M-5.5 -5.5 h11 l-4.2 5.4 v5.1 l-2.6 1.4 v-6.5 z" fill="none" stroke={color} strokeWidth={1.3} strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -107,109 +88,101 @@ function HttpMark({ cutout }: { cutout: string }) {
   );
 }
 
-/** Name widths at 14px semibold, measured from the screenshot; the badge sits 9px after. */
-const NAME_WIDTH: Record<string, number> = { Airtable: 55, HTTP: 39 };
-
-function Module({ mod, cx, addStub }: { mod: MakeModule; cx: number; addStub: boolean }) {
-  const nameW = NAME_WIDTH[mod.title] ?? mod.title.length * 7.4;
-  const id = String(mod.number);
-  const badgeW = 10 + id.length * 7;
-  const badgeX = cx + nameW / 2 + 9;
-  const methodW = mod.canvas.method ? mod.canvas.method.length * 6.6 + 12 : 0;
-  const labelW = mod.canvas.label.length * 5.6;
-  const rowW = methodW ? methodW + 5 + labelW : labelW;
-  const rowX = cx - rowW / 2;
-
+/** The module as Make draws it: stubs, white ring, circle, the app's mark; then name and action. */
+export function ModuleGlyph({ mod, addStub }: { mod: MakeModule; addStub: boolean }) {
+  const shadowId = `make-module-shadow-${mod.app}`;
   return (
-    <g>
-      {/* stubs, then the white ring over their inner halves, then the circle */}
-      <circle cx={cx - STUB_DX} cy={CY} r={STUB_R} fill={mod.stub} />
-      <circle cx={cx + STUB_DX} cy={CY} r={STUB_R} fill={mod.stub} />
-      {addStub && (
-        <path
-          d={`M${cx + STUB_DX + 9} ${CY - 6.5} v13 M${cx + STUB_DX + 2.5} ${CY} h13`}
-          stroke="#fff"
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      )}
-      <circle cx={cx} cy={CY} r={RING} fill="#fff" />
-      <circle cx={cx} cy={CY} r={R} fill={mod.accent} filter="url(#make-module-shadow)" />
-      <g transform={`translate(${cx} ${CY})`}>
+    <div data-make-module={mod.app} className="flex flex-col items-center" style={{ fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif' }}>
+      <svg
+        width={VIEW_W * GLYPH_SCALE}
+        height={VIEW_H * GLYPH_SCALE}
+        viewBox={`${-VIEW_W / 2} ${-VIEW_H / 2} ${VIEW_W} ${VIEW_H}`}
+        role="img"
+        aria-label={`${mod.title} ${mod.number}`}
+      >
+        <defs>
+          <filter id={shadowId} x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx={0} dy={3} stdDeviation={4} floodColor="#000" floodOpacity={0.14} />
+          </filter>
+        </defs>
+        <circle cx={-STUB_DX} cy={0} r={STUB_R} fill={mod.stub} />
+        <circle cx={STUB_DX} cy={0} r={STUB_R} fill={mod.stub} />
+        {addStub && (
+          <path d={`M${STUB_DX + 9} -6.5 v13 M${STUB_DX + 2.5} 0 h13`} stroke="#fff" strokeWidth={2} strokeLinecap="round" />
+        )}
+        <circle cx={0} cy={0} r={RING} fill="#fff" />
+        <circle cx={0} cy={0} r={R} fill={mod.accent} filter={`url(#${shadowId})`} />
         {mod.app === 'airtable' ? <AirtableMark /> : <HttpMark cutout={mod.accent} />}
-      </g>
+      </svg>
 
-      {/* name + id badge */}
-      <text x={cx} y={427} textAnchor="middle" fontSize={14} fontWeight={600} fill={INK}>{mod.title}</text>
-      <rect x={badgeX} y={413} width={badgeW} height={18} rx={3} fill={BADGE_BG} />
-      <text x={badgeX + badgeW / 2} y={426} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={INK}>{id}</text>
-
-      {/* second line: the action, or the method pill and path */}
-      {mod.canvas.method ? (
-        <>
-          <rect x={rowX} y={438} width={methodW} height={15} rx={7.5} fill={POST_BG} />
-          <text x={rowX + methodW / 2} y={449} textAnchor="middle" fontSize={9} fontWeight={700} letterSpacing={0.4} fill={POST_INK}>
+      {/* name + id badge, then the action, or the method pill and path */}
+      <div className="mt-1.5 flex items-center gap-2">
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: INK }}>{mod.title}</span>
+        <span style={{ background: BADGE_BG, color: INK, fontSize: 11, fontWeight: 600, borderRadius: 3, padding: '0 5px', lineHeight: '17px' }}>
+          {mod.number}
+        </span>
+      </div>
+      <div className="mt-1 flex items-center gap-1.5" style={{ fontSize: 12, color: INK_2 }}>
+        {mod.canvas.method && (
+          <span style={{ background: POST_BG, color: POST_INK, fontSize: 8.5, fontWeight: 700, letterSpacing: '.04em', borderRadius: 999, padding: '1px 6px' }}>
             {mod.canvas.method}
-          </text>
-          <text x={rowX + methodW + 5} y={450} fontSize={12.5} fill={INK_2}>{mod.canvas.label}</text>
-        </>
-      ) : (
-        <text x={cx} y={452} textAnchor="middle" fontSize={12.5} fill={INK_2}>{mod.canvas.label}</text>
+          </span>
+        )}
+        <span>{mod.canvas.label}</span>
+      </div>
+    </div>
+  );
+}
+
+/** A dotted link running down the module column, coloured along a gradient like Make's. */
+export function Connector({
+  kind, grow = false, funnel = false, length,
+}: {
+  kind: 'incoming' | 'between';
+  /** Fill the rest of the column, down to the next module. */
+  grow?: boolean;
+  /** Make's bare funnel beside the link: no filter on it. */
+  funnel?: boolean;
+  /** A fixed length in px, when not growing. */
+  length?: number;
+}) {
+  const [from, to] = LINK_COLORS[kind];
+  const mask = `radial-gradient(circle, #000 ${DOT / 2 - 0.25}px, transparent ${DOT / 2 + 0.25}px) center top / ${DOT}px ${DOT_GAP}px repeat-y`;
+  return (
+    <div
+      data-make-link={kind}
+      aria-hidden
+      className={grow ? 'relative min-h-[64px] flex-1' : 'relative'}
+      style={{ width: DOT, height: grow ? undefined : length }}
+    >
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(${kind === 'incoming' ? 'to bottom, transparent, ' : 'to bottom, '}${from}${kind === 'incoming' ? ' 45%' : ''}, ${to})`,
+          WebkitMask: mask,
+          mask,
+        }}
+      />
+      {funnel && (
+        <span className="absolute top-1/2 -translate-y-1/2" style={{ left: DOT + 9 }}>
+          <Funnel />
+        </span>
       )}
-    </g>
+    </div>
   );
 }
 
 /** The filter pill on the link into Airtable. Make cuts a long name short with an ellipsis. */
-function FilterPill({ right }: { right: number }) {
-  const w = 182;
-  const x = right - w;
-  const shown = AIRTABLE_FILTER_NAME.length > 22 ? `${AIRTABLE_FILTER_NAME.slice(0, 21).trimEnd()}…` : AIRTABLE_FILTER_NAME;
+export function FilterPill() {
   return (
-    <g>
-      <title>{`Filter: ${AIRTABLE_FILTER_NAME}`}</title>
-      <rect x={x} y={273} width={w} height={28} rx={14} fill="#fff" filter="url(#make-pill-shadow)" />
-      <text x={x + 13} y={291.5} fontSize={12.5} fill={INK}>{shown}</text>
-      <Funnel x={right - 21} y={286.5} />
-    </g>
-  );
-}
-
-export default function MakeCanvas({ modules }: { modules: MakeModule[] }) {
-  const [airtable, http] = modules;
-  return (
-    <div className="overflow-hidden rounded-[10px] border" style={{ background: CANVAS_BG, borderColor: '#e2e2e2' }}>
-      <svg
-        viewBox="-90 246 760 222"
-        role="img"
-        aria-label={`Make scenario: ${airtable.title} ${airtable.number}, ${airtable.canvas.label}, then ${http.title} ${http.number}, ${http.canvas.method ?? ''} ${http.canvas.label}`}
-        className="mx-auto block h-auto w-full max-w-[760px]"
-        style={{ fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif' }}
-      >
-        <defs>
-          <filter id="make-module-shadow" x="-20%" y="-20%" width="140%" height="150%">
-            <feDropShadow dx={0} dy={3} stdDeviation={4} floodColor="#000" floodOpacity={0.14} />
-          </filter>
-          <filter id="make-pill-shadow" x="-10%" y="-40%" width="120%" height="200%">
-            <feDropShadow dx={0} dy={1} stdDeviation={2} floodColor="#000" floodOpacity={0.12} />
-          </filter>
-        </defs>
-
-        {/* the link in from the webhook, carrying the dropped-call filter */}
-        <Dots from={-74} to={X_AIRTABLE - STUB_DX - STUB_R - 14} colors={['#8dcee9', '#8dcee9']} fadeIn />
-        <FilterPill right={108} />
-
-        {/* Airtable → HTTP: no filter, so Make shows only the bare funnel under the link */}
-        <Dots
-          from={X_AIRTABLE + STUB_DX + STUB_R + 17}
-          to={X_HTTP - STUB_DX - STUB_R - 17}
-          colors={['#84d3f8', '#7dc0f0']}
-        />
-        <Funnel x={(X_AIRTABLE + X_HTTP) / 2} y={348} />
-
-        <Module mod={airtable} cx={X_AIRTABLE} addStub={false} />
-        <Module mod={http} cx={X_HTTP} addStub />
-      </svg>
+    <div
+      data-make-filter
+      title={`Filter: ${AIRTABLE_FILTER_NAME}`}
+      className="flex max-w-full items-center gap-2 rounded-full bg-white px-3"
+      style={{ height: 26, boxShadow: '0 1px 4px rgba(0,0,0,.12)', fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif' }}
+    >
+      <span className="min-w-0 truncate" style={{ fontSize: 12, color: INK, maxWidth: 132 }}>{AIRTABLE_FILTER_NAME}</span>
+      <Funnel />
     </div>
   );
 }
