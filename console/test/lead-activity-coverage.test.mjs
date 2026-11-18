@@ -63,7 +63,7 @@ const NOT_CARD_CHANGES = {
   id: 'which lead: not a change',
   order: 'the board reordering a column: deliberately silent (a drag would write a line per card)',
   silent: 'a flag on a notes save (the script autosave): never stored; the notes save itself records',
-  todoOpened: "opening the To do tab: a view, not a change; it only restarts Needs attention's 24-hour clock",
+  todoOpened: "opening the To do tab: a view, not a change; it only restarts Needs attention's \"not opened for\" clock",
 };
 
 function bodyFields() {

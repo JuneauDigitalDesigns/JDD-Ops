@@ -148,7 +148,7 @@ export interface QueuedLead {
    * open task is starred; that one shows on the board card.
    */
   tasks?: LeadTask[];
-  /** When the To do tab was last opened: Needs attention's 24-hour clock (lib/attention/sources/leadTodosRule.ts). */
+  /** When the To do tab was last opened: Needs attention's "not opened for" clock (lib/attention/sources/leadTodosRule.ts). */
   todoOpenedAt?: number;
 }
 
