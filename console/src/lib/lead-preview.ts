@@ -161,6 +161,8 @@ export interface LeadPreview {
   services: PreviewService[];
   towns: PreviewTown[];
   counts: { facts: number; photos: number; reviews: number; towns: number; services: number };
+  /** The Unsplash photo in the hero, when the lead has no photos of its own: the preview credits it. */
+  stockPhoto: QueuedLead['stockPhoto'] | null;
 }
 
 /** The footers' own profile kinds; the card's other platforms show under their own name. */
@@ -275,6 +277,17 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
         about: { ...content.images?.about, ...(photos[1] ? { feature: photos[1].url } : {}) },
       } as SiteContent['images'],
     };
+  } else if (lead.stockPhoto?.url) {
+    // No photos of their own: the Unsplash photo picked for their trade (lib/stockPhotos.ts), in the
+    // hero only, credited in the preview. Preview only: never a client's image.
+    const sp = lead.stockPhoto;
+    content = {
+      ...content,
+      images: {
+        ...content.images,
+        hero: { ...content.images?.hero, portrait: sp.url, slides: [{ url: sp.url, alt: sp.alt }] },
+      } as SiteContent['images'],
+    };
   }
   content = fillImagePlaceholders(content, vertical).content;
 
@@ -358,6 +371,7 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     content,
     services,
     towns,
+    stockPhoto: photos.length ? null : lead.stockPhoto ?? null,
     counts: { facts: factCount, photos: photos.length, reviews: items.length, towns: townList.length, services: leadServices.length },
   };
 }

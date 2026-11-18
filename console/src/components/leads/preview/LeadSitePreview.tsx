@@ -32,6 +32,8 @@ import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
 import { areasIndex } from '@/lib/townLinks';
 import { CLOSE_INSET, closeButtonTop } from '@/lib/previewClose';
+import { creditIconSpot, stockPhotoBase } from '@/lib/stockPhotos';
+import PhotoCreditIcon from './PhotoCreditIcon';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
@@ -128,6 +130,8 @@ export default function LeadSitePreview({
   // Bumped by every link: the page is drawn anew, as a live site reloads it (the phone menu closes).
   const [visit, setVisit] = useState(0);
   const [areasMenu, setAreasMenu] = useState<{ left: number; top: number } | null>(null);
+  /** The Unsplash credit, open on hover, focus or a tap of its "i". */
+  const [creditOpen, setCreditOpen] = useState(false);
   const siteRef = useRef<HTMLDivElement | null>(null);
   // The window of the frame the site is drawn in.
   const [siteWin, setSiteWin] = useState<Window | null>(null);
@@ -183,15 +187,16 @@ export default function LeadSitePreview({
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
-      // The Colors drawer closes first, then the Areas menu, then the preview.
+      // The Colors drawer closes first, then the Areas menu, then the photo credit, then the preview.
       if (colorsOpenRef.current) setColorsOpen(false);
       else if (areasMenu) setAreasMenu(null);
+      else if (creditOpen) setCreditOpen(false);
       else closeRef.current();
     };
     const wins = [window, ...(siteWin && siteWin !== window ? [siteWin] : [])];
     for (const w of wins) w.addEventListener('keydown', onKey, true);
     return () => { for (const w of wins) w.removeEventListener('keydown', onKey, true); };
-  }, [areasMenu, siteWin]);
+  }, [areasMenu, creditOpen, siteWin]);
 
   // The X sits in the exact top-right corner (Xander, 2026-11-15), and moves down only as far as it
   // must to clear a header control it would cover: at phone widths, the template's menu button.
@@ -234,6 +239,51 @@ export default function LeadSitePreview({
     };
   }, [siteWin, nodes]);
 
+  // The Unsplash photo's "i" sits in the photo's own bottom-left corner (Xander, 2026-11-18). The
+  // template draws the photo, so it is found on the page by its address (at whatever size the
+  // template asked for), the first one down the page being the hero. The spot is relative to the
+  // site's wrapper, which the icon's zero-height layer sits on top of, so it scrolls with the photo.
+  const stockBase = model.stockPhoto ? stockPhotoBase(model.stockPhoto.url) : '';
+  const [creditSpot, setCreditSpot] = useState<{ left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!siteWin || !stockBase) {
+      setCreditSpot(null);
+      return;
+    }
+    const measure = () => {
+      const site = siteRef.current;
+      if (!site) return;
+      const s = site.getBoundingClientRect();
+      const shown = [
+        ...[...site.querySelectorAll('img')].filter((i) => (i.currentSrc || i.src || '').includes(stockBase)),
+        ...[...site.querySelectorAll<HTMLElement>('[style*="background-image"]')].filter((el) => el.style.backgroundImage.includes(stockBase)),
+      ]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width >= 120 && r.height >= 80)
+        .sort((a, b) => a.top - b.top || b.width * b.height - a.width * a.height);
+      const r = shown[0];
+      const next = r ? creditIconSpot({ left: r.left - s.left, top: r.top - s.top, width: r.width, height: r.height }) : null;
+      setCreditSpot((prev) => (prev && next && prev.left === next.left && prev.top === next.top ? prev : next));
+    };
+    const t = setTimeout(measure, 60);
+    const late = setTimeout(measure, 600);
+    siteWin.addEventListener('resize', measure);
+    window.addEventListener('resize', measure);
+    // The photo's own load moves it into place: images report it on the frame's document.
+    siteWin.document.addEventListener('load', measure, true);
+    const RO = (siteWin as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver ?? ResizeObserver;
+    const ro = new RO(() => measure());
+    ro.observe(siteWin.document.documentElement);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(late);
+      siteWin.removeEventListener('resize', measure);
+      window.removeEventListener('resize', measure);
+      siteWin.document.removeEventListener('load', measure, true);
+      ro.disconnect();
+    };
+  }, [siteWin, nodes, stockBase]);
+
   // The Areas arrow lives in the frame's own document, beside the template's styles.
   useEffect(() => {
     const doc = siteWin?.document;
@@ -271,6 +321,7 @@ export default function LeadSitePreview({
   // Each page opens at its top.
   useEffect(() => {
     setAreasMenu(null);
+    setCreditOpen(false);
     siteRef.current?.ownerDocument.defaultView?.scrollTo(0, 0);
   }, [route, visit]);
 
@@ -312,6 +363,13 @@ export default function LeadSitePreview({
 
   const frame = (
     <PreviewFrame brand={content.brand} mode="fluid">
+      {/* The photo credit's layer: zero height, at the site's top-left, above the page but below
+          its sticky header (z 40), and outside the wrapper that cancels link clicks. */}
+      {model.stockPhoto && creditSpot && (
+        <div style={{ position: 'relative', height: 0, zIndex: 40 }}>
+          <PhotoCreditIcon photo={model.stockPhoto} left={creditSpot.left} top={creditSpot.top} open={creditOpen} onOpenChange={setCreditOpen} />
+        </div>
+      )}
       <div
         ref={attachSite}
         data-lp-site=""

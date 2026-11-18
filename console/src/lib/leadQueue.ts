@@ -19,7 +19,7 @@ export type {
 } from './leadTypes';
 export { LEAD_STAGES } from './leadTypes';
 
-import type { LeadSocialPage } from './leadTypes';
+import type { LeadSocialPage, LeadStockPhoto } from './leadTypes';
 import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
 import { countsAsNewArrival, dueForClientCards, normaliseStage, stageMoveError, type MovableStage } from './leadStages';
 import { BOARD } from './lead-board-copy';
@@ -138,6 +138,8 @@ export interface LeadPatch {
   scanDismissed?: string[];
   photosRejected?: LeadPhotoReject[];
   colorPreset?: string;
+  /** The preview's stock photo: written only by POST /api/leads/stock-photo (preview only). */
+  stockPhoto?: LeadStockPhoto;
   /** Cold-call script (2026-11-16). Numbers only: there is no clearing value, so no save can blank one. */
   googleRating?: number;
   googleReviewCount?: number;
@@ -194,6 +196,7 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.scanDismissed !== undefined) next.scanDismissed = patch.scanDismissed;
   if (patch.photosRejected !== undefined) next.photosRejected = patch.photosRejected;
   if (patch.colorPreset !== undefined) next.colorPreset = patch.colorPreset;
+  if (patch.stockPhoto !== undefined) next.stockPhoto = patch.stockPhoto;
   // Only a valid number is ever written: a missing or blank value leaves the stored one as it is.
   applyGoogleNumbers(next, patch);
   applySocialPages(next, patch);
