@@ -30,11 +30,13 @@ const STATUS: Record<'ok' | 'work' | 'info' | 'null', { label: string; color: st
   info: { label: 'For reference', color: 'var(--fg-3)', Icon: Info },
   null: { label: 'Could not check', color: 'var(--fg-3)', Icon: MinusCircle },
 };
+/** Item, what the profile shows, what JDD has. Inline so the layout never depends on generated CSS. */
+const COLUMNS = { gridTemplateColumns: 'minmax(0,10rem) minmax(0,1fr) minmax(0,1fr)' } as const;
 const statusOf = (s: ItemStatus) => STATUS[s ?? 'null'];
 
 function JddValue({ value }: { value: string | string[] | null }) {
   if (value === null) {
-    return <span className="badge" style={{ color: 'var(--warn)', borderColor: 'rgba(200,132,42,.45)', background: 'var(--warn-glow)' }}>Missing</span>;
+    return <span className="badge self-start" style={{ color: 'var(--warn)', borderColor: 'rgba(200,132,42,.45)', background: 'var(--warn-glow)' }}>Missing</span>;
   }
   if (Array.isArray(value)) {
     return (
@@ -168,7 +170,7 @@ export default function GbpReport({ clientSlug, site }: { clientSlug: string; si
       </div>
 
       {/* ── items ─────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4 border-b border-rule px-4 py-1.5">
+      <div style={COLUMNS} className="grid gap-x-4 border-b border-rule px-4 py-1.5">
         <span className="meta">Item</span>
         <span className="meta">On the profile</span>
         <span className="meta">What JDD has for it</span>
@@ -176,7 +178,7 @@ export default function GbpReport({ clientSlug, site }: { clientSlug: string; si
       {body.items.map((item) => {
         const st = statusOf(item.status);
         return (
-          <div key={item.key} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4 border-b border-[var(--rule-weak)] px-4 py-2.5 last:border-b-0">
+          <div key={item.key} style={COLUMNS} className="grid gap-x-4 border-b border-[var(--rule-weak)] px-4 py-2.5 last:border-b-0">
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold text-fg">{item.label}</span>
               <span className="flex items-center gap-1 text-2xs" style={{ color: st.color }}>
