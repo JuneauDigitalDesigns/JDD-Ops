@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowsClockwise, Browser, CircleNotch, Plus, X } from '@phosphor-icons/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, ArrowsClockwise, Browser, CircleNotch, Plus, X } from '@phosphor-icons/react';
 import type { DemoCall, LeadStage, QueuedLead } from '@/lib/leadTypes';
 import { useBoardOpened } from '@/lib/useBoardOpened';
 import { dropAction, inClientCards } from '@/lib/leadStages';
@@ -12,13 +12,19 @@ import type { CloseChip } from '@/lib/closeSteps';
 import CloseDialog from './CloseDialog';
 import PhoneBoard from './PhoneBoard';
 import type { FaceExtras } from './LeadCard';
-import PageHeader from '@/components/shell/PageHeader';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
 import CallsTab from './CallsTab';
 import LeadBoard from './LeadBoard';
 import LeadModal from './LeadModal';
 import BoardSitePreview from './BoardSitePreview';
+import LeadFiltersBar from './LeadFiltersBar';
+import LeadGrid from './LeadGrid';
+import {
+  FILTER_UI, applyFilters, filterOptions, filtersToQuery, initialView, parseFilters,
+  type BoardView, type LeadFilters,
+} from '@/lib/leadFilters';
+import { readStoredView, storeView } from '@/lib/leadViewPref';
 import { leadSlugs } from '@/lib/leadSlug';
 
 /**
@@ -32,17 +38,15 @@ import { leadSlugs } from '@/lib/leadSlug';
  * there is genuinely nothing to show.
  */
 
-type Tab = 'board' | 'calls';
-
 export default function LeadsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const [leads, setLeads] = useState<QueuedLead[]>([]);
   /** Each lead's preview address (/leads/live/{slug}); a name two leads share gets a suffix. */
   const previewSlugs = useMemo(() => leadSlugs(leads), [leads]);
   const [calls, setCalls] = useState<DemoCall[]>([]);
   const [siteUrl, setSiteUrl] = useState('https://juneaudigitaldesigns.com');
-  const [tab, setTab] = useState<Tab>('board');
   const [openId, setOpenId] = useState<string | null>(null);
   /** The lead this session just created by hand — opens with its name field already live. */
   const [freshId, setFreshId] = useState<string | null>(null);
@@ -59,6 +63,15 @@ export default function LeadsView() {
   const [askClose, setAskClose] = useState<string | null>(null);
   /** The board's Site preview window (2026-11-18: it left the sales tool for the board). */
   const [previewOpen, setPreviewOpen] = useState(false);
+  /**
+   * The filters and the view (Xander, 2026-11-18, lib/leadFilters.ts). The filters live in the URL
+   * query and are read from it; the view is the URL's, then this viewer's last (lib/leadViewPref.ts), then
+   * Kanban. The demo-call feed the Board / Calls toggle held opens in its own window.
+   */
+  const query = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const filters = query.filters;
+  const [view, setViewState] = useState<BoardView>('kanban');
+  const [callsOpen, setCallsOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -166,9 +179,45 @@ export default function LeadsView() {
       // The chooser's + New lead lands here with the new lead's name field already live.
       if (searchParams.get('fresh') === '1') setFreshId(id);
       openParamRead.current = true;
-      router.replace('/leads/live');
+      // Only the deep-link goes: the view and filters in the query stay.
+      const rest = new URLSearchParams(searchParams.toString());
+      rest.delete('open');
+      rest.delete('fresh');
+      router.replace(rest.toString() ? `${pathname}?${rest}` : pathname);
     }
-  }, [loading, leads, searchParams, router]);
+  }, [loading, leads, searchParams, router, pathname]);
+
+  /** Writes the view and filters to the URL, keeping anything else in it. */
+  const writeQuery = useCallback(
+    (nextView: BoardView, nextFilters: LeadFilters) => {
+      const q = filtersToQuery(nextView, nextFilters, new URLSearchParams(searchParams.toString())).toString();
+      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+    },
+    [router, searchParams, pathname],
+  );
+
+  // The view to show: the URL's, else this viewer's last one. A remembered Grid is written to the
+  // URL too, so the address always says what's on screen.
+  useEffect(() => {
+    const v = initialView(query.view, readStoredView());
+    setViewState(v);
+    if (!query.view && v !== 'kanban') writeQuery(v, filters);
+  }, [query.view, filters, writeQuery]);
+
+  const setView = (v: BoardView) => {
+    setViewState(v);
+    storeView(v);
+    writeQuery(v, filters);
+  };
+  /** A change of filters keeps the view: Kanban stays Kanban, Grid stays Grid. */
+  const setFilters = (f: LeadFilters) => writeQuery(view, f);
+
+  useEffect(() => {
+    if (!callsOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) setCallsOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [callsOpen]);
 
   /**
    * Commit a change to one lead, optimistically.
@@ -254,19 +303,27 @@ export default function LeadsView() {
     }
   }, []);
 
+  // New lead (Xander, 2026-11-18): bigger, in the brand's coral with a soft glow; on hover it lifts,
+  // the glow grows and a sheen crosses it. Still under reduced motion.
   const newLeadButton = (
     <button
       type="button"
+      data-new-lead=""
       onClick={createLead}
       disabled={creating}
-      className="btn btn-sm btn-primary"
+      className="group relative inline-flex h-10 items-center gap-2 overflow-hidden rounded-[10px] px-5 text-[14.5px] font-semibold tracking-[0.01em] text-[var(--on-accent-2)] shadow-[0_10px_26px_-12px_var(--accent-glow),inset_0_1px_0_rgba(255,255,255,0.22)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-12px_var(--accent-glow),inset_0_1px_0_rgba(255,255,255,0.22)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-2)] disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      style={{ background: 'linear-gradient(135deg, var(--accent-2) 0%, color-mix(in srgb, var(--accent-2) 76%, #000) 100%)' }}
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-[left,opacity] duration-700 ease-out group-hover:left-[120%] group-hover:opacity-100 motion-reduce:hidden"
+      />
       {creating ? (
-        <CircleNotch size={13} className="animate-spin" />
+        <CircleNotch size={15} className="relative animate-spin" />
       ) : (
-        <Plus size={13} weight="bold" />
-      )}{' '}
-      New lead
+        <Plus size={15} weight="bold" className="relative transition-transform duration-200 group-hover:rotate-90 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />
+      )}
+      <span className="relative">New lead</span>
     </button>
   );
 
@@ -310,21 +367,9 @@ export default function LeadsView() {
       ? "No leads yet — they arrive from the site's interest form and the demo agent, or you can add one by hand."
       : `${live.length} lead${live.length !== 1 ? 's' : ''} · ${addedThisWeek} added this week`;
 
-  const tabButton = (id: Tab, label: string, count: number) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setTab(id)}
-      className="rounded-[7px] border px-3 py-1 text-xs transition-colors"
-      style={{
-        borderColor: tab === id ? 'var(--accent)' : 'var(--rule)',
-        background: tab === id ? 'var(--accent-glow)' : 'transparent',
-        color: tab === id ? 'var(--accent)' : 'var(--fg-2)',
-      }}
-    >
-      {label} <span className="text-fg3">{count}</span>
-    </button>
-  );
+  // What the filters let through, in either view (lib/leadFilters.ts).
+  const shown = applyFilters(live, filters, Date.now());
+  const options = filterOptions(live, filters);
 
   return (
     <div className="relative z-10 flex h-full flex-col">
@@ -364,8 +409,20 @@ export default function LeadsView() {
         // of the height, its columns scrolling their own cards (LeadBoard).
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 w-full flex-1 flex-col px-6 pt-6 pb-3 md:px-8">
-            <Link href="/leads" className="mb-1 inline-block text-[13px] text-fg2 hover:text-fg">{BOARD.back}</Link>
-            <PageHeader title={BOARD.live} lede={lede} actions={<div className="flex items-center gap-2">{live.length > 0 && sitePreviewButton}{newLeadButton}</div>} />
+            {/* Top left (Xander, 2026-11-18): the heading, a little bigger, with Back to Leads directly
+                under it. Top right: Site preview and New lead. */}
+            <header data-live-header="" className="mb-5 flex flex-wrap items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-col items-start">
+                <h1 className="font-display text-[34px] font-semibold leading-none tracking-tightish text-fg">{BOARD.live}</h1>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <Link href="/leads" data-back="" className="btn btn-sm gap-1.5">
+                    <ArrowLeft size={13} /> {BOARD.backButton}
+                  </Link>
+                  <span className="text-xs text-fg3">{lede}</span>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">{live.length > 0 && sitePreviewButton}{newLeadButton}</div>
+            </header>
 
             {moved.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[10px] border px-3 py-[9px] text-[13px]" style={{ background: 'var(--ok-glow)', borderColor: 'rgba(63,143,92,0.35)' }}>
@@ -375,40 +432,53 @@ export default function LeadsView() {
               </div>
             )}
 
-            <div className="mb-5 flex items-center gap-2">
-              {tabButton('board', 'Board', live.length)}
-              {tabButton('calls', 'Calls', calls.length)}
-            </div>
+            {live.length > 0 && (
+              <LeadFiltersBar
+                filters={filters}
+                onChange={setFilters}
+                view={view}
+                onView={setView}
+                shown={shown.length}
+                total={live.length}
+                options={options}
+                callCount={calls.length}
+                onShowCalls={() => setCallsOpen(true)}
+              />
+            )}
 
             <div data-board-area="" className="min-h-0 flex-1">
-            {tab === 'board' ? (
-              live.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 py-16">
-                  <p className="max-w-sm text-center text-xs text-fg3">
-                    No leads yet. They arrive from the site&apos;s interest form and from calls to
-                    the demo agent — or add one yourself, for a referral or someone who called you
-                    directly.
-                  </p>
-                  {newLeadButton}
-                </div>
-              ) : narrow ? (
-                <div className="no-scrollbar h-full overflow-y-auto">
-                  <PhoneBoard leads={live} onOpen={setOpenId} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
-                </div>
-              ) : (
-                <LeadBoard
-                  leads={live}
-                  onOpen={setOpenId}
-                  onPlace={patch}
-                  onAskClose={setAskClose}
-                  extrasFor={extrasFor}
-                  lastSeenAt={lastSeenAt}
-                />
-              )
-            ) : (
-              <div className="no-scrollbar h-full overflow-y-auto">
-                <CallsTab calls={calls} onOpenLead={setOpenId} />
+            {live.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-16">
+                <p className="max-w-sm text-center text-xs text-fg3">
+                  No leads yet. They arrive from the site&apos;s interest form and from calls to
+                  the demo agent — or add one yourself, for a referral or someone who called you
+                  directly.
+                </p>
+                {newLeadButton}
               </div>
+            ) : view === 'grid' ? (
+              // Grid stays Grid when filtered; with no filters it shows every lead.
+              <div className="no-scrollbar h-full overflow-y-auto">
+                {shown.length > 0 ? (
+                  <LeadGrid leads={shown} onOpen={setOpenId} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
+                ) : (
+                  <p data-no-match="" className="py-16 text-center text-xs text-fg3">{FILTER_UI.none}</p>
+                )}
+              </div>
+            ) : narrow ? (
+              <div className="no-scrollbar h-full overflow-y-auto">
+                <PhoneBoard leads={shown} onOpen={setOpenId} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
+              </div>
+            ) : (
+              // Kanban stays Kanban when filtered: only the matching cards, in their columns.
+              <LeadBoard
+                leads={shown}
+                onOpen={setOpenId}
+                onPlace={patch}
+                onAskClose={setAskClose}
+                extrasFor={extrasFor}
+                lastSeenAt={lastSeenAt}
+              />
             )}
             </div>
           </div>
@@ -421,6 +491,21 @@ export default function LeadsView() {
           business={leads.find((l) => l.id === askClose)?.businessName ?? ''}
           onCancel={() => setAskClose(null)}
         />
+      )}
+
+      {callsOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0" style={{ background: 'rgba(20,18,12,0.42)', backdropFilter: 'blur(2px)' }} onClick={() => setCallsOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-label={FILTER_UI.demoCalls} data-demo-calls-window="" className="panel relative flex h-[86vh] w-full max-w-[820px] flex-col overflow-hidden">
+            <div className="flex items-center gap-3 border-b border-rule px-4 py-3">
+              <h2 className="min-w-0 flex-1 font-display text-xl font-semibold leading-none">{FILTER_UI.demoCalls}</h2>
+              <button type="button" onClick={() => setCallsOpen(false)} aria-label="Close" className="rounded p-1 text-fg3 hover:text-fg"><X size={16} /></button>
+            </div>
+            <div className="no-scrollbar flex-1 overflow-y-auto p-4">
+              <CallsTab calls={calls} onOpenLead={(id) => { setCallsOpen(false); setOpenId(id); }} />
+            </div>
+          </div>
+        </div>
       )}
 
       {previewOpen && (

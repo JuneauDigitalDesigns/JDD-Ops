@@ -59,6 +59,8 @@ export const BOARD = {
   countLeads: (n: number) => plural(n, 'lead', 'leads'), // L36
   countClients: (n: number) => plural(n, 'client', 'clients'), // L37
   back: '← Leads', // L38, the close wizard's own words
+  // Live Leads' Back button, under the heading (Xander, 2026-11-18). NEW UI string.
+  backButton: 'Back',
   /** L39 for one, L40 for more. */
   moved: (names: string[]) =>
     names.length === 1 ? `${names[0]} moved to Client Lead Cards.` : `${names.length} clients moved to Client Lead Cards.`,
