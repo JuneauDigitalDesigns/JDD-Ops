@@ -28,7 +28,8 @@ const at = (s) => overview.indexOf(s);
 // link beside its chips once one is picked), the Google numbers under Files.
 test('Notes runs across the card\'s bottom; left: the fields and Plan; right: On file, Files, Google numbers', () => {
   const grid = at('<div className="grid grid-cols-2 gap-x-6">');
-  const right = overview.indexOf('<div className="flex flex-col gap-3.5">', overview.indexOf('Delete lead'));
+  // The right column opens after Plan (Delete lead left this column for the card's foot, 2026-11-18).
+  const right = overview.indexOf('<div className="flex flex-col gap-3.5">', overview.indexOf('<section data-plan'));
   const fields = at('<section data-contact-fields=""');
   const plan = at('<section data-plan="">');
   const onFile = at('<section data-on-file="">');

@@ -2,9 +2,12 @@
 // One lead, as a card on the board, in the phone list and in Client Lead Cards (board mockup v4,
 // Xander 2026-11-15).
 //
-// The face: how it came in, the business and contact, the plan, trade chips, the main town, the
-// Maine / Utah / California flag, a close in progress, and the last activity with its age. A New
-// client card links to its client.
+// The face (reorganised 2026-11-18, mockup approved by Xander): the business, with its top contender
+// star right after the name, and the contact; top right, how it came in and how long ago; the trade
+// chips, the main town, the Maine / Utah / California flag and a close in progress; the starred task
+// from its To do list (lib/leadTasks.ts), which opens the card on that tab; then the last activity on
+// the left and, on the right, whether it has a website over its plan. A New client card links to its
+// client.
 //
 // On the board the whole card is both drag handle and click target: the PointerSensor in LeadBoard
 // uses `activationConstraint: { distance: 5 }`, so a press that travels under 5px never becomes a
@@ -14,12 +17,13 @@ import Link from 'next/link';
 import { useSortable } from '@dnd-kit/sortable';
 import { hasWebsite } from '@/lib/leadFilters';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight, DotsThree, EnvelopeSimple, MapPin, PencilSimple, Phone, Star } from '@phosphor-icons/react';
+import { ArrowRight, DotsThree, EnvelopeSimple, MapPin, PencilSimple, Phone, Square, Star } from '@phosphor-icons/react';
+import { starredTask } from '@/lib/leadTasks';
 import { LEAD_SOURCE_LABEL, isStale } from '@/lib/lead-meta';
 import { leadFaceFacts } from './cardFace';
 import { BOARD } from '@/lib/lead-board-copy';
 import type { CloseChip } from '@/lib/closeSteps';
-import type { LeadSource, QueuedLead } from '@/lib/leadTypes';
+import type { LeadSource, LeadTask, QueuedLead } from '@/lib/leadTypes';
 import { absoluteTime, relativeTime } from '@/lib/relativeTime';
 
 const PLAN_LABEL: Record<string, string> = {
@@ -47,6 +51,8 @@ export interface FaceExtras {
   onMove?: () => void;
   /** The board and phone list: the top contender star's toggle. Without it the star only shows when on. */
   onToggleStar?: () => void;
+  /** The board and phone list: the starred task on the face opens the lead on its To do tab. */
+  onOpenTodo?: () => void;
 }
 
 /** "Website" when the card's website field has a value, "No website" when it's empty (Xander, 2026-11-18). */
@@ -90,9 +96,11 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
   const act = face.lastActivity.text || LEAD_SOURCE_LABEL[lead.source] || '';
   const borderColor = extras.close?.kind === 'payment' ? 'var(--ok)' : extras.close?.kind === 'started' || stale ? 'var(--warn)' : 'var(--rule)';
 
+  const task = starredTask(lead);
+
   return (
     <div
-      className="flex flex-col gap-2 rounded-[12px] border p-3 transition-shadow"
+      className="flex flex-col gap-2.5 rounded-[12px] border p-3.5 transition-shadow"
       style={{
         borderColor,
         background: 'var(--panel)',
@@ -102,19 +110,8 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
         transform: dragging ? 'rotate(-2deg)' : undefined,
       }}
     >
-      <div className="flex items-start gap-2">
-        <span
-          title={LEAD_SOURCE_LABEL[lead.source] ?? undefined}
-          className="mt-0.5 flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[6px]"
-          style={{
-            background: fromCall ? 'rgba(31,111,120,0.10)' : 'var(--surface-2)',
-            color: fromCall ? 'var(--accent)' : 'var(--fg-3)',
-          }}
-        >
-          <SourceIcon size={11} weight={fromCall ? 'fill' : 'regular'} />
-        </span>
-
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex items-start gap-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="flex min-w-0 items-center gap-1.5 font-display text-[17px] font-semibold leading-tight tracking-tightish">
             {extras.unseen && (
               <span
@@ -123,23 +120,32 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
               />
             )}
             <span className="truncate">{lead.businessName}</span>
+            {/* The top contender star, right after the name (Xander, 2026-11-18). */}
+            <StarToggle starred={Boolean(lead.starred)} onToggle={extras.onToggleStar} />
           </h3>
           {lead.name && <span className="truncate text-xs text-fg2">{lead.name}</span>}
         </div>
 
-        {/* Top right (2026-11-18): the plan, the top contender star just right of it, and under
-            them whether the card's website field has a value. */}
-        <div data-card-corner="" className="mt-[1px] flex shrink-0 flex-col items-end gap-0.5">
-          <div className="flex items-center gap-1">
-            {lead.planInterest && (
-              <span className="mono text-[10.5px] uppercase tracking-[0.08em]" style={{ color: 'var(--accent)' }}>
-                {PLAN_LABEL[lead.planInterest] ?? lead.planInterest}
-              </span>
-            )}
-            <StarToggle starred={Boolean(lead.starred)} onToggle={extras.onToggleStar} />
-          </div>
-          <span data-website-line="" className="text-[10.5px] leading-none text-fg3">
-            {hasWebsite(lead) ? BOARD.website : BOARD.noWebsite}
+        {/* Top right: how it came in, beside how long ago. */}
+        <div data-card-corner="" className="mt-[1px] flex shrink-0 items-center gap-1.5">
+          <span
+            data-card-source=""
+            title={LEAD_SOURCE_LABEL[lead.source] ?? undefined}
+            className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[6px]"
+            style={{
+              background: fromCall ? 'rgba(31,111,120,0.10)' : 'var(--surface-2)',
+              color: fromCall ? 'var(--accent)' : 'var(--fg-3)',
+            }}
+          >
+            <SourceIcon size={11} weight={fromCall ? 'fill' : 'regular'} />
+          </span>
+          <span
+            data-card-age=""
+            className="mono shrink-0 text-[11px] tabular-nums text-fg3"
+            style={stale ? { color: 'var(--warn)' } : undefined}
+            title={absoluteTime(face.lastActivity.at)}
+          >
+            {relativeTime(face.lastActivity.at)}
           </span>
         </div>
         {extras.onMove && (
@@ -197,29 +203,71 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
         </div>
       )}
 
-      <div className="flex min-w-0 items-center gap-2 border-t pt-[7px] text-[11.5px] text-fg3" style={{ borderColor: 'var(--rule-weak)' }}>
-        <span className="min-w-0 flex-1 truncate">{extras.becameClient ? BOARD.becameClient(extras.becameClient) : act}</span>
-        {client && lead.convertedSlug ? (
-          <Link
-            href={`/c/${lead.convertedSlug}`}
-            onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold"
-            style={{ color: 'var(--accent)' }}
-          >
-            {BOARD.openClient} <ArrowRight size={11} />
-          </Link>
-        ) : (
-          <span
-            className="mono shrink-0 text-[11px] tabular-nums"
-            style={stale ? { color: 'var(--warn)' } : undefined}
-            title={absoluteTime(face.lastActivity.at)}
-          >
-            {relativeTime(face.lastActivity.at)}
+      {/* Where the divider was: the starred task, if there is one (lib/leadTasks.ts starredTask). */}
+      {task && <CardTask task={task} onOpen={extras.onOpenTodo} />}
+
+      <div data-card-bottom="" className="flex min-w-0 items-end justify-between gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-[11.5px] text-fg3">
+          <span className="min-w-0 truncate">{extras.becameClient ? BOARD.becameClient(extras.becameClient) : act}</span>
+          {client && lead.convertedSlug && (
+            <Link
+              href={`/c/${lead.convertedSlug}`}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold"
+              style={{ color: 'var(--accent)' }}
+            >
+              {BOARD.openClient} <ArrowRight size={11} />
+            </Link>
+          )}
+        </div>
+        {/* Bottom right: whether the card's website field has a value, over the plan. */}
+        <div data-card-plan="" className="flex shrink-0 flex-col items-end gap-[3px]">
+          <span data-website-line="" className="text-[10.5px] leading-none text-fg3">
+            {hasWebsite(lead) ? BOARD.website : BOARD.noWebsite}
           </span>
-        )}
+          {lead.planInterest && (
+            <span className="mono text-[10.5px] uppercase leading-none tracking-[0.08em]" style={{ color: 'var(--accent)' }}>
+              {PLAN_LABEL[lead.planInterest] ?? lead.planInterest}
+            </span>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * The starred task on the face (2026-11-18): an amber box with a checkbox, two lines at most, the
+ * whole text on hover. On the board it is a button of its own that opens the card on its To do tab,
+ * and keeps the press, the click and Enter or Space from the card (no drag starts, the card doesn't
+ * open on Overview). Where nothing opens it (Client Lead Cards, the drag overlay) it only shows.
+ */
+export function CardTask({ task, onOpen }: { task: LeadTask; onOpen?: () => void }) {
+  const cls = 'flex w-full items-start gap-[7px] rounded-[8px] border px-[9px] py-[7px] text-left';
+  const style = { background: 'rgba(200,132,42,0.14)', borderColor: 'rgba(200,132,42,0.32)' };
+  const body = (
+    <>
+      <Square size={13} weight="bold" className="mt-[2px] shrink-0" style={{ color: '#8a5a17' }} />
+      <span className="line-clamp-2 text-[12px] leading-[1.4]" style={{ color: 'var(--fg-1)' }}>{task.text}</span>
+    </>
+  );
+  if (!onOpen) return <div data-card-task="" title={task.text} className={cls} style={style}>{body}</div>;
+  return (
+    <button
+      type="button"
+      data-card-task=""
+      title={task.text}
+      className={cls}
+      style={style}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onOpen(); }
+      }}
+    >
+      {body}
+    </button>
   );
 }
 

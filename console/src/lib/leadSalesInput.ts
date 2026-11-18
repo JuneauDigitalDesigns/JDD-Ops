@@ -23,8 +23,9 @@ import { SALES_ACTIVITY, SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { colorPresetById } from '@/data/palette-presets';
 import { parseGoogleRating, parseGoogleReviewCount } from '@/lib/cold-call-script';
 import { parseSocialPages } from '@/lib/leadSocialPages';
-import { ACTIVITY_TEXT, colorPresetActivity, corrected, dismissedActivity, servicesActivity, socialActivity } from '@/lib/leadActivity';
+import { ACTIVITY_TEXT, colorPresetActivity, corrected, dismissedActivity, servicesActivity, socialActivity, taskActivity } from '@/lib/leadActivity';
 import { parsePreviewPhotos, previewPhotosActivity } from '@/lib/leadPreviewPhotos';
+import { applyTaskOp, parseTaskOp } from '@/lib/leadTasks';
 
 export interface SalesBody {
   websiteUrl?: unknown;
@@ -44,6 +45,10 @@ export interface SalesBody {
   previewPhotos?: unknown;
   /** The board's top contender star. */
   starred?: unknown;
+  /** One change to the To do list (lib/leadTasks.ts TaskOp). */
+  taskOp?: unknown;
+  /** The To do tab was opened: restarts Needs attention's 24-hour clock. A view, not a change. */
+  todoOpened?: unknown;
 }
 
 type Out = { ok: true; patch: LeadPatch; activity: { kind: string; text: string }[] } | { ok: false; error: string };
@@ -248,6 +253,21 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
     if (typeof body.starred !== 'boolean') return { ok: false, error: 'starred must be true or false.' };
     patch.starred = body.starred;
     if (body.starred !== Boolean(existing.starred)) activity.push({ kind: 'star', text: body.starred ? ACTIVITY_TEXT.starOn : ACTIVITY_TEXT.starOff });
+  }
+  // The To do tab (2026-11-18): one change at a time, applied to the stored list, never a list sent
+  // whole, so two quick changes can't undo each other. Each one is a line in the trail.
+  if (body.taskOp !== undefined) {
+    const op = parseTaskOp(body.taskOp);
+    if (!op) return { ok: false, error: 'taskOp must be one change to a task: add, edit, check, uncheck, star, unstar or delete, with a task id and up to 200 characters of text.' };
+    const r = applyTaskOp(existing.tasks, op, now);
+    if (!r.ok) return { ok: false, error: r.error };
+    patch.tasks = r.tasks;
+    const line = taskActivity(op.kind, r.before, r.after);
+    if (line) activity.push(line);
+  }
+  if (body.todoOpened !== undefined) {
+    if (body.todoOpened !== true) return { ok: false, error: 'todoOpened must be true.' };
+    patch.todoOpenedAt = now;
   }
   return { ok: true, patch, activity };
 }

@@ -143,6 +143,25 @@ export interface QueuedLead {
   previewPhotos?: Partial<Record<PreviewPhotoSlot, LeadPreviewPhoto>>;
   /** Marked a top contender on the board (2026-11-18): a visual marker on its card. */
   starred?: boolean;
+  /**
+   * The card's To do list (2026-11-18, lib/leadTasks.ts): tasks in the order added. At most one
+   * open task is starred; that one shows on the board card.
+   */
+  tasks?: LeadTask[];
+  /** When the To do tab was last opened: Needs attention's 24-hour clock (lib/attention/sources/leadTodosRule.ts). */
+  todoOpenedAt?: number;
+}
+
+/** One task on a lead's To do list. */
+export interface LeadTask {
+  /** A UUID the card makes, so the next change can name it before the save returns. */
+  id: string;
+  text: string;
+  createdAt: number;
+  /** Set when checked off; cleared when reopened. */
+  doneAt?: number;
+  /** The one task shown on the board card. Never set on a done task. */
+  starred?: boolean;
 }
 
 /**

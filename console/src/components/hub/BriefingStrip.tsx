@@ -11,6 +11,7 @@ import type { AttentionRow } from '@/lib/attention/types';
 import { countSeverities, groupAttention, TICKET_ROWS_IN_STRIP, type AttentionGroupView } from '@/lib/attention/groups';
 import { SEVERITY_META } from '@/components/manage/FindingsList';
 import AttentionScroll from './AttentionScroll';
+import { todoRowLinkLabel } from '@/lib/attention/sources/leadTodosRule';
 
 /**
  * The briefing, as a strip at the top of the home page: Needs attention and Money.
@@ -236,8 +237,9 @@ function Row({ row, brandName }: { row: AttentionRow; brandName: string | null }
   const cls =
     'flex items-start gap-2.5 rounded-md py-2 pl-[17px] pr-0.5 transition-colors hover:bg-[var(--surface)]';
   if (!row.href) return <div className={cls}>{body}</div>;
-  // A4: a client row that opens somewhere is named for the client it opens.
-  const label = brandName ? `Open ${brandName}` : undefined;
+  // A4: a client row that opens somewhere is named for the client it opens; another row says where
+  // it goes when its source names it (a lead's open tasks: "Open the To do tab").
+  const label = brandName ? `Open ${brandName}` : todoRowLinkLabel(row.id);
   return (
     <Link href={row.href} className={cls} title={label} aria-label={label ? `${label}: ${row.title}` : undefined}>
       {body}

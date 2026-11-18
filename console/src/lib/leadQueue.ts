@@ -149,6 +149,8 @@ export interface LeadPatch {
   previewPhotos?: QueuedLead['previewPhotos'];
   /** The top contender star. */
   starred?: boolean;
+  tasks?: QueuedLead['tasks'];
+  todoOpenedAt?: number;
   /** Appended to the trail. Callers describe the change; this file timestamps it. Accepts one or many. */
   activity?: { kind: string; text: string } | { kind: string; text: string }[];
 }
@@ -203,6 +205,8 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.stockPhoto !== undefined) next.stockPhoto = patch.stockPhoto;
   if (patch.previewPhotos !== undefined) next.previewPhotos = patch.previewPhotos;
   if (patch.starred !== undefined) next.starred = patch.starred;
+  if (patch.tasks !== undefined) next.tasks = patch.tasks;
+  if (patch.todoOpenedAt !== undefined) next.todoOpenedAt = patch.todoOpenedAt;
   // Only a valid number is ever written: a missing or blank value leaves the stored one as it is.
   applyGoogleNumbers(next, patch);
   applySocialPages(next, patch);
