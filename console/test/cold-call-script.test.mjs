@@ -80,7 +80,11 @@ const allText = (id, lead = WITH_SITE) => {
 test('four phases in order, each step leading to the next by its answers', () => {
   assert.deepEqual(PHASES.map((p) => [p.n, p.label]), [[1, 'Introduction'], [2, 'Breaking the ice'], [3, 'Opening the sale'], [4, 'Booking']]);
   assert.deepEqual(step('intro').answers, [{ id: 'yes', to: 'icebreaker' }, { id: 'no', to: 'introNo' }]);
-  assert.deepEqual(step('icebreaker').answers, [{ id: 'next', to: 'opening' }]);
+  // Breaking the ice asks for a moment first (2026-11-18): yes shows the four points, no is "not a good time".
+  assert.deepEqual(step('icebreaker').answers, [{ id: 'yes', to: 'icebreakerQs' }, { id: 'no', to: 'introNo' }]);
+  assert.deepEqual(step('icebreakerQs').answers, [{ id: 'next', to: 'opening' }]);
+  assert.equal(step('icebreakerQs').phase, 'icebreaker');
+  assert.equal(step('icebreakerQs').title, 'Breaking the ice');
   assert.deepEqual(step('opening').answers, [
     { id: 'yes', to: 'booking' }, { id: 'no', to: 'objNo' }, { id: 'tooBusy', to: 'objBusy' }, { id: 'haveSite', to: 'objHaveSite' },
   ]);
@@ -98,9 +102,10 @@ test('four phases in order, each step leading to the next by its answers', () =>
 
 // Every point Xander's draft makes, by step (2026-11-17), plus the objections' old substance.
 const POINTS = {
-  intro: ["If they don’t say who they are", 'Hi, is this {business}?', "My name’s Xander", 'I own a local web design agency', 'Do you have a moment?', 'a few questions about your business'],
+  intro: ["If they don’t say who they are", 'Hi, is this {business}?', "My name’s Xander", 'I own a local web design agency', 'Did I catch you at a good time?'],
   introNo: ['a better time for me to call back', 'send you an email', 'my questions and some information'],
-  icebreaker: ["based in {town}", 'How long have you been in business?', 'How many employees do you have?', 'What exactly do you do?'],
+  icebreaker: ['local service businesses', 'level up their online presence', 'Do you have a moment to talk about your business?'],
+  icebreakerQs: ["based in {town}", 'How long have you been in business?', 'How many employees do you have?', 'What exactly do you do?'],
   opening: [
     'your most recent post', '{post}', 'I also took a look at your website',
     "Now that you’ve told me a bit about yourself and what you do, is it okay if I tell you a bit about what I do?",
@@ -116,6 +121,26 @@ const POINTS = {
   booking: ['Sounds great', 'send you a short video by email', 'what we do', "what we’ll do for you", 'Zoom or Google Meet', 'sit down', 'talk it through', 'answer all your questions', 'How does that sound?'],
   voicemail: ['Hi {business}', "my name’s Xander", 'local web design agency', 'I just reached your voicemail', 'get noticed', 'get more business', 'stop missing customers', 'Google Maps', 'good sign', '{stars} stars with {reviews} reviews', "That’s solid", "I’d like to share some ideas with you on how we can leverage those reviews and your ranking on Google Maps to possibly get you more business.", 'interested in?'],
 };
+
+test('the introduction and Breaking the ice say Xander\'s words of 2026-11-18, word for word', () => {
+  const say = (id) => step(id).lines.filter((l) => l.kind === 'say').map((l) => l.text);
+  assert.deepEqual(say('intro'), ['Hi, is this {business}?', 'My name’s Xander, and I own a local web design agency. Did I catch you at a good time?']);
+  assert.equal(step('intro').lines[0].kind, 'cue', 'the "who are they" cue stays first');
+  assert.deepEqual(step('icebreaker').lines, [{
+    kind: 'say',
+    text: 'I’m just calling because I work with local service businesses to level up their online presence. Do you have a moment to talk about your business?',
+  }]);
+  // The four points, unchanged, after a yes.
+  assert.deepEqual(step('icebreakerQs').lines.map((l) => [l.kind, l.text]), [
+    ['say', 'I see you’re based in {town}.'], ['ask', 'How long have you been in business?'],
+    ['ask', 'How many employees do you have?'], ['ask', 'What exactly do you do?'],
+  ]);
+  // The old line is gone everywhere.
+  for (const st of STEPS) assert.ok(!allText(st.id).includes('I have a few questions about your business'), st.id);
+  assert.ok(!allText('intro').includes('Do you have a moment?'));
+  // "Not a good time" is unchanged.
+  assert.deepEqual(step('introNo').lines.map((l) => l.text), ['Is there a better time for me to call back, or can I send you an email with my questions and some information?']);
+});
 
 test("every point of each phase is there", () => {
   assert.deepEqual(STEPS.map((s) => s.id).sort(), Object.keys(POINTS).sort());
@@ -179,12 +204,12 @@ test('the business name and town fill from the card; the post, day and time stay
   const values = scriptValues(LEAD);
   assert.deepEqual(slots(fillScript(step('intro').lines[1].text, values)), [['business', 'filled', 'Rivera Heating & Air']]);
   // The town is said without its state.
-  assert.equal(scriptText(fillScript(step('icebreaker').lines[0].text, values)), "I see you’re based in Kissimmee.");
+  assert.equal(scriptText(fillScript(step('icebreakerQs').lines[0].text, values)), "I see you’re based in Kissimmee.");
   assert.deepEqual(slots(fillScript(step('opening').lines[0].text, values)), [['post', 'blank', '[their latest post]']]);
   assert.deepEqual(slots(fillScript(step('objBusy').note, values)), [['day', 'blank', '[day]'], ['time', 'blank', '[time]']]);
   // A card without them: visible blanks, never a guess.
   const bare = scriptValues({ ...BARE, businessName: 'New lead' });
-  assert.deepEqual(slots(fillScript(step('icebreaker').lines[0].text, bare)), [['town', 'blank', '[town]']]);
+  assert.deepEqual(slots(fillScript(step('icebreakerQs').lines[0].text, bare)), [['town', 'blank', '[town]']]);
   assert.deepEqual(slots(fillScript(step('voicemail').lines[0].text, bare)), [['business', 'blank', '[Business]'], ['stars', 'blank', '[X]'], ['reviews', 'blank', '[X]']]);
   // A scanned town counts; a dismissed one doesn't.
   const scanned = { ...BARE, scan: { at: 1, url: 'https://x.com/', pages: ['https://x.com/'], facts: { mainTown: { value: 'St. Cloud, FL', sourceUrl: 'https://x.com/' } }, serviceTowns: [], services: [], photosChecked: 0 } };
@@ -192,7 +217,7 @@ test('the business name and town fill from the card; the post, day and time stay
   assert.equal(scriptValues({ ...scanned, scanDismissed: ['fact:mainTown'] }).town, null);
   // As rendered.
   assert.match(view(LEAD, 'intro'), /data-slot="business" data-filled="true"[^>]*>Rivera Heating &amp; Air</);
-  assert.match(view(BARE, 'icebreaker'), /data-slot="town" data-filled="false"[^>]*>\[town\]</);
+  assert.match(view(BARE, 'icebreakerQs'), /data-slot="town" data-filled="false"[^>]*>\[town\]</);
 });
 
 test('with a website on the card: the website line, the site and the Notes, read-only; without: none of it', () => {
@@ -220,6 +245,11 @@ test('social pages show as links for reference when the card has them', () => {
 
 test('the answers on screen lead where the steps say, with a way into the Objections tab', () => {
   assert.deepEqual(answers(view(LEAD, 'intro')), [['yes', 'icebreaker'], ['no', 'introNo']]);
+  assert.deepEqual(answers(view(LEAD, 'icebreaker')), [['yes', 'icebreakerQs'], ['no', 'introNo']]);
+  assert.deepEqual(answers(view(LEAD, 'icebreakerQs')), [['next', 'opening']]);
+  // The question first, the four points only after a yes.
+  assert.ok(!/How long have you been in business/.test(view(LEAD, 'icebreaker')));
+  assert.match(view(LEAD, 'icebreakerQs'), /How long have you been in business/);
   assert.deepEqual(answers(view(LEAD, 'opening')), [['yes', 'booking'], ['no', 'objNo'], ['tooBusy', 'objBusy'], ['haveSite', 'objHaveSite']]);
   assert.match(view(LEAD, 'opening'), /data-go="objections"/);
   assert.ok(!/data-go="objections"/.test(view(LEAD, 'intro')));
