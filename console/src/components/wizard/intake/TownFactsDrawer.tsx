@@ -112,7 +112,11 @@ export function TownFactsView({
             ))}
           </span>
           <span className="font-chromeMono text-[12px] text-uiFg2" data-town-progress-kinds>{p.kindsText}</span>
-          <span className={`ml-auto font-chromeMono text-[11px] ${p.status === 'own' ? 'text-ok' : p.status === 'main' ? 'text-uiFg3' : 'text-[#7d500f]'}`} data-town-status={p.status}>{p.label}</span>
+          {/* The Town pages row's own words, when they add to the count: a second kind needed, an
+              own page, or over the 10-town limit. Short of facts, the count above already says it. */}
+          {p.status !== 'short' && (
+            <span className={`ml-auto font-chromeMono text-[11px] ${p.status === 'own' ? 'text-ok' : 'text-[#7d500f]'}`} data-town-status={p.status}>{p.label}</span>
+          )}
         </div>
         <p className="text-2xs leading-relaxed text-uiFg3">{T.rule}</p>
       </div>

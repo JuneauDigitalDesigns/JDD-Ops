@@ -98,7 +98,13 @@ test('progress: each town\'s count and kinds, as "2 of 3 facts" and "1 of 2 kind
   const html = renderToStaticMarkup(React.createElement(TownFactsView, view(c).props));
   assert.match(html, /data-town-progress-facts="true">2 of 3 facts</);
   assert.match(html, /data-town-progress-kinds="true">1 of 2 kinds</);
-  assert.match(html, /data-town-status="short">2 of 3 facts for its own page</);
+  // Short of facts, the count says it; the row's words show when they add to it.
+  assert.doesNotMatch(html, /data-town-status=/);
+  const maitland = renderToStaticMarkup(React.createElement(TownFactsView, { ...view(c).props, town: 'Maitland' }));
+  assert.match(maitland, /data-town-progress-facts="true">3 of 3 facts</);
+  assert.match(maitland, /data-town-status="own">Own page</);
+  const oneKind = { ...c, work: { projects: [job(1, 'Oviedo'), job(2, 'Oviedo'), job(3, 'Oviedo')] } };
+  assert.match(renderToStaticMarkup(React.createElement(TownFactsView, view(oneKind).props)), /data-town-status="kind">Needs a second kind of fact</);
   // Each step names its kind and how many this town has.
   assert.match(html, /data-town-step="job"[^>]*aria-current="step"/);
   const steps = find(view(c).tree, (p) => p['data-town-step']).map((b) => [b.props['data-town-step'], textOf(b.props.children)]);
