@@ -85,7 +85,13 @@ function trimContext(lines: ReturnType<typeof lineDiff>, keep = 2) {
   return out;
 }
 
-export default function PromptTuner({ ctx, site }: { ctx: ClientContext; site: SiteInfo }) {
+/**
+ * `stacked`: versions sit under the editor instead of beside it, and the editor opens tall. The
+ * test-call step puts the tuner in its right column, where side by side left the editor ~300px
+ * high: about 15 lines of a 200-line prompt (Xander, 2026-11-18). The versions list keeps its
+ * height either way.
+ */
+export default function PromptTuner({ ctx, site, stacked = false }: { ctx: ClientContext; site: SiteInfo; stacked?: boolean }) {
   const [prompt, setPrompt] = useState('');
   const [saved, setSaved] = useState('');
   const [loading, setLoading] = useState(true);
@@ -200,7 +206,7 @@ export default function PromptTuner({ ctx, site }: { ctx: ClientContext; site: S
   }
 
   return (
-    <div className="grid w-full gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div className={stacked ? 'flex w-full flex-col gap-4' : 'grid w-full gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'}>
       {/* ── editor ─────────────────────────────────────────────────────── */}
       <div className="flex flex-col overflow-hidden rounded-[14px] border border-rule bg-[var(--panel)]">
         <div className="flex flex-wrap items-center gap-2.5 border-b border-rule px-4 py-2.5">
@@ -223,7 +229,7 @@ export default function PromptTuner({ ctx, site }: { ctx: ClientContext; site: S
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           spellCheck={false}
-          className="mono min-h-[300px] w-full resize-y border-0 px-4 py-3.5 text-xs leading-[1.65] text-fg outline-none"
+          className={`mono min-h-[300px] w-full resize-y border-0 px-4 py-3.5 text-xs leading-[1.65] text-fg outline-none${stacked ? ' h-[clamp(560px,72vh,920px)]' : ''}`}
           style={{ background: 'var(--bg)' }}
         />
 

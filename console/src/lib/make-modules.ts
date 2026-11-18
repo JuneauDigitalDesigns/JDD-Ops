@@ -61,7 +61,15 @@ export interface MakeModule {
   subtitle: string;
   /** The module's number on the Make canvas — 8 and 10 in the master's layout. */
   number: number;
+  /** The module circle's fill on the canvas. */
   accent: string;
+  /** The connector stubs either side of the circle: the same hue, lighter. */
+  stub: string;
+  /**
+   * What Make prints under the module's name on the canvas. Airtable shows its action; HTTP
+   * shows the method as a pill and the URL's path.
+   */
+  canvas: { method?: string; label: string };
   fields: MakeField[];
 }
 
@@ -73,9 +81,19 @@ const lit = (t: string): MakeToken => ({ k: 'lit', t });
 /** `1. call: a: b` — how Make prints a resolved path chip. */
 const callVar = (path: string) => v(`1. call: ${path.split('.').join(': ')}`);
 
-export const AIRTABLE_BLUE = '#2d7ff9';
+// Sampled from a screenshot of the master scenario in Make (2026-11-18): circle, then stubs.
+export const AIRTABLE_BLUE = '#18bfff';
+export const AIRTABLE_STUB = '#86dafa';
 /** Make's HTTP app colour. */
-export const HTTP_BLUE = '#1f6feb';
+export const HTTP_BLUE = '#007ee5';
+export const HTTP_STUB = '#7ab9ed';
+
+/**
+ * The filter on the link into the Airtable module, as Make labels it on the canvas. A copy of
+ * `postCallGateFilter().name` in jdd-ops lib/call-outcomes.js, which the console bundle can't
+ * import; test/make-canvas.test.mjs pins the two equal and to the recorded master blueprint.
+ */
+export const AIRTABLE_FILTER_NAME = 'Connected, and the caller gave something';
 
 /** Where every clone's HTTP module posts the owner brief — the recorded master's URL. */
 export const AGENCY_CALL_URL = 'https://www.juneaudigitaldesigns.com/api/ingest/call';
@@ -307,6 +325,8 @@ export function makeModulesForSite(ctx: ClientContext, site: SiteInfo): MakeModu
       subtitle: 'Create a record',
       number: 8,
       accent: AIRTABLE_BLUE,
+      stub: AIRTABLE_STUB,
+      canvas: { label: 'Create a record' },
       fields: airtableFields(ctx, site),
     },
     {
@@ -315,6 +335,8 @@ export function makeModulesForSite(ctx: ClientContext, site: SiteInfo): MakeModu
       subtitle: 'Make a request',
       number: 10,
       accent: HTTP_BLUE,
+      stub: HTTP_STUB,
+      canvas: { method: 'POST', label: new URL(AGENCY_CALL_URL).pathname },
       fields: httpFields(),
     },
   ];

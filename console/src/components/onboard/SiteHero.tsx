@@ -11,19 +11,37 @@
 // which pointed underscore-slug clients at a hostname that does not resolve — and nothing
 // surfaced, because the number looked configured and the agent looked healthy.
 //
-// The derivation is best-effort (Vercel appends a hash on collision or overlong labels), which
-// is why the card says so rather than presenting it as certain.
+// `vercelAppHost` returns the LABEL, not the host. This component once used it as the host, so
+// the preview, Open site and Copy all went to `https://e2etestgrowth` ("server IP address could
+// not be found") while the display text added `.vercel.app` back and looked right. Every URL
+// here now comes from `sitePreviewUrl`, which adds the suffix and prefers the alias Vercel
+// reports (test/site-preview-url.test.mjs).
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowClockwise, ArrowSquareOut } from '@phosphor-icons/react';
 import { vercelAppHost } from '@jdd/schema';
 import type { SiteInfo } from '@/lib/types';
+import { sitePreviewUrl, type ProjectDomain } from '@/lib/liveUrl';
 import CopyButton from '@/components/CopyButton';
 
-export default function SiteHero({ site }: { site: SiteInfo }) {
-  const host = vercelAppHost(site.slug);
-  const url = `https://${host}`;
+export default function SiteHero({ clientSlug, site }: { clientSlug: string; site: SiteInfo }) {
+  const [reported, setReported] = useState<ProjectDomain[]>([]);
+  const { url, host, source } = sitePreviewUrl(vercelAppHost(site.slug), reported);
   const [nonce, setNonce] = useState(0);
+
+  // Ask Vercel which alias it actually minted. Best effort: with no token or no project yet the
+  // derived host stands, and the note below says it is derived.
+  useEffect(() => {
+    let alive = true;
+    const qs = new URLSearchParams({ slug: clientSlug, site: site.slug }).toString();
+    fetch(`/api/manage/domains?${qs}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((body: { domains?: ProjectDomain[] }) => {
+        if (alive && Array.isArray(body.domains)) setReported(body.domains);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [clientSlug, site.slug]);
 
   return (
     <div className="grid w-full gap-5 lg:grid-cols-2">
@@ -46,8 +64,10 @@ export default function SiteHero({ site }: { site: SiteInfo }) {
         </div>
         <p className="max-w-[46ch] text-xs leading-[1.55] text-fg3">
           Vercel keeps <code>.vercel.app</code> URLs live permanently, so this stays reachable even
-          after a custom domain is attached. The host is derived from the slug — Vercel appends a
-          hash on collision or overlong labels, so confirm it opens rather than assuming.
+          after a custom domain is attached.{' '}
+          {source === 'vercel-alias'
+            ? 'This is the address Vercel reports for the project.'
+            : 'Vercel didn’t report an address, so this one is derived from the slug. Vercel appends a hash on collision or overlong labels, so confirm it opens rather than assuming.'}
         </p>
       </div>
 
@@ -63,7 +83,7 @@ export default function SiteHero({ site }: { site: SiteInfo }) {
         </div>
         <div className="relative flex-1 bg-white">
           <iframe
-            key={nonce}
+            key={`${nonce}:${url}`}
             src={url}
             title={`${site.brandName} — live preview`}
             className="absolute inset-0 h-full w-full border-0"
