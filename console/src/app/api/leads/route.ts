@@ -11,7 +11,7 @@ import {
   patchLead,
   type QueuedLead,
 } from '@/lib/leadQueue';
-import { LEAD_LABEL } from '@/lib/lead-meta';
+import { isCardEvent, routeActivity } from '@/lib/leadActivity';
 import { stageMoveError, type MovableStage } from '@/lib/leadStages';
 import { listClientContexts } from '@/lib/clients';
 import { slugify } from '@/lib/slugify';
@@ -151,16 +151,6 @@ export async function POST() {
   }
 }
 
-const CONTACT_FIELD_LABEL: Record<string, string> = {
-  name: 'Name',
-  businessName: 'Business',
-  phone: 'Phone',
-  email: 'Email',
-  trade: 'Trade',
-  planInterest: 'Plan',
-};
-const CONTACT_FIELDS = Object.keys(CONTACT_FIELD_LABEL) as Array<keyof typeof CONTACT_FIELD_LABEL>;
-
 interface PatchBody extends SalesBody {
   id?: string;
   stage?: string;
@@ -174,11 +164,13 @@ interface PatchBody extends SalesBody {
   trade?: string | null;
   planInterest?: string | null;
   /**
-   * A notes save that should not write a "Notes updated" line. The call script autosaves while
-   * you type, and one trail entry per debounce tick would bury everything else in Activity. It
-   * is a request flag only: it is never stored and never reaches patchLead.
+   * A notes save from the call script's autosave. One trail entry per debounce tick would bury
+   * everything else in Activity, so a silent save writes "Notes updated" at most once every ten
+   * minutes (lib/leadActivity.ts). A request flag only: never stored, never reaches patchLead.
    */
   silent?: boolean;
+  /** A card action that changes nothing stored, for the trail: lib/leadActivity.ts CARD_EVENTS. */
+  event?: string;
 }
 
 export async function PATCH(req: Request) {
@@ -232,40 +224,19 @@ export async function PATCH(req: Request) {
     if (refused) return NextResponse.json({ error: refused }, { status: 409 });
   }
 
-  const activities: { kind: string; text: string }[] = [];
-
-  // Contact field diffs
-  const bodyIndex = body as Record<string, unknown>;
-  const existingIndex = existing as unknown as Record<string, unknown>;
-  for (const key of CONTACT_FIELDS) {
-    if (bodyIndex[key] === undefined) continue;
-    const oldVal = String(existingIndex[key] ?? '—');
-    const newVal = String(bodyIndex[key] ?? '—');
-    if (oldVal !== newVal) {
-      activities.push({
-        kind: 'field',
-        text: `${CONTACT_FIELD_LABEL[key]} corrected: "${oldVal}" → "${newVal}"`,
-      });
-    }
+  // A card action that changes nothing stored is still in the trail (lib/leadActivity.ts).
+  if (body.event !== undefined && !isCardEvent(body.event)) {
+    return NextResponse.json({ error: 'event is not a card event.' }, { status: 400 });
   }
 
-  // Sales-tool fields (website, towns, trades, reviews, photos, the scan tick): lib/leadSalesInput.ts.
+  // The trail (Xander, 2026-11-18: every card write is recorded). The contact fields, plan, lost
+  // reason, stage, notes and card events: lib/leadActivity.ts. The sales fields (website, towns,
+  // trades, reviews, photos, the scan tick, services, scanned items, colors, Google numbers, social
+  // pages): lib/leadSalesInput.ts. A pure reorder on the board stays silent.
+  const activities = routeActivity(body as Record<string, unknown>, existing, { notes: note.notes, stage });
   const sales = parseSalesFields(body, existing);
   if (!sales.ok) return NextResponse.json({ error: sales.error }, { status: 400 });
   activities.push(...sales.activity);
-
-  // Stage / notes activities (a pure reorder stays silent)
-  if (stage !== undefined && stage !== existing.stage) {
-    activities.push({
-      kind: 'stage',
-      text:
-        stage === 'lost' && body.lostReason?.trim()
-          ? `Marked Lost — ${body.lostReason.trim()}`
-          : `Moved to ${LEAD_LABEL[stage]}`,
-    });
-  } else if (note.notes !== undefined && note.notes !== existing.notes && body.silent !== true) {
-    activities.push({ kind: 'note', text: 'Notes updated' });
-  }
 
   try {
     const updated = await patchLead(body.id, {

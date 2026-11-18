@@ -1,6 +1,6 @@
 // The lead card's Notes (Xander, 2026-11-18):
-//   Notes runs across the whole bottom of the card; Plan and Files sit under "On file for the
-//   preview", in the right column; this holds with the sales tool open or closed;
+//   Notes runs across the whole bottom of the card, the card compacted above it (see below);
+//   this holds with the sales tool open or closed;
 //   clicking one of the lead's own images in a note opens it full screen: the image alone, scaled
 //   to fit the viewport on a dark backdrop, closed by a floating X, Esc or a backdrop click, with the
 //   focus inside while it's open and back on the image after; instant under reduced motion.
@@ -23,28 +23,53 @@ const { onPicture } = await import('../src/components/leads/NoteImageLightbox.ts
 const overview = MODAL.slice(MODAL.indexOf("activeTab === 'overview'"), MODAL.indexOf("activeTab === 'business'"));
 const at = (s) => overview.indexOf(s);
 
-test('Notes runs across the card\'s bottom; Plan and Files sit under On file, in the right column', () => {
-  const grid = at('<div className="grid grid-cols-2 gap-x-5">');
-  const right = overview.indexOf('<div className="flex flex-col gap-5">', overview.indexOf('Delete lead'));
-  const onFile = at('{CARD.onFile}');
-  const plan = at('>Plan</div>');
+// The card compacted for Notes (Xander, 2026-11-18, second pass): no "Contact info" heading, labels
+// beside their values, tight On file pills, Plan where the Google numbers were (with the sign-up
+// link beside its chips once one is picked), the Google numbers under Files.
+test('Notes runs across the card\'s bottom; left: the fields and Plan; right: On file, Files, Google numbers', () => {
+  const grid = at('<div className="grid grid-cols-2 gap-x-6">');
+  const right = overview.indexOf('<div className="flex flex-col gap-3.5">', overview.indexOf('Delete lead'));
+  const fields = at('<section data-contact-fields=""');
+  const plan = at('<section data-plan="">');
+  const onFile = at('<section data-on-file="">');
   const files = at('<LeadFiles leadId={lead.id} />');
+  const rating = at('<section data-google-rating="">');
   const notes = at('<section data-lead-notes=""');
-  assert.ok(grid > 0 && right > grid, 'two columns, the right one after Contact Info');
-  assert.ok(right < onFile && onFile < plan && plan < files, 'On file, then Plan, then Files, in the right column');
+  assert.ok(grid > 0 && right > grid, 'two columns');
+  assert.ok(grid < fields && fields < plan && plan < right, 'left: the contact fields, then Plan');
+  assert.ok(right < onFile && onFile < files && files < rating, 'right: On file, then Files, then the Google numbers');
   // Notes comes after the two columns close: a section of its own across the full width.
   const gridEnd = overview.lastIndexOf('</div>\n              </div>', notes);
-  assert.ok(gridEnd > files && gridEnd < notes, 'Notes is outside the two columns');
+  assert.ok(gridEnd > rating && gridEnd < notes, 'Notes is outside the two columns');
   assert.match(overview, /<\/div>\n              <\/div>\n\n              <section data-lead-notes="" className="flex min-h-\[200px\] flex-1 flex-col">/);
   // It takes the room left, with the tool or without (no toolOpen in the Overview's layout), inside
   // a body exactly the card's height on Overview, so it never grows past the card's bottom.
-  assert.match(overview, /<div className="flex min-h-0 flex-1 flex-col gap-5">/);
+  assert.match(overview, /<div className="flex min-h-0 flex-1 flex-col gap-4">/);
   assert.match(MODAL, /<div className=\{`flex flex-col px-5 py-4 \$\{activeTab === 'overview' \? 'h-full' : 'min-h-full'\}`\}>/);
   assert.ok(!/toolOpen/.test(overview.slice(0, notes + 400)));
-  // Contact Info stays on the left; nothing of Plan or Files is left there.
+  // No "Contact Info" heading; nothing of Files or the Google numbers is left on the left.
   const left = overview.slice(grid, right);
-  assert.match(left, /Contact Info/);
-  assert.ok(!/PlanPills|LeadFiles/.test(left));
+  assert.ok(!/Contact Info/.test(left));
+  assert.ok(!/LeadFiles|GoogleRatingField/.test(left));
+  assert.ok(!/PlanPills/.test(overview.slice(right)), 'Plan is on the left now');
+});
+
+test('the card is compact: labels beside their values, tight On file pills, the sign-up link beside a picked plan', () => {
+  // Labels beside the value, in both of a field's states.
+  assert.equal((MODAL.match(/<div className=\{ROW\} data-edit-field="">/g) ?? []).length, 2);
+  assert.match(MODAL, /const ROW = 'grid grid-cols-\[64px_minmax\(0,1fr\)\] items-center gap-x-2\.5';/);
+  // On file: pills as wide as what they say, not a four-column grid of tiles.
+  const onFile = overview.slice(at('<section data-on-file="">'), at('<LeadFiles'));
+  assert.match(onFile, /<div className="flex flex-wrap gap-1\.5">/);
+  assert.match(onFile, /className="inline-flex items-baseline gap-1\.5 rounded-full border border-rule px-2\.5 py-0\.5"/);
+  assert.ok(!/grid-cols-4/.test(onFile));
+  // The sign-up link: beside the plan chips, only with a plan, and gone from the header.
+  const plan = overview.slice(at('<section data-plan="">'), at('{lead.note && ('));
+  assert.match(plan, /<PlanPills value=\{lead\.planInterest\}[^\n]*\/>\s*\{lead\.planInterest && \(\s*<button[\s\S]*?onClick=\{copySignup\}/);
+  const header = MODAL.slice(MODAL.indexOf('{/* ── Header ── */}'), MODAL.indexOf('{/* ── Tabs ── */}'));
+  assert.ok(!/copySignup|CARD\.copySignup|CARD\.copyPricing/.test(header), 'not in the header');
+  // Copying it is in the lead's trail.
+  assert.match(MODAL, /async function copySignup\(\) \{\s*if \(!lead\.planInterest\) return;[\s\S]{0,300}void run\(\{ event: 'signup-link-copied' \}\);/);
 });
 
 test('a click on one of the lead\'s own images opens the preview; the editor still selects it, for the focus to return', () => {

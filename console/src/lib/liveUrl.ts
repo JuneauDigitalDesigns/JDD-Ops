@@ -53,3 +53,26 @@ export function resolveLiveUrl(domains: ProjectDomain[], canonical: string | nul
   if (canonical) return { url: withScheme(canonical), source: 'canonical' };
   return { url: null, source: 'none' };
 }
+
+/**
+ * The `.vercel.app` URL the onboarding review step previews and links to.
+ *
+ * `label` is `vercelAppHost(slug)` from `@jdd/schema`, which returns the DNS LABEL only
+ * (`e2etestgrowth`), not the host. SiteHero once built `https://${vercelAppHost(slug)}` from it,
+ * so the iframe, the Open site button and the copy button all pointed at `https://e2etestgrowth`:
+ * no such host, "server IP address could not be found", while the big display text re-added
+ * `.vercel.app` and looked right. A label already carrying the suffix is not doubled.
+ *
+ * The alias Vercel reports wins over the derived one, because the derivation is best effort:
+ * Vercel appends a hash when the alias would collide or run too long.
+ */
+export function sitePreviewUrl(
+  label: string,
+  reported: ProjectDomain[] = [],
+): { url: string; host: string; source: 'vercel-alias' | 'derived' } {
+  const alias = reported.find((d) => d.name && !d.redirect && d.name.endsWith('.vercel.app'));
+  if (alias) return { url: `https://${alias.name}`, host: alias.name, source: 'vercel-alias' };
+  const bare = label.replace(/\.vercel\.app$/, '');
+  const host = `${bare}.vercel.app`;
+  return { url: `https://${host}`, host, source: 'derived' };
+}

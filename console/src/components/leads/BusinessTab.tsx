@@ -11,15 +11,15 @@
 // only on the card until its link is a link; then the stored list plus that row is saved. A link
 // emptied or broken on a saved row puts the saved one back. Only a row's X removes a page.
 
-import { useEffect, useMemo, useState } from 'react';
-import { Star, X } from '@phosphor-icons/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DotsSixVertical, Star, X } from '@phosphor-icons/react';
 import { VERTICALS } from '@/lib/verticals';
 import { leadFacts } from '@/lib/leadFacts';
 import { SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { CARD } from '@/lib/lead-sales-ui-copy';
 import { chipsFor, previewVertical, verticalLabel } from '@/lib/lead-preview';
 import { LEAD_TRADE_VERTICALS, type LeadSocialPage, type LeadTrade, type QueuedLead } from '@/lib/leadTypes';
-import { SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABEL, SOCIAL_UI, normalizeSocialUrl, type SocialPlatform } from '@/lib/leadSocialPages';
+import { SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABEL, SOCIAL_UI, movedPages, normalizeSocialUrl, type SocialPlatform } from '@/lib/leadSocialPages';
 
 export type SalesPatch = {
   websiteUrl?: string | null;
@@ -98,9 +98,51 @@ function AddBox({ label, placeholder, onAdd }: { label: string; placeholder?: st
 
 const FIELD = 'h-7 rounded-[7px] border border-rule bg-transparent px-2 text-xs';
 
+/**
+ * One service (2026-11-18: editable after it's been added). The name is a button that opens it for
+ * editing; Enter or leaving saves, Esc puts it back. A blank or unchanged name saves nothing.
+ */
+function ServiceRow({ value, from, onRename, onRemove }: { value: string; from: 'card' | 'scan'; onRename: (v: string) => void; onRemove: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  useEffect(() => { if (!editing) setDraft(value); }, [value, editing]);
+  const commit = () => {
+    const v = draft.replace(/\s+/g, ' ').trim();
+    setEditing(false);
+    if (v && v !== value) onRename(v);
+    else setDraft(value);
+  };
+  return (
+    <div data-service-row="" className="flex items-center gap-2 border-b py-1.5 text-xs" style={{ borderColor: 'var(--rule-weak)' }}>
+      {editing ? (
+        <input
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          value={draft}
+          aria-label={CARD.editService}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commit(); }
+            // preventDefault is what the card checks; see LeadModal's Esc listener.
+            if (e.key === 'Escape') { e.preventDefault(); setEditing(false); setDraft(value); }
+          }}
+          className="h-6 min-w-0 flex-1 rounded-[6px] border border-rule bg-transparent px-1.5 text-xs"
+        />
+      ) : (
+        <button type="button" title={CARD.editService} onClick={() => setEditing(true)} className="min-w-0 flex-1 cursor-text text-left hover:opacity-70">
+          {value}
+        </button>
+      )}
+      <span className="mono text-[10.5px] text-fg3">{from === 'scan' ? CARD.fromScan : CARD.addedByYou}</span>
+      <button type="button" aria-label={`${CARD.services}: ${value}`} onClick={onRemove} className="text-fg3 hover:text-fg"><X size={11} /></button>
+    </div>
+  );
+}
+
 /** One social page row: platform, link, remove. The link saves on blur or Enter, only when it is a link. */
 function SocialRow({
-  platform, url, onPlatform, onUrl, onRemove, autoFocus,
+  platform, url, onPlatform, onUrl, onRemove, autoFocus, handle,
 }: {
   platform: SocialPlatform;
   url: string;
@@ -109,6 +151,8 @@ function SocialRow({
   onUrl: (url: string) => void;
   onRemove: () => void;
   autoFocus?: boolean;
+  /** A saved row's reorder handle (2026-11-18); a row still being typed has none. */
+  handle?: React.ReactNode;
 }) {
   const [draft, setDraft] = useState(url);
   const [bad, setBad] = useState(false);
@@ -124,6 +168,7 @@ function SocialRow({
   return (
     <div className="flex flex-col gap-1 border-b py-1.5" style={{ borderColor: 'var(--rule-weak)' }}>
       <div className="flex items-center gap-1.5">
+        {handle}
         <select
           value={platform}
           onChange={(e) => onPlatform(e.target.value as SocialPlatform)}
@@ -221,12 +266,39 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
     if (view.services.some((s) => same(s.value, value))) return;
     onPatch({ services: [...typed, value] });
   }
+  /**
+   * Edit a service after it's been added (2026-11-18). A typed one is renamed where it stands; a
+   * scanned one is put aside, as a removal is, and the edited name is kept as typed.
+   */
+  function renameService(old: string, from: 'card' | 'scan', next: string) {
+    if (view.services.some((s) => same(s.value, next) && !same(s.value, old))) return;
+    if (from === 'card') onPatch({ services: typed.map((s) => (same(s, old) ? next : s)) });
+    else onPatch({ scanDismissed: dismiss(`service:${old}`), services: [...typed, next] });
+  }
 
   // ── Social pages: saved rows from the lead, then rows still being typed (never saved until valid).
   const pages = lead.socialPages ?? [];
   const [drafts, setDrafts] = useState<{ key: number; platform: SocialPlatform }[]>([]);
   const [nextKey, setNextKey] = useState(1);
   const savePages = (next: LeadSocialPage[]) => onPatch({ socialPages: next });
+  /**
+   * Reorder (2026-11-18): drag a row by its handle, or focus the handle and press Up or Down. The
+   * focus follows the moved row, so a page can be walked to any place by keyboard.
+   */
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const focusHandle = useRef<number | null>(null);
+  const handles = useRef<(HTMLButtonElement | null)[]>([]);
+  useEffect(() => {
+    if (focusHandle.current === null) return;
+    handles.current[focusHandle.current]?.focus();
+    focusHandle.current = null;
+  });
+  function movePage(from: number, to: number) {
+    if (to < 0 || to >= pages.length || from === to) return;
+    focusHandle.current = to;
+    savePages(movedPages(pages, from, to));
+  }
   function addDraft() {
     setDrafts((d) => [...d, { key: nextKey, platform: 'facebook' }]);
     setNextKey((k) => k + 1);
@@ -294,11 +366,13 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
         <section>
           <h3 className="meta mb-1">{CARD.services}</h3>
           {view.services.map((s) => (
-            <div key={s.key} className="flex items-center gap-2 border-b py-1.5 text-xs" style={{ borderColor: 'var(--rule-weak)' }}>
-              <span className="min-w-0 flex-1">{s.value}</span>
-              <span className="mono text-[10.5px] text-fg3">{s.from === 'scan' ? CARD.fromScan : CARD.addedByYou}</span>
-              <button type="button" aria-label={`${CARD.services}: ${s.value}`} onClick={() => removeService(s.value, s.from)} className="text-fg3 hover:text-fg"><X size={11} /></button>
-            </div>
+            <ServiceRow
+              key={s.key}
+              value={s.value}
+              from={s.from}
+              onRename={(v) => renameService(s.value, s.from, v)}
+              onRemove={() => removeService(s.value, s.from)}
+            />
           ))}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <AddBox label={CARD.addService} onAdd={addService} />
@@ -309,14 +383,43 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
         <section>
           <h3 className="meta mb-1">{SOCIAL_UI.heading}</h3>
           {pages.map((p, i) => (
-            <SocialRow
-              key={`${i}-${p.url}`}
-              platform={p.platform}
-              url={p.url}
-              onPlatform={(platform) => savePages(pages.map((x, j) => (j === i ? { ...x, platform } : x)))}
-              onUrl={(url) => savePages(pages.map((x, j) => (j === i ? { ...x, url } : x)))}
-              onRemove={() => savePages(pages.filter((_, j) => j !== i))}
-            />
+            <div
+              // Keyed by the page, not its place: a move doesn't remount the row.
+              key={`${p.platform}|${p.url}`}
+              data-social-row=""
+              onDragOver={(e) => { if (dragFrom !== null) { e.preventDefault(); setDragOver(i); } }}
+              onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) movePage(dragFrom, i); setDragFrom(null); setDragOver(null); }}
+              style={{
+                opacity: dragFrom === i ? 0.45 : 1,
+                boxShadow: dragOver === i && dragFrom !== null && dragFrom !== i ? `inset 0 ${dragFrom < i ? -2 : 2}px 0 var(--accent)` : undefined,
+              }}
+            >
+              <SocialRow
+                platform={p.platform}
+                url={p.url}
+                onPlatform={(platform) => savePages(pages.map((x, j) => (j === i ? { ...x, platform } : x)))}
+                onUrl={(url) => savePages(pages.map((x, j) => (j === i ? { ...x, url } : x)))}
+                onRemove={() => savePages(pages.filter((_, j) => j !== i))}
+                handle={pages.length > 1 ? (
+                  <button
+                    type="button"
+                    ref={(el) => { handles.current[i] = el; }}
+                    draggable
+                    onDragStart={(e) => { setDragFrom(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }}
+                    onDragEnd={() => { setDragFrom(null); setDragOver(null); }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') { e.preventDefault(); movePage(i, i - 1); }
+                      if (e.key === 'ArrowDown') { e.preventDefault(); movePage(i, i + 1); }
+                    }}
+                    aria-label={SOCIAL_UI.move(SOCIAL_PLATFORM_LABEL[p.platform])}
+                    title={SOCIAL_UI.moveHint}
+                    className="grid h-7 w-5 shrink-0 cursor-grab place-items-center rounded text-fg3 hover:text-fg active:cursor-grabbing"
+                  >
+                    <DotsSixVertical size={14} weight="bold" />
+                  </button>
+                ) : undefined}
+              />
+            </div>
           ))}
           {drafts.map((d) => (
             <SocialRow

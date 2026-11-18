@@ -75,13 +75,13 @@ export default function BlockView({ block }: { block: Block }) {
     case 'site-hero': {
       if (!rb) return null;
       const site = (block.siteSlug ? rb.ctx.sites.find((s) => s.slug === block.siteSlug) : rb.ctx.sites[0]) ?? rb.ctx.sites[0];
-      return site ? <SiteHero site={site} /> : null;
+      return site ? <SiteHero clientSlug={rb.ctx.slug} site={site} /> : null;
     }
 
     case 'prompt-tuner': {
       if (!rb) return null;
       const site = (block.siteSlug ? rb.ctx.sites.find((s) => s.slug === block.siteSlug) : rb.ctx.sites[0]) ?? rb.ctx.sites[0];
-      return site ? <PromptTuner ctx={rb.ctx} site={site} /> : null;
+      return site ? <PromptTuner ctx={rb.ctx} site={site} stacked={block.stacked} /> : null;
     }
 
     case 'gbp-report': {
@@ -89,6 +89,19 @@ export default function BlockView({ block }: { block: Block }) {
       const site = (block.siteSlug ? rb.ctx.sites.find((s) => s.slug === block.siteSlug) : rb.ctx.sites[0]) ?? rb.ctx.sites[0];
       return site ? <GbpReport clientSlug={rb.ctx.slug} site={site} /> : null;
     }
+
+    case 'split':
+      return (
+        <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-8">
+          {/* Sticky on wide screens, so the steps stay beside a tall editor as it scrolls. */}
+          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
+            {block.left.map((b, i) => <BlockView key={i} block={b} />)}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            {block.right.map((b, i) => <BlockView key={i} block={b} />)}
+          </div>
+        </div>
+      );
 
     case 'verify':
       return (
@@ -195,14 +208,14 @@ export default function BlockView({ block }: { block: Block }) {
 
     case 'substeps':
       return (
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-2" start={block.start}>
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-2.5">
               <span
                 className="mono mt-[1px] flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-kicker"
                 style={{ background: 'var(--surface-2)', border: '1px solid var(--rule-strong)', color: 'var(--accent)' }}
               >
-                {i + 1}
+                {(block.start ?? 1) + i}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs leading-[1.5] text-fg2">{item.text}</p>

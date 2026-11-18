@@ -17,6 +17,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import { CARD_GROW_MS, cardGrown, nextToolPhase, toolShown, type ToolEvent, type ToolPhase } from '@/lib/salesToolMotion';
+import type { CardEvent } from '@/lib/leadActivity';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { noteIsBlank } from '@/lib/notesHtml';
@@ -58,6 +59,8 @@ export type ModalPatch = SalesPatch & {
   email?: string | null;
   trade?: string | null;
   planInterest?: PlanInterest | null;
+  /** A card action that changes nothing stored, for the trail (lib/leadActivity.ts CARD_EVENTS). */
+  event?: CardEvent;
 };
 
 type Tab = 'overview' | 'business' | 'call' | 'activity';
@@ -134,11 +137,13 @@ function EditField({
     onSave(trimmed || null);
   };
 
-  const labelEl = <div className="mb-0.5 text-2xs text-fg3">{label}</div>;
+  // The label beside its value, not above it (2026-11-18): the card gives Notes that height.
+  const labelEl = <div className="text-2xs text-fg3">{label}</div>;
+  const ROW = 'grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2.5';
 
   if (editing) {
     return (
-      <div>
+      <div className={ROW} data-edit-field="">
         {labelEl}
         <input
           // eslint-disable-next-line jsx-a11y/no-autofocus
@@ -165,7 +170,7 @@ function EditField({
             if (e.key === 'Escape') { e.preventDefault(); setEditing(false); setRefused(false); setDraft(shown); }
           }}
           aria-invalid={refused || undefined}
-          className="w-full rounded-[6px] border border-rule bg-transparent px-2 py-1 text-xs"
+          className="w-full rounded-[6px] border border-rule bg-transparent px-2 py-0.5 text-xs"
           style={refused ? { borderColor: 'var(--danger)' } : undefined}
         />
       </div>
@@ -173,7 +178,7 @@ function EditField({
   }
 
   return (
-    <div>
+    <div className={ROW} data-edit-field="">
       {labelEl}
       {value ? (
         <button
@@ -339,11 +344,14 @@ export default function LeadModal({
     } catch { /* clipboard blocked */ }
   }
 
+  /** Beside the plan chips, once one is picked (2026-11-18). Copying is in the lead's trail. */
   async function copySignup() {
+    if (!lead.planInterest) return;
     try {
       await navigator.clipboard.writeText(signupUrl(siteUrl, lead.planInterest));
       setSignupCopied(true);
       setTimeout(() => setSignupCopied(false), 1600);
+      void run({ event: 'signup-link-copied' });
     } catch { /* clipboard blocked */ }
   }
 
@@ -486,14 +494,6 @@ export default function LeadModal({
                 <X size={16} />
               </button>
             </div>
-            <button
-              type="button"
-              onClick={copySignup}
-              className="mr-8 text-[11.5px] text-fg3 underline underline-offset-2 hover:text-fg"
-              title={lead.planInterest ? `Copies ${lead.planInterest} terms link` : 'Copies pricing link'}
-            >
-              {signupCopied ? CARD.copiedLink : lead.planInterest ? CARD.copySignup : CARD.copyPricing}
-            </button>
           </div>
         </div>
 
@@ -580,36 +580,40 @@ export default function LeadModal({
               past the card's bottom. Below Notes' minimum, the body scrolls. */}
           <div className={`flex flex-col px-5 py-4 ${activeTab === 'overview' ? 'h-full' : 'min-h-full'}`}>
             {activeTab === 'overview' && (
-              // Two columns over Notes (Xander, 2026-11-18): Contact Info on the left; On file, Plan and
-              // Files on the right; then Notes across the card's whole width, taking all the room left
-              // below them, with the sales tool open or closed.
-              <div className="flex min-h-0 flex-1 flex-col gap-5">
-              <div className="grid grid-cols-2 gap-x-5">
-                <div className="flex flex-col gap-5">
-                  <section>
-                    <h3 className="meta mb-3">Contact Info</h3>
-                    <div className="flex flex-col gap-3">
-                      <EditField
-                        key={`business-${lead.id}`}
-                        label="Business"
-                        value={lead.businessName}
-                        autoEdit={startEditing === 'businessName'}
-                        onSave={(v) => { if (v) run({ businessName: v }); }}
-                      />
-                      <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
-                      <EditField label="Phone" value={lead.phone} type="tel" format={typePhone} valid={isCompleteUsPhone} onSave={(v) => { if (v) run({ phone: v }); }} />
-                      <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
-                      {/* The business's overall Google numbers, for the Script tab's "[X] stars with [X] reviews",
-                          drawn like Google's. Not the preview's typed reviews. A blank is never sent. */}
-                      <div>
-                        <div className="mb-0.5 text-2xs text-fg3">{RATING_UI.label}</div>
-                        <GoogleRatingField
-                          rating={lead.googleRating}
-                          count={lead.googleReviewCount}
-                          onRating={(r) => run({ googleRating: r })}
-                          onCount={(n) => run({ googleReviewCount: n })}
-                        />
-                      </div>
+              // Compact columns over Notes (Xander, 2026-11-18: give Notes much more height). Left: the
+              // contact fields (labels beside their values, no heading) and Plan, with the sign-up link
+              // once a plan is picked. Right: On file (tight pills), Files, then the Google rating and
+              // reviews. Notes across the card's whole width below, taking all the room left.
+              <div className="flex min-h-0 flex-1 flex-col gap-4">
+              <div className="grid grid-cols-2 gap-x-6">
+                <div className="flex flex-col gap-3.5">
+                  <section data-contact-fields="" className="flex flex-col gap-1.5">
+                    <EditField
+                      key={`business-${lead.id}`}
+                      label="Business"
+                      value={lead.businessName}
+                      autoEdit={startEditing === 'businessName'}
+                      onSave={(v) => { if (v) run({ businessName: v }); }}
+                    />
+                    <EditField label="Name" value={lead.name} onSave={(v) => { if (v) run({ name: v }); }} />
+                    <EditField label="Phone" value={lead.phone} type="tel" format={typePhone} valid={isCompleteUsPhone} onSave={(v) => { if (v) run({ phone: v }); }} />
+                    <EditField label="Email" value={lead.email} type="email" missingLabel="Add email" onSave={(v) => run({ email: v })} />
+                  </section>
+
+                  <section data-plan="">
+                    <div className="mb-1.5 text-2xs text-fg3">Plan</div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <PlanPills value={lead.planInterest} onChange={(p) => run({ planInterest: p })} />
+                      {lead.planInterest && (
+                        <button
+                          type="button"
+                          onClick={copySignup}
+                          className="text-[11.5px] text-fg3 underline underline-offset-2 hover:text-fg"
+                          title={`Copies the ${PLAN_LABEL[lead.planInterest]} sign-up link`}
+                        >
+                          {signupCopied ? CARD.copiedLink : CARD.copySignup}
+                        </button>
+                      )}
                     </div>
                   </section>
 
@@ -628,7 +632,7 @@ export default function LeadModal({
                     </p>
                   )}
 
-                  <div className="pt-1">
+                  <div>
                     {confirmDelete ? (
                       <div className="flex flex-col gap-2 rounded-[10px] border border-rule p-3">
                         <p className="text-xs text-fg2">This is permanent — are you sure?</p>
@@ -649,31 +653,39 @@ export default function LeadModal({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-5">
-                  <section>
-                    <h3 className="meta mb-2">{CARD.onFile}</h3>
-                    <div className="grid grid-cols-4 gap-2">
+                <div className="flex flex-col gap-3.5">
+                  <section data-on-file="">
+                    <h3 className="meta mb-1.5">{CARD.onFile}</h3>
+                    {/* Tight pills, as wide as what they say (2026-11-18): no empty white space. */}
+                    <div className="flex flex-wrap gap-1.5">
                       {[
                         [onFile.template, CARD.tileTemplate],
                         [onFile.towns, CARD.tileTowns],
                         [onFile.photos, CARD.tilePhotos],
                         [onFile.reviews, CARD.tileReviews],
                       ].map(([n, l]) => (
-                        <div key={String(l)} className="rounded-[9px] border border-rule px-2.5 py-2" style={{ background: 'var(--surface)' }}>
-                          <b className="block truncate font-display text-lg font-bold leading-none">{n}</b>
+                        <span key={String(l)} className="inline-flex items-baseline gap-1.5 rounded-full border border-rule px-2.5 py-0.5" style={{ background: 'var(--surface)' }}>
+                          <b className="font-display text-[13px] font-bold leading-5">{n}</b>
                           <span className="text-[11px] text-fg3">{l}</span>
-                        </div>
+                        </span>
                       ))}
                     </div>
                   </section>
 
-                  <section>
-                    <div className="mb-1.5 text-2xs text-fg3">Plan</div>
-                    <PlanPills value={lead.planInterest} onChange={(p) => run({ planInterest: p })} />
-                  </section>
-
                   {/* Files kept on this machine only (lib/leadFiles.ts), 2026-11-18. */}
                   <LeadFiles leadId={lead.id} />
+
+                  {/* The business's overall Google numbers, for the Script tab's "[X] stars with [X] reviews",
+                      drawn like Google's. Not the preview's typed reviews. A blank is never sent. */}
+                  <section data-google-rating="">
+                    <div className="mb-1 text-2xs text-fg3">{RATING_UI.label}</div>
+                    <GoogleRatingField
+                      rating={lead.googleRating}
+                      count={lead.googleReviewCount}
+                      onRating={(r) => run({ googleRating: r })}
+                      onCount={(n) => run({ googleReviewCount: n })}
+                    />
+                  </section>
                 </div>
               </div>
 

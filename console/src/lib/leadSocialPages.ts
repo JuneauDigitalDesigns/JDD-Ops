@@ -43,7 +43,19 @@ export const SOCIAL_UI = {
   url: 'Page link',
   remove: 'Remove this page',
   badUrl: 'That isn’t a link yet.',
+  // Reordering (2026-11-18). NEW UI strings, listed in the PR.
+  move: (platform: string) => `Move ${platform}`,
+  moveHint: 'Drag to reorder, or press the up and down arrow keys',
 } as const;
+
+/** The list with the page at `from` moved to `to`, the others keeping their order. */
+export function movedPages<T>(pages: T[], from: number, to: number): T[] {
+  if (from < 0 || from >= pages.length || to < 0 || to >= pages.length || from === to) return pages;
+  const next = [...pages];
+  const [p] = next.splice(from, 1);
+  next.splice(to, 0, p);
+  return next;
+}
 
 export const MAX_SOCIAL_PAGES = 20;
 const MAX_URL = 500;

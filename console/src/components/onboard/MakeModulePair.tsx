@@ -6,8 +6,10 @@
 // "do this" and "this is what it looks like" are the same picture. Every colour here is a
 // literal, not a token, for exactly that reason.
 //
-// The two panels sit side by side joined by a dot trail that runs Airtable blue → Twilio red,
-// because they are one flow: the webhook fires, the row is written, the owner is texted.
+// Above the two panels, MakeCanvas draws the two modules as they sit on Make's canvas (circles,
+// stubs, dotted links, id badges), so the operator finds the same picture in the other tab. It
+// replaced a small badge per panel with a text glyph, and a dot trail running Airtable blue →
+// Twilio red from before the HTTP module replaced the Twilio one.
 //
 // Clicking any expression box copies the RAW `{{…}}` text (never the prettified pill labels)
 // and keeps that box marked, so a ten-field mapping is a visible checklist of how far you got.
@@ -16,6 +18,7 @@ import { useCallback, useState } from 'react';
 import { ArrowsClockwise, Check } from '@phosphor-icons/react';
 import { makeModulesForSite, type MakeField, type MakeModule, type MakeToken } from '@/lib/make-modules';
 import type { ClientContext, SiteInfo } from '@/lib/types';
+import MakeCanvas from './MakeCanvas';
 
 const PILL: Record<MakeToken['k'], React.CSSProperties> = {
   var: { background: '#b4295c', color: '#fff' },
@@ -193,27 +196,7 @@ function Panel({
   let inGroup = false;
   return (
     <div style={{ display: 'flex', alignItems: 'stretch', minWidth: 0, flex: 1 }}>
-      {/* canvas module badge */}
-      <div style={{ flexShrink: 0, width: 74, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        <div style={{ width: 74, height: 74, borderRadius: 999, background: '#eef0f3', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-          <div style={{ width: 54, height: 54, borderRadius: 999, background: mod.accent, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21 }}>
-            {mod.app === 'airtable' ? '▦' : '⇄'}
-          </div>
-          <span style={{
-            position: 'absolute', right: -1, top: 7, background: '#fff', border: '1px solid #d6dae0', color: '#4a5159',
-            fontSize: 10, fontWeight: 700, borderRadius: 999, minWidth: 17, height: 17,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px',
-          }}>
-            {mod.number}
-          </span>
-          <div style={{ position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', marginTop: 5, textAlign: 'center', whiteSpace: 'nowrap' }}>
-            <b style={{ display: 'block', fontSize: 11, color: '#2b3137', fontWeight: 600 }}>{mod.title}</b>
-            <span style={{ display: 'block', fontSize: 9.5, color: '#868d96' }}>{mod.subtitle}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* the panel */}
+      {/* the panel; its module is drawn on the canvas above */}
       <div style={{
         flex: 1, minWidth: 0, background: '#fff', border: '1px solid #dfe3e8', borderRadius: 5,
         boxShadow: '0 10px 34px -16px rgba(16,24,40,.3)', display: 'flex', flexDirection: 'column',
@@ -255,18 +238,6 @@ function Panel({
   );
 }
 
-/** The dot trail joining the two modules: Airtable blue → Twilio red. */
-function DotTrail() {
-  const colors = ['#2d7ff9', '#5a6fc4', '#874fa0', '#b43f73', '#f22f46'];
-  return (
-    <div className="make-trail" aria-hidden>
-      {colors.map((c, i) => (
-        <i key={i} style={{ background: c, animationDelay: `${i * 0.12}s` }} />
-      ))}
-    </div>
-  );
-}
-
 export default function MakeModulePair({ ctx, site }: { ctx: ClientContext; site: SiteInfo }) {
   const [copied, setCopied] = useState<Set<string>>(new Set());
   const modules = makeModulesForSite(ctx, site);
@@ -290,9 +261,9 @@ export default function MakeModulePair({ ctx, site }: { ctx: ClientContext; site
           </button>
         )}
       </div>
+      <MakeCanvas modules={modules} />
       <div className="make-pair">
         <Panel module={modules[0]} copiedKeys={copied} onCopy={onCopy} />
-        <DotTrail />
         <Panel module={modules[1]} copiedKeys={copied} onCopy={onCopy} />
       </div>
       {copied.size >= total && total > 0 && (

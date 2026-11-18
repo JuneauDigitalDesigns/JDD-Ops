@@ -645,35 +645,16 @@
    The pair sits side by side joined by a dot trail running Airtable blue → Twilio red. Below
    the breakpoint the panels stack and the trail rotates to point down, so the "these two are
    one flow" reading survives the reflow. */
+/* The two module panels, side by side under the canvas that draws their modules
+   (MakeCanvas). One column when there is no room for two. */
 .make-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr);
-  align-items: center;
-}
-.make-trail {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 10px;
-}
-.make-trail i {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  animation: makeTrailPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-@keyframes makeTrailPulse {
-  0%, 100% { opacity: 0.35; transform: scale(0.8); }
-  50%      { opacity: 1;    transform: scale(1.15); }
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
 @media (max-width: 1180px) {
-  .make-pair { grid-template-columns: minmax(0, 1fr); gap: 46px; }
-  .make-trail { transform: rotate(90deg); height: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .make-trail i { animation: none; opacity: 0.85; }
+  .make-pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
 
 /* Make's own scrollbar inside a module panel — the panels scroll internally exactly as the
