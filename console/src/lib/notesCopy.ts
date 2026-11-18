@@ -27,6 +27,10 @@ export const NOTES_UI = {
   clear: 'Clear formatting',
   // Images dropped or pasted into a note (2026-11-18). NEW UI strings, listed in the PR.
   imageAdding: 'Adding image…',
+  // The full-screen image preview (2026-11-18): its X's hidden label, and the preview's own hidden
+  // label when the image has no name. NEW UI strings, listed in the PR.
+  closeImage: 'Close',
+  imagePreview: 'Image preview',
   imageErrors: {
     type: 'Only PNG, JPEG, WebP or GIF images go in notes.',
     'image-only': 'Only PNG, JPEG, WebP or GIF images go in notes.',

@@ -575,10 +575,16 @@ export default function LeadModal({
 
         {/* ── Body ── */}
         <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="flex min-h-full flex-col px-5 py-4">
+          {/* On Overview the body's own height, exactly (2026-11-18): Notes then takes the room left
+              under the two columns and scrolls inside itself, instead of growing with its content
+              past the card's bottom. Below Notes' minimum, the body scrolls. */}
+          <div className={`flex flex-col px-5 py-4 ${activeTab === 'overview' ? 'h-full' : 'min-h-full'}`}>
             {activeTab === 'overview' && (
-              // Notes takes all the room the card has left (2026-11-18), with the sales tool or without.
-              <div className="grid flex-1 grid-cols-2 gap-x-5">
+              // Two columns over Notes (Xander, 2026-11-18): Contact Info on the left; On file, Plan and
+              // Files on the right; then Notes across the card's whole width, taking all the room left
+              // below them, with the sales tool open or closed.
+              <div className="flex min-h-0 flex-1 flex-col gap-5">
+              <div className="grid grid-cols-2 gap-x-5">
                 <div className="flex flex-col gap-5">
                   <section>
                     <h3 className="meta mb-3">Contact Info</h3>
@@ -606,14 +612,6 @@ export default function LeadModal({
                       </div>
                     </div>
                   </section>
-
-                  <section>
-                    <div className="mb-1.5 text-2xs text-fg3">Plan</div>
-                    <PlanPills value={lead.planInterest} onChange={(p) => run({ planInterest: p })} />
-                  </section>
-
-                  {/* Files kept on this machine only (lib/leadFiles.ts), 2026-11-18. */}
-                  <LeadFiles leadId={lead.id} />
 
                   {lead.note && (
                     <section>
@@ -669,23 +667,32 @@ export default function LeadModal({
                     </div>
                   </section>
 
-                  <section className="flex min-h-0 flex-1 flex-col">
-                    <h3 className="meta mb-2">Notes</h3>
-                    <NotesEditor
-                      key={lead.id}
-                      leadId={lead.id}
-                      value={lead.notes}
-                      grow
-                      onChange={(html, dirty) => { setNotes(html); setNotesDirty(dirty); }}
-                    />
-                    {notesDirty && (
-                      // A blank never saves: an emptied note keeps the stored one (the route refuses it too).
-                      <button type="button" className="btn btn-sm mt-2 self-start" disabled={busy || noteIsBlank(notes)} onClick={() => run({ notes })}>
-                        Save notes
-                      </button>
-                    )}
+                  <section>
+                    <div className="mb-1.5 text-2xs text-fg3">Plan</div>
+                    <PlanPills value={lead.planInterest} onChange={(p) => run({ planInterest: p })} />
                   </section>
+
+                  {/* Files kept on this machine only (lib/leadFiles.ts), 2026-11-18. */}
+                  <LeadFiles leadId={lead.id} />
                 </div>
+              </div>
+
+              <section data-lead-notes="" className="flex min-h-[200px] flex-1 flex-col">
+                <h3 className="meta mb-2">Notes</h3>
+                <NotesEditor
+                  key={lead.id}
+                  leadId={lead.id}
+                  value={lead.notes}
+                  grow
+                  onChange={(html, dirty) => { setNotes(html); setNotesDirty(dirty); }}
+                />
+                {notesDirty && (
+                  // A blank never saves: an emptied note keeps the stored one (the route refuses it too).
+                  <button type="button" className="btn btn-sm mt-2 self-start" disabled={busy || noteIsBlank(notes)} onClick={() => run({ notes })}>
+                    Save notes
+                  </button>
+                )}
+              </section>
               </div>
             )}
 
