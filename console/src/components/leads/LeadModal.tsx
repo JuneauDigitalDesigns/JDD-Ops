@@ -15,6 +15,8 @@
 // Stage is drag-only. Field edits auto-save on blur and are diffed into the activity trail.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, useReducedMotion } from 'framer-motion';
+import { CARD_GROW_MS, cardGrown, nextToolPhase, toolShown, type ToolEvent, type ToolPhase } from '@/lib/salesToolMotion';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { noteIsBlank } from '@/lib/notesHtml';
@@ -261,9 +263,22 @@ export default function LeadModal({
   const [closeBlocked, setCloseBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
-  /** The sales tool, open beside this lead. Its own tab and search state live inside it. */
-  const [toolOpen, setToolOpen] = useState(false);
+  /**
+   * The sales tool beside this lead, in phases (lib/salesToolMotion.ts): the card grows first, then
+   * the tool comes in; its own close runs the reverse. Its own tab and search state live inside it.
+   */
+  const reduceMotion = Boolean(useReducedMotion());
+  const [toolPhase, setToolPhase] = useState<ToolPhase>('closed');
+  const tool = (e: ToolEvent) => setToolPhase((p) => nextToolPhase(p, e, reduceMotion));
+  /** The card at its tool size: taller, and with the tool's room beside it. */
+  const toolOpen = cardGrown(toolPhase);
   const [toolOverlay, setToolOverlay] = useState(false);
+  // The tool comes in once the card has grown.
+  useEffect(() => {
+    if (toolPhase !== 'growing') return;
+    const t = setTimeout(() => tool('grown'), CARD_GROW_MS);
+    return () => clearTimeout(t);
+  }, [toolPhase]); // eslint-disable-line react-hooks/exhaustive-deps
   const notesDirtyRef = useRef(false);
   notesDirtyRef.current = notesDirty;
 
@@ -373,17 +388,21 @@ export default function LeadModal({
         onClick={tryClose}
       />
 
-      {/* The modal and the sales tool share one row. The row itself lets clicks through to the
-          backdrop, so clicking beside the panels still closes the lead. */}
+      {/* The modal and the sales tool share one row, always 86vh tall so the card grows about its
+          own centre. The row itself lets clicks through to the backdrop, so clicking beside the
+          panels still closes the lead (all at once: the card unmounts, nothing animates).
+          The card is a fixed height (2026-11-18, more room for Notes): 80vh on its own, 86vh with the
+          tool. Its height and the tool's slot beside it are CSS transitions, so the card grows and
+          glides aside together, then the tool comes in (lib/salesToolMotion.ts). motion-safe: they
+          are instant under prefers-reduced-motion. */}
       <div
-        className={`pointer-events-none relative flex w-full justify-center ${toolOpen && !toolOverlay ? 'gap-10' : ''} ${
-          toolOpen ? `h-[86vh]${toolOverlay ? ' max-w-[840px]' : ''}` : ''
-        }`}
+        className={`pointer-events-none relative flex h-[86vh] w-full items-center justify-center ${toolOverlay ? 'max-w-[920px]' : ''}`}
       >
       <div
-        className={`pointer-events-auto relative flex max-h-[86vh] w-full ${
-          toolOpen && !toolOverlay ? 'h-full min-w-0 max-w-[790px] flex-1' : 'max-w-[840px]'
-        }${toolOpen && toolOverlay ? ' h-full' : ''}`}
+        data-lead-card=""
+        className={`pointer-events-auto relative flex w-full min-w-0 max-w-[920px] flex-1 motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out ${
+          toolOpen ? 'h-[86vh]' : 'h-[80vh]'
+        }`}
       >
       <div
         role="dialog"
@@ -557,8 +576,8 @@ export default function LeadModal({
         <div className="no-scrollbar flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col px-5 py-4">
             {activeTab === 'overview' && (
-              // With the sales tool open the card is taller, and Notes takes the extra room.
-              <div className={`grid grid-cols-2 gap-x-5 ${toolOpen ? 'flex-1' : ''}`}>
+              // Notes takes all the room the card has left (2026-11-18), with the sales tool or without.
+              <div className="grid flex-1 grid-cols-2 gap-x-5">
                 <div className="flex flex-col gap-5">
                   <section>
                     <h3 className="meta mb-3">Contact Info</h3>
@@ -646,12 +665,12 @@ export default function LeadModal({
                     </div>
                   </section>
 
-                  <section className={toolOpen ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+                  <section className="flex min-h-0 flex-1 flex-col">
                     <h3 className="meta mb-2">Notes</h3>
                     <NotesEditor
                       key={lead.id}
                       value={lead.notes}
-                      grow={toolOpen}
+                      grow
                       onChange={(html, dirty) => { setNotes(html); setNotesDirty(dirty); }}
                     />
                     {notesDirty && (
@@ -723,7 +742,7 @@ export default function LeadModal({
       {!clientCard && !(toolOpen && toolOverlay) && (
         <button
           type="button"
-          onClick={() => setToolOpen((o) => !o)}
+          onClick={() => tool('toggle')}
           aria-pressed={toolOpen}
           aria-label={CARD.salesTool}
           className="absolute -right-[31px] top-24 flex w-[31px] flex-col items-center rounded-r-[10px] border border-l-0 border-rule py-3.5 text-[12.5px] font-semibold"
@@ -738,19 +757,39 @@ export default function LeadModal({
       )}
       </div>
 
-      {!clientCard && (toolOpen && (
-        <SalesTool
-          lead={lead}
-          previewSlug={previewSlug}
-          planInterest={lead.planInterest}
-          onSetPlan={(p) => run({ planInterest: p })}
-          onPatch={(p) => run(p)}
-          onReplace={onReplace}
-          onAddToCalendar={onAddToCalendar}
-          onClose={() => setToolOpen(false)}
-          overlay={toolOverlay}
-        />
-      ))}
+      {!clientCard && (() => {
+        const panel = (
+          <AnimatePresence onExitComplete={() => tool('gone')}>
+            {toolShown(toolPhase) && (
+              <SalesTool
+                key="sales-tool"
+                lead={lead}
+                previewSlug={previewSlug}
+                planInterest={lead.planInterest}
+                onSetPlan={(p) => run({ planInterest: p })}
+                onPatch={(p) => run(p)}
+                onReplace={onReplace}
+                onAddToCalendar={onAddToCalendar}
+                onClose={() => tool('close')}
+                overlay={toolOverlay}
+              />
+            )}
+          </AnimatePresence>
+        );
+        // Over the card on a narrow window; beside it otherwise, in a slot that opens as the card
+        // grows (width and gap together), so the card glides aside instead of jumping.
+        return toolOverlay ? panel : (
+          <div
+            data-tool-slot=""
+            aria-hidden={toolOpen ? undefined : true}
+            className={`flex h-[86vh] shrink-0 motion-safe:transition-[width,margin] motion-safe:duration-200 motion-safe:ease-out ${
+              toolOpen ? 'ml-10 w-[480px]' : 'ml-0 w-0'
+            }`}
+          >
+            {panel}
+          </div>
+        );
+      })()}
       </div>
     </div>
   );
