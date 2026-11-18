@@ -15,6 +15,7 @@ import {
 import { loadTeardownOps, type Outcome } from '@/lib/teardownOps';
 import { detachSiteFromAccount, getAccount } from '@/lib/accountStore';
 import { deleteClientRecord, getClientRecordBySlug } from '@/lib/clientRecord';
+import { purgeLeadFiles } from '@/lib/leadFiles';
 import { clearReconcileState } from '@/lib/reconcileStore';
 import { deleteClientState } from '@/lib/state';
 import { appendAudit } from '@/lib/audit';
@@ -268,6 +269,30 @@ export async function POST(req: Request) {
               }
             });
           }
+
+          // The files kept on the client's lead (lib/leadFiles.ts, this machine's disk only) go
+          // before the record does: the record is what names the lead (2026-11-18). A record
+          // already gone, or one with no lead, leaves nothing to find.
+          await runStep(record, `Remove the lead's files`, async () => {
+            const started = Date.now();
+            try {
+              const existing = await getClientRecordBySlug(slug);
+              const leadId = existing?.leadId ?? null;
+              if (!leadId) {
+                return { resource: 'lead.files', target: slug, outcome: 'already-gone' as const, durationMs: Date.now() - started };
+              }
+              const removed = purgeLeadFiles(leadId);
+              return { resource: 'lead.files', target: leadId, outcome: removed > 0 ? ('deleted' as const) : ('already-gone' as const), durationMs: Date.now() - started };
+            } catch (err) {
+              return {
+                resource: 'lead.files',
+                target: slug,
+                outcome: 'failed' as const,
+                durationMs: Date.now() - started,
+                message: err instanceof Error ? err.message : String(err),
+              };
+            }
+          });
 
           // The console's own record goes with them. Leaving it would put a live-looking
           // client on the roster pointing at infrastructure that no longer exists — worse

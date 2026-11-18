@@ -9,9 +9,14 @@
 //
 // A plain-text note from before this opens line for line (noteToEditorHtml) and stays plain text in
 // storage until it is edited and saved.
+//
+// Images (2026-11-18): drop or paste one and it's kept as one of the lead's files on this machine
+// (POST /api/leads/{id}/files?purpose=note, lib/leadFiles.ts), then shown inline from its own
+// address. The image node takes only that address for this lead (noteImageAllowed), so pasted HTML
+// with a remote or data: image never makes the editor fetch anything.
 
 import { useEffect, useRef, useState } from 'react';
-import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
+import { EditorContent, Node, mergeAttributes, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import {
@@ -23,10 +28,43 @@ import {
   TextItalic,
   TextUnderline,
 } from '@phosphor-icons/react';
-import { NOTE_ALLOWLIST, NOTE_FONTS, NOTE_SIZES, noteToEditorHtml, noteToText } from '@/lib/notesHtml';
+import { NOTE_ALLOWLIST, NOTE_FONTS, NOTE_SIZES, noteImageAllowed, noteToEditorHtml, noteToText } from '@/lib/notesHtml';
 import { NOTES_UI } from '@/lib/notesCopy';
 
+/** The image types a note holds, the same four lib/leadFiles.ts accepts; 10 MB each. */
+export const NOTE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+export const NOTE_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+/** An image in a note: a block of its own, one of this lead's files and nothing else. */
+export function noteImageNode(leadId: string) {
+  return Node.create({
+    name: 'image',
+    group: 'block',
+    atom: true,
+    draggable: true,
+    addAttributes() {
+      return { src: { default: null }, alt: { default: null } };
+    },
+    parseHTML() {
+      // Any other <img> (a remote address, a data: URI, another lead's file) doesn't become a node.
+      return [{ tag: 'img[src]', getAttrs: (el) => (noteImageAllowed((el as HTMLElement).getAttribute('src'), leadId) ? null : false) }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ['img', mergeAttributes(HTMLAttributes)];
+    },
+  });
+}
+
+/** The images among dropped or pasted files. */
+const imagesIn = (data: DataTransfer | null) => Array.from(data?.files ?? []).filter((f) => f.type.startsWith('image/'));
+
+/** A note's words and its images' addresses: what "the same note" means for an unsaved edit. */
+const noteSignature = (html: string | undefined) =>
+  `${noteToText(html)}\n${Array.from((html ?? '').matchAll(/<img[^>]*\ssrc="([^"]+)"/gi), (m) => m[1]).join('\n')}`;
+
 export interface NotesEditorProps {
+  /** The lead the note belongs to: its images are its own files (lib/leadFiles.ts). */
+  leadId: string;
   /** The stored note: HTML, or plain text from before formatting. */
   value: string | undefined;
   /** Every edit: the editor's HTML, and whether it differs from what was last loaded or saved. */
@@ -174,11 +212,49 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
 }
 
-export default function NotesEditor({ value, onChange, grow }: NotesEditorProps) {
+export default function NotesEditor({ leadId, value, onChange, grow }: NotesEditorProps) {
   const baseline = useRef('');
   const dirty = useRef(false);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const editorRef = useRef<Editor | null>(null);
+  /** "Adding image…", or why an image wasn't added. */
+  const [imageStatus, setImageStatus] = useState<{ busy: boolean; text: string } | null>(null);
+
+  /** Keep each image as one of the lead's files, then put them in the note at `pos`, in order. */
+  async function addImages(files: File[], pos: number) {
+    const urls: { src: string; alt: string }[] = [];
+    let error: string | null = null;
+    setImageStatus({ busy: true, text: NOTES_UI.imageAdding });
+    for (const f of files) {
+      if (!NOTE_IMAGE_TYPES.includes(f.type)) { error = 'type'; continue; }
+      if (f.size > NOTE_IMAGE_MAX_BYTES) { error = 'size'; continue; }
+      try {
+        const res = await fetch(`/api/leads/${leadId}/files?purpose=note`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/octet-stream', 'x-file-name': encodeURIComponent(f.name) },
+          body: f,
+        });
+        const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+        if (res.ok && body.url) urls.push({ src: body.url, alt: f.name });
+        else error = body.error ?? 'failed';
+      } catch {
+        error = 'failed';
+      }
+    }
+    const ed = editorRef.current;
+    if (ed && urls.length) {
+      ed.chain().focus().insertContentAt(pos, urls.map((attrs) => ({ type: 'image', attrs }))).run();
+    }
+    if (error) {
+      setImageStatus({ busy: false, text: NOTES_UI.imageErrors[error] ?? NOTES_UI.imageErrors.failed });
+      setTimeout(() => setImageStatus(null), 5000);
+    } else {
+      setImageStatus(null);
+    }
+  }
+  const addImagesRef = useRef(addImages);
+  addImagesRef.current = addImages;
 
   const editor = useEditor({
     // Next renders this on the server first: build the editor in the browser only.
@@ -202,6 +278,7 @@ export default function NotesEditor({ value, onChange, grow }: NotesEditorProps)
       TextStyle,
       FontFamily,
       FontSize,
+      noteImageNode(leadId),
     ],
     content: noteToEditorHtml(value),
     editorProps: {
@@ -209,8 +286,27 @@ export default function NotesEditor({ value, onChange, grow }: NotesEditorProps)
         'aria-label': NOTES_UI.label,
         class: 'lead-notes min-h-full px-2.5 py-2 text-xs leading-relaxed outline-none',
       },
+      // A dropped image goes where it's dropped; a pasted one at the cursor. Anything else dropped
+      // or pasted is the editor's as before (text, and an image already in this note being moved).
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = imagesIn(event.dataTransfer);
+        if (!files.length) return false;
+        event.preventDefault();
+        const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
+        void addImagesRef.current(files, pos);
+        return true;
+      },
+      handlePaste: (view, event) => {
+        const files = imagesIn(event.clipboardData);
+        if (!files.length) return false;
+        event.preventDefault();
+        void addImagesRef.current(files, view.state.selection.from);
+        return true;
+      },
     },
     onCreate: ({ editor: e }) => {
+      editorRef.current = e;
       baseline.current = e.getHTML();
     },
     onUpdate: ({ editor: e }) => {
@@ -229,7 +325,8 @@ export default function NotesEditor({ value, onChange, grow }: NotesEditorProps)
       baseline.current = editor.getHTML();
       return;
     }
-    if (noteToText(value) === noteToText(editor.getHTML())) {
+    // Words and images both: an added image is an edit even if no word changed.
+    if (noteSignature(value) === noteSignature(editor.getHTML())) {
       baseline.current = editor.getHTML();
       dirty.current = false;
       onChangeRef.current(editor.getHTML(), false);
@@ -256,6 +353,11 @@ export default function NotesEditor({ value, onChange, grow }: NotesEditorProps)
           <p className="pointer-events-none absolute left-0 top-0 px-2.5 py-2 text-xs leading-relaxed text-fg3">{NOTES_UI.placeholder}</p>
         )}
       </div>
+      {imageStatus && (
+        <p role="status" className="border-t border-rule px-2.5 py-1.5 text-[11.5px]" style={{ color: imageStatus.busy ? 'var(--fg-2)' : 'var(--danger)' }}>
+          {imageStatus.text}
+        </p>
+      )}
     </div>
   );
 }

@@ -84,5 +84,5 @@ test('more room for Notes: a fixed, wider card, and Notes takes what is left, wi
   assert.match(MODAL, /max-w-\[920px\] flex-1/);
   assert.match(MODAL, /<div className="grid flex-1 grid-cols-2 gap-x-5">/);
   assert.match(MODAL, /<section className="flex min-h-0 flex-1 flex-col">\s*<h3 className="meta mb-2">Notes<\/h3>/);
-  assert.match(MODAL, /<NotesEditor\s+key=\{lead\.id\}\s+value=\{lead\.notes\}\s+grow\s/);
+  assert.match(MODAL, /<NotesEditor\s+key=\{lead\.id\}\s+leadId=\{lead\.id\}\s+value=\{lead\.notes\}\s+grow\s/);
 });

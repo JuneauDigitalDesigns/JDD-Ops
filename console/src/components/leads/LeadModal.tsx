@@ -35,6 +35,7 @@ import SalesTool from './SalesTool';
 import BusinessTab, { type SalesPatch } from './BusinessTab';
 import { RATING_UI } from '@/lib/googleRatingInput';
 import GoogleRatingField from './GoogleRatingField';
+import LeadFiles from './LeadFiles';
 
 const PLAN_LABEL: Record<string, string> = {
   starter: 'Starter',
@@ -611,6 +612,9 @@ export default function LeadModal({
                     <PlanPills value={lead.planInterest} onChange={(p) => run({ planInterest: p })} />
                   </section>
 
+                  {/* Files kept on this machine only (lib/leadFiles.ts), 2026-11-18. */}
+                  <LeadFiles leadId={lead.id} />
+
                   {lead.note && (
                     <section>
                       <h3 className="meta mb-2">What they said</h3>
@@ -669,6 +673,7 @@ export default function LeadModal({
                     <h3 className="meta mb-2">Notes</h3>
                     <NotesEditor
                       key={lead.id}
+                      leadId={lead.id}
                       value={lead.notes}
                       grow
                       onChange={(html, dirty) => { setNotes(html); setNotesDirty(dirty); }}
