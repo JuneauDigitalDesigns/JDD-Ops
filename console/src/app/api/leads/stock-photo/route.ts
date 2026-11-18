@@ -14,6 +14,7 @@ import {
   toStockPhoto,
 } from '@/lib/stockPhotos';
 import { withSanitizedNotes } from '@/lib/notesSanitize';
+import { ACTIVITY_TEXT } from '@/lib/leadActivity';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -70,7 +71,11 @@ export async function POST(req: Request) {
       return answer(lead, 'no-results');
     }
     await trackUnsplashDownload(downloadLocation(picked), key);
-    const updated = await patchLead(lead.id, { stockPhoto: toStockPhoto(picked, query, loadUnsplashAppName() || DEFAULT_UTM_SOURCE) });
+    const updated = await patchLead(lead.id, {
+      stockPhoto: toStockPhoto(picked, query, loadUnsplashAppName() || DEFAULT_UTM_SOURCE),
+      // The lead's trail (lib/leadActivity.ts): the search term, the photo the preview now shows.
+      activity: { kind: 'photo', text: ACTIVITY_TEXT.stockPhotoPicked(query) },
+    });
     return answer(updated ?? lead);
   } catch (e) {
     // The code only (lib/unsplash.ts UnsplashError): never the request, which carries the key.

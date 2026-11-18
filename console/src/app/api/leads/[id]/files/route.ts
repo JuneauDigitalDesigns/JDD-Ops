@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isLoopback } from '@/lib/loopback';
-import { getLead, leadQueueConfigured } from '@/lib/leadQueue';
+import { getLead, leadQueueConfigured, patchLead } from '@/lib/leadQueue';
+import { ACTIVITY_TEXT, fileKindText, sizeText } from '@/lib/leadActivity';
 import { MAX_FILE_BYTES, isLeadId, leadFileUrl, listLeadFiles, saveLeadFile, sniffFile } from '@/lib/leadFiles';
 import { checkUpload } from '@/lib/uploadCheck';
 import { appendAudit } from '@/lib/audit';
@@ -45,6 +46,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
   const out = saveLeadFile(params.id, buf, name, { imageOnly });
   if (!out.ok) return NextResponse.json({ error: out.code }, { status: out.code === 'size' ? 413 : 400 });
+  // The lead's trail (lib/leadActivity.ts): the kind and size, never the name. A trail that can't be
+  // written doesn't undo a file that was kept.
+  await patchLead(params.id, {
+    activity: {
+      kind: 'file',
+      text: imageOnly ? ACTIVITY_TEXT.noteImageAdded(sizeText(out.file.size)) : ACTIVITY_TEXT.fileAttached(fileKindText(out.file.ext), sizeText(out.file.size)),
+    },
+  }).catch((e) => console.error('[/api/leads/files] trail not written', e instanceof Error ? e.message : 'unknown'));
   appendAudit({
     slug: 'leads',
     action: 'lead.file.add',

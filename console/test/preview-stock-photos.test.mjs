@@ -238,7 +238,7 @@ test('preview only: a stock photo never reaches the lead\'s photos, the carryove
   assert.equal(out.ok, true);
   assert.ok(!('stockPhoto' in out.patch));
   // Only the stock-photo route writes it.
-  assert.match(read('app/api/leads/stock-photo/route.ts'), /patchLead\(lead\.id, \{ stockPhoto: toStockPhoto\(/);
+  assert.match(read('app/api/leads/stock-photo/route.ts'), /patchLead\(lead\.id, \{\s*stockPhoto: toStockPhoto\(/);
 });
 
 test('no key or any failure keeps the placeholders, and the key never leaves the server', () => {
