@@ -30,6 +30,7 @@ import {
 } from '@phosphor-icons/react';
 import { NOTE_ALLOWLIST, NOTE_FONTS, NOTE_SIZES, noteImageAllowed, noteToEditorHtml, noteToText } from '@/lib/notesHtml';
 import { NOTES_UI } from '@/lib/notesCopy';
+import NoteImageLightbox from './NoteImageLightbox';
 
 /** The image types a note holds, the same four lib/leadFiles.ts accepts; 10 MB each. */
 export const NOTE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -256,6 +257,18 @@ export default function NotesEditor({ leadId, value, onChange, grow }: NotesEdit
   const addImagesRef = useRef(addImages);
   addImagesRef.current = addImages;
 
+  /** The full-screen preview of a clicked image (NoteImageLightbox), or none. */
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const openLightboxRef = useRef(setLightbox);
+  openLightboxRef.current = setLightbox;
+  function closeLightbox() {
+    setLightbox(null);
+    // Back to the image: the click that opened the preview also selected it in the note.
+    // ProseMirror's own focus, at once and keeping that selection, once the preview (and its X,
+    // which may hold the focus) is gone. Tiptap's focus command waits for an animation frame.
+    setTimeout(() => editorRef.current?.view.focus(), 0);
+  }
+
   const editor = useEditor({
     // Next renders this on the server first: build the editor in the browser only.
     immediatelyRender: false,
@@ -296,6 +309,15 @@ export default function NotesEditor({ leadId, value, onChange, grow }: NotesEdit
         const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
         void addImagesRef.current(files, pos);
         return true;
+      },
+      // A click on one of the lead's own images opens it full screen (2026-11-18). The editor still
+      // selects it (false: not handled), so the focus comes back to that image on close.
+      handleClickOn: (_view, _pos, node, _nodePos, _event, direct) => {
+        if (!direct || node.type.name !== 'image') return false;
+        const src = node.attrs.src as string | null;
+        if (!noteImageAllowed(src, leadId)) return false;
+        openLightboxRef.current({ src: src as string, alt: (node.attrs.alt as string | null) ?? '' });
+        return false;
       },
       handlePaste: (view, event) => {
         const files = imagesIn(event.clipboardData);
@@ -353,6 +375,7 @@ export default function NotesEditor({ leadId, value, onChange, grow }: NotesEdit
           <p className="pointer-events-none absolute left-0 top-0 px-2.5 py-2 text-xs leading-relaxed text-fg3">{NOTES_UI.placeholder}</p>
         )}
       </div>
+      {lightbox && <NoteImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={closeLightbox} />}
       {imageStatus && (
         <p role="status" className="border-t border-rule px-2.5 py-1.5 text-[11.5px]" style={{ color: imageStatus.busy ? 'var(--fg-2)' : 'var(--danger)' }}>
           {imageStatus.text}
