@@ -1,0 +1,43 @@
+{
+  "package": "simple-icons",
+  "version": "16.36.0",
+  "license": "CC0-1.0",
+  "marks": {
+    "facebook": {
+      "title": "Facebook",
+      "hex": "0866FF",
+      "source": "https://about.meta.com/brand/resources/facebook/logo",
+      "guidelines": "https://about.meta.com/brand/resources/facebook/logo"
+    },
+    "instagram": {
+      "title": "Instagram",
+      "hex": "FF0069",
+      "source": "https://about.meta.com/brand/resources/instagram",
+      "guidelines": "https://about.meta.com/brand/resources/instagram"
+    },
+    "yelp": {
+      "title": "Yelp",
+      "hex": "FF1A1A",
+      "source": "https://www.yelp.com/brand",
+      "guidelines": "https://www.yelp.com/brand"
+    },
+    "youtube": {
+      "title": "YouTube",
+      "hex": "FF0000",
+      "source": "https://www.youtube.com/howyoutubeworks/resources/brand-resources/#logos-icons-and-colors",
+      "guidelines": "https://www.youtube.com/howyoutubeworks/resources/brand-resources/#logos-icons-and-colors"
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "hex": "000000",
+      "source": "https://tiktok.com",
+      "guidelines": null
+    },
+    "x": {
+      "title": "X",
+      "hex": "000000",
+      "source": "https://x.com",
+      "guidelines": "https://about.x.com/en/who-we-are/brand-toolkit"
+    }
+  }
+}
