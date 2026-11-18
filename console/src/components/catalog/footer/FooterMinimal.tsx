@@ -1,6 +1,7 @@
 'use client';
 import { PhoneCall, Envelope } from '@phosphor-icons/react';
 import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
+import { OfficialMark, officialMarkFor, googleClearSpace } from '@/lib/officialMarks';
 import { CONTENT, type SiteContent } from '@/data/site';
 import FindUsOn from '@/lib/FindUsOn';
 import { E } from '@/lib/editable';
@@ -12,7 +13,7 @@ export const meta = {
   category: 'footer',
   label: 'Footer / Minimal',
   consumes: ['brand.name', 'brand.long', 'brand.license', 'brand.phone', 'brand.phoneHref', 'brand.email', 'footer.blurb', 'footer.social', 'footer.legalLinks'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
   skins: ['default', 'soft', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'inline-strip',
@@ -43,12 +44,16 @@ export default function FooterMinimal({
               {footer.social.map((soc, si) => {
                 // The brand's own mark (lib/brandMarks.tsx), by its name or its address. A mark is
                 // never re-tinted, so its link dims on hover instead of taking the accent.
-                const mark = brandMarkFor({ kind: soc.label, url: soc.href });
+                // Google's G (a Business Profile link only) and LinkedIn's bug as the platforms publish
+                // them: never dimmed or tinted. The G sits on white with its own width of clear space.
+                const official = officialMarkFor({ kind: soc.label, url: soc.href });
+                const mark = official ? null : brandMarkFor({ kind: soc.label, url: soc.href });
                 return (
                   <a key={soc.label} href={soc.href} target="_blank" rel="noopener noreferrer"
                     aria-label={soc.label}
-                    className={mark ? `${s.body} transition-opacity hover:opacity-70` : `${s.body} transition-colors hover:text-accent`}>
-                    {mark ? <BrandMark id={mark} size={18} /> : <span className="text-xs"><E p={`footer.social.${si}.label`}>{soc.label}</E></span>}
+                    className={official === 'google' ? 'block rounded-md bg-white' : official ? 'block' : mark ? `${s.body} transition-opacity hover:opacity-70` : `${s.body} transition-colors hover:text-accent`}
+                    style={official === 'google' ? { padding: googleClearSpace()?.padding } : undefined}>
+                    {official ? <OfficialMark id={official} surface="any" /> : mark ? <BrandMark id={mark} size={18} /> : <span className="text-xs"><E p={`footer.social.${si}.label`}>{soc.label}</E></span>}
                   </a>
                 );
               })}

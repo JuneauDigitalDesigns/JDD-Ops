@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SIMPLE_ICONS_VERSION = '16.36.0';
 /** Simple Icons slug → its title there. Only brands Simple Icons carries: LinkedIn, BBB and Angi
@@ -27,28 +27,32 @@ export const SLUGS = {
   x: 'X',
 };
 
-const CONSOLE = fileURLToPath(new URL('..', import.meta.url));
-const out = join(CONSOLE, 'vendor', `simple-icons-${SIMPLE_ICONS_VERSION}`);
-const tmp = mkdtempSync(join(tmpdir(), 'simple-icons-'));
-try {
-  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  execFileSync(npm, ['pack', `simple-icons@${SIMPLE_ICONS_VERSION}`, '--silent'], { cwd: tmp, shell: process.platform === 'win32' });
-  execFileSync('tar', ['-xzf', `simple-icons-${SIMPLE_ICONS_VERSION}.tgz`], { cwd: tmp });
-  const pkg = join(tmp, 'package');
-  const data = JSON.parse(readFileSync(join(pkg, 'data', 'simple-icons.json'), 'utf8'));
-  const icons = Array.isArray(data) ? data : data.icons;
-  mkdirSync(out, { recursive: true });
-  const manifest = { package: 'simple-icons', version: SIMPLE_ICONS_VERSION, license: 'CC0-1.0', marks: {} };
-  for (const [slug, title] of Object.entries(SLUGS)) {
-    const meta = icons.find((i) => i.title === title);
-    if (!meta) throw new Error(`simple-icons@${SIMPLE_ICONS_VERSION} has no "${title}"`);
-    copyFileSync(join(pkg, 'icons', `${slug}.svg`), join(out, `${slug}.svg`));
-    manifest.marks[slug] = { title, hex: meta.hex, source: meta.source, guidelines: meta.guidelines ?? null };
+// Run only when invoked: test/brand-marks.test.mjs imports the pins above, and importing used to
+// run the whole vendoring, npm pack included.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const CONSOLE = fileURLToPath(new URL('..', import.meta.url));
+  const out = join(CONSOLE, 'vendor', `simple-icons-${SIMPLE_ICONS_VERSION}`);
+  const tmp = mkdtempSync(join(tmpdir(), 'simple-icons-'));
+  try {
+    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    execFileSync(npm, ['pack', `simple-icons@${SIMPLE_ICONS_VERSION}`, '--silent'], { cwd: tmp, shell: process.platform === 'win32' });
+    execFileSync('tar', ['-xzf', `simple-icons-${SIMPLE_ICONS_VERSION}.tgz`], { cwd: tmp });
+    const pkg = join(tmp, 'package');
+    const data = JSON.parse(readFileSync(join(pkg, 'data', 'simple-icons.json'), 'utf8'));
+    const icons = Array.isArray(data) ? data : data.icons;
+    mkdirSync(out, { recursive: true });
+    const manifest = { package: 'simple-icons', version: SIMPLE_ICONS_VERSION, license: 'CC0-1.0', marks: {} };
+    for (const [slug, title] of Object.entries(SLUGS)) {
+      const meta = icons.find((i) => i.title === title);
+      if (!meta) throw new Error(`simple-icons@${SIMPLE_ICONS_VERSION} has no "${title}"`);
+      copyFileSync(join(pkg, 'icons', `${slug}.svg`), join(out, `${slug}.svg`));
+      manifest.marks[slug] = { title, hex: meta.hex, source: meta.source, guidelines: meta.guidelines ?? null };
+    }
+    copyFileSync(join(pkg, 'LICENSE.md'), join(out, 'LICENSE.md'));
+    copyFileSync(join(pkg, 'DISCLAIMER.md'), join(out, 'DISCLAIMER.md'));
+    writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    console.log(`vendored ${Object.keys(SLUGS).length} marks from simple-icons@${SIMPLE_ICONS_VERSION} → ${out}`);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
-  copyFileSync(join(pkg, 'LICENSE.md'), join(out, 'LICENSE.md'));
-  copyFileSync(join(pkg, 'DISCLAIMER.md'), join(out, 'DISCLAIMER.md'));
-  writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`vendored ${Object.keys(SLUGS).length} marks from simple-icons@${SIMPLE_ICONS_VERSION} → ${out}`);
-} finally {
-  rmSync(tmp, { recursive: true, force: true });
 }
