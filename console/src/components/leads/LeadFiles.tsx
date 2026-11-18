@@ -101,7 +101,8 @@ export default function LeadFiles({ leadId }: { leadId: string }) {
     >
       <div className="mb-2 flex items-center gap-2">
         <h3 className="meta">{FILES_UI.heading}</h3>
-        <button type="button" className="btn btn-sm ml-auto flex items-center gap-1.5" disabled={uploading} onClick={() => input.current?.click()}>
+        {/* What a lead holds, as the button's tooltip (2026-11-18): the card gives Notes that height. */}
+        <button type="button" title={FILES_UI.hint} className="btn btn-sm ml-auto flex items-center gap-1.5" disabled={uploading} onClick={() => input.current?.click()}>
           <Paperclip size={13} />
           {uploading ? FILES_UI.uploading : FILES_UI.attach}
         </button>
@@ -157,7 +158,6 @@ export default function LeadFiles({ leadId }: { leadId: string }) {
         </ul>
       )}
       {error && <p role="status" className="mt-1.5 text-[11.5px]" style={{ color: 'var(--danger)' }}>{error}</p>}
-      <p className="mt-1.5 text-[11px] text-fg3">{FILES_UI.hint}</p>
     </section>
   );
 }

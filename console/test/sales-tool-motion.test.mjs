@@ -84,7 +84,7 @@ test('clicking outside the card still closes everything at once', () => {
 test('more room for Notes: a fixed, wider card, and Notes takes what is left, with or without the tool', () => {
   assert.match(MODAL, /max-w-\[920px\] flex-1/);
   // Since 2026-11-18 Notes runs across the card's bottom: test/lead-card-notes-layout.test.mjs.
-  assert.match(MODAL, /<div className="flex min-h-0 flex-1 flex-col gap-5">\s*<div className="grid grid-cols-2 gap-x-5">/);
+  assert.match(MODAL, /<div className="flex min-h-0 flex-1 flex-col gap-4">\s*<div className="grid grid-cols-2 gap-x-6">/);
   assert.match(MODAL, /<section data-lead-notes="" className="flex min-h-\[200px\] flex-1 flex-col">\s*<h3 className="meta mb-2">Notes<\/h3>/);
   assert.match(MODAL, /<NotesEditor\s+key=\{lead\.id\}\s+leadId=\{lead\.id\}\s+value=\{lead\.notes\}\s+grow\s/);
 });

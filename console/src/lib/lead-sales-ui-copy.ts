@@ -42,6 +42,7 @@ export const CARD = {
   fromScan: 'from the scan', // S25
   addedByYou: 'added by you', // S26
   addService: '+ Add service', // S27
+  editService: 'Edit service', // 2026-11-18, NEW: a service's name opens for editing
   noServices: 'With no services on file, the preview uses the template’s.', // S28
   salesTool: 'Sales tool',
   resumeClose: 'Resume close wizard', // R1, pending Xander's word-for-word approval (2026-11-15)

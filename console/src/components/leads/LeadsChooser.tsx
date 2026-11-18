@@ -9,14 +9,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CircleNotch, Plus } from '@phosphor-icons/react';
+import { ArrowRight, Check, CircleNotch, Plus } from '@phosphor-icons/react';
 import PageHeader from '@/components/shell/PageHeader';
 import WarnBanner from '@/components/shell/WarnBanner';
 import { isUnseen } from '@/lib/lead-meta';
 import { useBoardOpened } from '@/lib/useBoardOpened';
 import { inClientCards } from '@/lib/leadStages';
 import { BOARD } from '@/lib/lead-board-copy';
-import type { QueuedLead } from '@/lib/leadTypes';
+import { LEAD_STAGES, type LeadStage, type QueuedLead } from '@/lib/leadTypes';
 
 export default function LeadsChooser() {
   const router = useRouter();
@@ -60,26 +60,97 @@ export default function LeadsChooser() {
   const clients = (leads ?? []).filter((l) => inClientCards(l));
   const unseen = live.filter((l) => isUnseen(l, lastSeenAt)).length;
 
-  const card = (href: string, title: string, meta: React.ReactNode, art: React.ReactNode) => (
+  // Two squarer cards, centred (Xander, 2026-11-18: the strips were tiny and tucked into the top
+  // left). Each is mostly its picture, with the title, count and arrow beneath.
+  const card = (key: string, href: string, title: string, meta: React.ReactNode, art: React.ReactNode) => (
     <Link
+      key={key}
       href={href}
-      className="group flex min-w-0 items-center gap-4 rounded-[16px] border border-rule p-[18px] transition-colors hover:border-[var(--accent)]"
-      style={{ background: 'var(--panel)', boxShadow: '0 1px 2px rgba(20,18,12,0.04), 0 10px 24px -14px rgba(20,18,12,0.25)' }}
+      data-chooser-card={key}
+      className="group flex aspect-[9/10] w-[min(360px,100%)] flex-col gap-4 rounded-[20px] border border-rule p-5 transition-[border-color,transform] duration-200 hover:border-[var(--accent)] motion-safe:hover:-translate-y-0.5"
+      style={{ background: 'var(--panel)', boxShadow: '0 1px 2px rgba(20,18,12,0.04), 0 18px 40px -22px rgba(20,18,12,0.35)' }}
     >
-      {art}
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="font-display text-[28px] font-extrabold leading-none text-fg">{title}</span>
-        <span className="flex flex-wrap items-center gap-2 text-[13px] text-fg2">{meta}</span>
+      <span aria-hidden className="flex min-h-0 flex-1 overflow-hidden rounded-[14px] p-3.5" style={{ background: 'var(--surface-2)' }}>
+        {art}
       </span>
-      <ArrowRight size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />
+      <span className="flex items-end gap-3">
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="font-display text-[30px] font-extrabold leading-none text-fg">{title}</span>
+          <span className="flex flex-wrap items-center gap-2 text-[13px] text-fg2">{meta}</span>
+        </span>
+        <ArrowRight size={20} className="mb-0.5 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5" style={{ color: 'var(--accent)' }} />
+      </span>
     </Link>
+  );
+
+  // Live Leads' picture: the board itself, small (2026-11-18). Its five columns with the leads in
+  // each (at most four drawn), or a sample when there are none yet.
+  const SAMPLE: Record<LeadStage, number> = { new: 3, contacted: 2, scheduled: 2, client: 1, lost: 1 };
+  const perStage = Object.fromEntries(LEAD_STAGES.map((s) => [s, live.filter((l) => l.stage === s).length])) as Record<LeadStage, number>;
+  const drawn = live.length > 0 ? perStage : SAMPLE;
+  const boardArt = (
+    <span data-chooser-art="board" className="grid w-full grid-cols-5 gap-1.5">
+      {LEAD_STAGES.map((s) => {
+        const won = s === 'client';
+        return (
+          <span key={s} className="flex min-w-0 flex-col gap-1.5 rounded-[8px] p-1.5" style={{ background: 'var(--surface)' }}>
+            <span className="truncate text-[9px] font-semibold uppercase tracking-[0.06em]" style={{ color: won ? 'var(--ok)' : 'var(--fg-3)' }}>{BOARD.stage[s]}</span>
+            {Array.from({ length: Math.min(drawn[s], 4) }, (_, j) => (
+              <span
+                key={j}
+                className="flex flex-col gap-1 rounded-[5px] border px-1.5 py-1.5"
+                style={won ? { borderColor: 'var(--ok)', background: 'var(--ok-glow)' } : { borderColor: 'var(--rule)', background: 'var(--panel)' }}
+              >
+                <i className="block h-[4px] w-4/5 rounded-full" style={{ background: won ? 'var(--ok)' : 'var(--rule-strong)' }} />
+                <i className="block h-[3px] w-1/2 rounded-full" style={{ background: 'var(--rule)' }} />
+              </span>
+            ))}
+            {drawn[s] > 4 && <span className="text-center text-[9px] text-fg3">+{drawn[s] - 4}</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
+
+  // Client Lead Cards' picture: a stack of green client cards filling it, so it reads as "all of
+  // these are clients" (2026-11-18).
+  const clientArt = (
+    <span data-chooser-art="clients" className="relative block h-full w-full">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="absolute flex flex-col gap-2 rounded-[12px] border-2 p-3"
+          style={{
+            left: `${4 + i * 7}%`, top: `${4 + i * 9}%`, width: '78%', height: '66%',
+            borderColor: 'var(--ok)',
+            // Opaque, so a card behind never shows through; the front one tinted green.
+            background: i === 2 ? 'linear-gradient(var(--ok-glow), var(--ok-glow)), var(--panel)' : 'var(--panel)',
+            boxShadow: '0 10px 22px -16px rgba(20,18,12,0.45)',
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <i className="block h-6 w-6 shrink-0 rounded-full" style={{ background: 'var(--ok)', opacity: 0.85 }} />
+            <i className="block h-[6px] flex-1 rounded-full" style={{ background: 'var(--ok)', opacity: 0.55 }} />
+          </span>
+          <i className="block h-[5px] w-4/5 rounded-full" style={{ background: 'var(--rule-strong)' }} />
+          <i className="block h-[5px] w-3/5 rounded-full" style={{ background: 'var(--rule)' }} />
+          {i === 2 && (
+            <span className="mt-auto flex justify-end">
+              <span className="grid h-6 w-6 place-items-center rounded-full" style={{ background: 'var(--ok)', color: 'var(--panel)' }}>
+                <Check size={14} weight="bold" />
+              </span>
+            </span>
+          )}
+        </span>
+      ))}
+    </span>
   );
 
   return (
     <div className="relative z-10 flex h-full flex-col">
       {warning && <WarnBanner message={warning} onRetry={() => window.location.reload()} onDismiss={() => setWarning(null)} busy={false} />}
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="w-full px-6 py-6 md:px-8">
+        <div className="flex min-h-full w-full flex-col px-6 py-6 md:px-8">
           <PageHeader
             title="Leads"
             actions={
@@ -88,8 +159,9 @@ export default function LeadsChooser() {
               </button>
             }
           />
-          <div className="grid max-w-[880px] gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))' }}>
+          <div data-chooser="" className="flex flex-1 flex-wrap content-center items-center justify-center gap-7 py-6">
             {card(
+              'live',
               '/leads/live',
               BOARD.live,
               leads === null ? <span className="text-fg3">…</span> : (
@@ -102,29 +174,14 @@ export default function LeadsChooser() {
                   )}
                 </>
               ),
-              <span aria-hidden className="flex shrink-0 gap-1 rounded-[10px] p-2" style={{ background: 'var(--surface-2)' }}>
-                {[3, 2, 2, 1].map((n, i) => (
-                  <span key={i} className="flex w-4 flex-col gap-[3px]">
-                    {Array.from({ length: n }, (_, j) => (
-                      <i key={j} className="block h-[9px] rounded-[2px] border" style={i === 3 ? { borderColor: 'var(--ok)', background: 'var(--ok-glow)' } : { borderColor: 'var(--rule)', background: 'var(--panel)' }} />
-                    ))}
-                  </span>
-                ))}
-              </span>,
+              boardArt,
             )}
             {card(
+              'clients',
               '/leads/clients',
               BOARD.clientCards,
               leads === null ? <span className="text-fg3">…</span> : <span>{BOARD.countClients(clients.length)}</span>,
-              <span aria-hidden className="relative block h-[52px] w-[70px] shrink-0">
-                {[0, 1, 2].map((i) => (
-                  <i
-                    key={i}
-                    className="absolute block h-[34px] w-[54px] rounded-[6px] border"
-                    style={{ left: i * 7, top: i * 8, borderColor: i === 2 ? 'var(--ok)' : 'var(--rule-strong)', background: i === 2 ? 'var(--ok-glow)' : 'var(--panel)' }}
-                  />
-                ))}
-              </span>,
+              clientArt,
             )}
           </div>
         </div>

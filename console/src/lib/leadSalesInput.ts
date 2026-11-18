@@ -23,6 +23,7 @@ import { SALES_ACTIVITY, SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { colorPresetById } from '@/data/palette-presets';
 import { parseGoogleRating, parseGoogleReviewCount } from '@/lib/cold-call-script';
 import { parseSocialPages } from '@/lib/leadSocialPages';
+import { colorPresetActivity, corrected, dismissedActivity, servicesActivity, socialActivity } from '@/lib/leadActivity';
 
 export interface SalesBody {
   websiteUrl?: unknown;
@@ -178,8 +179,9 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
   if (body.services !== undefined) {
     const s = list(body.services, 80, 30);
     if (!s) return { ok: false, error: 'services must be a list of service names.' };
-    // No trail line: none is approved for services (2026-11-14), and a removal stays silent too.
+    // Every change is in the trail since 2026-11-18 (lib/leadActivity.ts): added, removed, edited, reordered.
     patch.services = s;
+    activity.push(...servicesActivity(existing.services ?? [], s));
   }
   if (body.scanDismissed !== undefined) {
     const d = list(body.scanDismissed, 200, 200);
@@ -187,6 +189,7 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
       return { ok: false, error: 'scanDismissed must be a list of keys: fact:<field>, service:<name> or town:<name>.' };
     }
     patch.scanDismissed = d;
+    activity.push(...dismissedActivity(existing.scanDismissed ?? [], d));
   }
   if (body.scanAllowed !== undefined) {
     if (typeof body.scanAllowed !== 'boolean') return { ok: false, error: 'scanAllowed must be true or false.' };
@@ -199,31 +202,35 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
       activity.push({ kind: 'scan', text: SALES_ACTIVITY.scanDisallowed });
     }
   }
-  // The site preview's Colors drawer pick (2026-11-15, D4). No activity line: there is no approved
-  // wording for one, and the card shows nothing about it.
+  // The site preview's Colors drawer pick (2026-11-15, D4). In the trail since 2026-11-18.
   if (body.colorPreset !== undefined) {
     if (typeof body.colorPreset !== 'string' || !colorPresetById(body.colorPreset)) {
       return { ok: false, error: 'colorPreset must be a preset id.' };
     }
     patch.colorPreset = body.colorPreset;
+    activity.push(...colorPresetActivity(existing.colorPreset, body.colorPreset));
   }
-  // No trail line for either: none is approved (the same call as typed services, 2026-11-14).
+  // The Google numbers and the social pages: in the trail since 2026-11-18 (every card write is).
   const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && !v.trim());
   if (!blank(body.googleRating)) {
     const r = parseGoogleRating(body.googleRating);
     if (r === null) return { ok: false, error: 'googleRating must be a Google rating from 1 to 5, like 4.7.' };
     patch.googleRating = r;
+    const e = corrected('Google rating', existing.googleRating, r);
+    if (e) activity.push(e);
   }
   if (!blank(body.googleReviewCount)) {
     const n = parseGoogleReviewCount(body.googleReviewCount);
     if (n === null) return { ok: false, error: 'googleReviewCount must be a whole number of reviews, like 132.' };
     patch.googleReviewCount = n;
+    const e = corrected('Google reviews', existing.googleReviewCount, n);
+    if (e) activity.push(e);
   }
-  // No trail line: none is approved.
   if (!blank(body.socialPages)) {
     const s = parseSocialPages(body.socialPages);
     if (!s.ok) return { ok: false, error: s.error };
     patch.socialPages = s.pages;
+    activity.push(...socialActivity(existing.socialPages ?? [], s.pages));
   }
   return { ok: true, patch, activity };
 }
