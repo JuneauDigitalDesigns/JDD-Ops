@@ -6,9 +6,11 @@ import assert from 'node:assert/strict';
 import {
   FILTER_UI, NO_FILTERS, RELATIVE_PRESETS, addedLabel, addedToParam, applyFilters, filterChips, filterOptions,
   filtersToQuery, hasWebsite, initialView, isFiltered, leadTowns, leadVerticals, matchesFilters, parseAdded,
-  parseFilters, toggled, withoutChip,
+  parseFilters, SOURCE_FILTERS, sourceLabel, toggled, withoutChip,
 } from '../src/lib/leadFilters.ts';
 import { chipsFor } from '../src/lib/lead-preview.ts';
+import { LEAD_SOURCE_LABEL } from '../src/lib/lead-meta.ts';
+import { readFileSync } from 'node:fs';
 
 const NOW = new Date(2026, 10, 18, 12, 0).getTime();
 const MIN = 60_000;
@@ -105,7 +107,34 @@ test('Plan, Industry, Town, Website, Stage, Starred, Source: each on its own', (
   const manual = lead({ source: 'manual' });
   assert.deepEqual(ids(applyFilters([call, form, manual], f({ sources: ['call'] }), NOW)), ids([call]));
   assert.deepEqual(ids(applyFilters([call, form, manual], f({ sources: ['website'] }), NOW)), ids([form]), 'Website is the site\'s interest form');
-  assert.deepEqual(ids(applyFilters([call, form, manual], f({ sources: ['call', 'website'] }), NOW)), ids([call, form]), 'added by hand is neither');
+  assert.deepEqual(ids(applyFilters([call, form, manual], f({ sources: ['call', 'website'] }), NOW)), ids([call, form]), 'Call and Website leave out a hand-added lead');
+});
+
+test('Source: Added by hand is a third choice, for leads made in the console (Xander, 2026-11-18)', () => {
+  // Every real lead was hand-added, so Call or Website alone hid them all.
+  assert.deepEqual(SOURCE_FILTERS, ['call', 'website', 'manual']);
+  assert.equal(sourceLabel('manual'), 'Added by hand');
+  assert.equal(sourceLabel('manual'), LEAD_SOURCE_LABEL.manual, 'the card\'s own words, not new ones');
+  const call = lead({ source: 'call' });
+  const form = lead({ source: 'form' });
+  const manual = lead({ source: 'manual', planInterest: 'growth' });
+  const manualStarter = lead({ source: 'manual', planInterest: 'starter' });
+  const all = [call, form, manual, manualStarter];
+  const run = (x) => ids(applyFilters(all, f(x), NOW));
+  assert.deepEqual(run({ sources: ['manual'] }), ids([manual, manualStarter]));
+  assert.deepEqual(run({ sources: ['call', 'manual'] }), ids([call, manual, manualStarter]), 'any of the chosen sources');
+  assert.deepEqual(run({ sources: ['call', 'website', 'manual'] }), ids(all), 'all three: every lead');
+  // It stacks like the others.
+  assert.deepEqual(run({ sources: ['manual'], plans: ['growth'] }), ids([manual]));
+  // A chip of its own, and the URL.
+  const filters = f({ sources: ['manual'] });
+  assert.deepEqual(filterChips(filters, () => ''), [{ id: 'source:manual', label: 'Source: Added by hand' }]);
+  assert.deepEqual(withoutChip(filters, 'source:manual').sources, []);
+  const q = filtersToQuery('grid', f({ sources: ['call', 'manual'] }));
+  assert.deepEqual(q.getAll('source'), ['call', 'manual']);
+  assert.deepEqual(parseFilters(q).filters.sources, ['call', 'manual']);
+  // The bar's Source menu lists every choice there is.
+  assert.match(readFileSync(new URL('../src/components/leads/LeadFiltersBar.tsx', import.meta.url), 'utf8'), /\{SOURCE_FILTERS\.map\(\(s\) => <Choice key=\{s\}/);
 });
 
 test('the filters stack: every kind must match, any value within one kind', () => {
