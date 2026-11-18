@@ -21,7 +21,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import sharp from 'sharp';
 import { buildData, readOfficialFiles, linkedinVariant } from '../scripts/vendor-official-marks.mjs';
 import { OFFICIAL_MARK_DATA } from '../src/lib/officialMarkData.ts';
-import { GOOGLE_G_PX, GOOGLE_PILL_CLASS, OfficialMark, googleClearSpace, officialMarkFor } from '../src/lib/officialMarks.tsx';
+import { GOOGLE_G_PX, GOOGLE_PILL_CLASS, LINKEDIN_BUG_PX, OfficialMark, googleClearSpace, markClearSpace, officialMarkFor, onPill } from '../src/lib/officialMarks.tsx';
 import { buildLeadPreview } from '../src/lib/lead-preview.ts';
 globalThis.React = React;
 
@@ -127,6 +127,19 @@ test('the G sits in a white pill, with clear space its own width on every side',
   assert.ok(!/hover:(bg|opacity|border|text)|opacity|filter/.test(GOOGLE_PILL_CLASS), 'hover never changes what is behind or on the G');
 });
 
+test('on a dark footer: the G always on its white pill; LinkedIn on one too unless there is a white bug', () => {
+  // LinkedIn (brand.linkedin.com/in-logo, read 2026-11-18): "blue on a solid white background", or a
+  // solid light one. Nothing allows the blue bug on a dark background, and Xander supplied blue only.
+  assert.equal(onPill('google', FAKE), true);
+  assert.equal(onPill('linkedin', FAKE), false, 'a white bug sits on the dark footer as it is');
+  assert.equal(onPill('linkedin', { linkedin: { blue: FAKE.linkedin.blue } }), true, 'blue only: on the white pill');
+  // Clear space inside the pill is the mark's own width at the size it is drawn.
+  assert.deepEqual(markClearSpace('linkedin', { linkedin: { blue: { ...FAKE.linkedin.blue, width: 635, height: 540 } } }), {
+    padding: `${Math.round((635 * LINKEDIN_BUG_PX) / 540)}px`, gap: `${Math.round((635 * LINKEDIN_BUG_PX) / 540)}px`,
+  });
+  assert.deepEqual(markClearSpace('google', FAKE), googleClearSpace(FAKE));
+});
+
 test('LinkedIn: the white bug on a dark footer when there is one, else the blue', () => {
   const src = (surface, data) => /src="([^"]+)"/.exec(renderToStaticMarkup(React.createElement(OfficialMark, { id: 'linkedin', surface, data })))?.[1];
   assert.equal(src('dark', FAKE), FAKE.linkedin.white.src);
@@ -176,6 +189,11 @@ test('the trade footers show the G in its white pill, and the LinkedIn bug, besi
     assert.ok(google.includes(`src="${g}"`) && google.endsWith('Google</a>'), `${name}: the G beside "Google"`);
     const linkedin = /<a href="https:\/\/www\.linkedin\.com\/company\/sampleroofing"[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? '';
     assert.ok(linkedin.includes(`src="${li}"`) && linkedin.endsWith('LinkedIn</a>'), `${name}: the "in" bug beside "LinkedIn"`);
+    if (onPill('linkedin')) {
+      const lp = markClearSpace('linkedin').padding;
+      assert.match(linkedin, /class="[^"]*\bbg-white\b/, `${name}: the blue bug on the white pill, never on the dark footer`);
+      assert.ok(linkedin.includes(`style="padding:${lp};gap:${lp}"`), `${name}: LinkedIn clear space`);
+    }
   }
 });
 

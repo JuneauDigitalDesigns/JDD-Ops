@@ -10,6 +10,13 @@
 // pill (Xander chose this for the dark footers, 2026-11-17, and it is white on a light footer too)
 // whose padding and gap are the G's own width. Hover underlines the name; nothing changes the G.
 //
+// LinkedIn's rules (brand.linkedin.com/in-logo, read 2026-11-18): only the blue, black or white
+// bug, never recoloured; "blue on a solid white background", or a solid light one. Nothing allows
+// the blue bug on a dark background, and Xander supplied the blue bug only (2026-11-18). So on a
+// dark footer it sits on the same white pill as the G, with clear space its own width (LinkedIn
+// states none for the bug; this is the G's rule). A white bug, if one is ever vendored, sits on the
+// dark footer as it is.
+//
 // A mark is an <img> of the platform's file, so no CSS colour, filter or opacity reaches it.
 // Decorative: the link names the platform.
 //
@@ -79,9 +86,19 @@ export function OfficialMark({ id, surface = 'any', size, data = OFFICIAL_MARK_D
 /** The white pill a Google link sits in: the footer adds its own corner shape. */
 export const GOOGLE_PILL_CLASS = 'flex items-center bg-white text-[13px] font-semibold leading-none text-inkPanel underline-offset-2 hover:underline';
 
-/** Clear space equal to the G's width on every side of it: the padding, and the gap to the name. */
-export function googleClearSpace(data: OfficialMarkData = OFFICIAL_MARK_DATA): CSSProperties | undefined {
-  if (!data.google) return undefined;
-  const w = widthAt(data.google, GOOGLE_G_PX);
+/** On a dark footer, does this mark go on the white pill? The G always; LinkedIn unless there is a white bug. */
+export function onPill(id: OfficialMarkId, data: OfficialMarkData = OFFICIAL_MARK_DATA): boolean {
+  return id === 'google' ? !!data.google : !!data.linkedin && !data.linkedin.white;
+}
+
+/** Clear space inside the pill: the mark's own width at the size it is drawn, on every side and before the name. */
+export function markClearSpace(id: OfficialMarkId, data: OfficialMarkData = OFFICIAL_MARK_DATA): CSSProperties | undefined {
+  const img = id === 'google' ? data.google : data.linkedin?.blue;
+  if (!img) return undefined;
+  const w = widthAt(img, id === 'google' ? GOOGLE_G_PX : LINKEDIN_BUG_PX);
   return { padding: `${w}px`, gap: `${w}px` };
+}
+
+export function googleClearSpace(data: OfficialMarkData = OFFICIAL_MARK_DATA): CSSProperties | undefined {
+  return markClearSpace('google', data);
 }

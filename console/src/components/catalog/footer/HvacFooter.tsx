@@ -17,7 +17,7 @@ import { isInsured } from '@/lib/insured';
 import { BrandBox, AgencyCredit, Copyright } from '@/lib/BrandBox';
 import { displayAddress, profileLinks, footerColumns, type ProfileKind } from '@/lib/serviceLinks';
 import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
-import { OfficialMark, officialMarkFor, GOOGLE_PILL_CLASS, googleClearSpace } from '@/lib/officialMarks';
+import { OfficialMark, officialMarkFor, GOOGLE_PILL_CLASS, markClearSpace, onPill } from '@/lib/officialMarks';
 
 /** D11 heading, approved word for word by Xander on 2026-11-10. */
 const FIND_US_ON = 'Find us on';
@@ -87,7 +87,7 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
                     // Google's G and LinkedIn's bug as the platforms publish them; a Google link is a white pill
                     // with the G's own width of clear space around it (lib/officialMarks.tsx).
                     const official = officialMarkFor(pr);
-                    const pill = official === 'google';
+                    const pill = official ? onPill(official) : false;
                     const Ic = PROFILE_SYMBOL[pr.kind] ?? GlobeSimple;
                     return (
                       <li key={pr.path}>
@@ -96,7 +96,7 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
                           rel="me noopener"
                           target="_blank"
                           className={pill ? `${GOOGLE_PILL_CLASS} rounded-full` : 'flex items-center gap-2 rounded-full border border-ruleInk px-3 py-1.5 text-[13px] font-semibold text-onInkSoft transition-colors hover:border-[color:var(--accent-2)] hover:text-onInk'}
-                          style={pill ? googleClearSpace() : undefined}
+                          style={pill && official ? markClearSpace(official) : undefined}
                         >
                           {official ? <OfficialMark id={official} surface="dark" /> : mark ? <BrandMark id={mark} size={15} /> : <Ic size={15} weight="fill" className="text-accent" aria-hidden="true" />}
                           {pr.label}

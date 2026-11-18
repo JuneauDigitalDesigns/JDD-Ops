@@ -28,7 +28,7 @@ export const RASTER_HEIGHT = 48;
 
 export const BRANDS = {
   google: {
-    file: 'GoogleG_FullColor_RGB.png',
+    file: 'Google_Symbol_1.png', // supplied by Xander, 2026-11-18
     from: "Google's Partner Marketing Hub (partnermarketinghub.withgoogle.com), \"How to show Google's brand\"",
   },
   linkedin: {
