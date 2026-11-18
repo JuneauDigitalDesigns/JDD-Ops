@@ -1,0 +1,39 @@
+import { NextResponse } from 'next/server';
+import { isLoopback } from '@/lib/loopback';
+import { deleteLeadFile, fileHeaders, isFileId, isLeadId, readLeadFile } from '@/lib/leadFiles';
+import { appendAudit } from '@/lib/audit';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/**
+ * One file on a lead (lib/leadFiles.ts).
+ *   GET     the bytes: inline for an image or a PDF, a download for anything else
+ *           ?download=1 always downloads
+ *   DELETE  removes it
+ * Loopback only, here as well as in the middleware: the middleware leaves GET alone, and these are
+ * prospects' documents. Served nosniff and no-store, with the type the bytes were checked as.
+ */
+export async function GET(req: Request, { params }: { params: { id: string; fileId: string } }) {
+  if (!isLoopback(req)) return NextResponse.json({ error: 'local-only' }, { status: 403 });
+  if (!isLeadId(params.id) || !isFileId(params.fileId)) return NextResponse.json({ error: 'not-found' }, { status: 404 });
+  const found = readLeadFile(params.id, params.fileId);
+  if (!found) return NextResponse.json({ error: 'not-found' }, { status: 404 });
+  const download = new URL(req.url).searchParams.get('download') === '1';
+  return new NextResponse(new Uint8Array(found.bytes), { status: 200, headers: fileHeaders(found.file, download) });
+}
+
+export async function DELETE(req: Request, { params }: { params: { id: string; fileId: string } }) {
+  if (!isLoopback(req)) return NextResponse.json({ error: 'local-only' }, { status: 403 });
+  if (!isLeadId(params.id) || !isFileId(params.fileId)) return NextResponse.json({ error: 'not-found' }, { status: 404 });
+  const had = deleteLeadFile(params.id, params.fileId);
+  if (!had) return NextResponse.json({ error: 'not-found' }, { status: 404 });
+  appendAudit({
+    slug: 'leads',
+    action: 'lead.file.remove',
+    ok: true,
+    summary: 'File removed from a lead',
+    detail: { leadId: params.id, fileId: params.fileId },
+  });
+  return NextResponse.json({ ok: true });
+}

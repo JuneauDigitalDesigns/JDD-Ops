@@ -4,6 +4,7 @@ import {
   createLead,
   deleteLead,
   getLead,
+  leadExists,
   leadQueueConfigured,
   listLeads,
   moveDueClientCards,
@@ -19,6 +20,26 @@ import { readOpsConfig } from '@/lib/opsConfig';
 import { parseSalesFields, type SalesBody } from '@/lib/leadSalesInput';
 import { parseNoteInput, withSanitizedNotes } from '@/lib/notesSanitize';
 import { NEW_LEAD_NAME } from '@/lib/leadFacts';
+import { purgeLeadFiles, sweepOrphanLeadFiles } from '@/lib/leadFiles';
+import { appendAudit } from '@/lib/audit';
+
+/**
+ * The lead-files orphan sweep (lib/leadFiles.ts) runs as the board loads, at most once an hour,
+ * never holding up the answer: a folder whose lead is gone (deleted elsewhere) goes.
+ */
+let lastFilesSweep = 0;
+const FILES_SWEEP_MS = 60 * 60 * 1000;
+function sweepLeadFilesSoon(): void {
+  if (Date.now() - lastFilesSweep < FILES_SWEEP_MS) return;
+  lastFilesSweep = Date.now();
+  void sweepOrphanLeadFiles(leadExists)
+    .then((swept) => {
+      for (const leadId of swept) {
+        appendAudit({ slug: 'leads', action: 'lead.files.purge', ok: true, summary: 'Files of a deleted lead removed', detail: { leadId, reason: 'orphan' } });
+      }
+    })
+    .catch((e) => console.error('[/api/leads] lead files sweep failed', e instanceof Error ? e.message : 'unknown'));
+}
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,6 +74,7 @@ export async function GET() {
   } catch (e) {
     console.error('[/api/leads] client cards move failed', e);
   }
+  sweepLeadFilesSoon();
 
   return NextResponse.json({
     // Notes are formatted HTML: sanitized again on the way out, so the card never gets what the
@@ -178,7 +200,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: 'order must be a finite number.' }, { status: 400 });
   }
   // Formatted notes (2026-11-16): sanitized here before saving. A blank never overwrites a stored note.
-  const note = parseNoteInput(body.notes);
+  const note = parseNoteInput(body.notes, body.id);
   if (!note.ok) return NextResponse.json({ error: note.error }, { status: 400 });
   if (body.lostReason !== undefined && typeof body.lostReason !== 'string') {
     return NextResponse.json({ error: 'lostReason must be a string.' }, { status: 400 });
@@ -289,6 +311,11 @@ export async function DELETE(req: Request) {
   try {
     const found = await deleteLead(body.id);
     if (!found) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
+    // Its files go with it (lib/leadFiles.ts): they're kept on this machine only, under its id.
+    const purged = purgeLeadFiles(body.id);
+    if (purged > 0) {
+      appendAudit({ slug: 'leads', action: 'lead.files.purge', ok: true, summary: 'Files of a deleted lead removed', detail: { leadId: body.id, files: purged, reason: 'lead-deleted' } });
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error('[/api/leads] delete failed', e);

@@ -37,9 +37,26 @@ export const NOTE_ALLOWLIST = {
 /** The longest note the server stores, in characters of HTML. */
 export const MAX_NOTE_HTML = 100_000;
 
+const UUID_RE = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const NOTE_IMAGE_PATH = new RegExp(`^/api/leads/(${UUID_RE})/files/(${UUID_RE})$`, 'i');
+
+/**
+ * Images in Notes (2026-11-18): an <img> is kept only when its src is one of THIS lead's own files,
+ * `/api/leads/{leadId}/files/{fileId}` (lib/leadFiles.ts, this machine's disk). Same origin, so
+ * showing a note never asks another server for anything; never a remote address, a data: URI, a
+ * srcset or another lead's file. The server's sanitizer (lib/notesSanitize.ts) and the editor's
+ * image node (components/leads/NotesEditor.tsx) both hold to it.
+ */
+export function noteImageAllowed(src: unknown, leadId: string | null | undefined): boolean {
+  if (typeof src !== 'string' || typeof leadId !== 'string') return false;
+  const m = NOTE_IMAGE_PATH.exec(src);
+  return Boolean(m && m[1].toLowerCase() === leadId.toLowerCase());
+}
+
 /** A note saved by the editor starts with one of its block tags; anything else is a plain-text note. */
 export function isHtmlNote(stored: string | null | undefined): boolean {
-  return typeof stored === 'string' && /^\s*<(p|h2|h3|ul|ol)[\s>]/i.test(stored);
+  // An image is a block of its own, so a note can start with one (2026-11-18).
+  return typeof stored === 'string' && /^\s*<(p|h2|h3|ul|ol|img)[\s>/]/i.test(stored);
 }
 
 const escapeHtml = (s: string) =>
@@ -85,6 +102,8 @@ export function noteToText(stored: string | null | undefined): string {
 export function noteIsBlank(stored: string | null | undefined): boolean {
   if (!stored) return true;
   if (!isHtmlNote(stored)) return !stored.trim();
+  // An image is content: a note that is only a pasted screenshot isn't blank.
+  if (/<img\s/i.test(stored)) return false;
   // Words only: tags, and the bullet noteToText gives a list item, don't count.
   return !noteToText(stored).replace(/•/g, '').replace(/&nbsp;| /g, ' ').trim();
 }
