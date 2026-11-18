@@ -43,6 +43,8 @@ export const ACTIVITY_TEXT = {
   starOn: 'Marked as a top contender',
   starOff: 'Top contender mark removed',
   previewImageUploaded: (size: string) => `Photo uploaded for the preview (${size})`,
+  // The client's build intake added the website the card didn't have (lib/intakeWebsite.ts).
+  websiteFromIntake: (url: string) => `Website added from the client intake: ${url}`,
 } as const;
 
 /** The existing "{Field} corrected" line, for any field with a before and an after. */
