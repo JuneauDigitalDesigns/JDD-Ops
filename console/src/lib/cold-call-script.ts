@@ -46,6 +46,11 @@ export const CALLBACK_NUMBER = '407-984-7493';
 // 1 Introduction → 2 Breaking the ice → 3 Opening the sale → 4 Booking. Each step has its script
 // and, under it, the answers that lead on. A "no" to the opening is an objection with its own
 // script. Voicemail is reachable from the top at any time. Pitch the outcome, not the product.
+//
+// 2026-11-18 (Xander's words, kept exactly): the introduction asks "Did I catch you at a good time?",
+// and Breaking the ice opens with why he's calling and asks for a moment. Yes there shows the four
+// icebreaker points (icebreakerQs); No there, like No to the introduction, is "Introduction: not a
+// good time" (confirmed by Xander).
 
 export type PhaseId = 'intro' | 'icebreaker' | 'opening' | 'booking';
 export const PHASES: { id: PhaseId; n: number; label: string }[] = [
@@ -55,7 +60,7 @@ export const PHASES: { id: PhaseId; n: number; label: string }[] = [
   { id: 'booking', n: 4, label: 'Booking' },
 ];
 
-export type StepId = 'intro' | 'introNo' | 'icebreaker' | 'opening' | 'objNo' | 'objBusy' | 'objHaveSite' | 'booking' | 'voicemail';
+export type StepId = 'intro' | 'introNo' | 'icebreaker' | 'icebreakerQs' | 'opening' | 'objNo' | 'objBusy' | 'objHaveSite' | 'booking' | 'voicemail';
 
 /**
  * One line of a step:
@@ -121,7 +126,7 @@ export const STEPS: ScriptStep[] = [
       { kind: 'say', text: 'Hi, is this {business}?' },
       {
         kind: 'say',
-        text: 'My name’s Xander, and I own a local web design agency. Do you have a moment? I have a few questions about your business.',
+        text: 'My name’s Xander, and I own a local web design agency. Did I catch you at a good time?',
       },
     ],
     answers: [{ id: 'yes', to: 'icebreaker' }, { id: 'no', to: 'introNo' }],
@@ -140,6 +145,19 @@ export const STEPS: ScriptStep[] = [
   },
   {
     id: 'icebreaker',
+    phase: 'icebreaker',
+    title: 'Breaking the ice',
+    lines: [
+      {
+        kind: 'say',
+        text: 'I’m just calling because I work with local service businesses to level up their online presence. Do you have a moment to talk about your business?',
+      },
+    ],
+    answers: [{ id: 'yes', to: 'icebreakerQs' }, { id: 'no', to: 'introNo' }],
+  },
+  {
+    // The four icebreaker points, once they say yes to a moment.
+    id: 'icebreakerQs',
     phase: 'icebreaker',
     title: 'Breaking the ice',
     lines: [
