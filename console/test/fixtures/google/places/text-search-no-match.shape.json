@@ -1,0 +1,14 @@
+{
+  "_recorded": {
+    "source": "Shape recorded from the Places API (New) by scripts/record-places-fixtures.mjs, values replaced (scripts/places-scrub.mjs). Response body only: no key, no request headers.",
+    "values": "replaced",
+    "recordedAt": "2026-11-18T17:19:42.789Z",
+    "endpoint": "https://places.googleapis.com/v1/places:searchText",
+    "method": "POST",
+    "fieldMask": "places.id",
+    "pageSize": 1,
+    "regionCode": "US",
+    "textQuery": "not kept",
+    "status": 200
+  }
+}

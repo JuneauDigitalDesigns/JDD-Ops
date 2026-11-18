@@ -1,7 +1,7 @@
 import 'server-only';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { placeDetails, searchPlaceId, type ProfileFacts, type ProfileResult } from '@/lib/gbpReport';
+import { fetchProfileWith, type ProfileFacts, type ProfileResult } from '@/lib/gbpReport';
 
 /**
  * The stateful half of the Business Profile report: the place ID store and the short cache.
@@ -50,22 +50,16 @@ export function storePlaceId(siteSlug: string, placeId: string | null, by: 'sear
 const cache = new Map<string, { at: number; facts: ProfileFacts }>();
 
 /**
- * The profile for a site: by its kept place ID when there is one, else the first Text Search match.
- * `facts: null` with `checked: true` means Google has no listing for the query.
+ * The profile for a site, through fetchProfileWith (lib/gbpReport.ts) with this process's memory
+ * cache. Called only by the run route (api/onboard/gbp-report/run), which only the report's
+ * Generate report and Check again buttons reach: nothing calls Google when the step opens.
  */
 export async function fetchProfile({ key, query, placeId }: { key: string; query: string; placeId: string | null }): Promise<ProfileResult> {
-  let id = placeId;
-  if (!id) {
-    if (!query) return { checked: false, reason: 'The intake has no business name to search for.' };
-    const s = await searchPlaceId(fetch, key, query);
-    if (!s.ok) return { checked: false, reason: s.reason };
-    if (!s.placeId) return { checked: true, facts: null };
-    id = s.placeId;
-  }
-  const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < CACHE_MS) return { checked: true, facts: hit.facts };
-  const d = await placeDetails(fetch, key, id);
-  if (!d.ok) return { checked: false, reason: d.reason };
-  cache.set(id, { at: Date.now(), facts: d.facts });
-  return { checked: true, facts: d.facts };
+  return fetchProfileWith(fetch, { key, query, placeId }, {
+    get: (id) => {
+      const hit = cache.get(id);
+      return hit && Date.now() - hit.at < CACHE_MS ? hit.facts : null;
+    },
+    set: (id, facts) => { cache.set(id, { at: Date.now(), facts }); },
+  });
 }
