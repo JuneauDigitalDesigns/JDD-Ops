@@ -26,6 +26,9 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { sniffImage } from './uploadCheck';
+import { isFileId, isLeadId, leadFileUrl } from './leadFilesUrl';
+// The id checks and a file's address live in the client-safe lib/leadFilesUrl.ts (2026-11-18).
+export { isFileId, isLeadId, leadFileUrl };
 
 /** console/.state/lead-files: beside the audit log (lib/audit.ts resolves .state the same way). */
 export const LEAD_FILES_ROOT = resolve(process.cwd(), '.state', 'lead-files');
@@ -39,10 +42,6 @@ export const MAX_FILES_PER_LEAD = 50;
 /** The longest name kept, in characters. */
 const MAX_NAME = 200;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Every lead id is a crypto.randomUUID() (the agency's /api/lead, its demo-call ingest, and this console). */
-export const isLeadId = (id: unknown): id is string => typeof id === 'string' && UUID.test(id);
-export const isFileId = (id: unknown): id is string => typeof id === 'string' && UUID.test(id);
 
 /** What the bytes are, and how to serve them. */
 export interface FileKind {
@@ -232,8 +231,6 @@ export async function sweepOrphanLeadFiles(
   return swept;
 }
 
-/** The address a note's image points at, and the only one the notes sanitizer lets through. */
-export const leadFileUrl = (leadId: string, fileId: string) => `/api/leads/${leadId}/files/${fileId}`;
 
 /** The headers a file is served with: inline only for images and PDFs; never sniffed, never cached. */
 export function fileHeaders(file: LeadFile, download: boolean): Record<string, string> {

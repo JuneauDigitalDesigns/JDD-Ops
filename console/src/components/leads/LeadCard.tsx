@@ -13,7 +13,7 @@
 import Link from 'next/link';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight, DotsThree, EnvelopeSimple, MapPin, PencilSimple, Phone } from '@phosphor-icons/react';
+import { ArrowRight, DotsThree, EnvelopeSimple, MapPin, PencilSimple, Phone, Star } from '@phosphor-icons/react';
 import { LEAD_SOURCE_LABEL, isStale } from '@/lib/lead-meta';
 import { leadFaceFacts } from './cardFace';
 import { BOARD } from '@/lib/lead-board-copy';
@@ -44,6 +44,38 @@ export interface FaceExtras {
   becameClient?: string;
   /** Phone: the Move to button. */
   onMove?: () => void;
+  /** The board and phone list: the top contender star's toggle. Without it the star only shows when on. */
+  onToggleStar?: () => void;
+}
+
+/** "Website" when the card's website field has a value, "No website" when it's empty (Xander, 2026-11-18). */
+export const hasWebsite = (lead: Pick<QueuedLead, 'websiteUrl'>) => Boolean(lead.websiteUrl?.trim());
+
+/**
+ * The top contender star (Xander, 2026-11-18): outline when off, filled when on. A button of its
+ * own inside a card that is itself a drag handle and a button: it stops the pointer press (no drag
+ * starts), the click and the Enter or Space (the card doesn't open). A visual marker only.
+ */
+export function StarToggle({ starred, onToggle }: { starred: boolean; onToggle?: () => void }) {
+  const star = <Star size={14} weight={starred ? 'fill' : 'regular'} style={{ color: starred ? 'var(--warn)' : 'var(--fg-3)' }} />;
+  if (!onToggle) return starred ? <span data-star="" aria-label={BOARD.topContender} title={BOARD.topContender}>{star}</span> : null;
+  return (
+    <button
+      type="button"
+      data-star=""
+      aria-pressed={starred}
+      aria-label={BOARD.topContender}
+      title={BOARD.topContender}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onToggle(); }
+      }}
+      className="-m-1 grid place-items-center rounded p-1 hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+    >
+      {star}
+    </button>
+  );
 }
 
 /** The visual card. Rendered in a column, in the phone list, in Client Lead Cards and in the DragOverlay. */
@@ -93,11 +125,21 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
           {lead.name && <span className="truncate text-xs text-fg2">{lead.name}</span>}
         </div>
 
-        {lead.planInterest && (
-          <span className="mono mt-[3px] shrink-0 text-[10.5px] uppercase tracking-[0.08em]" style={{ color: 'var(--accent)' }}>
-            {PLAN_LABEL[lead.planInterest] ?? lead.planInterest}
+        {/* Top right (2026-11-18): the plan, the top contender star just right of it, and under
+            them whether the card's website field has a value. */}
+        <div data-card-corner="" className="mt-[1px] flex shrink-0 flex-col items-end gap-0.5">
+          <div className="flex items-center gap-1">
+            {lead.planInterest && (
+              <span className="mono text-[10.5px] uppercase tracking-[0.08em]" style={{ color: 'var(--accent)' }}>
+                {PLAN_LABEL[lead.planInterest] ?? lead.planInterest}
+              </span>
+            )}
+            <StarToggle starred={Boolean(lead.starred)} onToggle={extras.onToggleStar} />
+          </div>
+          <span data-website-line="" className="text-[10.5px] leading-none text-fg3">
+            {hasWebsite(lead) ? BOARD.website : BOARD.noWebsite}
           </span>
-        )}
+        </div>
         {extras.onMove && (
           <button
             type="button"

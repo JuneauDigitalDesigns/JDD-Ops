@@ -173,7 +173,6 @@ export default function ClientLeadCards() {
           clientCard
           onClose={() => setOpenId(null)}
           onPatch={(p) => patch(openLead.id, p as Record<string, unknown>)}
-          onReplace={(next) => setLeads((prev) => (prev ?? []).map((l) => (l.id === next.id ? next : l)))}
           onDelete={removeLead}
           onAddToCalendar={() => {
             const p = new URLSearchParams({ create: '1', leadId: openLead.id });

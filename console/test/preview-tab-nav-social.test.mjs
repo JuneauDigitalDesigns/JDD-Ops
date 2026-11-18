@@ -74,12 +74,14 @@ test('an address never shows the wrong lead', () => {
 });
 
 test('"Preview site" opens the tab, and the route resolves the address and is not-found otherwise', () => {
-  const tool = read('components/leads/SalesTool.tsx');
-  assert.match(tool, /window\.open\(previewHref\(slug\), '_blank', 'noopener'\)/);
-  assert.match(tool, /onOpenPreview=\{openPreview\}/);
-  assert.ok(!/LeadSitePreview/.test(tool.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no overlay in the panel any more');
+  // The Site preview left the sales tool for the board on 2026-11-18 (BoardSitePreview).
+  const modal = read('components/leads/BoardSitePreview.tsx');
+  assert.match(modal, /window\.open\(previewHref\(slug\), '_blank', 'noopener'\)/);
+  assert.match(modal, /onOpenPreview=\{openPreview\}/);
+  assert.ok(!/LeadSitePreview/.test(modal.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no overlay in the window');
   // The board passes each lead's address, computed over every lead so shared names get suffixes.
-  assert.match(read('components/leads/LeadsView.tsx'), /previewSlug=\{previewSlugs\.get\(openLead\.id\)\}/);
+  assert.match(modal, /previewSlugs\.get\(lead\.id\)/);
+  assert.match(read('components/leads/LeadsView.tsx'), /<BoardSitePreview\s+leads=\{live\}\s+previewSlugs=\{previewSlugs\}/);
   const route = read('app/leads/live/[slug]/page.tsx');
   assert.match(route, /resolveLeadSlug\(leads, slug\)/);
   assert.match(route, /if \(match\.kind === 'none'\) notFound\(\);/);

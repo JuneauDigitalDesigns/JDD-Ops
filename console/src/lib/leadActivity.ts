@@ -40,6 +40,9 @@ export const ACTIVITY_TEXT = {
   noteImageAdded: (size: string) => `Image added to notes (${size})`,
   fileRemoved: 'File removed',
   stockPhotoPicked: (query: string) => `Stock photo picked for the preview ("${query}")`,
+  starOn: 'Marked as a top contender',
+  starOff: 'Top contender mark removed',
+  previewImageUploaded: (size: string) => `Photo uploaded for the preview (${size})`,
 } as const;
 
 /** The existing "{Field} corrected" line, for any field with a before and an after. */

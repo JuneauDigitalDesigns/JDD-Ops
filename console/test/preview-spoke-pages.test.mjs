@@ -85,6 +85,8 @@ test('preview only: the spokes never reach the lead\'s record, the carryover or 
   assert.deepEqual(importers, [
     'components/leads/BusinessTab.tsx',
     'components/leads/LeadModal.tsx',
+    // The board Site preview's section photos (2026-11-18): reads which photo each section shows.
+    'components/leads/PreviewPhotos.tsx',
     'components/leads/SitePreviewTab.tsx',
     'components/leads/cardFace.ts',
     'components/leads/preview/LeadSitePreview.tsx',

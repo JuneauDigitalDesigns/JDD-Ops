@@ -7,8 +7,8 @@ import { PREVIEW_TAB } from '@/lib/lead-sales-ui-copy';
 import LeadPreviewPage from '@/components/leads/preview/LeadPreviewPage';
 
 /**
- * A lead's site preview in its own tab (Xander, 2026-11-18): /leads/live/{slug}, opened by the sales
- * tool's "Preview site". The slug and its rules are lib/leadSlug.ts: it never shows the wrong lead.
+ * A lead's site preview in its own tab (Xander, 2026-11-18): /leads/live/{slug}, opened by the board's
+ * Site preview window's "Preview site". The slug and its rules are lib/leadSlug.ts: it never shows the wrong lead.
  * A name several leads share lists them instead of guessing; an address no lead has is not found.
  * Console only, like every route here (127.0.0.1).
  */

@@ -166,7 +166,8 @@ test('the routes: loopback only (GET too), image decode before writing, audit by
   }
   assert.match(list, /if \(sniffFile\(buf, name\)\?\.image && !\(await checkUpload\(buf, name, \{ allowSvg: false \}\)\)\.ok\)/);
   assert.ok(list.indexOf('checkUpload(') < list.indexOf('saveLeadFile(params.id'), 'decoded before anything is written');
-  assert.match(list, /new URL\(req\.url\)\.searchParams\.get\('purpose'\) === 'note'/);
+  // Notes, and since 2026-11-18 the board Site preview's section photos: an image or nothing.
+  assert.match(list, /const purpose = new URL\(req\.url\)\.searchParams\.get\('purpose'\);\n {2}const imageOnly = purpose === 'note' \|\| purpose === 'preview';/);
   assert.match(one, /new NextResponse\(new Uint8Array\(found\.bytes\), \{ status: 200, headers: fileHeaders\(found\.file, download\) \}\)/);
   // The audit has ids and sizes, never a name.
   for (const src of [list, one, read('app/api/leads/route.ts')]) {

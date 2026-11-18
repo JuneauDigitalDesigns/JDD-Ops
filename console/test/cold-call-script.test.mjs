@@ -329,9 +329,10 @@ test('the lead card saves the Google fields through the star field, only with a 
   assert.match(modal, /<GoogleRatingField\s+rating=\{lead\.googleRating\}\s+count=\{lead\.googleReviewCount\}\s+onRating=\{\(r\) => run\(\{ googleRating: r \}\)\}\s+onCount=\{\(n\) => run\(\{ googleReviewCount: n \}\)\}/);
 });
 
-test('the Script tab is in the sales tool, after the four it already had', () => {
-  assert.deepEqual(TABS.map((t) => t.id), ['preview', 'system', 'plans', 'objections', 'script']);
-  assert.equal(TABS.at(-1).label, 'Script');
+test('the sales tool runs Script, Objections, System, Plans (Xander, 2026-11-18)', () => {
+  // The Site preview tab left for the Live Leads board (components/leads/BoardSitePreview.tsx).
+  assert.deepEqual(TABS.map((t) => t.label), ['Script', 'Objections', 'System', 'Plans']);
+  assert.ok(!TABS.some((t) => t.id === 'preview'));
 });
 
 test('no em-dashes or en-dashes in the script (house rule)', () => {

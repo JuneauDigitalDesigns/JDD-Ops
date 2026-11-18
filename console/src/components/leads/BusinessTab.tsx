@@ -38,6 +38,8 @@ export type SalesPatch = {
   googleReviewCount?: number;
   /** The whole list of social pages: the stored list plus one change, never a draft. */
   socialPages?: LeadSocialPage[];
+  /** The board Site preview's section photos: the whole set, never one slot (lib/leadPreviewPhotos.ts). */
+  previewPhotos?: QueuedLead['previewPhotos'];
 };
 
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowsClockwise, CircleNotch, Plus, X } from '@phosphor-icons/react';
+import { ArrowsClockwise, Browser, CircleNotch, Plus, X } from '@phosphor-icons/react';
 import type { DemoCall, LeadStage, QueuedLead } from '@/lib/leadTypes';
 import { useBoardOpened } from '@/lib/useBoardOpened';
 import { dropAction, inClientCards } from '@/lib/leadStages';
@@ -18,6 +18,7 @@ import WarnBanner from '@/components/shell/WarnBanner';
 import CallsTab from './CallsTab';
 import LeadBoard from './LeadBoard';
 import LeadModal from './LeadModal';
+import BoardSitePreview from './BoardSitePreview';
 import { leadSlugs } from '@/lib/leadSlug';
 
 /**
@@ -56,6 +57,8 @@ export default function LeadsView() {
   const [resumable, setResumable] = useState<string[]>([]);
   /** A card dropped on New client, waiting on the one-question dialog. */
   const [askClose, setAskClose] = useState<string | null>(null);
+  /** The board's Site preview window (2026-11-18: it left the sales tool for the board). */
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -215,8 +218,14 @@ export default function LeadsView() {
   );
 
   const extrasFor = useCallback(
-    (lead: QueuedLead): FaceExtras => ({ close: closes[lead.id] ?? null, signedUp: Boolean(signedUp[lead.id]) }),
-    [closes, signedUp],
+    (lead: QueuedLead): FaceExtras => ({
+      close: closes[lead.id] ?? null,
+      signedUp: Boolean(signedUp[lead.id]),
+      // The top contender star (2026-11-18): saved on the lead, so it survives a reload and a move,
+      // and in its trail (PATCH records it).
+      onToggleStar: () => patch(lead.id, { starred: !lead.starred }),
+    }),
+    [closes, signedUp, patch],
   );
 
   /**
@@ -258,6 +267,12 @@ export default function LeadsView() {
         <Plus size={13} weight="bold" />
       )}{' '}
       New lead
+    </button>
+  );
+
+  const sitePreviewButton = (
+    <button type="button" data-open-site-preview="" onClick={() => setPreviewOpen(true)} className="btn btn-sm">
+      <Browser size={13} /> {BOARD.sitePreview}
     </button>
   );
 
@@ -345,10 +360,12 @@ export default function LeadsView() {
           </div>
         </div>
       ) : (
-        <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="w-full px-6 py-6 md:px-8">
+        // The board fits the window (2026-11-18): the header stays put and the board takes the rest
+        // of the height, its columns scrolling their own cards (LeadBoard).
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 w-full flex-1 flex-col px-6 pt-6 pb-3 md:px-8">
             <Link href="/leads" className="mb-1 inline-block text-[13px] text-fg2 hover:text-fg">{BOARD.back}</Link>
-            <PageHeader title={BOARD.live} lede={lede} actions={newLeadButton} />
+            <PageHeader title={BOARD.live} lede={lede} actions={<div className="flex items-center gap-2">{live.length > 0 && sitePreviewButton}{newLeadButton}</div>} />
 
             {moved.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[10px] border px-3 py-[9px] text-[13px]" style={{ background: 'var(--ok-glow)', borderColor: 'rgba(63,143,92,0.35)' }}>
@@ -363,6 +380,7 @@ export default function LeadsView() {
               {tabButton('calls', 'Calls', calls.length)}
             </div>
 
+            <div data-board-area="" className="min-h-0 flex-1">
             {tab === 'board' ? (
               live.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-16">
@@ -374,7 +392,9 @@ export default function LeadsView() {
                   {newLeadButton}
                 </div>
               ) : narrow ? (
-                <PhoneBoard leads={live} onOpen={setOpenId} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
+                <div className="no-scrollbar h-full overflow-y-auto">
+                  <PhoneBoard leads={live} onOpen={setOpenId} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
+                </div>
               ) : (
                 <LeadBoard
                   leads={live}
@@ -386,8 +406,11 @@ export default function LeadsView() {
                 />
               )
             ) : (
-              <CallsTab calls={calls} onOpenLead={setOpenId} />
+              <div className="no-scrollbar h-full overflow-y-auto">
+                <CallsTab calls={calls} onOpenLead={setOpenId} />
+              </div>
             )}
+            </div>
           </div>
         </div>
       )}
@@ -400,10 +423,19 @@ export default function LeadsView() {
         />
       )}
 
+      {previewOpen && (
+        <BoardSitePreview
+          leads={live}
+          previewSlugs={previewSlugs}
+          onPatch={(id, p) => patch(id, p as Partial<QueuedLead> & Record<string, unknown>)}
+          onReplace={(next) => setLeads((prev) => prev.map((l) => (l.id === next.id ? next : l)))}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
+
       {openLead && (
         <LeadModal
           lead={openLead}
-          previewSlug={previewSlugs.get(openLead.id)}
           call={openCall}
           siteUrl={siteUrl}
           startEditing={freshId === openLead.id ? 'businessName' : undefined}
@@ -415,7 +447,6 @@ export default function LeadsView() {
           // A sales-tool field may be null to clear it (websiteUrl, mainTown), which the lead type
           // spells as absent; the optimistic merge and the server both read it that way.
           onPatch={(p) => patch(openLead.id, p as Partial<QueuedLead> & Record<string, unknown>)}
-          onReplace={(next) => setLeads((prev) => prev.map((l) => (l.id === next.id ? next : l)))}
           onDelete={removeLead}
           onAddToCalendar={() => {
             const p = new URLSearchParams({ create: '1', leadId: openLead.id });

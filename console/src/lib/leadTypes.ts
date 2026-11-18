@@ -139,7 +139,24 @@ export interface QueuedLead {
    * by POST /api/leads/stock-photo; PATCH /api/leads ignores it.
    */
   stockPhoto?: LeadStockPhoto;
+  /** Photos chosen per preview section, by slot (2026-11-18). Preview only. */
+  previewPhotos?: Partial<Record<PreviewPhotoSlot, LeadPreviewPhoto>>;
+  /** Marked a top contender on the board (2026-11-18): a visual marker on its card. */
+  starred?: boolean;
 }
+
+/**
+ * A photo chosen for one section of a lead's preview (Xander, 2026-11-18): uploaded and kept as one
+ * of the lead's files on this machine (lib/leadFiles.ts), or a link typed in. It wins over the
+ * lead's scanned photos, the Unsplash pick and the template's placeholders, for its section only.
+ * Preview only: never carried over to a client.
+ */
+export type LeadPreviewPhoto =
+  | { kind: 'upload'; fileId: string; url: string }
+  | { kind: 'link'; url: string };
+
+/** The preview's photo sections: the hero, the about picture, and each service's picture. */
+export type PreviewPhotoSlot = 'hero' | 'about' | `service:${string}`;
 
 /** An Unsplash photo shown in a lead's preview, with what its credit needs (lib/stockPhotos.ts). */
 export interface LeadStockPhoto {

@@ -45,6 +45,16 @@ export const BOARD = {
   noClientCardsYet: 'No client lead cards yet.', // L32
   movedActivity: 'Moved to Client Lead Cards', // L33
   live: 'Live Leads', // L34
+  // The small card's corner (Xander, 2026-11-18): his words for the website line, word for word.
+  website: 'Website',
+  noWebsite: 'No website',
+  // The top contender star's hidden label (internal, 2026-11-18).
+  topContender: 'Top contender',
+  // The board's Site preview (2026-11-18): its button and its modal. NEW UI strings.
+  sitePreview: 'Site preview',
+  sitePreviewPick: 'Pick a lead',
+  sitePreviewEmpty: 'Pick a lead on the left to scan its site, enter its reviews and choose its photos.',
+  sitePreviewSearch: 'Find a lead',
   clientCards: 'Client Lead Cards', // L27, L35
   countLeads: (n: number) => plural(n, 'lead', 'leads'), // L36
   countClients: (n: number) => plural(n, 'client', 'clients'), // L37

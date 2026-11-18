@@ -6,14 +6,13 @@
 // includes, and the objections with the answer that meets each one. One search box looks across
 // all three, because mid-call you know what they just said, not which tab it lives in.
 //
-// The Site preview tab (2026-11-14) comes first: their website and its scan, reviews, and the
-// full-screen site preview (SitePreviewTab, preview/LeadSitePreview). Its words are in
-// lib/lead-sales-ui-copy.ts.
+// The Site preview tab left for the Live Leads board on 2026-11-18 (BoardSitePreview), and the
+// tabs now run Script, Objections, System, Plans.
 //
 // The Script tab (2026-11-16) is the cold-call script, filled from the lead card (ScriptTab,
 // lib/cold-call-script.ts).
 //
-// Keys, while the panel is open: / jumps to search, 1 to 5 switch tabs, Esc clears the search and
+// Keys, while the panel is open: / jumps to search, 1 to 4 switch tabs, Esc clears the search and
 // then closes the panel. Esc is caught in the capture phase so the lead modal underneath doesn't
 // close in the same keypress, except while a field in the lead card itself is being edited, where
 // Esc belongs to that field.
@@ -36,11 +35,8 @@ import {
   X,
 } from '@phosphor-icons/react';
 import type { PlanInterest, QueuedLead } from '@/lib/leadTypes';
-import SitePreviewTab from './SitePreviewTab';
-import { baseSlug, idSuffix, previewHref } from '@/lib/leadSlug';
 import { TOOL_IN_S, TOOL_OUT_S, TOOL_SLIDE_PX } from '@/lib/salesToolMotion';
 import ScriptTab from './ScriptTab';
-import type { SalesPatch } from './BusinessTab';
 
 import {
   CALC_UI,
@@ -80,7 +76,7 @@ function readTab(): SalesTab {
   } catch {
     /* storage blocked */
   }
-  return 'preview';
+  return TABS[0].id;
 }
 
 function writeTab(tab: SalesTab) {
@@ -118,27 +114,20 @@ function Hi({ text, q }: { text: string; q: string }) {
 }
 
 interface SalesToolProps {
-  /** The lead the tool is open beside: the Site preview tab reads and edits it. */
+  /** The lead the tool is open beside: the Script tab fills from it. */
   lead: QueuedLead;
-  /** The lead's preview address on the board (lib/leadSlug.ts); its own suffixed one when absent. */
-  previewSlug?: string;
   planInterest: PlanInterest | null;
   /** Set the lead's plan. Same toggle as the plan pills: picking the current plan clears it. */
   onSetPlan: (plan: PlanInterest | null) => void;
-  /** Save sales-tool fields on the lead (PATCH /api/leads). */
-  onPatch: (patch: SalesPatch) => Promise<void>;
-  /** Take the server's copy of the lead after a scan. */
-  onReplace: (lead: QueuedLead) => void;
   onAddToCalendar: () => void;
   onClose: () => void;
   /** Too narrow to sit beside the lead: lay the panel over its right side instead. */
   overlay: boolean;
 }
 
-export default function SalesTool({ lead, previewSlug, planInterest, onSetPlan, onPatch, onReplace, onAddToCalendar, onClose, overlay }: SalesToolProps) {
+export default function SalesTool({ lead, planInterest, onSetPlan, onAddToCalendar, onClose, overlay }: SalesToolProps) {
   const reduce = useReducedMotion();
   const [tab, setTabState] = useState<SalesTab>(readTab);
-  /** The full-screen site preview. While it's open, its own keys win (Esc closes it, not this). */
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ObjectionCategory | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(DEFAULT_OBJECTION);
@@ -158,12 +147,6 @@ export default function SalesTool({ lead, previewSlug, planInterest, onSetPlan, 
     setTabState(t);
     writeTab(t);
   };
-
-  /** "Preview site" opens the preview in its own tab (Xander, 2026-11-18): /leads/live/{slug}. */
-  function openPreview() {
-    const slug = previewSlug ?? `${baseSlug(lead.businessName)}-${idSuffix(lead.id)}`;
-    window.open(previewHref(slug), '_blank', 'noopener');
-  }
 
   const results = useMemo(() => searchSalesTool(query), [query]);
   const searching = query.trim().length > 0;
@@ -373,8 +356,6 @@ export default function SalesTool({ lead, previewSlug, planInterest, onSetPlan, 
             planInterest={planInterest}
             onSetPlan={onSetPlan}
           />
-        ) : tab === 'preview' ? (
-          <SitePreviewTab lead={lead} onPatch={onPatch} onReplace={onReplace} onOpenPreview={openPreview} />
         ) : tab === 'script' ? (
           <ScriptTab
             key={lead.id}
@@ -419,10 +400,7 @@ export default function SalesTool({ lead, previewSlug, planInterest, onSetPlan, 
         )}
       </div>
 
-      {/* The Site preview tab ends on "Preview site", pinned flush to the bottom (Xander, 2026-11-15). */}
-      {tab !== 'preview' && (
-        <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
-      )}
+      <div className="border-t border-rule px-4 py-2 text-[11.5px] text-fg3">{UI.hint}</div>
     </motion.aside>
   );
 }
