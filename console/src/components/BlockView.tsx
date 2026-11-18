@@ -86,7 +86,8 @@ export default function BlockView({ block }: { block: Block }) {
     case 'split':
       return (
         <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-8">
-          <div className="flex min-w-0 flex-col gap-5">
+          {/* Sticky on wide screens, so the steps stay beside a tall editor as it scrolls. */}
+          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
             {block.left.map((b, i) => <BlockView key={i} block={b} />)}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
