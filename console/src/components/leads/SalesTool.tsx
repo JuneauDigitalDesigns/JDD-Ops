@@ -38,6 +38,7 @@ import {
 import type { PlanInterest, QueuedLead } from '@/lib/leadTypes';
 import SitePreviewTab from './SitePreviewTab';
 import { baseSlug, idSuffix, previewHref } from '@/lib/leadSlug';
+import { TOOL_IN_S, TOOL_OUT_S, TOOL_SLIDE_PX } from '@/lib/salesToolMotion';
 import ScriptTab from './ScriptTab';
 import type { SalesPatch } from './BusinessTab';
 
@@ -255,9 +256,11 @@ export default function SalesTool({ lead, previewSlug, planInterest, onSetPlan, 
     <motion.aside
       ref={rootRef}
       aria-label={TOOL_NAME}
-      initial={reduce ? false : { opacity: 0, x: 16 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: reduce ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+      // Fades and slides in from the right once the card has grown, and out the same way before it
+      // shrinks back (lib/salesToolMotion.ts; LeadModal's AnimatePresence runs the exit).
+      initial={reduce ? false : { opacity: 0, x: TOOL_SLIDE_PX }}
+      animate={{ opacity: 1, x: 0, transition: { duration: reduce ? 0 : TOOL_IN_S, ease: [0.16, 1, 0.3, 1] } }}
+      exit={{ opacity: 0, x: reduce ? 0 : TOOL_SLIDE_PX, transition: { duration: reduce ? 0 : TOOL_OUT_S, ease: [0.7, 0, 0.84, 0] } }}
       className={`panel pointer-events-auto flex flex-col overflow-hidden ${
         overlay ? 'absolute bottom-0 right-0 top-0 z-[2] w-[min(480px,100%)]' : 'w-[480px] shrink-0'
       }`}
