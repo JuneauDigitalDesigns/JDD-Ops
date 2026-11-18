@@ -1,78 +1,38 @@
 import { NextResponse } from 'next/server';
-import { resolve } from 'node:path';
-import { loadManageTarget, resolveLiveUrl } from '@/lib/manageSites';
-import { loadIntake } from '@/lib/intake';
-import { clientDir } from '@/lib/paths';
-import { loadPlacesApiKey, loadVercelCredentials } from '@/lib/opsSecrets';
-import { loadVercelSync } from '@/lib/vercelSync';
-import { isPlaceholderCanonical } from '@/lib/placeholderCanonical';
-import {
-  buildReport, isPlaceId, jddValuesFromSite, textSearchQuery, BUSINESS_PROFILE_API_LATER, type ProfileResult,
-} from '@/lib/gbpReport';
-import { fetchProfile, readStoredPlaceId, storePlaceId } from '@/lib/gbpPlaces';
+import { loadManageTarget } from '@/lib/manageSites';
+import { buildReport, isPlaceId, BUSINESS_PROFILE_API_LATER } from '@/lib/gbpReport';
+import { storePlaceId } from '@/lib/gbpPlaces';
+import { loadGbpInputs } from '@/lib/gbpReportInputs';
 import { appendAudit } from '@/lib/audit';
 
 /**
  * The Google Business Profile report for one site (the onboarding wizard's Business Profile step).
  *
- * GET  ?slug=&site=  → the report. Never a pass without a profile: with no key, no listing or no
- *                      answer from Google, every profile item is null ("could not check"), and
- *                      JDD's own values still show.
+ * GET  ?slug=&site=  → the PREVIEW, and never a call to Google. What the step shows when it opens:
+ *                      JDD's values, the query a run would search for, or the place ID it would
+ *                      read instead, and whether a key is set. Every profile item is null.
+ *                      Opening the step used to run the report here, so each visit after the
+ *                      ten-minute cache billed a Place Details call (Xander, 2026-11-18).
  * POST { slug, site, placeId } → pin the listing by place ID, for when Text Search matched the wrong
- *                      business. `placeId: null` unpins it.
+ *                      business; `placeId: null` unpins it. Calls nothing at Google either.
  *
- * The key is GOOGLE_PLACES_API_KEY in jdd-ops/.env, read server-side only. It goes in a request
- * header to Google and nowhere else: never in a response, a log line or the audit.
+ * Running the report is POST run/ (api/onboard/gbp-report/run), reached only from the report's
+ * Generate report and Check again buttons.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_KEY = 'GOOGLE_PLACES_API_KEY is not set in jdd-ops/.env, so the listing could not be read.';
-
-/** The site's real address: what Vercel serves, else a canonical that isn't a preset placeholder. */
-async function websiteFor(siteSlug: string, canonical: string | null): Promise<string | null> {
-  const fallback = canonical && !isPlaceholderCanonical(canonical) ? canonical : null;
-  if (!loadVercelCredentials()) return resolveLiveUrl([], fallback).url;
-  try {
-    const { listProjectDomains } = await loadVercelSync();
-    const r = await listProjectDomains(siteSlug);
-    return resolveLiveUrl(r.ok ? r.domains : [], fallback).url;
-  } catch {
-    return resolveLiveUrl([], fallback).url;
-  }
-}
-
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const target = await loadManageTarget(url.searchParams.get('slug'), url.searchParams.get('site'));
-  if (!target.ok) return NextResponse.json({ error: target.error }, { status: target.status });
-  const { ctx, resolved } = target;
-
-  const intake = await loadIntake(resolve(clientDir(ctx.slug), 'site.ts'));
-  const index = ctx.sites.findIndex((s) => s.slug === resolved.site.slug);
-  const rawSite = (intake?.sites[index] ?? null) as Record<string, unknown> | null;
-  const website = await websiteFor(resolved.site.slug, resolved.site.canonical);
-  const jdd = jddValuesFromSite(rawSite, website);
-  const query = textSearchQuery(jdd);
-
-  const stored = readStoredPlaceId(resolved.site.slug);
-  const key = loadPlacesApiKey();
-  const result: ProfileResult = key
-    ? await fetchProfile({ key, query, placeId: stored?.placeId ?? null })
-    : { checked: false, reason: NO_KEY };
-
-  const facts = result.checked ? result.facts : null;
-  // The one value Google lets us keep. Kept so the next look skips Text Search.
-  if (facts?.placeId && !stored) storePlaceId(resolved.site.slug, facts.placeId, 'search');
-
+  const inputs = await loadGbpInputs(url.searchParams.get('slug'), url.searchParams.get('site'));
+  if (!inputs.ok) return NextResponse.json({ error: inputs.error }, { status: inputs.status });
   return NextResponse.json({
-    checked: result.checked,
-    reason: result.checked ? null : result.reason,
-    found: Boolean(facts),
-    query,
-    pinned: Boolean(stored?.pinned),
-    profile: facts ? { placeId: facts.placeId, name: facts.name, address: facts.address, mapsUri: facts.mapsUri } : null,
-    items: buildReport(facts, jdd),
+    ran: false,
+    keySet: Boolean(inputs.key),
+    query: inputs.query,
+    placeId: inputs.stored?.placeId ?? null,
+    pinned: Boolean(inputs.stored?.pinned),
+    items: buildReport(null, inputs.jdd),
     later: BUSINESS_PROFILE_API_LATER,
   });
 }

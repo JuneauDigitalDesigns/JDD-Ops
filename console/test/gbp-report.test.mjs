@@ -221,9 +221,20 @@ test('only the place ID is written to disk; the key is never sent to the browser
   assert.equal(writes.length, 1, 'one write, the place ID store');
   assert.match(store, /\{ placeId, by, at: new Date\(\)\.toISOString\(\) \}/, 'it holds the ID, who set it and when');
   assert.match(store, /const cache = new Map/, 'details are cached in memory');
-  const route = read('src/app/api/onboard/gbp-report/route.ts');
-  assert.doesNotMatch(route, /NextResponse\.json\([^)]*\bkey\b/, 'the key is never in a response');
-  assert.match(route, /GOOGLE_PLACES_API_KEY is not set in jdd-ops\/\.env/);
+  // Every response the report's routes send: the key may appear only as Boolean(key), a yes/no.
+  for (const p of ['src/app/api/onboard/gbp-report/route.ts', 'src/app/api/onboard/gbp-report/run/route.ts']) {
+    const src = read(p);
+    let at = src.indexOf('NextResponse.json(');
+    while (at !== -1) {
+      // A one-line response ends on its own line; a multi-line one at the next "\n  });".
+      const lineEnd = src.indexOf('\n', at);
+      const end = /\);\s*$/.test(src.slice(at, lineEnd)) ? lineEnd : src.indexOf('\n  });', at) + 5;
+      const response = src.slice(at, end).replace(/Boolean\([^)]*\)/g, '');
+      assert.doesNotMatch(response, /\bkey\b/, `${p}: the key is never in a response`);
+      at = src.indexOf('NextResponse.json(', at + 1);
+    }
+  }
+  assert.match(read('src/lib/gbpReportInputs.ts'), /GOOGLE_PLACES_API_KEY is not set in jdd-ops\/\.env/);
   const secrets = read('src/lib/opsSecrets.ts');
   assert.match(secrets, /export function loadPlacesApiKey\(\)/);
 });

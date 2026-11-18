@@ -432,3 +432,33 @@ export async function placeDetails(fetchImpl: FetchLike, key: string, placeId: s
 export function isPlaceId(v: string): boolean {
   return /^[A-Za-z0-9_-]{16,300}$/.test(v);
 }
+
+/**
+ * The profile for a site: Place Details for `placeId` when one is kept (pinned, or found by an
+ * earlier search), else a Text Search first and Place Details for its best match. So one run is
+ * either two Google requests (search, details) or one (details), never more. `facts: null` with
+ * `checked: true` means Google has no listing for the query.
+ *
+ * `cache` lets the caller skip Place Details for an ID it read recently (gbpPlaces keeps answers in
+ * memory for ten minutes). Pure apart from `fetchImpl`, so tests count the requests it makes.
+ */
+export async function fetchProfileWith(
+  fetchImpl: FetchLike,
+  { key, query, placeId }: { key: string; query: string; placeId: string | null },
+  cache?: { get: (id: string) => ProfileFacts | null; set: (id: string, facts: ProfileFacts) => void },
+): Promise<ProfileResult> {
+  let id = placeId;
+  if (!id) {
+    if (!query) return { checked: false, reason: 'The intake has no business name to search for.' };
+    const s = await searchPlaceId(fetchImpl, key, query);
+    if (!s.ok) return { checked: false, reason: s.reason };
+    if (!s.placeId) return { checked: true, facts: null };
+    id = s.placeId;
+  }
+  const hit = cache?.get(id);
+  if (hit) return { checked: true, facts: hit };
+  const d = await placeDetails(fetchImpl, key, id);
+  if (!d.ok) return { checked: false, reason: d.reason };
+  cache?.set(id, d.facts);
+  return { checked: true, facts: d.facts };
+}
