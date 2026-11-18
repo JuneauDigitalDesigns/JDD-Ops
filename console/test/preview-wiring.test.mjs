@@ -92,6 +92,28 @@ const lead = {
   services: ['Roof Repair'],
 };
 
+test('the Areas menu is the template nav\'s own, from the preview\'s town pages; the preview injects none', () => {
+  // The nav renders it (#169) from content.areaPages, which the preview's content carries.
+  const model = buildLeadPreview({ ...lead, trades: [{ kind: 'vertical', id: 'roofing' }] });
+  // The main town links home and has no town page of its own (L4), so only Kissimmee is one.
+  assert.deepEqual(model.content.areaPages.map((p) => p.slug), ['kissimmee']);
+  const comp = verticalTemplateFor('roofing').build();
+  const home = comp.pages.find((p) => p.pageType === 'home');
+  const [nav] = pageNodes(home, comp.chrome, buildCategories(model.content), model.content);
+  const html = renderToStaticMarkup(React.createElement(React.Fragment, null, nav.node));
+  assert.match(html, /aria-label="Areas menu"/);
+  for (const t of model.content.areaPages) assert.ok(html.includes(`href="/areas/${t.slug}"`), t.slug);
+  // The preview's stand-in is gone: no injected caret CSS, no menu of its own, no hover handler.
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  for (const gone of ['AREAS_CARET_CSS', 'lp-areas-caret', 'areasMenu', 'data-lp-areas', 'onMouseOverCapture', "import { areasIndex }"]) {
+    assert.ok(!preview.includes(gone), gone);
+  }
+  // Its links still become preview pages: every link, the menu's included, goes through routeOf.
+  assert.match(preview, /const r = routeOf\(href\);\s*if \(!r\) return;\s*go\(r\);/);
+  // Esc in an open template menu goes on to the template, which closes it; the preview stays open.
+  assert.match(preview, /target\?\.closest\?\.\('nav'\) && siteWin\?\.document\.querySelector\('nav \[aria-expanded="true"\]'\)\) return;/);
+});
+
 test('a rendered preview page is the template\'s own markup: its sticky nav first, unwrapped, and its footer as is', async () => {
   for (const vertical of VERTICALS) {
     const id = vertical;

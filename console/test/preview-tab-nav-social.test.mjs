@@ -88,10 +88,11 @@ test('"Preview site" opens the tab, and the route resolves the address and is no
 
 // ── 3. The Areas arrow ──────────────────────────────────────────────────────────────────────────
 
-test('the Areas arrow sits to the right of the word, inline, never under it', () => {
-  const css = /const AREAS_CARET_CSS = `([\s\S]*?)`;/.exec(read('components/leads/preview/LeadSitePreview.tsx'))?.[1] ?? '';
-  assert.match(css, /nav a\[href="\/areas"\] \{ display: inline-flex; flex-direction: row; align-items: center; white-space: nowrap; \}/);
-  assert.match(css, /::after \{[^}]*flex: none;[^}]*margin-left: 6px;/);
+// Retired 2026-11-18: the arrow is the template nav's own CaretDown now (#169), inline beside
+// "Areas" as beside "Services"; the preview's injected arrow is gone (test/preview-wiring.test.mjs).
+test('the Areas arrow is the template nav\'s own, not one the preview draws', () => {
+  const preview = read('components/leads/preview/LeadSitePreview.tsx');
+  assert.ok(!/AREAS_CARET_CSS|lp-areas-caret|::after/.test(preview));
 });
 
 // ── 5. Social icons ─────────────────────────────────────────────────────────────────────────────
