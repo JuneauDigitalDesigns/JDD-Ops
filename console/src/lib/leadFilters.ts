@@ -16,6 +16,7 @@
 import { VERTICALS } from '@/lib/verticals';
 import { leadFacts } from '@/lib/leadFacts';
 import { LEAD_TRADE_VERTICALS, type LeadStage, type PlanInterest, type QueuedLead } from '@/lib/leadTypes';
+import { LEAD_SOURCE_LABEL } from '@/lib/lead-meta';
 
 /* ───────────────────────────── The words (NEW UI strings, 2026-11-18) ───────────────────────────── */
 
@@ -36,6 +37,8 @@ export const FILTER_UI = {
   noWebsite: 'No website',
   call: 'Call',
   websiteSource: 'Website',
+  // The card's own words for a hand-added lead (lib/lead-meta.ts), not new wording (2026-11-18).
+  manualSource: LEAD_SOURCE_LABEL.manual,
   last: (span: string) => `Last ${span}`,
   custom: 'Custom',
   customHint: 'Added in the last',
@@ -67,10 +70,14 @@ export type PlanFilter = PlanInterest | 'none';
 export const PLAN_FILTERS: PlanFilter[] = ['starter', 'growth', 'enterprise', 'none'];
 const PLAN_NAME: Record<PlanInterest, string> = { starter: 'Starter', growth: 'Growth', enterprise: 'Enterprise' };
 
-/** Call or Website: the lead's `source`, where the site's interest form is `form`. */
-export type SourceFilter = 'call' | 'website';
-export const SOURCE_FILTERS: SourceFilter[] = ['call', 'website'];
-const SOURCE_OF: Record<SourceFilter, QueuedLead['source']> = { call: 'call', website: 'form' };
+/**
+ * Call, Website or Added by hand: the lead's `source`, where the site's interest form is `form`.
+ * Added by hand (`manual`) was added on 2026-11-18, Xander: every real lead was one, so Call or
+ * Website alone hid them all.
+ */
+export type SourceFilter = 'call' | 'website' | 'manual';
+export const SOURCE_FILTERS: SourceFilter[] = ['call', 'website', 'manual'];
+const SOURCE_OF: Record<SourceFilter, QueuedLead['source']> = { call: 'call', website: 'form', manual: 'manual' };
 
 /** Brand new, contacted, scheduled: the board's New, Contacted and Scheduled columns. */
 export const STAGE_FILTERS = ['new', 'contacted', 'scheduled'] as const satisfies readonly LeadStage[];
@@ -274,7 +281,8 @@ export function addedLabel(a: AddedFilter): string {
 }
 
 export const planLabel = (p: PlanFilter) => (p === 'none' ? FILTER_UI.noPlan : PLAN_NAME[p]);
-export const sourceLabel = (s: SourceFilter) => (s === 'call' ? FILTER_UI.call : FILTER_UI.websiteSource);
+const SOURCE_NAME: Record<SourceFilter, string> = { call: FILTER_UI.call, website: FILTER_UI.websiteSource, manual: FILTER_UI.manualSource };
+export const sourceLabel = (s: SourceFilter) => SOURCE_NAME[s];
 
 /** One removable chip per active choice, in the bar's order. */
 export function filterChips(f: LeadFilters, stageLabel: (s: StageFilter) => string): FilterChip[] {
