@@ -16,7 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import {
   Phone, EnvelopeSimple, MapPin, Clock,
-  GoogleLogo, FacebookLogo, InstagramLogo, Star, SealCheck, HouseLine, Storefront, GlobeSimple,
+  SealCheck, HouseLine, GlobeSimple,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -24,20 +24,19 @@ import { E } from '@/lib/editable';
 import { isInsured } from '@/lib/insured';
 import { BrandBox, AgencyCredit, Copyright } from '@/lib/BrandBox';
 import { displayAddress, profileLinks, footerColumns, type ProfileKind } from '@/lib/serviceLinks';
+import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
 
 /** D11 heading, approved word for word by Xander on 2026-11-10. */
 const FIND_US_ON = 'Find us on';
-const PROFILE_ICON: Record<ProfileKind, Icon> = {
-  google: GoogleLogo, facebook: FacebookLogo, yelp: Star, bbb: SealCheck, angi: HouseLine,
-  nextdoor: Storefront, instagram: InstagramLogo, other: GlobeSimple,
-};
+/** The plain symbol for a profile with no brand mark (lib/brandMarks.tsx): BBB, Angi, anything else. */
+const PROFILE_SYMBOL: Partial<Record<ProfileKind, Icon>> = { bbb: SealCheck, angi: HouseLine };
 
 export const meta = {
   id: 'roofing-footer',
   category: 'footer',
   label: 'Roofing / Footer',
   consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'brand.license', 'extensions.insured', 'footer.blurb', 'extensions.trustBadges', 'extensions.profiles', 'extensions.serviceAreaBusiness', 'extensions.hours', 'brand.long', 'services.items', 'servicePages', 'nav'],
-  sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -91,7 +90,8 @@ export default function RoofingFooter({ content = CONTENT }: { content?: SiteCon
                 <h4 className={head}>{FIND_US_ON}</h4>
                 <ul className="flex flex-wrap gap-2">
                   {profiles.map((pr) => {
-                    const Ic = PROFILE_ICON[pr.kind];
+                    const mark = brandMarkFor(pr);
+                    const Ic = PROFILE_SYMBOL[pr.kind] ?? GlobeSimple;
                     return (
                       <li key={pr.path}>
                         <a
@@ -100,7 +100,7 @@ export default function RoofingFooter({ content = CONTENT }: { content?: SiteCon
                           target="_blank"
                           className="flex items-center gap-2 rounded-[4px] border border-ruleInk px-3 py-1.5 text-[13px] font-semibold text-onInkSoft transition-colors hover:border-accent hover:text-onInk"
                         >
-                          <Ic size={15} weight="fill" className="text-accent" aria-hidden="true" />
+                          {mark ? <BrandMark id={mark} size={15} /> : <Ic size={15} weight="fill" className="text-accent" aria-hidden="true" />}
                           {pr.label}
                         </a>
                       </li>

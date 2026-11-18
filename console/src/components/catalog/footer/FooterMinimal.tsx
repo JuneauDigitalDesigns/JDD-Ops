@@ -1,5 +1,6 @@
 'use client';
-import { PhoneCall, Envelope, InstagramLogo, FacebookLogo } from '@phosphor-icons/react';
+import { PhoneCall, Envelope } from '@phosphor-icons/react';
+import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
 import { CONTENT, type SiteContent } from '@/data/site';
 import FindUsOn from '@/lib/FindUsOn';
 import { E } from '@/lib/editable';
@@ -11,7 +12,7 @@ export const meta = {
   category: 'footer',
   label: 'Footer / Minimal',
   consumes: ['brand.name', 'brand.long', 'brand.license', 'brand.phone', 'brand.phoneHref', 'brand.email', 'footer.blurb', 'footer.social', 'footer.legalLinks'],
-  sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
   skins: ['default', 'soft', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'inline-strip',
@@ -20,11 +21,6 @@ export const meta = {
    *  enforced by console/test/page-rhythm.test.mjs. Micro-reveals are free and do not count. */
   signature: false,
 } as const;
-
-const SOCIAL_ICONS: Record<string, React.ComponentType<{ size?: number | string; className?: string }>> = {
-  Instagram: InstagramLogo,
-  Facebook: FacebookLogo,
-};
 
 export default function FooterMinimal({
   content = CONTENT,
@@ -45,12 +41,14 @@ export default function FooterMinimal({
           {footer.social.length > 0 && (
             <div className="flex items-center gap-3">
               {footer.social.map((soc, si) => {
-                const Icon = SOCIAL_ICONS[soc.label];
+                // The brand's own mark (lib/brandMarks.tsx), by its name or its address. A mark is
+                // never re-tinted, so its link dims on hover instead of taking the accent.
+                const mark = brandMarkFor({ kind: soc.label, url: soc.href });
                 return (
                   <a key={soc.label} href={soc.href} target="_blank" rel="noopener noreferrer"
                     aria-label={soc.label}
-                    className={`${s.body} transition-colors hover:text-accent`}>
-                    {Icon ? <Icon size={18} /> : <span className="text-xs"><E p={`footer.social.${si}.label`}>{soc.label}</E></span>}
+                    className={mark ? `${s.body} transition-opacity hover:opacity-70` : `${s.body} transition-colors hover:text-accent`}>
+                    {mark ? <BrandMark id={mark} size={18} /> : <span className="text-xs"><E p={`footer.social.${si}.label`}>{soc.label}</E></span>}
                   </a>
                 );
               })}
