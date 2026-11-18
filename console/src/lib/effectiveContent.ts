@@ -15,6 +15,7 @@ import { stripPlaceholderCanonical } from '@/lib/placeholderCanonical';
 import { stripPresetIdentity } from '@/lib/presetIdentity';
 import { withCopywriterBrandOnly } from '@/lib/copy-schema';
 import { withDisplayPhone } from '@/lib/displayPhone';
+import { withShippedPhone } from '@/lib/shippedPhone';
 import { hydrateServiceItems } from '@/lib/service-structure';
 
 export function effectiveContent(
@@ -46,12 +47,18 @@ export function effectiveContent(
       hydrateServiceItems(edits, beneath),
     )).content).content,
   ).content).content);
+  // Copy that quotes the intake's number after the phone changed (an operator's edit, the
+  // receptionist's number) quotes the number the site shows instead (lib/shippedPhone.ts). The
+  // export makes the same rewrite with what only it knows: the provisioned number and the forward
+  // line. Here so the preview and the SEO panel show what the export will ship.
+  const importedBrand = (imported as { brand?: { phone?: string | null; phoneHref?: string | null } } | null)?.brand;
+  const quoted = withShippedPhone(merged, [importedBrand?.phone, importedBrand?.phoneHref]).content;
   // Work ships hidden+empty in every preset. Once it has projects (added via the Brand
   // drawer, AI copy, or a seed) the section must show — in the preview AND the exported
   // content. Left hidden while empty, so an untouched Work section stays off (and the
   // preview still injects sample projects via fillImagePlaceholders's includeWork).
-  if (merged.work?.projects?.length && merged.work.hidden) {
-    return { ...merged, work: { ...merged.work, hidden: false } };
+  if (quoted.work?.projects?.length && quoted.work.hidden) {
+    return { ...quoted, work: { ...quoted.work, hidden: false } };
   }
-  return merged;
+  return quoted;
 }
