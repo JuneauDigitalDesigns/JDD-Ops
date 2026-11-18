@@ -63,3 +63,36 @@ export function startingBundle<T extends Stamped>(o: {
   }
   return draft ? { from: 'draft', bundle: draft } : { from: 'fresh', bundle: null };
 }
+
+/**
+ * Should a save of the server draft be refused, because the draft on disk changed after this tab
+ * last saw it? (Xander, 2026-11-18.)
+ *
+ * On _e2e_test_starter a Build tab left open autosaved its old in-memory bundle over a draft that
+ * had been repaired by hand on disk: the stale HVAC copy and a one-item services list came back.
+ * Every save now carries `baseSavedAt`, the `savedAt` of the draft this tab last saw (on load, or
+ * its own last save), and the server refuses one whose draft on disk is newer.
+ *
+ * - No draft on disk: nothing to overwrite, so the save goes ahead.
+ * - A save with no `baseSavedAt` is a tab that can't say what it saw, which is every tab opened
+ *   before this check, the one that did the damage. Refused while a draft exists.
+ * - A draft on disk with no `savedAt` (saved before that field) counts as 0, and the wizard sends 0
+ *   for one, so it never locks a tab out.
+ */
+export function staleDraftSave(onDisk: Stamped | null | undefined, baseSavedAt: unknown): boolean {
+  if (!onDisk) return false;
+  if (typeof baseSavedAt !== 'number') return true;
+  return (typeof onDisk.savedAt === 'number' ? onDisk.savedAt : 0) > baseSavedAt;
+}
+
+/** What a tab may send as its base: the loaded draft's `savedAt`, 0 for an unstamped one, null for none. */
+export function draftBaseOf(loaded: Stamped | null | undefined): number | null {
+  if (!loaded) return null;
+  return typeof loaded.savedAt === 'number' ? loaded.savedAt : 0;
+}
+
+/** NEW UI strings (2026-11-18). */
+export const DRAFT_CONFLICT_TEXT = {
+  message: 'This draft changed elsewhere. Reload to see it. Changes made in this tab since then are not saved.',
+  reload: 'Reload',
+} as const;

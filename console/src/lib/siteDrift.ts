@@ -61,18 +61,39 @@ export interface DriftDraft {
  * Does the draft lag today's site.ts?
  *
  * - A draft with `siteFingerprint`: when that differs from today's file.
- * - A draft from before the field: when its `imported` differs from today's file, unless it is the
- *   repo's content (`exportedContent`), which an exported client opens on by design ("disk wins").
+ * - A draft from before the field: when its `imported` differs from today's file.
  * - No site.ts at all: never.
+ *
+ * NO EXCUSE FOR A DRAFT THAT MATCHES THE REPO (Xander, 2026-11-18). #195 excused a legacy draft
+ * whose `imported` equalled the repo's content, meant for an exported client opened on its repo
+ * ("disk wins") and saved as a draft. On _e2e_test_starter that excuse hid the very case it was
+ * built for: the onboard.js repo was the old HVAC site, an open tab saved that over the fixed
+ * draft, and the draft matched the repo while site.ts had moved on to the detailing rewrite. A
+ * draft that matches the repo but not site.ts lags site.ts.
+ *
+ * Nothing narrower is sound. "Excuse it when site.ts also equals the repo" never fires, because
+ * then `imported` equals site.ts and the line above already says no. "When site.ts is older than
+ * the repo" reads mtimes, which the wizard's own brief saves bump after every export. So a legacy
+ * draft of an exported client sees the banner once (draftOnRepoBaseline words it for that case),
+ * and Keep my draft stamps it so it never shows again. Only drafts saved before #195 lack the
+ * fingerprint, so that set only shrinks; a missed case is the expensive failure.
  */
-export function draftLagsSite(draft: DriftDraft, seed: unknown, exportedContent?: unknown): boolean {
+export function draftLagsSite(draft: DriftDraft, seed: unknown): boolean {
   if (!seed) return false;
   const current = siteFingerprint(seed);
   if (typeof draft.siteFingerprint === 'string') return draft.siteFingerprint !== current;
   if (!draft.imported) return true;
-  const imported = siteFingerprint(draft.imported);
-  if (imported === current) return false;
-  return !(exportedContent && imported === siteFingerprint(exportedContent));
+  return siteFingerprint(draft.imported) !== current;
+}
+
+/**
+ * Is the draft's site copy the repo's content? Then the banner says so: the draft may be an
+ * exported client opened on its repo, whose site file differs from the repo by the export's own
+ * changes rather than a rewrite. The banner still shows and the export still refuses: only the
+ * operator can tell which it is.
+ */
+export function draftOnRepoBaseline(draft: DriftDraft, exportedContent: unknown): boolean {
+  return Boolean(draft.imported && exportedContent) && siteFingerprint(draft.imported) === siteFingerprint(exportedContent);
 }
 
 /**
@@ -171,6 +192,7 @@ export function exportDriftRefusal(sent: unknown, currentSite: unknown, slug: st
 export const SITE_DRIFT_TEXT = {
   banner: 'The site file changed since this draft was started.',
   bannerDetail: (slug: string) => `clients/${slug}/site.ts was rewritten outside the Build wizard, so this draft is showing older content.`,
+  bannerDetailRepo: (slug: string) => `This draft shows the client’s repo, and clients/${slug}/site.ts differs from it. If the site file was rewritten since, use it. If the difference is only the export’s own changes, keep the draft.`,
   useUpdated: 'Use the updated site file',
   keepDraft: 'Keep my draft',
   reviewTitle: 'These changes of yours would hide what changed in the site file',
