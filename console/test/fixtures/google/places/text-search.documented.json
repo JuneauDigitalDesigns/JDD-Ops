@@ -1,4 +1,0 @@
-{
-  "_source": "NOT a recorded response. Written 2026-11-18 from the Text Search (New) docs: a field mask of places.id returns only each place's id. Replace with a recorded response once GOOGLE_PLACES_API_KEY exists.",
-  "places": [{ "id": "ChIJdocumentedShapeOnly000" }]
-}

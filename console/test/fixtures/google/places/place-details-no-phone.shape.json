@@ -1,0 +1,279 @@
+{
+  "_recorded": {
+    "source": "Shape recorded from the Places API (New) by scripts/record-places-fixtures.mjs, values replaced (scripts/places-scrub.mjs). Response body only: no key, no request headers.",
+    "values": "replaced",
+    "recordedAt": "2026-11-18T17:19:42.789Z",
+    "endpoint": "https://places.googleapis.com/v1/places/{placeId}",
+    "method": "GET",
+    "fieldMask": "id,photos,formattedAddress,types,displayName,primaryType,primaryTypeDisplayName,businessStatus,pureServiceAreaBusiness,googleMapsUri,nationalPhoneNumber,internationalPhoneNumber,websiteUri,regularOpeningHours,rating,userRatingCount",
+    "derived": "Recorded with editorialSummary in the mask; that field dropped when the mask dropped it (2026-11-18).",
+    "status": 200
+  },
+  "id": "ChIJfixturenophone000000000",
+  "types": [
+    "fixture_type_1",
+    "fixture_type_2",
+    "fixture_type_3",
+    "fixture_type_4",
+    "fixture_type_5",
+    "fixture_type_6",
+    "fixture_type_7"
+  ],
+  "formattedAddress": "200 Fixture St, Testville, NY 10002, USA",
+  "rating": 4.2,
+  "googleMapsUri": "https://maps.google.com/?cid=10000000000000000002&g_mp=FIXTURE",
+  "websiteUri": "https://fixture-business-two.example/",
+  "regularOpeningHours": {
+    "openNow": true,
+    "periods": [
+      {
+        "open": {
+          "day": 0,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 0,
+          "hour": 17,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 1,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 1,
+          "hour": 17,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 2,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 2,
+          "hour": 17,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 3,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 3,
+          "hour": 17,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 4,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 4,
+          "hour": 17,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 5,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 5,
+          "hour": 17,
+          "minute": 0
+        }
+      },
+      {
+        "open": {
+          "day": 6,
+          "hour": 9,
+          "minute": 0
+        },
+        "close": {
+          "day": 6,
+          "hour": 17,
+          "minute": 0
+        }
+      }
+    ],
+    "weekdayDescriptions": [
+      "Monday: 9:00 AM – 5:00 PM",
+      "Tuesday: 9:00 AM – 5:00 PM",
+      "Wednesday: 9:00 AM – 5:00 PM",
+      "Thursday: 9:00 AM – 5:00 PM",
+      "Friday: 9:00 AM – 5:00 PM",
+      "Saturday: 9:00 AM – 5:00 PM",
+      "Sunday: 9:00 AM – 5:00 PM"
+    ],
+    "nextCloseTime": "2026-01-01T22:00:00Z"
+  },
+  "businessStatus": "OPERATIONAL",
+  "userRatingCount": 24690,
+  "displayName": {
+    "text": "Fixture Business Two",
+    "languageCode": "en"
+  },
+  "primaryTypeDisplayName": {
+    "text": "Fixture Category",
+    "languageCode": "en-US"
+  },
+  "primaryType": "fixture_type_1",
+  "photos": [
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-1",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 1-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-1-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-1-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-1",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-1"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-2",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 2-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-2-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-2-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-2",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-2"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-3",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 3-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-3-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-3-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-3",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-3"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-4",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 4-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-4-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-4-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-4",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-4"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-5",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 5-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-5-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-5-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-5",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-5"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-6",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 6-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-6-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-6-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-6",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-6"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-7",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 7-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-7-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-7-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-7",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-7"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-8",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 8-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-8-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-8-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-8",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-8"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-9",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 9-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-9-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-9-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-9",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-9"
+    },
+    {
+      "name": "places/ChIJfixturenophone000000000/photos/fixture-photo-10",
+      "widthPx": 1200,
+      "heightPx": 800,
+      "authorAttributions": [
+        {
+          "displayName": "Fixture Contributor 10-1",
+          "uri": "https://maps.google.com/maps/contrib/fixture-10-1",
+          "photoUri": "https://lh3.googleusercontent.com/a/fixture-10-1"
+        }
+      ],
+      "flagContentUri": "https://www.google.com/local/content/rap/report?postId=fixture-10",
+      "googleMapsUri": "https://www.google.com/maps/place/fixture-10"
+    }
+  ],
+  "pureServiceAreaBusiness": false
+}

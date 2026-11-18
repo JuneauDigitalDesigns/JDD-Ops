@@ -35,7 +35,9 @@ export type PlacesSku =
 
 /**
  * Every field the report reads, with the Place Details SKU Google bills it under (Place Details
- * (New) docs, read 2026-11-18). A request is billed at the highest SKU in its mask.
+ * (New) docs, read 2026-11-18). A request is billed at the highest SKU in its mask, so this mask
+ * bills at Enterprise. `editorialSummary` (Enterprise + Atmosphere) was dropped with the report's
+ * Description row (Xander, 2026-11-18): it raised every call a tier for Google's own blurb.
  */
 export const PLACE_FIELDS = {
   id: 'Essentials IDs Only',
@@ -54,7 +56,6 @@ export const PLACE_FIELDS = {
   regularOpeningHours: 'Enterprise',
   rating: 'Enterprise',
   userRatingCount: 'Enterprise',
-  editorialSummary: 'Enterprise + Atmosphere',
 } as const satisfies Record<string, PlacesSku>;
 
 export const PLACE_DETAILS_FIELD_MASK = Object.keys(PLACE_FIELDS).join(',');
@@ -98,7 +99,6 @@ export interface PlacesPlace {
   rating?: number;
   userRatingCount?: number;
   photos?: unknown[];
-  editorialSummary?: LocalizedText;
 }
 
 // ── One shape for every source ───────────────────────────────────────────────
@@ -121,8 +121,6 @@ export interface ProfileFacts {
   photos: { count: number; capped: boolean };
   businessStatus: string | null;
   serviceAreaOnly: boolean | null;
-  /** Google's own summary of the place. The owner can't write it. */
-  editorialSummary: string | null;
   // Business Profile API only. Null from Places, always.
   ownerDescription: string | null;
   posts: number | null;
@@ -148,7 +146,6 @@ export function factsFromPlace(p: PlacesPlace): ProfileFacts {
     photos: { count: photos, capped: photos >= PLACES_PHOTO_CAP },
     businessStatus: p.businessStatus ?? null,
     serviceAreaOnly: typeof p.pureServiceAreaBusiness === 'boolean' ? p.pureServiceAreaBusiness : null,
-    editorialSummary: p.editorialSummary?.text ?? null,
     ownerDescription: null,
     posts: null,
     services: null,
@@ -166,7 +163,6 @@ export interface JddProfileValues {
   services: string[] | null;
   serviceArea: string[] | null;
   serviceAreaBusiness: boolean | null;
-  description: string | null;
   address: string | null;
 }
 
@@ -188,7 +184,6 @@ export function jddValuesFromSite(site: Loose, website: string | null): JddProfi
   const s = obj(site) ?? {};
   const brand = obj(s.brand) ?? {};
   const ext = obj(s.extensions) ?? {};
-  const seo = obj(s.seo) ?? {};
   const services = obj(s.services);
   const hoursRec = obj(ext.hours);
   const hours = hoursRec
@@ -205,7 +200,6 @@ export function jddValuesFromSite(site: Loose, website: string | null): JddProfi
     services: serviceNames.length ? serviceNames : null,
     serviceArea: strs(ext.serviceArea),
     serviceAreaBusiness: typeof ext.serviceAreaBusiness === 'boolean' ? ext.serviceAreaBusiness : null,
-    description: str(seo.description),
     address: str(obj(ext.contactDetails)?.address),
   };
 }
@@ -219,7 +213,7 @@ export function jddValuesFromSite(site: Loose, website: string | null): JddProfi
 export type ItemStatus = 'ok' | 'work' | 'info' | null;
 
 export interface ReportItem {
-  key: 'website' | 'phone' | 'hours' | 'category' | 'reviews' | 'photos' | 'status' | 'serviceArea' | 'summary';
+  key: 'website' | 'phone' | 'hours' | 'category' | 'reviews' | 'photos' | 'status' | 'serviceArea';
   label: string;
   status: ItemStatus;
   /** What the profile shows, in words. Null when it could not be read. */
@@ -328,7 +322,7 @@ export function buildReport(facts: ProfileFacts | null, jdd: JddProfileValues): 
     label: 'Rating and reviews',
     status: !f ? null : f.reviewCount ? 'info' : 'work',
     profile: !f ? null
-      : f.reviewCount ? `${f.rating != null ? f.rating.toFixed(1) : 'No rating'} from ${f.reviewCount} review${f.reviewCount === 1 ? '' : 's'}`
+      : f.reviewCount ? `${f.rating != null ? f.rating.toFixed(1) : 'No rating'} from ${f.reviewCount.toLocaleString('en-US')} review${f.reviewCount === 1 ? '' : 's'}`
       : 'No reviews',
     note: null,
     jdd: [],
@@ -355,16 +349,6 @@ export function buildReport(facts: ProfileFacts | null, jdd: JddProfileValues): 
     profile: !f ? null : STATUS_WORDS[f.businessStatus ?? ''] ?? f.businessStatus ?? 'Not reported',
     note: null,
     jdd: [],
-  });
-
-  // Summary vs description
-  items.push({
-    key: 'summary',
-    label: 'Description',
-    status: !f ? null : 'info',
-    profile: !f ? null : f.editorialSummary ? `Google’s summary: ${f.editorialSummary}` : 'No Google summary',
-    note: !f ? null : 'Places shows Google’s own summary, not the owner’s description. The owner’s description needs Business Profile API access.',
-    jdd: [{ label: 'Description', value: jdd.description }],
   });
 
   return items;
@@ -431,4 +415,34 @@ export async function placeDetails(fetchImpl: FetchLike, key: string, placeId: s
 /** A Places place ID: URL-safe characters only, the shape Google issues. */
 export function isPlaceId(v: string): boolean {
   return /^[A-Za-z0-9_-]{16,300}$/.test(v);
+}
+
+/**
+ * The profile for a site: Place Details for `placeId` when one is kept (pinned, or found by an
+ * earlier search), else a Text Search first and Place Details for its best match. So one run is
+ * either two Google requests (search, details) or one (details), never more. `facts: null` with
+ * `checked: true` means Google has no listing for the query.
+ *
+ * `cache` lets the caller skip Place Details for an ID it read recently (gbpPlaces keeps answers in
+ * memory for ten minutes). Pure apart from `fetchImpl`, so tests count the requests it makes.
+ */
+export async function fetchProfileWith(
+  fetchImpl: FetchLike,
+  { key, query, placeId }: { key: string; query: string; placeId: string | null },
+  cache?: { get: (id: string) => ProfileFacts | null; set: (id: string, facts: ProfileFacts) => void },
+): Promise<ProfileResult> {
+  let id = placeId;
+  if (!id) {
+    if (!query) return { checked: false, reason: 'The intake has no business name to search for.' };
+    const s = await searchPlaceId(fetchImpl, key, query);
+    if (!s.ok) return { checked: false, reason: s.reason };
+    if (!s.placeId) return { checked: true, facts: null };
+    id = s.placeId;
+  }
+  const hit = cache?.get(id);
+  if (hit) return { checked: true, facts: hit };
+  const d = await placeDetails(fetchImpl, key, id);
+  if (!d.ok) return { checked: false, reason: d.reason };
+  cache?.set(id, d.facts);
+  return { checked: true, facts: d.facts };
 }
