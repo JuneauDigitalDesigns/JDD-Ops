@@ -109,7 +109,7 @@ async function footerHtml(file, content) {
 }
 
 test('every footer shows the site\'s social profiles, each link with an accessible name', async () => {
-  const vertical = { HvacFooter: 'hvac', RoofingFooter: 'roofing', LawnFooter: 'lawn-care', PlumbingFooter: 'plumbing', DetailFooter: 'car-detailing' };
+  const vertical = { HvacFooter: 'hvac', RoofingFooter: 'roofing', LawnFooter: 'lawn-care', PlumbingFooter: 'plumbing', DetailFooter: 'car-detailing', WashFooter: 'pressure-washing' };
   for (const [file, v] of Object.entries(vertical)) {
     const base = presetFor(v);
     const html = await footerHtml(file, { ...base, extensions: { ...base.extensions, profiles: PROFILES } });

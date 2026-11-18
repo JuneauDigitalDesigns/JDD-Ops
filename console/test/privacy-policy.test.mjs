@@ -149,7 +149,7 @@ test('each section has a stable anchor, so /privacy#text-messages can be quoted 
 
 // ─── the footer link ────────────────────────────────────────────────────────────────────────
 
-const FOOTERS = ['FooterColumns', 'FooterMinimal', 'HvacFooter', 'RoofingFooter', 'LawnFooter', 'PlumbingFooter', 'DetailFooter'];
+const FOOTERS = ['FooterColumns', 'FooterMinimal', 'HvacFooter', 'RoofingFooter', 'LawnFooter', 'PlumbingFooter', 'DetailFooter', 'WashFooter'];
 async function footerHtml(name, c) {
   const mod = await import(`../src/components/catalog/footer/${name}.tsx`);
   return renderToStaticMarkup(React.createElement(mod.default, { content: c }));

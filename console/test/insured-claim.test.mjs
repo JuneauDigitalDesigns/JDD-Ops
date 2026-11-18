@@ -33,12 +33,16 @@ function site({ license = LICENSE, insured } = {}) {
   // No badges: the preset's sample badge reads "Licensed & insured · CAC1234567", which is content
   // (the copy checker's job), not the template line under test.
   c.extensions = { ...c.extensions, trustBadges: null };
+  // The same for the preset's hero eyebrow ("Licensed & insured · 24/7 emergency service"): content,
+  // not the template line. WashHero shows the eyebrow; HvacHero doesn't.
+  c.hero = { ...c.hero, eyebrow: '' };
   if (insured !== undefined) c.extensions.insured = insured;
   return c;
 }
 const SPOTS = [
   'footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx',
   'footer/PlumbingFooter.tsx', 'footer/DetailFooter.tsx', 'hero/HvacHero.tsx',
+  'footer/WashFooter.tsx', 'hero/WashHero.tsx',
 ];
 async function text(rel, content) {
   const mod = await import(`../src/components/catalog/${rel}`);

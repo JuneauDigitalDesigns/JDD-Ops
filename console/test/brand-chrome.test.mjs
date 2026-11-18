@@ -31,12 +31,12 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 /** The text a visitor reads: the Studio wraps each editable value in a <span>. */
 const text = (html) => html.replace(/<[^>]+>/g, '');
 
-const NAVS = ['HvacNav', 'LawnNav', 'PlumbingNav', 'RoofingNav', 'DetailNav', 'NavMinimal', 'NavEmergencyBar'];
-const FOOTERS = ['HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'DetailFooter', 'FooterColumns', 'FooterMinimal'];
+const NAVS = ['HvacNav', 'LawnNav', 'PlumbingNav', 'RoofingNav', 'DetailNav', 'WashNav', 'NavMinimal', 'NavEmergencyBar'];
+const FOOTERS = ['HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'DetailFooter', 'WashFooter', 'FooterColumns', 'FooterMinimal'];
 /** The footers that carry link columns (FooterMinimal is a one-line footer with none). */
 const COLUMN_FOOTERS = FOOTERS.filter((f) => f !== 'FooterMinimal');
-const VERTICAL = ['Hvac', 'Lawn', 'Plumbing', 'Roofing', 'Detail'];
-const SERVICES = ['HvacServices', 'LawnServices', 'PlumbingServices', 'RoofingServices', 'DetailServices',
+const VERTICAL = ['Hvac', 'Lawn', 'Plumbing', 'Roofing', 'Detail', 'Wash'];
+const SERVICES = ['HvacServices', 'LawnServices', 'PlumbingServices', 'RoofingServices', 'DetailServices', 'WashServices',
   'ServicesGrid', 'ServicesPanel', 'ServicesShowcase', 'ServicesSpotlight', 'ServicesAccordion'];
 
 const LOGO = '/img/7a0c4e5d9b1f2a33';
@@ -88,7 +88,9 @@ test('with no logo, the vertical templates keep today\'s box and nothing points 
     for (const [cat, name] of [['nav', `${v}Nav`], ['footer', `${v}Footer`]]) {
       const html = await render(cat, name, tracewell({ logo: '' }));
       assert.doesNotMatch(html, /<img/, `${name}: an image with no logo`);
-      assert.match(html, /accent-bar|linear-gradient/, `${name}: the fallback box is gone`);
+      // Pressure washing's mark is a plain accent square with the lime clean line (approved 2026-11-18),
+      // so it carries data-brand-mark rather than a gradient.
+      assert.match(html, /accent-bar|linear-gradient|data-brand-mark/, `${name}: the fallback box is gone`);
     }
   }
 });

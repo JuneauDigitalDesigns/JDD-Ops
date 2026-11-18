@@ -75,7 +75,7 @@ test('D10: one business node of the vertical type, Twilio phone, sameAs, no self
   assert.deepEqual(b.sameAs, ['https://maps.app.goo.gl/x', 'https://facebook.com/peakair']);
   assert.equal(b.address.streetAddress, '12 Main St');
   assert.ok(!('aggregateRating' in b) && !('review' in b), 'self-published ratings are ineligible (Google review-snippet policy)');
-  assert.deepEqual(BUSINESS_TYPES, { hvac: 'HVACBusiness', plumbing: 'Plumber', roofing: 'RoofingContractor', 'car-detailing': 'AutoWash', 'lawn-care': 'HomeAndConstructionBusiness', health: 'LocalBusiness' });
+  assert.deepEqual(BUSINESS_TYPES, { hvac: 'HVACBusiness', plumbing: 'Plumber', roofing: 'RoofingContractor', 'car-detailing': 'AutoWash', 'pressure-washing': 'HomeAndConstructionBusiness', 'lawn-care': 'HomeAndConstructionBusiness', health: 'LocalBusiness' });
 });
 
 test('a service-area business never shows its street, in visible text or JSON-LD', () => {

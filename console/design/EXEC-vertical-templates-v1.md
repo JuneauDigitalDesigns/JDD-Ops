@@ -539,6 +539,26 @@ remains parked per `HANDOFF-health-vertical-research.md`.
 
 ---
 
+## PHASE 11 — PRESSURE WASHING  (added 2026-11-18)
+
+A seventh vertical, built after the programme closed, on the same paradigm. Approved by Xander word
+for word on 2026-11-18 from the mockup canvas claude.ai/artifact/Bu2LvYcwRxDbUbUbYQG3a5 (version 11:
+the look, home, service and town pages, W1 to W65, M1 to M10, the copywriter rules G1 to G6, and the
+lead forms with fixed line B). The approved strings are listed in the orchestrator's shared notes
+(`pressure-washing-approved.md`).
+
+- **Schema:** `@jdd/schema` v1.40.0 adds the id, the menu, the slots, the palette tags (Teal, Graphite)
+  and the copywriter rules.
+- **Look:** the Instrument pairing, four presets (Fresh Concrete default, Clear Water, Safety Orange,
+  Brick & Paver), the lime "clean line" in accent2, surface tags, mostly light with one dark band (the
+  closing quote form on every page).
+- **Components:** 18 `Wash*` files, the HVAC set's 16 plus `WashTrust` (the proof strip) and `WashWork`
+  (real job photos only, hidden until there are some).
+- **Elsewhere:** `HomeAndConstructionBusiness`, TCR `CONSUMER`, no equipment brands screen, the sales
+  tool's term "pressure washing" with W64's subject rule.
+
+---
+
 ## Quick reference — files touched
 
 | Area | Files |

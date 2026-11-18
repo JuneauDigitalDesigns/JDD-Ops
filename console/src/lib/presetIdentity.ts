@@ -125,6 +125,17 @@ export const RETIRED_SAMPLE_IDENTITY: readonly SampleIdentity[] = [
     legal: ['© 2026 Your Detailing Company LLC. All rights reserved.'],
   },
   {
+    from: 'data/verticals/pressure-washing.ts',
+    names: ['Your Pressure Washing Co.', 'Your Pressure Washing Company LLC'],
+    taglines: ['The right pressure for every surface.'],
+    phones: ['(555) 555-0100'],
+    emails: ['owner@yourpressurewashingco.com'],
+    addresses: ['123 Main St, Your City, ST 00000'],
+    titles: ['Your Pressure Washing Company | Pressure Washing & Soft Washing'],
+    descriptions: ['Pressure washing and soft washing for homes and businesses: house washing, roof cleaning, driveways, pavers, pool decks, decks and fences.'],
+    legal: ['© 2026 Your Pressure Washing Company LLC. All rights reserved.'],
+  },
+  {
     from: 'data/verticals/health.ts',
     names: ['Your Wellness Practice', 'Your Wellness Practice LLC'],
     taglines: ['Care that meets you where you are.'],

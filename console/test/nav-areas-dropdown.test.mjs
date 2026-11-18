@@ -17,7 +17,7 @@ import { serviceRefs } from '../src/lib/serviceLinks.ts';
 
 globalThis.React = React;
 
-const NAVS = ['HvacNav', 'RoofingNav', 'LawnNav', 'PlumbingNav', 'DetailNav'];
+const NAVS = ['HvacNav', 'RoofingNav', 'LawnNav', 'PlumbingNav', 'DetailNav', 'WashNav'];
 const TOWNS = [
   { town: 'Clermont', slug: 'clermont' },
   { town: 'Minneola', slug: 'minneola' },

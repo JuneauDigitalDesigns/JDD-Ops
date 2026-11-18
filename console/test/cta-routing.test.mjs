@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_DIR = path.join(ROOT, 'src/components/catalog');
 
-const VERTICAL_PREFIXES = ['Roofing', 'Plumbing', 'Detail'];
+const VERTICAL_PREFIXES = ['Roofing', 'Plumbing', 'Detail', 'Wash'];
 
 /** The one documented non-/contact conversion-area CTA (PLAN D16): DetailHero's "See packages"
  *  browse action. Scoped to this exact file + href so a stray /services elsewhere still fails. */
@@ -54,13 +54,13 @@ const ALLOWED_LITERAL_NON_CONVERSION = new Set(['/']); // logo links, etc.
  *  navigation, not sales buttons: the breadcrumb's "Services" (it must match the BreadcrumbList
  *  structured data), the "Pricing"/"Questions" jump links, and "Ask for a quote", which jumps to
  *  the page's one form in its final CTA (#cta). Scoped to those files and those hrefs only. */
-const SERVICE_PAGE_FILE = /^(Roofing|Plumbing|Detail)Service(Header|Detail)\.tsx$/;
+const SERVICE_PAGE_FILE = /^(Roofing|Plumbing|Detail|Wash)Service(Header|Detail)\.tsx$/;
 const SERVICE_PAGE_NAV = new Set(['/services', '#pricing', '#questions', '#cta']);
 const isServicePageNav = (base, href) => SERVICE_PAGE_FILE.test(base) && SERVICE_PAGE_NAV.has(href);
 
 /** Every site's footer links its privacy policy (Terms of Service 7.2, 2026-11-16): navigation to a
  *  legal page, not a sales button. Scoped to the footers and that one href. */
-const isFooterPrivacyLink = (base, href) => /^(Roofing|Plumbing|Detail)Footer\.tsx$/.test(base) && href === '/privacy';
+const isFooterPrivacyLink = (base, href) => /^(Roofing|Plumbing|Detail|Wash)Footer\.tsx$/.test(base) && href === '/privacy';
 
 test('every <a> in the Roofing*/Plumbing*/Detail* catalog has an href (no dead CTA links)', () => {
   const bad = [];

@@ -116,4 +116,23 @@ export const PREVIEW_PLACEHOLDER_COPY: Record<LeadTradeVertical, PlaceholderCopy
       'The finished car is checked together at the end.', // B50
     ],
   },
+  // Pressure washing: W51 to W60, approved word for word by Xander on 2026-11-18.
+  'pressure-washing': {
+    about: 'Pressure washing and soft washing clean different surfaces in different ways: concrete and pavers take pressure, siding and roofs need a soft wash at low pressure. A visit starts with a look at what needs cleaning.', // W51
+    included: [
+      { t: 'A look at every surface first', note: "What it's made of and how it should be cleaned." }, // W52
+      { t: 'The right method for each surface', note: 'Pressure for concrete, a soft wash for siding and roofs.' }, // W53
+      { t: 'A rinse and a walk round', note: 'The finished areas are checked together.' }, // W54
+    ],
+    signs: [
+      { t: 'Green or black streaks on siding or the roof', note: 'Usually mildew or algae.' }, // W55
+      { t: 'A driveway or patio gone dark', note: 'Dirt and mildew build up over time.' }, // W56
+      { t: 'Getting ready to sell or paint', note: 'A clean surface shows better.' }, // W57
+    ],
+    expect: [
+      'The visit starts with a look at what needs cleaning.', // W58
+      'The work is agreed before it starts.', // W59
+      'The finished areas are checked together at the end.', // W60
+    ],
+  },
 };

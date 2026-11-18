@@ -153,7 +153,7 @@ function exported() {
 }
 
 test('each vertical hero loads its photo first: picture with AVIF and WebP srcsets, high priority, never lazy', async () => {
-  for (const v of ['Hvac', 'Lawn', 'Plumbing', 'Roofing', 'Detail']) {
+  for (const v of ['Hvac', 'Lawn', 'Plumbing', 'Roofing', 'Detail', 'Wash']) {
     const html = await render(`hero/${v}Hero.tsx`, exported());
     assert.match(html, /<source type="image\/avif" srcSet="\/img\/aaaaaaaaaaaaaaaa-640\.avif 640w, [^"]*2048\.avif 2048w" sizes="100vw"/, `${v}Hero: no AVIF srcset`);
     assert.match(html, /<source type="image\/webp" srcSet="\/img\/aaaaaaaaaaaaaaaa-640\.webp 640w/, `${v}Hero: no WebP srcset`);
@@ -182,7 +182,7 @@ test('CoverImage ships to client repos byte-identical', () => {
 });
 
 test('a hero photo the client sent without words gets facts for alt text, never a guess at what it shows', async () => {
-  for (const v of ['Hvac', 'Lawn', 'Plumbing', 'Roofing', 'Detail']) {
+  for (const v of ['Hvac', 'Lawn', 'Plumbing', 'Roofing', 'Detail', 'Wash']) {
     const c = exported();
     c.images.hero.slides[0].alt = null; // what the intake writes for a general work photo
     c.brand.name = 'Tracewell Heating & Air';

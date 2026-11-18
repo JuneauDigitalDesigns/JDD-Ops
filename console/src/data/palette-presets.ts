@@ -68,6 +68,14 @@ export const COLOR_PRESETS: Partial<Record<VerticalId, ColorPreset[]>> = {
     { id: 'bronze', name: 'Bronze', palette: { accent: '#D9844A', accentFg: '#100E0D', accent2: '#7A5A44', bg: '#100E0D', bgSoft: '#181513', ink: '#F5F1EC', inkSoft: '#BCB3AA', rule: '#2C2622' } },
     { id: 'rosso', name: 'Rosso', palette: { accent: '#F0646A', accentFg: '#0D0E12', accent2: '#5A6270', bg: '#0E0F11', bgSoft: '#16181B', ink: '#F3F4F6', inkSoft: '#A6ACB5', rule: '#2A2D32' } },
   ],
+  // Pressure washing (Xander, approved 2026-11-18, mockup claude.ai/artifact/Bu2LvYcwRxDbUbUbYQG3a5,
+  // names W47 to W50). accent2 is the lime "clean line" and the emphasis on the dark bands.
+  'pressure-washing': [
+    { id: 'fresh-concrete', name: 'Fresh Concrete', palette: { accent: '#0B6E8F', accentFg: '#FFFFFF', accent2: '#C7F25A', bg: '#F6F7F5', bgSoft: '#EAEDEA', ink: '#172026', inkSoft: '#4E5A61', rule: '#D9DEDB' } },
+    { id: 'clear-water', name: 'Clear Water', palette: { accent: '#1062B0', accentFg: '#FFFFFF', accent2: '#7FD8F5', bg: '#FFFFFF', bgSoft: '#EEF4F7', ink: '#0F1E2B', inkSoft: '#4A5D6C', rule: '#D8E3EA' } },
+    { id: 'safety-orange', name: 'Safety Orange', palette: { accent: '#B8460B', accentFg: '#FFFFFF', accent2: '#F2C230', bg: '#FAFAF8', bgSoft: '#EFEFEB', ink: '#1E2225', inkSoft: '#565C61', rule: '#DFDFD9' } },
+    { id: 'brick-paver', name: 'Brick & Paver', palette: { accent: '#9C3B2A', accentFg: '#FFFFFF', accent2: '#E8B04A', bg: '#FCFAF7', bgSoft: '#F3EEE8', ink: '#23201D', inkSoft: '#5E5650', rule: '#E4DDD4' } },
+  ],
 };
 
 /** The presets for one trade template, or [] when it has none (health, a custom vertical). */

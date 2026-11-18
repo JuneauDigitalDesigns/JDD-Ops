@@ -36,6 +36,7 @@ const ACCENTS = [
   ['#1E6FA8', 'plumbing preset'],
   ['#2F7A33', 'lawn-care preset'],
   ['#1A1A2E', 'car-detailing preset'],
+  ['#0B6E8F', 'pressure-washing preset'],
   ['#0E9C8A', 'health preset'],
   ['#1F5C7A', 'the new globals.css default'],
 ];
@@ -147,6 +148,7 @@ const SHIPPED_PALETTES = [
   'src/data/verticals/plumbing.ts',
   'src/data/verticals/lawn-care.ts',
   'src/data/verticals/car-detailing.ts',
+  'src/data/verticals/pressure-washing.ts',
   'src/data/verticals/health.ts',
 ];
 
@@ -162,7 +164,7 @@ const WARMTH_AA_PALETTES = SHIPPED_PALETTES.filter((rel) => !MOCKUP_PINNED.has(r
 test('every shipped palette is warm', () => {
   // The authored palettes as they exist on disk, so a future edit to a preset is caught here
   // instead of in a browser. Mockup-pinned palettes (MOCKUP_PINNED) are exempt by owner direction.
-  assert.equal(SHIPPED_PALETTES.length, 7, 'expected the default palette plus six verticals');
+  assert.equal(SHIPPED_PALETTES.length, 8, 'expected the default palette plus seven verticals');
   for (const rel of WARMTH_AA_PALETTES) {
     assertWarm(paletteFromDisk(rel), rel);
   }

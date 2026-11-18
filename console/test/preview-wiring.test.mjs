@@ -26,7 +26,7 @@ const { verticalTemplateFor, verticalServicePage } = unwrap(await import(`../src
 const { buildCategories } = unwrap(await import(`../src/${BUILD}/categories.tsx`));
 const { pageNodes } = unwrap(await import(`../src/${BUILD}/page-nodes.tsx`));
 
-const VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing'];
+const VERTICALS = ['hvac', 'roofing', 'plumbing', 'lawn-care', 'car-detailing', 'pressure-washing'];
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));

@@ -35,6 +35,11 @@ import HvacTownHeader from '@/components/catalog/pageHeader/HvacTownHeader';
 import HvacTownBody from '@/components/catalog/trust/HvacTownBody';
 import DetailTownHeader from '@/components/catalog/pageHeader/DetailTownHeader';
 import DetailTownBody from '@/components/catalog/trust/DetailTownBody';
+import WashServiceHeader from '@/components/catalog/pageHeader/WashServiceHeader';
+import WashServiceDetail from '@/components/catalog/services/WashServiceDetail';
+import WashFinalCta from '@/components/catalog/finalCta/WashFinalCta';
+import WashTownHeader from '@/components/catalog/pageHeader/WashTownHeader';
+import WashTownBody from '@/components/catalog/trust/WashTownBody';
 import LawnTownHeader from '@/components/catalog/pageHeader/LawnTownHeader';
 import LawnTownBody from '@/components/catalog/trust/LawnTownBody';
 import PlumbingTownHeader from '@/components/catalog/pageHeader/PlumbingTownHeader';
@@ -66,6 +71,9 @@ const SERVICE_RENDER: Record<string, (p: { content: SiteContent; serviceSlug: st
   RoofingServiceHeader: (p) => <RoofingServiceHeader {...p} />,
   RoofingServiceDetail: (p) => <RoofingServiceDetail {...p} />,
   RoofingFinalCta: (p) => <RoofingFinalCta {...p} />,
+  WashServiceHeader: (p) => <WashServiceHeader {...p} />,
+  WashServiceDetail: (p) => <WashServiceDetail {...p} />,
+  WashFinalCta: (p) => <WashFinalCta {...p} />,
 };
 
 /** The town page sections, by name. Kept in step with AREA_PAGE_SECTIONS (lib/areaPageSections.ts),
@@ -82,6 +90,8 @@ const AREA_RENDER: Record<string, (p: AreaProps) => ReactNode> = {
   PlumbingTownBody: (p) => <PlumbingTownBody {...p} />,
   RoofingTownHeader: (p) => <RoofingTownHeader {...p} />,
   RoofingTownBody: (p) => <RoofingTownBody {...p} />,
+  WashTownHeader: (p) => <WashTownHeader {...p} />,
+  WashTownBody: (p) => <WashTownBody {...p} />,
 };
 
 /** The slugs a town page section gets on its page: exactly what sectionSlugAttrs gives it at export. */

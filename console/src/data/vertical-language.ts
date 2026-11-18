@@ -187,6 +187,29 @@ export const VERTICAL_LANGUAGES: Record<string, VerticalLanguage> = {
     },
     rhythm: { homeTemplateId: 'home-standard', proofSkin: 'soft' },
   },
+  /**
+   * Pressure washing (Xander, approved 2026-11-18; mockup claude.ai/artifact/Bu2LvYcwRxDbUbUbYQG3a5).
+   * Light and crisp, like a cleaned surface: cool concrete ground, wet-asphalt ink, teal-cyan for
+   * action and a lime "clean line" (accent2) as the signature. The Instrument pairing, which no other
+   * trade uses. The six photo subjects are W63 word for word.
+   */
+  'pressure-washing': {
+    pairingId: 'instrument',
+    palette: defaultPalette('pressure-washing'),
+    photography: {
+      subjects: [
+        'a technician soft washing the siding of a house',
+        'a surface cleaner leaving a clean stripe across a dirty concrete driveway',
+        'a roof half cleaned, showing the clean and stained sections',
+        'a freshly cleaned paver patio beside a pool',
+        'a technician rinsing a wooden deck',
+        'a crew pressure washing a storefront sidewalk',
+      ],
+      grade: 'house',
+      ratioBias: 'wide',
+    },
+    rhythm: { homeTemplateId: 'home-standard', proofSkin: 'soft' },
+  },
 };
 
 /** The language for a vertical id, falling back to HVAC when the id has no entry yet (every

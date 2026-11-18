@@ -43,7 +43,7 @@ const text = (html) => decode(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' '
 const words = (s) => s.toLowerCase().replace(/[^a-z0-9'\s]+/g, ' ').split(/\s+/).filter(Boolean);
 
 /** vertical id -> the catalog prefix of its components. */
-const TRADES = { hvac: 'Hvac', roofing: 'Roofing', plumbing: 'Plumbing', 'lawn-care': 'Lawn', 'car-detailing': 'Detail' };
+const TRADES = { hvac: 'Hvac', roofing: 'Roofing', plumbing: 'Plumbing', 'lawn-care': 'Lawn', 'car-detailing': 'Detail', 'pressure-washing': 'Wash' };
 const SLUG = 'ac-installation-service';
 
 /** Tracewell, main city Winter Park, with Maitland facts: 2 job photos (one of them AC), 1 review,

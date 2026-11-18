@@ -27,7 +27,7 @@ globalThis.React = React;
 const CONSOLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OPS = path.resolve(CONSOLE, '..');
 const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
-const TRADES = ['Hvac', 'Roofing', 'Plumbing', 'Lawn', 'Detail'];
+const TRADES = ['Hvac', 'Roofing', 'Plumbing', 'Lawn', 'Detail', 'Wash'];
 const SLUG = 'ac-installation-service';
 const QUOTE = 'Fixed it the same afternoon and explained everything.';
 
