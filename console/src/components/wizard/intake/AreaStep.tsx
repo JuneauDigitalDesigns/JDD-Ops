@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { PROFILE_KINDS, TOP_TOWNS_MAX, type ProfileKind } from '@jdd/schema';
-import { Trash, ArrowSquareOut } from '@phosphor-icons/react';
+import { Trash, ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import { townPageRows, toggleTopTown, isSourceUrl, addTownNote, type TownNote } from '@/lib/intake-towns';
 import { townChoices } from '@/lib/service-areas';
 import type { SiteContent } from '@/data/site';
@@ -19,6 +19,7 @@ import type { SetField } from '@/components/fields';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { Card, ChipListEditor, SourceChip, Tag, INPUT, FIELD_LABEL } from './ui';
 import { ClientFactRows, useClientFacts, CLIENT_TAG } from './ClientFacts';
+import TownFactsDrawer from './TownFactsDrawer';
 
 const KIND_LABEL: Record<ProfileKind, string> = {
   google: 'Google', facebook: 'Facebook', yelp: 'Yelp', bbb: 'BBB', angi: 'Angi',
@@ -48,6 +49,10 @@ export default function AreaStep({
   // Photos and job descriptions a client sent for a town page, which has no service.
   const clientFacts = useClientFacts();
   const [noteDraft, setNoteDraft] = useState<TownNote>({ town: '', text: '', sourceUrl: '' });
+  // The town facts drawer (2026-11-18): open for one town at a time, over the Town notes card. A
+  // town removed from the service area, or the main city, has no drawer.
+  const [openTown, setOpenTown] = useState<string | null>(null);
+  const drawerTown = openTown && rows.some((r) => r.town === openTown && r.status !== 'main') ? openTown : null;
   const nextNotes = addTownNote(content, notes, noteDraft);
   const canAdd = nextNotes !== null;
 
@@ -113,14 +118,7 @@ export default function AreaStep({
           {rows.length > 0 && (
             <div>
               <p className={FIELD_LABEL}>Town pages</p>
-              <ul className="overflow-hidden rounded-[10px] border border-uiCardRule/70 bg-panel" data-testid="town-pages">
-                {rows.map((r) => (
-                  <li key={r.town} className="flex justify-between gap-3 border-t border-uiCardRule/40 px-3 py-1.5 text-[13px] first:border-t-0">
-                    <span className="text-uiInk">{r.town}</span>
-                    <span className={`font-chromeMono text-[11px] ${r.status === 'own' ? 'text-ok' : r.status === 'main' ? 'text-uiFg3' : 'text-[#7d500f]'}`}>{r.label}</span>
-                  </li>
-                ))}
-              </ul>
+              <TownPagesList rows={rows} open={drawerTown} onOpen={(t) => setOpenTown(t === drawerTown ? null : t)} />
             </div>
           )}
 
@@ -171,9 +169,11 @@ export default function AreaStep({
           </label>
         </Card>
 
+        <div className={`relative flex min-h-0 flex-col ${drawerTown ? 'max-lg:min-h-[560px]' : ''}`} data-town-notes-column>
         <Card
           title="Town notes"
           right={<span className="font-chromeMono text-2xs text-uiFg3">{notes.length}</span>}
+          className="flex-1"
           bodyClassName="flex flex-col gap-3 p-4"
         >
           {notes.map((n, k) => (
@@ -234,6 +234,10 @@ export default function AreaStep({
             </div>
           </div>
         </Card>
+        {drawerTown && (
+          <TownFactsDrawer key={drawerTown} content={content} town={drawerTown} setField={setField} onClose={() => setOpenTown(null)} />
+        )}
+        </div>
 
         <Card
           title="Profiles"
@@ -265,6 +269,46 @@ export default function AreaStep({
         </Card>
       </div>
     </div>
+  );
+}
+
+type TownRow = ReturnType<typeof townPageRows>[number];
+
+/**
+ * "Town pages": each town and where it stands. Every town but the main city (whose page is the
+ * home page) opens its town facts drawer. No hooks, so a test can press a row.
+ */
+export function TownPagesList({ rows, open, onOpen }: { rows: TownRow[]; open: string | null; onOpen: (town: string) => void }) {
+  return (
+    <ul className="overflow-hidden rounded-[10px] border border-uiCardRule/70 bg-panel" data-testid="town-pages">
+      {rows.map((r) => {
+        const tone = r.status === 'own' ? 'text-ok' : r.status === 'main' ? 'text-uiFg3' : 'text-[#7d500f]';
+        return (
+          <li key={r.town} className="border-t border-uiCardRule/40 text-[13px] first:border-t-0">
+            {r.status === 'main' ? (
+              <div className="flex justify-between gap-3 px-3 py-1.5">
+                <span className="text-uiInk">{r.town}</span>
+                <span className={`font-chromeMono text-[11px] ${tone}`}>{r.label}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-town-row={r.town}
+                aria-expanded={open === r.town}
+                onClick={() => onOpen(r.town)}
+                className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-[rgba(31,111,120,.06)] ${open === r.town ? 'bg-[rgba(31,111,120,.1)]' : ''}`}
+              >
+                <span className="text-uiInk">{r.town}</span>
+                <span className="flex items-center gap-1.5">
+                  <span className={`font-chromeMono text-[11px] ${tone}`}>{r.label}</span>
+                  <CaretRight size={12} className="text-uiFg3" />
+                </span>
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
