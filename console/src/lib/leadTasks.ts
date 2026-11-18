@@ -7,7 +7,7 @@
  *     the starred one off clears it, nothing is promoted in its place, and reopening it doesn't
  *     star it again;
  *   - the starred task is what the board card shows on its face (starredTask);
- *   - a lead with open tasks whose tab hasn't been opened for 24 hours is in Needs attention
+ *   - every lead with open tasks is in Needs attention, longest unopened first
  *     (lib/attention/sources/leadTodosRule.ts).
  *
  * The card names each new task's id (a UUID), so a change can follow the add before its save

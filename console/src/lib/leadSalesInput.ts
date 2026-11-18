@@ -47,7 +47,7 @@ export interface SalesBody {
   starred?: unknown;
   /** One change to the To do list (lib/leadTasks.ts TaskOp). */
   taskOp?: unknown;
-  /** The To do tab was opened: restarts Needs attention's 24-hour clock. A view, not a change. */
+  /** The To do tab was opened: restarts Needs attention's "not opened for" clock. A view, not a change. */
   todoOpened?: unknown;
 }
 

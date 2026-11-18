@@ -1,18 +1,21 @@
-// Needs attention for a lead's to-dos (Xander, 2026-11-18; wording approved with the mockup): a lead
-// with open tasks whose To do tab hasn't been opened for 24 hours is one amber row in the Agency
-// group, opening the lead on its To do tab. Opening the tab restarts the clock; a lead with no open
-// tasks never shows. The source follows the existing pattern (lib/attention/sources/).
+// Needs attention for a lead's to-dos (Xander, 2026-11-18; wording approved with the mockup). Every
+// lead with open tasks is one amber row in the Agency group, at once (no more waiting 24 hours), the
+// longest unopened To do tab first, opening the lead on its To do tab. Opening the tab restarts the
+// clock, which changes only the detail and the order; a lead with no open tasks never shows. The
+// source follows the existing pattern (lib/attention/sources/).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TODO_ATTENTION, TODO_STALE_MS, leadTodoRows, makeLeadTodos, staleFor, todoClockStart, todoRowLinkLabel } from '../src/lib/attention/sources/leadTodosRule.ts';
+import { TODO_ATTENTION, leadTodoRows, makeLeadTodos, staleFor, todoClockStart, todoDetail, todoRowLinkLabel } from '../src/lib/attention/sources/leadTodosRule.ts';
+import * as rule from '../src/lib/attention/sources/leadTodosRule.ts';
 import { runAttentionSources } from '../src/lib/attention/run.ts';
 import { ATTENTION_SOURCES } from '../src/lib/attention/registry.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 const code = (rel) => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
+const MIN = 60_000;
 const HOUR = 3_600_000;
 const NOW = Date.UTC(2026, 10, 18, 17, 0);
 const task = (n, extra = {}) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, text: `Task ${n}`, createdAt: NOW - 100 * HOUR, ...extra });
@@ -21,7 +24,7 @@ const lead = (id, extra = {}) => ({
   businessName: `Sample Lead ${id}`, phone: '(407) 555-0100', planInterest: null, activity: [], ...extra,
 });
 
-test('a lead with open tasks and its tab not opened for 24 hours: one amber Agency row, as approved', () => {
+test('a lead with open tasks: one amber Agency row, as approved', () => {
   const l = lead(1, { businessName: 'Sample Roofing Co', tasks: [task(1), task(2), task(3), task(4, { doneAt: NOW - HOUR })], todoOpenedAt: NOW - 50 * HOUR });
   assert.deepEqual(leadTodoRows([l], NOW), [{
     id: `leads.todo:${l.id}`,
@@ -41,29 +44,52 @@ test('a lead with open tasks and its tab not opened for 24 hours: one amber Agen
   assert.equal(TODO_ATTENTION.source, 'lead tasks');
 });
 
-test('the clock: 24 hours from the last opening; never opened, from the oldest open task', () => {
-  assert.equal(TODO_STALE_MS, 24 * HOUR);
-  const at = (hoursAgo) => lead(1, { tasks: [task(1)], todoOpenedAt: NOW - hoursAgo * HOUR });
-  assert.equal(leadTodoRows([at(23.9)], NOW).length, 0, 'opened under a day ago');
-  assert.equal(leadTodoRows([at(24)], NOW).length, 1, 'a day exactly');
-  // Opening the tab restarts it: the same lead just opened has no row.
-  assert.equal(leadTodoRows([at(0)], NOW).length, 0);
+test('at once: a row whatever the clock says, amber for all; under an hour, "opened in the last hour"', () => {
+  assert.equal(TODO_ATTENTION.recent, 'To do opened in the last hour');
+  const at = (hoursAgo) => leadTodoRows([lead(1, { tasks: [task(1)], todoOpenedAt: NOW - hoursAgo * HOUR })], NOW);
+  for (const [hoursAgo, detail] of [
+    [0, 'To do opened in the last hour'],
+    [59 / 60, 'To do opened in the last hour'],
+    [1, 'To do not opened for 1 hour'],
+    [2, 'To do not opened for 2 hours'],
+    [23.9, 'To do not opened for 23 hours'],
+    [26, 'To do not opened for 26 hours'],
+    [47.9, 'To do not opened for 47 hours'],
+    [48, 'To do not opened for 2 days'],
+    [80, 'To do not opened for 3 days'],
+  ]) {
+    const rows = at(hoursAgo);
+    assert.equal(rows.length, 1, `${hoursAgo} h: a row`);
+    assert.equal(rows[0].detail, detail, `${hoursAgo} h`);
+    assert.equal(rows[0].severity, 'amber');
+  }
+  assert.equal(todoDetail(30 * MIN), 'To do opened in the last hour');
+  assert.equal(staleFor(HOUR), '1 hour');
+  // The 24-hour wait is gone from the rule.
+  assert.ok(!('TODO_STALE_MS' in rule));
+  assert.ok(!/24 \* 60 \* 60 \* 1000|TODO_STALE_MS/.test(code('lib/attention/sources/leadTodosRule.ts')));
+});
+
+test('the clock: from the last opening; never opened, from the oldest open task; opening it moves the lead down', () => {
   const never = lead(3, { tasks: [task(1, { createdAt: NOW - 30 * HOUR }), task(2, { createdAt: NOW - 2 * HOUR })] });
   assert.equal(todoClockStart(never), NOW - 30 * HOUR);
   assert.equal(leadTodoRows([never], NOW)[0].detail, 'To do not opened for 30 hours');
-  assert.equal(staleFor(47 * HOUR), '47 hours');
-  assert.equal(staleFor(48 * HOUR), '2 days');
-  assert.equal(staleFor(80 * HOUR), '3 days');
-});
-
-test('no open tasks, never a row; longest waiting first', () => {
-  const doneOnly = lead(1, { tasks: [task(1, { doneAt: NOW - HOUR })], todoOpenedAt: NOW - 90 * HOUR });
-  const none = lead(2, { todoOpenedAt: NOW - 90 * HOUR });
-  const empty = lead(3, { tasks: [], todoOpenedAt: NOW - 90 * HOUR });
-  assert.deepEqual(leadTodoRows([doneOnly, none, empty], NOW), []);
+  // Longest unopened first; opening a tab only moves its lead and changes its detail.
   const a = lead(4, { tasks: [task(1)], todoOpenedAt: NOW - 30 * HOUR });
   const b = lead(5, { tasks: [task(1)], todoOpenedAt: NOW - 90 * HOUR });
-  assert.deepEqual(leadTodoRows([a, b], NOW).map((r) => r.id), [`leads.todo:${b.id}`, `leads.todo:${a.id}`]);
+  const c = lead(6, { tasks: [task(1)], todoOpenedAt: NOW - 10 * MIN });
+  assert.deepEqual(leadTodoRows([a, b, c], NOW).map((r) => r.id), [b, a, c].map((l) => `leads.todo:${l.id}`));
+  const bOpened = { ...b, todoOpenedAt: NOW };
+  const rows = leadTodoRows([a, bOpened, c], NOW);
+  assert.deepEqual(rows.map((r) => r.id), [a, c, bOpened].map((l) => `leads.todo:${l.id}`), 'still listed, now last');
+  assert.equal(rows.at(-1).detail, 'To do opened in the last hour');
+});
+
+test('no open tasks, never a row', () => {
+  const doneOnly = lead(1, { tasks: [task(1, { doneAt: NOW - HOUR })], todoOpenedAt: NOW - 90 * HOUR });
+  const none = lead(2, { todoOpenedAt: NOW - 90 * HOUR });
+  const empty = lead(3, { tasks: [], todoOpenedAt: NOW });
+  assert.deepEqual(leadTodoRows([doneOnly, none, empty], NOW), []);
 });
 
 test('the source is in the registry, reads the lead store on its first read, and says so when it can\'t', async () => {
@@ -72,8 +98,8 @@ test('the source is in the registry, reads the lead store on its first read, and
   assert.match(src, /await import\('@\/lib\/leadQueue'\)/, 'the store is imported inside read');
   assert.ok(!/^import .*leadQueue/m.test(src));
   assert.match(src, /if \(!leadQueueConfigured\(\)\) throw new Error/);
-  const ok = makeLeadTodos(async () => [lead(1, { tasks: [task(1)], todoOpenedAt: NOW - 30 * HOUR })], () => NOW);
-  assert.equal((await runAttentionSources([ok])).length, 1);
+  const ok = makeLeadTodos(async () => [lead(1, { tasks: [task(1)], todoOpenedAt: NOW })], () => NOW);
+  assert.equal((await runAttentionSources([ok])).length, 1, 'just opened, still listed');
   const broken = makeLeadTodos(async () => { throw new Error('KV down'); }, () => NOW);
   const [row] = await runAttentionSources([broken]);
   assert.equal(row.title, 'Couldn’t check lead tasks');

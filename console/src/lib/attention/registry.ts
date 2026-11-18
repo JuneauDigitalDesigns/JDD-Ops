@@ -25,6 +25,6 @@ export const ATTENTION_SOURCES: AttentionSource[] = [
   // Client calls missing from their call log (the agency's missed-call reconcile).
   callReconcile,
   searchConsoleWeekly,
-  // Leads with open tasks whose To do tab hasn't been opened for 24 hours (2026-11-18).
+  // Every lead with open tasks, longest unopened To do tab first (2026-11-18).
   leadTodos,
 ];

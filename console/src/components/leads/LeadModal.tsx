@@ -68,7 +68,7 @@ export type ModalPatch = SalesPatch & {
   event?: CardEvent;
   /** One change to the To do list (lib/leadTasks.ts). */
   taskOp?: TaskOp;
-  /** The To do tab was opened: Needs attention's 24-hour clock starts again. */
+  /** The To do tab was opened: Needs attention's "not opened for" clock starts again. */
   todoOpened?: true;
 };
 
@@ -333,7 +333,7 @@ export default function LeadModal({
     onClose();
   }
 
-  // Opening the To do tab (2026-11-18) restarts Needs attention's 24-hour clock for this lead.
+  // Opening the To do tab (2026-11-18) restarts Needs attention's "not opened for" clock for this lead.
   useEffect(() => {
     if (activeTabRef.current !== 'todo') return;
     void onPatch({ todoOpened: true }).catch(() => {});

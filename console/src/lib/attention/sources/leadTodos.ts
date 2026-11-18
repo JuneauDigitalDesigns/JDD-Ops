@@ -1,7 +1,7 @@
 import { makeLeadTodos } from './leadTodosRule';
 
 /**
- * Needs attention › Agency: leads with open tasks whose To do tab hasn't been opened for 24 hours.
+ * Needs attention › Agency: every lead with open tasks, longest unopened To do tab first.
  * One read of the lead store; the rule is ./leadTodosRule.ts.
  *
  * The lead store is imported on the first read, not when this module loads: the registry is
