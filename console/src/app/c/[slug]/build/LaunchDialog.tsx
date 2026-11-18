@@ -131,8 +131,8 @@ export default function LaunchDialog({
           vertical,
           content: effective,
           briefFacts,
-          siteFingerprint,
           servicePicks,
+          siteFingerprint,
         }),
       });
     } catch {
