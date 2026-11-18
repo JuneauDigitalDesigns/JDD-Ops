@@ -1,0 +1,14 @@
+LI-In-Bug.png
+Supplied by Xander on 2026-11-18. LinkedIn's blue "in" bug with the registered mark, 635x540 RGBA PNG.
+Blue only: no white or black version was supplied. Kept byte for byte as supplied.
+
+LinkedIn's rules (brand.linkedin.com/in-logo and /policies, read 2026-11-18):
+- Colour: only the blue, black or white versions, never recoloured or reshaped.
+- Background: "The preferred color for the [in] Logo is blue on a solid white background";
+  otherwise a solid, light background with enough contrast. No rule allows it on a dark background,
+  so on the dark trade footers it sits on a white pill, as the Google G does.
+- Size and clear space: none stated for the bug itself. (The LinkedIn wordmark page's 21px minimum
+  and one-[in]-wide clear space are for the licensed wordmark.) We give it clear space equal to its
+  own width inside the pill, the same treatment as the Google G.
+- Use: "Our Brand may only be used as outlined in these guidelines or with express written
+  permission from an authorized representative of LinkedIn" (brand.linkedin.com/policies).

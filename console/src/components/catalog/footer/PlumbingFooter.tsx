@@ -18,11 +18,12 @@ import { isInsured } from '@/lib/insured';
 import { BrandBox, AgencyCredit, Copyright } from '@/lib/BrandBox';
 import { displayAddress, profileLinks, footerColumns, type ProfileKind } from '@/lib/serviceLinks';
 import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
+import { OfficialMark, officialMarkFor, GOOGLE_PILL_CLASS, markClearSpace, onPill } from '@/lib/officialMarks';
 
 /** D11 heading, approved word for word by Xander on 2026-11-10. */
 const FIND_US_ON = 'Find us on';
-/** The plain symbol for a profile with no brand mark (lib/brandMarks.tsx): Google Business Profile
- *  (Google allows its G only in full colour), BBB, Angi, anything else. */
+/** The plain symbol for a profile with no brand mark: BBB, Angi, anything else, and a Google
+ *  Business Profile or LinkedIn until its official file is vendored (lib/officialMarks.tsx). */
 const PROFILE_SYMBOL: Partial<Record<ProfileKind, Icon>> = { google: MapPin, bbb: SealCheck, angi: HouseLine };
 
 export const meta = {
@@ -30,7 +31,7 @@ export const meta = {
   category: 'footer',
   label: 'Plumbing / Footer',
   consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'brand.license', 'extensions.insured', 'footer.blurb', 'extensions.trustBadges', 'extensions.profiles', 'extensions.serviceAreaBusiness', 'extensions.hours', 'brand.long', 'services.items', 'servicePages', 'nav'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -82,9 +83,13 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
             {profiles.length > 0 && (
               <div className="mt-6">
                 <h4 className="mb-3 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{FIND_US_ON}</h4>
-                <ul className="flex flex-wrap gap-2">
+                <ul className="flex flex-wrap items-center gap-2">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
+                    // Google's G and LinkedIn's bug as the platforms publish them; a Google link is a white pill
+                    // with the G's own width of clear space around it (lib/officialMarks.tsx).
+                    const official = officialMarkFor(pr);
+                    const pill = official ? onPill(official) : false;
                     const Ic = PROFILE_SYMBOL[pr.kind] ?? GlobeSimple;
                     return (
                       <li key={pr.path}>
@@ -92,9 +97,10 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
                           href={pr.url}
                           rel="me noopener"
                           target="_blank"
-                          className="flex items-center gap-2 rounded-full border border-ruleInk px-3.5 py-1.5 text-[13px] font-semibold text-onInkSoft transition-colors hover:border-[color:var(--accent-2)] hover:text-onInk"
+                          className={pill ? `${GOOGLE_PILL_CLASS} rounded-full` : 'flex items-center gap-2 rounded-full border border-ruleInk px-3.5 py-1.5 text-[13px] font-semibold text-onInkSoft transition-colors hover:border-[color:var(--accent-2)] hover:text-onInk'}
+                          style={pill && official ? markClearSpace(official) : undefined}
                         >
-                          {mark ? <BrandMark id={mark} size={15} /> : <Ic size={15} weight="fill" className="text-[color:var(--accent-2)]" aria-hidden="true" />}
+                          {official ? <OfficialMark id={official} surface="dark" /> : mark ? <BrandMark id={mark} size={15} /> : <Ic size={15} weight="fill" className="text-[color:var(--accent-2)]" aria-hidden="true" />}
                           {pr.label}
                         </a>
                       </li>

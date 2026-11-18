@@ -14,6 +14,7 @@ import { SIMPLE_ICONS_VERSION as SCRIPT_VERSION, SLUGS } from '../scripts/vendor
 import { SOCIAL_PLATFORMS } from '../src/lib/leadSocialPages.ts';
 import { buildLeadPreview, previewProfiles } from '../src/lib/lead-preview.ts';
 import { profileLinks } from '../src/lib/serviceLinks.ts';
+import { officialMarkFor } from '../src/lib/officialMarks.tsx';
 // tsx compiles JSX to classic React.createElement calls (see brand-chrome.test.mjs).
 globalThis.React = React;
 
@@ -34,13 +35,12 @@ const SAMPLE_URL = {
   x: 'https://x.com/sampleroofing',
   other: 'https://example.com/sample-roofing',
 };
-/** Platforms with no vetted mark. Simple Icons removed LinkedIn at LinkedIn's request. Google
- *  allows its G beside a link to a Business Profile only in full colour, never recoloured
- *  (partnermarketinghub.withgoogle.com, "How to show Google's brand"), and Simple Icons' G is one
- *  colour, so a Google profile keeps the footer's neutral symbol. Simple Icons' Nextdoor is the
- *  full "nextdoor" wordmark in a 24 by 24 box, which at footer size draws as an unreadable line
- *  (seen in the browser, 2026-11-17), so Nextdoor keeps the neutral symbol too. */
-const NO_VETTED_MARK = ['linkedin', 'google', 'nextdoor']; // in the lead card's order
+/** Platforms with no vetted mark. Simple Icons' Nextdoor is the full "nextdoor" wordmark in a 24 by
+ *  24 box, which at footer size draws as an unreadable line (seen in the browser, 2026-11-17), so
+ *  Nextdoor keeps the neutral symbol. LinkedIn (removed from Simple Icons at LinkedIn's request)
+ *  and Google (its G only in full colour, and Simple Icons' is one colour) come from the
+ *  platforms' own files instead: lib/officialMarks.tsx, console/test/official-brand-marks.test.mjs. */
+const NO_VETTED_MARK = ['nextdoor'];
 
 test('the marks are Simple Icons\' own files, vendored at one pinned version, unmodified', () => {
   assert.match(SIMPLE_ICONS_VERSION, /^\d+\.\d+\.\d+$/, 'an exact version, never a range');
@@ -74,7 +74,7 @@ test('every platform the lead card offers has its mark, except the pinned few wi
     const [profile] = previewProfiles({ socialPages: [{ platform, url: SAMPLE_URL[platform] }] });
     const [link] = profileLinks({ extensions: { profiles: [profile] } });
     assert.ok(link, `${platform}: the footer lists it`);
-    const mark = brandMarkFor(link);
+    const mark = brandMarkFor(link) ?? officialMarkFor(link);
     if (!mark) missing.push(platform);
     else assert.equal(mark, platform, `${platform}: its own brand's mark`);
   }
@@ -136,7 +136,7 @@ test('the preview\'s footer, the template\'s own, shows each brand\'s mark besid
     for (const id of Object.keys(BRAND_MARKS)) {
       assert.ok(html.includes(BRAND_MARKS[id].path), `${name}: ${id}'s mark`);
     }
-    // The links keep their names (LinkedIn and Other keep the plain symbol).
+    // The links keep their names (Nextdoor and Other keep the plain symbol).
     for (const label of ['Facebook', 'Instagram', 'LinkedIn', 'Yelp', 'Google', 'Nextdoor', 'YouTube', 'TikTok']) {
       assert.ok(html.includes(`${label}</a>`), `${name}: ${label}`);
     }

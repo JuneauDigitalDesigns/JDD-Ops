@@ -1,0 +1,8 @@
+Google_Symbol_1.png
+Supplied by Xander on 2026-11-18. Google's current full-colour "G" (the gradient G), 800x817 RGBA PNG.
+Kept byte for byte as supplied; scripts/vendor-official-marks.mjs scales it whole and records its sha256.
+
+Rules we follow (Google brand terms, as recorded in PR #174):
+- The full-colour G only, never recoloured or redrawn.
+- On a white or black background, with clear space equal to the G's width.
+- Beside Google Business Profile links only.

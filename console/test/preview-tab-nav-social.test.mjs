@@ -146,8 +146,10 @@ test('the preview footer shows the lead card\'s social pages, and none when ther
   const content = buildLeadPreview(withPages).content;
   assert.deepEqual(content.extensions.profiles, previewProfiles(withPages));
   const html = await footerHtml('HvacFooter', content);
-  assert.match(html, /href="https:\/\/www\.facebook\.com\/peakair"[\s\S]{0,2500}?Facebook/);
-  assert.match(html, /href="https:\/\/www\.linkedin\.com\/company\/peakair"[\s\S]{0,2500}?LinkedIn/);
+  // The name inside the same link. Not a character window: LinkedIn's own bug (PR #174) is an
+  // inline image of the vendored file, longer than any fixed window.
+  assert.match(html, /href="https:\/\/www\.facebook\.com\/peakair"[^>]*>(?:(?!<\/a>)[\s\S])*Facebook<\/a>/);
+  assert.match(html, /href="https:\/\/www\.linkedin\.com\/company\/peakair"[^>]*>(?:(?!<\/a>)[\s\S])*LinkedIn<\/a>/);
   // No pages on the card: no profiles, so no block.
   const bare = buildLeadPreview(lead('l2', 'Peak Air', { trades: [{ kind: 'vertical', id: 'hvac' }] })).content;
   assert.deepEqual(bare.extensions.profiles, []);
