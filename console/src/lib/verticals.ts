@@ -7,13 +7,14 @@ import { CONTENT as roofingContent } from '@/data/verticals/roofing';
 import { CONTENT as plumbingContent } from '@/data/verticals/plumbing';
 import { CONTENT as lawnCareContent } from '@/data/verticals/lawn-care';
 import { CONTENT as carDetailingContent } from '@/data/verticals/car-detailing';
+import { CONTENT as pressureWashingContent } from '@/data/verticals/pressure-washing';
 import { CONTENT as healthContent } from '@/data/verticals/health';
 
 /**
  * A plain string, not a closed union, so a custom vertical id (created via the vertical
  * editor, resolved server-side from console/.state/verticals.json — see
  * lib/verticals-registry.ts) can flow through the same type without a cast. Client
- * components only ever see the six built-in ids below until the custom-vertical UI ships;
+ * components only ever see the built-in ids below until the custom-vertical UI ships;
  * this widening just stops that day from being a breaking type change.
  */
 export type VerticalId = string;
@@ -35,6 +36,7 @@ export const VERTICALS: Vertical[] = [
   { id: 'plumbing',      label: 'Plumbing' },
   { id: 'lawn-care',     label: 'Lawn Care' },
   { id: 'car-detailing', label: 'Car Detailing' },
+  { id: 'pressure-washing', label: 'Pressure Washing' },
   { id: 'health',        label: 'Health & Wellness' },
 ];
 
@@ -46,6 +48,7 @@ export const VERTICAL_PRESETS: Record<string, SiteContent> = {
   'plumbing':      plumbingContent,
   'lawn-care':     lawnCareContent,
   'car-detailing': carDetailingContent,
+  'pressure-washing': pressureWashingContent,
   'health':        healthContent,
 };
 

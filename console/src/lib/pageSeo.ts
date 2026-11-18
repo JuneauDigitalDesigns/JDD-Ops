@@ -47,6 +47,8 @@ export const BUSINESS_TYPES: Record<string, string> = {
   plumbing: 'Plumber',
   roofing: 'RoofingContractor',
   'car-detailing': 'AutoWash',
+  // schema.org has no pressure-washing type: HomeAndConstructionBusiness (Xander, 2026-11-18).
+  'pressure-washing': 'HomeAndConstructionBusiness',
   'lawn-care': 'HomeAndConstructionBusiness',
   health: 'LocalBusiness',
 };
@@ -57,6 +59,7 @@ export const TRADE_LABELS: Record<string, string> = {
   plumbing: 'Plumbing',
   roofing: 'Roofing',
   'car-detailing': 'Car Detailing',
+  'pressure-washing': 'Pressure Washing', // W45
   'lawn-care': 'Lawn Care',
   health: 'Health & Wellness',
 };

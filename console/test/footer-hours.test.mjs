@@ -11,7 +11,7 @@ const FOOTERS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../s
 const read = (f) => readFileSync(path.join(FOOTERS, f), 'utf8').replace(/\r\n/g, '\n');
 
 test('no vertical footer prints the "all" key of its opening hours as a label', () => {
-  for (const v of ['Hvac', 'Roofing', 'Plumbing', 'Lawn', 'Detail']) {
+  for (const v of ['Hvac', 'Roofing', 'Plumbing', 'Lawn', 'Detail', 'Wash']) {
     const src = read(`${v}Footer.tsx`);
     if (!src.includes('extensions.hours')) continue;
     const isAllDays = /const isAllDays = \(d: string\) => (\/\^all\$\/i)\.test\(d\.trim\(\)\);/.exec(src);

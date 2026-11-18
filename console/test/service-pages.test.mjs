@@ -158,7 +158,7 @@ test('menus: Escape closes and returns focus, opening focuses the first link, le
   assert.match(src, /querySelector<HTMLElement>\('a, button'\)\?\.focus\(\)/, 'opening moves focus to the first link');
   assert.match(src, /!e\.currentTarget\.contains\(next\)\) close\(false\)/, 'focus leaving the menu closes it');
   // Every vertical nav that has the menu uses the shared behaviour for both menus.
-  const navs = readdirSync(path.join(CONSOLE, 'src/components/catalog/nav')).filter((f) => /^(Hvac|Roofing|Plumbing|Lawn|Detail)Nav\.tsx$/.test(f));
+  const navs = readdirSync(path.join(CONSOLE, 'src/components/catalog/nav')).filter((f) => /^(Hvac|Roofing|Plumbing|Lawn|Detail|Wash)Nav\.tsx$/.test(f));
   for (const f of navs) {
     const nav = read(path.join(CONSOLE, 'src/components/catalog/nav', f));
     if (!nav.includes('useDisclosure')) continue;

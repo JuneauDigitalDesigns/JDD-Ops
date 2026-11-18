@@ -3,7 +3,7 @@
 // Read only: one search per trade term, no download events (nothing is "used"). The key is sent in
 // the request header only and never written to a file or printed.
 //
-//   node scripts/record-unsplash-fixture.mjs
+//   node scripts/record-unsplash-fixture.mjs [term ...]
 //
 // It reads the .env one level above console/. A worktree has none there, so pass the key in the
 // environment instead (UNSPLASH_ACCESS_KEY), resolved inside the command so it is never echoed.
@@ -26,7 +26,11 @@ if (!key) {
   console.error('No UNSPLASH_ACCESS_KEY in jdd-ops/.env: nothing recorded.');
   process.exit(1);
 }
-for (const term of ['air conditioner repair', 'roof repair', 'plumber', 'lawn mowing', 'car detailing']) {
+// Every trade's term. Name terms on the command line to record only those, so adding a trade
+// doesn't re-record (and drift) the searches the other trades' tests were written against.
+const TERMS = ['air conditioner repair', 'roof repair', 'plumber', 'lawn mowing', 'car detailing', 'pressure washing'];
+const asked = process.argv.slice(2);
+for (const term of asked.length ? asked : TERMS) {
   const u = new URL('https://api.unsplash.com/search/photos');
   u.searchParams.set('query', term);
   u.searchParams.set('per_page', '12');

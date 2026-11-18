@@ -19,15 +19,15 @@ const BASE = { id: 'l1', receivedAt: 1, source: 'form', stage: 'new', name: 'Lui
 /** Every string in the copy, flattened. */
 const allStrings = (c) => [c.about, ...c.included.flatMap((x) => [x.t, x.note]), ...c.signs.flatMap((x) => [x.t, x.note]), ...c.expect];
 
-test('B1 to B50, word for word', () => {
+test("B1 to B50 and pressure washing's W51 to W60, word for word", () => {
   const C = PREVIEW_PLACEHOLDER_COPY;
-  assert.deepEqual(Object.keys(C).sort(), ['car-detailing', 'hvac', 'lawn-care', 'plumbing', 'roofing']);
+  assert.deepEqual(Object.keys(C).sort(), ['car-detailing', 'hvac', 'lawn-care', 'plumbing', 'pressure-washing', 'roofing']);
   for (const id of Object.keys(C)) {
     assert.equal(C[id].included.length, 3, id);
     assert.equal(C[id].signs.length, 3, id);
     assert.equal(C[id].expect.length, 3, id);
   }
-  assert.equal(Object.values(C).flatMap((c) => [c.about, ...c.included, ...c.signs, ...c.expect]).length, 50, 'fifty numbered entries');
+  assert.equal(Object.values(C).flatMap((c) => [c.about, ...c.included, ...c.signs, ...c.expect]).length, 60, 'fifty B entries and ten W entries');
   // Spot checks across the set (the whole file is the approved text; any change shows here).
   assert.equal(C.hvac.about, 'Heating and cooling systems wear with use, and small changes in how they run often come before bigger problems. A visit looks at how the system is running, what has changed, and what it needs next.'); // B1
   assert.deepEqual(C.hvac.included[0], { t: 'A look at the whole system', note: 'Indoor and outdoor parts, airflow and controls.' }); // B2
@@ -35,6 +35,9 @@ test('B1 to B50, word for word', () => {
   assert.equal(C.roofing.expect[1], 'The roof is checked, and what was found is explained before any work.'); // B29
   assert.deepEqual(C['lawn-care'].signs[2], { t: 'Overgrown edges and beds', note: 'A yard that has got away from you.' }); // B37
   assert.equal(C['car-detailing'].expect[2], 'The finished car is checked together at the end.'); // B50
+  // Pressure washing, approved 2026-11-18.
+  assert.deepEqual(C['pressure-washing'].included[1], { t: 'The right method for each surface', note: 'Pressure for concrete, a soft wash for siding and roofs.' }); // W53
+  assert.equal(C['pressure-washing'].expect[2], 'The finished areas are checked together at the end.'); // W60
   // The rules it was written to: no numbers, guarantees, licences, years, prices, response times.
   for (const s of Object.values(C).flatMap(allStrings)) {
     assert.ok(!/\d|guarantee|warranty|licen[cs]ed|insured|certified|\$|same[- ]day|24\/7|emergency|free\b|fast\b/i.test(s), s);
