@@ -123,7 +123,7 @@ test('Source replaces the Board / Calls toggle; the demo-call feed is one click 
   const view = code('components/leads/LeadsView.tsx');
   assert.ok(!/tabButton|type Tab\b|setTab\(/.test(view), 'no Board / Calls toggle');
   assert.match(view, /callCount=\{calls\.length\}\n\s+onShowCalls=\{\(\) => setCallsOpen\(true\)\}/);
-  assert.match(view, /\{callsOpen && \([\s\S]*?<CallsTab calls=\{calls\} onOpenLead=\{\(id\) => \{ setCallsOpen\(false\); setOpenId\(id\); \}\} \/>/);
+  assert.match(view, /\{callsOpen && \([\s\S]*?<CallsTab calls=\{calls\} onOpenLead=\{\(id\) => \{ setCallsOpen\(false\); showLead\(id\); \}\} \/>/);
   // The bar, with its Demo calls button, shows above either view.
   assert.ok(view.indexOf('<LeadFiltersBar') < view.indexOf(") : view === 'grid' ? ("));
   // A call that made a lead still opens with its call on the card.

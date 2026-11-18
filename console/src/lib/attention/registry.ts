@@ -1,6 +1,7 @@
 import type { AttentionSource } from './types';
 import { callReconcile } from './sources/callReconcile';
 import { searchConsoleWeekly } from './sources/searchConsoleWeekly';
+import { leadTodos } from './sources/leadTodos';
 
 /**
  * Every feature-owned source for the home page's Needs attention list.
@@ -24,4 +25,6 @@ export const ATTENTION_SOURCES: AttentionSource[] = [
   // Client calls missing from their call log (the agency's missed-call reconcile).
   callReconcile,
   searchConsoleWeekly,
+  // Leads with open tasks whose To do tab hasn't been opened for 24 hours (2026-11-18).
+  leadTodos,
 ];

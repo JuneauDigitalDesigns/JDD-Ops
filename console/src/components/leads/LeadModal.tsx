@@ -4,12 +4,13 @@
 //
 // Header: the business, then who, the phone (a tel: link, so a phone opens its dialer, with a copy
 // icon beside it), the source and when. Top right: Add to calendar, with Copy signup link under it.
-// No overflow menu: Delete lead sits at the foot of Overview, as before.
+// No overflow menu. Delete lead is anchored at the card's bottom right on every tab (2026-11-18), with
+// any message (the delete confirmation, the unsaved-notes guard) stacked above it, never over it.
 //
 // Since 2026-11-15 (board mockup v4) the card has no way into the close wizard: dropping the lead
 // on New client is the only one, so there is one funnel from lead to client. Opened from Client
 // Lead Cards (`clientCard`), it shows what was saved about that client, without the Sales tool.
-// Body: four tabs by what we know (Overview, Business, Call for call leads, Activity). The sales
+// Body: tabs by what we know (Overview, To do, Business, Call for call leads, Activity). The sales
 // tool opens from a tab on the card's right edge.
 //
 // Stage is drag-only. Field edits auto-save on blur and are diffed into the activity trail.
@@ -23,7 +24,7 @@ import dynamic from 'next/dynamic';
 import { noteIsBlank } from '@/lib/notesHtml';
 import { formatPhoneDisplay, toE164 } from '@jdd/schema';
 import { isCompleteUsPhone, typePhone } from '@/lib/phoneInput';
-import { CalendarPlus, Copy, EnvelopeSimple, Phone, Warning, X } from '@phosphor-icons/react';
+import { CalendarPlus, Copy, EnvelopeSimple, Phone, Trash, Warning, X } from '@phosphor-icons/react';
 import { LEAD_SOURCE_SHORT } from '@/lib/lead-meta';
 import type { DemoCall, PlanInterest, QueuedLead } from '@/lib/leadTypes';
 import { absoluteTime, relativeTime } from '@/lib/relativeTime';
@@ -37,6 +38,8 @@ import BusinessTab, { type SalesPatch } from './BusinessTab';
 import { RATING_UI } from '@/lib/googleRatingInput';
 import GoogleRatingField from './GoogleRatingField';
 import LeadFiles from './LeadFiles';
+import TodoTab from './TodoTab';
+import { TODO_UI, openTaskCount, type TaskOp } from '@/lib/leadTasks';
 
 const PLAN_LABEL: Record<string, string> = {
   starter: 'Starter',
@@ -61,9 +64,14 @@ export type ModalPatch = SalesPatch & {
   planInterest?: PlanInterest | null;
   /** A card action that changes nothing stored, for the trail (lib/leadActivity.ts CARD_EVENTS). */
   event?: CardEvent;
+  /** One change to the To do list (lib/leadTasks.ts). */
+  taskOp?: TaskOp;
+  /** The To do tab was opened: Needs attention's 24-hour clock starts again. */
+  todoOpened?: true;
 };
 
-type Tab = 'overview' | 'business' | 'call' | 'activity';
+export type LeadModalTab = 'overview' | 'todo' | 'business' | 'call' | 'activity';
+type Tab = LeadModalTab;
 
 function formatDuration(ms: number | null): string {
   if (ms == null || !Number.isFinite(ms)) return '—';
@@ -237,7 +245,7 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, call, siteUrl, onClose, onPatch, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false,
+  lead, call, siteUrl, onClose, onPatch, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false, initialTab,
 }: {
   lead: QueuedLead;
   call: DemoCall | null;
@@ -253,6 +261,8 @@ export default function LeadModal({
   clientCard?: boolean;
   /** A close is under way and unpaid (lib/closeSteps.ts canResumeClose): offer to resume it. */
   canResumeClose?: boolean;
+  /** The tab to open on: the board card's task and Needs attention open the To do tab. */
+  initialTab?: LeadModalTab;
 }) {
   /** The editor's HTML, and whether it holds an edit not yet saved (NotesEditor works that out). */
   const [notes, setNotes] = useState(lead.notes ?? '');
@@ -264,7 +274,7 @@ export default function LeadModal({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [closeBlocked, setCloseBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'overview');
   /**
    * The sales tool beside this lead, in phases (lib/salesToolMotion.ts): the card grows first, then
    * the tool comes in; its own close runs the reverse. Its own tab and search state live inside it.
@@ -282,6 +292,7 @@ export default function LeadModal({
     return () => clearTimeout(t);
   }, [toolPhase]); // eslint-disable-line react-hooks/exhaustive-deps
   const notesDirtyRef = useRef(false);
+  const activeTabRef = useRef<Tab>(initialTab ?? 'overview');
   notesDirtyRef.current = notesDirty;
 
   // Sync when a different lead is opened
@@ -292,7 +303,7 @@ export default function LeadModal({
     setLostInput(false);
     setConfirmDelete(false);
     setCloseBlocked(false);
-    setTab('overview');
+    setTab(initialTab ?? 'overview');
   }, [lead.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // `lead.notes` can change while this modal is open (a refresh, another tab). NotesEditor picks it
@@ -314,6 +325,12 @@ export default function LeadModal({
     if (notesDirtyRef.current) { setCloseBlocked(true); return; }
     onClose();
   }
+
+  // Opening the To do tab (2026-11-18) restarts Needs attention's 24-hour clock for this lead.
+  useEffect(() => {
+    if (activeTabRef.current !== 'todo') return;
+    void onPatch({ todoOpened: true }).catch(() => {});
+  }, [tab, lead.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run(patch: ModalPatch) {
     setBusy(true);
@@ -359,6 +376,7 @@ export default function LeadModal({
   const hasName = Boolean(lead.name?.trim());
   const hasPhone = Boolean(lead.phone?.trim());
   const activeTab: Tab = tab === 'call' && !fromCall ? 'overview' : tab;
+  activeTabRef.current = activeTab;
 
   // ME / UT / CA (held off 2026-11-09): the main town first, else anything scanned.
   const banner = useMemo(() => {
@@ -380,6 +398,7 @@ export default function LeadModal({
 
   const TABS: { id: Tab; label: string; count?: number }[] = [
     { id: 'overview', label: CARD.tabs.overview },
+    { id: 'todo', label: TODO_UI.tab, count: openTaskCount(lead) },
     { id: 'business', label: CARD.tabs.business },
     ...(fromCall ? [{ id: 'call' as const, label: CARD.tabs.call }] : []),
     { id: 'activity', label: CARD.tabs.activity, count: lead.activity.length },
@@ -628,25 +647,6 @@ export default function LeadModal({
                     </p>
                   )}
 
-                  <div>
-                    {confirmDelete ? (
-                      <div className="flex flex-col gap-2 rounded-[10px] border border-rule p-3">
-                        <p className="text-xs text-fg2">This is permanent — are you sure?</p>
-                        <div className="flex gap-2">
-                          <button type="button" className="btn btn-sm" disabled={busy} style={{ color: 'var(--danger)' }} onClick={() => onDelete(lead.id)}>
-                            Delete
-                          </button>
-                          <button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(false)}>
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button type="button" className="text-xs hover:underline" style={{ color: 'var(--danger)', opacity: 0.55 }} onClick={() => setConfirmDelete(true)}>
-                        Delete lead
-                      </button>
-                    )}
-                  </div>
                 </div>
 
                 <div className="flex flex-col gap-3.5">
@@ -704,6 +704,8 @@ export default function LeadModal({
               </div>
             )}
 
+            {activeTab === 'todo' && <TodoTab lead={lead} onOp={(op) => onPatch({ taskOp: op })} />}
+
             {activeTab === 'business' && <BusinessTab lead={lead} onPatch={(p) => { void run(p); }} />}
 
             {activeTab === 'call' && (
@@ -744,18 +746,49 @@ export default function LeadModal({
           </div>
         </div>
 
-        {/* ── Unsaved notes guard ── */}
-        {closeBlocked && (
-          <div className="flex items-center gap-3 border-t border-rule px-5 py-3">
-            <p className="flex-1 text-xs text-fg2">Unsaved notes — discard?</p>
-            <button type="button" className="btn btn-sm" onClick={() => { setNotes(lead.notes ?? ''); setCloseBlocked(false); onClose(); }}>
-              Discard
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setCloseBlocked(false)}>
-              Keep editing
+        {/* ── The foot (2026-11-18): Delete lead at the bottom right on every tab. Any message stacks
+            above it in data-card-messages; the body above gives up the room, so the button never
+            moves and nothing covers it. ── */}
+        <div data-card-foot="" className="flex shrink-0 flex-col gap-2 border-t border-rule px-5 pb-3 pt-2.5">
+          {(confirmDelete || closeBlocked) && (
+            <div data-card-messages="" role="status" className="flex flex-col gap-2">
+              {closeBlocked && (
+                <div className="flex items-center gap-3 rounded-[10px] border border-rule px-3 py-2.5">
+                  <p className="flex-1 text-xs text-fg2">Unsaved notes — discard?</p>
+                  <button type="button" className="btn btn-sm" onClick={() => { setNotes(lead.notes ?? ''); setCloseBlocked(false); onClose(); }}>
+                    Discard
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => setCloseBlocked(false)}>
+                    Keep editing
+                  </button>
+                </div>
+              )}
+              {confirmDelete && (
+                <div className="flex items-center gap-3 rounded-[10px] border px-3 py-2.5" style={{ borderColor: 'rgba(210,84,47,0.35)', background: 'rgba(210,84,47,0.08)' }}>
+                  <p className="flex-1 text-xs text-fg2">This is permanent — are you sure?</p>
+                  <button type="button" className="btn btn-sm" disabled={busy} style={{ color: 'var(--danger)' }} onClick={() => onDelete(lead.id)}>
+                    Delete
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(false)}>
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              data-delete-lead=""
+              aria-expanded={confirmDelete}
+              className="flex items-center gap-1.5 px-0.5 py-1 text-xs font-medium hover:underline"
+              style={{ color: 'var(--danger)' }}
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash size={13} /> Delete lead
             </button>
           </div>
-        )}
+        </div>
       </div>
 
       {/* The sales tool's tab on the card's right edge. Live Leads only. */}

@@ -16,7 +16,7 @@ import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
 import CallsTab from './CallsTab';
 import LeadBoard from './LeadBoard';
-import LeadModal from './LeadModal';
+import LeadModal, { type LeadModalTab } from './LeadModal';
 import BoardSitePreview from './BoardSitePreview';
 import LeadFiltersBar from './LeadFiltersBar';
 import LeadGrid from './LeadGrid';
@@ -48,6 +48,10 @@ export default function LeadsView() {
   const [calls, setCalls] = useState<DemoCall[]>([]);
   const [siteUrl, setSiteUrl] = useState('https://juneaudigitaldesigns.com');
   const [openId, setOpenId] = useState<string | null>(null);
+  /** The tab the open lead starts on: To do from a board card's task or Needs attention (2026-11-18). */
+  const [openTab, setOpenTab] = useState<LeadModalTab | undefined>(undefined);
+  const showLead = useCallback((id: string) => { setOpenTab(undefined); setOpenId(id); }, []);
+  const showTodo = useCallback((id: string) => { setOpenTab('todo'); setOpenId(id); }, []);
   /** The lead this session just created by hand — opens with its name field already live. */
   const [freshId, setFreshId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -175,7 +179,9 @@ export default function LeadsView() {
       return;
     }
     if (leads.some((l) => l.id === id)) {
-      setOpenId(id);
+      // Needs attention's row for open tasks lands on the To do tab (?tab=todo).
+      if (searchParams.get('tab') === 'todo') showTodo(id);
+      else showLead(id);
       // The chooser's + New lead lands here with the new lead's name field already live.
       if (searchParams.get('fresh') === '1') setFreshId(id);
       openParamRead.current = true;
@@ -183,9 +189,10 @@ export default function LeadsView() {
       const rest = new URLSearchParams(searchParams.toString());
       rest.delete('open');
       rest.delete('fresh');
+      rest.delete('tab');
       router.replace(rest.toString() ? `${pathname}?${rest}` : pathname);
     }
-  }, [loading, leads, searchParams, router, pathname]);
+  }, [loading, leads, searchParams, router, pathname, showLead, showTodo]);
 
   /** Writes the view and filters to the URL, keeping anything else in it. */
   const writeQuery = useCallback(
@@ -273,8 +280,10 @@ export default function LeadsView() {
       // The top contender star (2026-11-18): saved on the lead, so it survives a reload and a move,
       // and in its trail (PATCH records it).
       onToggleStar: () => patch(lead.id, { starred: !lead.starred }),
+      // The starred task on the card face opens the lead on its To do tab.
+      onOpenTodo: () => showTodo(lead.id),
     }),
-    [closes, signedUp, patch],
+    [closes, signedUp, patch, showTodo],
   );
 
   /**
@@ -460,20 +469,20 @@ export default function LeadsView() {
               // Grid stays Grid when filtered; with no filters it shows every lead.
               <div className="no-scrollbar h-full overflow-y-auto">
                 {shown.length > 0 ? (
-                  <LeadGrid leads={shown} onOpen={setOpenId} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
+                  <LeadGrid leads={shown} onOpen={showLead} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
                 ) : (
                   <p data-no-match="" className="py-16 text-center text-xs text-fg3">{FILTER_UI.none}</p>
                 )}
               </div>
             ) : narrow ? (
               <div className="no-scrollbar h-full overflow-y-auto">
-                <PhoneBoard leads={shown} onOpen={setOpenId} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
+                <PhoneBoard leads={shown} onOpen={showLead} onMoveTo={moveTo} extrasFor={extrasFor} lastSeenAt={lastSeenAt} />
               </div>
             ) : (
               // Kanban stays Kanban when filtered: only the matching cards, in their columns.
               <LeadBoard
                 leads={shown}
-                onOpen={setOpenId}
+                onOpen={showLead}
                 onPlace={patch}
                 onAskClose={setAskClose}
                 extrasFor={extrasFor}
@@ -502,7 +511,7 @@ export default function LeadsView() {
               <button type="button" onClick={() => setCallsOpen(false)} aria-label="Close" className="rounded p-1 text-fg3 hover:text-fg"><X size={16} /></button>
             </div>
             <div className="no-scrollbar flex-1 overflow-y-auto p-4">
-              <CallsTab calls={calls} onOpenLead={(id) => { setCallsOpen(false); setOpenId(id); }} />
+              <CallsTab calls={calls} onOpenLead={(id) => { setCallsOpen(false); showLead(id); }} />
             </div>
           </div>
         </div>
@@ -521,12 +530,14 @@ export default function LeadsView() {
       {openLead && (
         <LeadModal
           lead={openLead}
+          initialTab={openTab}
           call={openCall}
           siteUrl={siteUrl}
           startEditing={freshId === openLead.id ? 'businessName' : undefined}
           canResumeClose={resumable.includes(openLead.id) && openLead.stage !== 'client'}
           onClose={() => {
             setOpenId(null);
+            setOpenTab(undefined);
             setFreshId(null);
           }}
           // A sales-tool field may be null to clear it (websiteUrl, mainTown), which the lead type

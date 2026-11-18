@@ -47,11 +47,14 @@ test('the Website line follows the card\'s website field, both states, and an ed
   assert.equal(line(face(before)), 'No website');
   assert.equal(line(face(after)), 'Website');
   assert.equal(hasWebsite({ websiteUrl: 'x' }), true);
-  // Under the plan and the star, in the card's top right corner.
+  // The face as reorganised on 2026-11-18 (mockup approved): the star right after the business name;
+  // bottom right, the Website line directly over the plan.
   const html = face(lead({ websiteUrl: 'https://a.example' }), { onToggleStar: () => {} });
-  const corner = html.slice(html.indexOf('data-card-corner'));
-  assert.ok(corner.indexOf('Growth') < corner.indexOf('data-star') && corner.indexOf('data-star') < corner.indexOf('data-website-line'),
-    'plan, then the star, then the Website line');
+  const name = html.indexOf('>Sample Roofing Co</span>');
+  assert.ok(name > 0 && html.indexOf('data-star') > name && html.indexOf('data-star') < html.indexOf('</h3>'), 'the star right after the name');
+  const plan = html.slice(html.indexOf('data-card-plan'));
+  assert.ok(plan.indexOf('data-website-line') >= 0 && plan.indexOf('data-website-line') < plan.indexOf('Growth'), 'Website over the plan');
+  assert.ok(html.indexOf('data-card-plan') > html.indexOf('data-card-corner'), 'at the bottom, after the top row');
 });
 
 test('the star: an outline when off, filled when on, a pressed toggle named "Top contender"', () => {

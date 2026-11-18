@@ -9,7 +9,8 @@
  *
  * CLIENT-SAFE: pure, no I/O.
  */
-import type { LeadSocialPage, QueuedLead } from './leadTypes';
+import type { LeadSocialPage, LeadTask, QueuedLead } from './leadTypes';
+import type { TaskOp } from './leadTasks';
 import { LEAD_LABEL } from './lead-meta';
 import { SOCIAL_PLATFORM_LABEL } from './leadSocialPages';
 import { colorPresetById } from '@/data/palette-presets';
@@ -45,7 +46,29 @@ export const ACTIVITY_TEXT = {
   previewImageUploaded: (size: string) => `Photo uploaded for the preview (${size})`,
   // The client's build intake added the website the card didn't have (lib/intakeWebsite.ts).
   websiteFromIntake: (url: string) => `Website added from the client intake: ${url}`,
+  // The To do tab's tasks (2026-11-18, lib/leadTasks.ts), approved word for word.
+  taskAdded: (task: string) => `Task added: ${task}`,
+  taskEdited: (before: string, after: string) => `Task edited: "${before}" to "${after}"`,
+  taskDeleted: (task: string) => `Task deleted: ${task}`,
+  taskChecked: (task: string) => `Task checked off: ${task}`,
+  taskReopened: (task: string) => `Task reopened: ${task}`,
+  taskStarred: (task: string) => `Task starred: ${task}`,
+  taskUnstarred: (task: string) => `Task unstarred: ${task}`,
 } as const;
+
+/** The trail line for one To do change, or null when it changed nothing (lib/leadTasks.ts applyTaskOp). */
+export function taskActivity(op: TaskOp['kind'], before: LeadTask | null, after: LeadTask | null): ActivityEntry | null {
+  const line = (text: string): ActivityEntry => ({ kind: 'task', text });
+  if (op === 'add') return after ? line(ACTIVITY_TEXT.taskAdded(after.text)) : null;
+  if (op === 'delete') return before ? line(ACTIVITY_TEXT.taskDeleted(before.text)) : null;
+  if (!before || !after) return null;
+  if (op === 'edit') return before.text !== after.text ? line(ACTIVITY_TEXT.taskEdited(before.text, after.text)) : null;
+  if (op === 'check') return !before.doneAt && after.doneAt ? line(ACTIVITY_TEXT.taskChecked(after.text)) : null;
+  if (op === 'uncheck') return before.doneAt && !after.doneAt ? line(ACTIVITY_TEXT.taskReopened(after.text)) : null;
+  if (op === 'star') return !before.starred && after.starred ? line(ACTIVITY_TEXT.taskStarred(after.text)) : null;
+  if (op === 'unstar') return before.starred && !after.starred ? line(ACTIVITY_TEXT.taskUnstarred(after.text)) : null;
+  return null;
+}
 
 /** The existing "{Field} corrected" line, for any field with a before and an after. */
 export function corrected(label: string, before: unknown, after: unknown): ActivityEntry | null {
