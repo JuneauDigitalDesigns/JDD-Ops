@@ -5,8 +5,11 @@
 // the site"). A floating X at the top right, Esc and the browser's Back close it.
 //
 // Rendered in the browser from the trade's template by the Studio's own pieces: the template's
-// composition (vertical-templates.tsx), composePage and the catalog (categories.tsx), inside a
-// PreviewFrame iframe as wide as the window, so the template's breakpoints answer to it. The
+// composition (vertical-templates.tsx), the catalog (categories.tsx) and pageNodes (page-nodes.tsx,
+// the page as the export writes it, wrappers and all, so the nav pins and sections reveal as on the
+// live site), inside a PreviewFrame iframe as wide as the window, so the template's breakpoints
+// answer to it. Nothing here copies or overrides a template component (test/preview-wiring.test.mjs);
+// the preview's own parts are layers over the frame. The
 // content is lib/lead-preview.ts's: the lead's real facts, photos and reviews, template
 // placeholders everywhere else. Nothing here is saved, exported or carried over, except the Colors
 // drawer's pick, which is saved on the lead and carries over on conversion (D4, 2026-11-15).
@@ -21,12 +24,12 @@
 // and has no mock page. Every link is a fresh page, as on the live site, so an open phone menu
 // closes even on a link to the page it is on. tel:, mailto:, outside links and forms do nothing.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '@phosphor-icons/react';
 import PreviewFrame from '@/app/c/[slug]/build/PreviewFrame';
 import { buildCategories } from '@/app/c/[slug]/build/categories';
-import { composePage } from '@/app/c/[slug]/build/compose-page';
+import { pageNodes } from '@/app/c/[slug]/build/page-nodes';
 import { verticalServicePage, verticalTemplateFor } from '@/app/c/[slug]/build/vertical-templates';
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { buildLeadPreview } from '@/lib/lead-preview';
@@ -177,7 +180,7 @@ export default function LeadSitePreview({
   // The computer Areas menu: the Areas page's own list (main city home, each other town its page).
   const areasMenuTowns = useMemo(() => areasIndex(content), [content]);
 
-  const nodes = useMemo(() => (page && comp ? composePage(page, comp.chrome, categories, content) : []), [page, comp, categories, content]);
+  const nodes = useMemo(() => (page && comp ? pageNodes(page, comp.chrome, categories, content) : []), [page, comp, categories, content]);
 
   // Esc closes, before the sales tool or the lead card see it. The site runs in its own frame, and
   // after a click in it the focus is the frame's body, so the frame's window listens too: the
@@ -378,7 +381,10 @@ export default function LeadSitePreview({
         onSubmitCapture={(e) => e.preventDefault()}
         className="relative min-h-screen bg-bg font-sans text-ink"
       >
-        {nodes.map((n) => <div key={`${visit}-${page?.route ?? ''}-${n.key}`}>{n.node}</div>)}
+        {/* No element of the preview's own around a section: pageNodes wraps one only as the
+            export does, so the template's sticky nav pins to the page. The key still changes on
+            every visit, so each link draws the page anew. */}
+        {nodes.map((n) => <Fragment key={`${visit}-${n.key}`}>{n.node}</Fragment>)}
         {areasMenu && (
           <div
             data-lp-areas=""

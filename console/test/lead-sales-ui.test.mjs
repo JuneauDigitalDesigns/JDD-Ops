@@ -278,7 +278,9 @@ test('the main town goes Home from the computer Areas menu, as from the Areas pa
 test('every link in the preview is a fresh page, so the phone menu closes on the page it is on', () => {
   const preview = read('components/leads/preview/LeadSitePreview.tsx');
   assert.match(preview, /setVisit\(\(v\) => v \+ 1\)/);
-  assert.match(preview, /key=\{`\$\{visit\}-\$\{page\?\.route \?\? ''\}-\$\{n\.key\}`\}/);
+  // Each section's key carries the visit; pageNodes' own key starts with the page's route.
+  assert.match(preview, /key=\{`\$\{visit\}-\$\{n\.key\}`\}/);
+  assert.match(read('app/c/[slug]/build/page-nodes.tsx'), /key: `\$\{page\.route\}-\$\{ref\.categoryId\}-\$\{i\}`/);
 });
 
 // Xander, 2026-11-15: "This is not really supposed to be a mock-up view, but rather just an example
