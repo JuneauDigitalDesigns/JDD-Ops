@@ -5,7 +5,9 @@
 //
 // With a logo, the box is a light tile holding it: the same height and corners as the template's own
 // box, widening for a wide wordmark up to three times its height, never more, so the name keeps its
-// room. The tile is white on purpose, not a palette token: most logos are drawn for a white ground,
+// room. When a nav runs short of width the tile is what gives way (Xander, 2026-11-19: the name
+// "pushed and squeezed together" beside a logo): it narrows, down to its square, and the logo
+// shrinks inside it, so the business name stays on one line beside it. The tile is white on purpose, not a palette token: most logos are drawn for a white ground,
 // and straight on a dark footer (or a dark nav a client picks) they disappear. alt="" because the
 // business name sits right beside it as text. Without a logo, the template's own box (`fallback`)
 // renders exactly as before.
@@ -21,11 +23,11 @@ import { legalName, logoUrl } from '@/lib/brandChrome';
 
 const SIZE = {
   // 36px box (h-9), as most navs and every footer draw it.
-  md: { tile: 'h-9 min-w-[36px] max-w-[108px]', img: 'h-[30px] max-w-[102px]' },
+  md: { tile: 'h-9 min-w-[36px] max-w-[108px]', img: 'h-[30px]' },
   // 32px on a phone, 36px from md: Plumbing's and Roofing's navs.
   sm: {
     tile: 'h-8 min-w-[32px] max-w-[96px] md:h-9 md:min-w-[36px] md:max-w-[108px]',
-    img: 'h-[26px] max-w-[90px] md:h-[30px] md:max-w-[102px]',
+    img: 'h-[26px] md:h-[30px]',
   },
 } as const;
 
@@ -49,8 +51,8 @@ export function BrandBox({
   if (!logo) return <>{fallback}</>;
   const s = SIZE[size];
   return (
-    <span className={`grid shrink-0 place-items-center overflow-hidden bg-white p-[3px] ${s.tile} ${radius} ${ring ? 'ring-1 ring-inset ring-rule' : ''}`}>
-      <img src={imageAt(logo, 640)} alt="" className={`block w-auto object-contain ${s.img}`} />
+    <span className={`grid shrink grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden bg-white p-[3px] ${s.tile} ${radius} ${ring ? 'ring-1 ring-inset ring-rule' : ''}`}>
+      <img src={imageAt(logo, 640)} alt="" className={`block w-auto max-w-full object-contain ${s.img}`} />
     </span>
   );
 }
