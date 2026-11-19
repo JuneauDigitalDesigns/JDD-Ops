@@ -49,6 +49,7 @@ import { areaPageRefs } from '@/app/c/[slug]/build/area-page-sync';
 import { remapFooterCols } from '@/app/c/[slug]/build/nav-targets';
 import { footerColumns } from '@/lib/serviceLinks';
 import { withDisplayPhone } from '@/lib/displayPhone';
+import { withShippedPhone, shippedPhoneStep } from '@/lib/shippedPhone';
 import { CONTENT as SEED_CONTENT, type SiteContent } from '@/data/site';
 import { buildPageSeo, businessNode, type PageSeo, type SeoPageRef } from '@/lib/pageSeo';
 import { scoreSite } from '@/lib/scorePage';
@@ -414,7 +415,7 @@ export async function POST(req: Request) {
          *  withoutSampleReviews: every branch's site.ts goes through it (lib/placeholderCanonical.ts).
          *  An enterprise intake has a canonical per site and this repo is one of them, so only a
          *  single-site intake is read. */
-        const { loadIntake } = await import('@/lib/intake');
+        const { loadIntake, readEnvLocal } = await import('@/lib/intake');
         const intake = await loadIntake(resolve(repoRoot, 'clients', slug, 'site.ts')).catch(() => null);
         const intakeCanonical = intake?.sites?.length === 1 ? intake.sites[0]?.seo?.canonical ?? null : null;
         const withRealCanonical = (c: SiteContent): SiteContent => {
@@ -422,6 +423,23 @@ export async function POST(req: Request) {
           if (removed) step(`Removed the placeholder canonical URL ${removed}. This site ships no canonical until a real one is set.`);
           const { content: out, replaced } = applyIntakeCanonical(stripped, intakeCanonical);
           if (replaced) step(`Using the canonical URL from the client's site.ts (${replaced.to}) rather than the Studio's (${replaced.from || 'none'}).`);
+          return out;
+        };
+
+        /** Copy quotes the number this site ships, never an old one of the client's (lib/shippedPhone.ts).
+         *  On _e2e_test_starter the copy said "Call (207) 318-1838", the owner's line, while the site
+         *  shipped the receptionist's number: refused by the SEO check, and a straight line past the
+         *  receptionist had it not been. Applied after the provisioned overlay and the identity strip,
+         *  so brand.phone is final. The old numbers: the Studio's before the overlay, the intake's,
+         *  and the line /api/voice forwards to (CLIENT_FORWARD_PHONE), the owner's own. Same gate as
+         *  withoutSampleReviews: every branch's site.ts goes through it, before the SEO check. */
+        const intakeBrand = intake?.sites?.length === 1 ? intake.sites[0]?.brand ?? null : null;
+        const forwardPhone = readEnvLocal(resolve(repoRoot, 'clients', slug)).CLIENT_FORWARD_PHONE ?? '';
+        const oldPhones = [content?.brand?.phone, content?.brand?.phoneHref, intakeBrand?.phone, forwardPhone];
+        const withShippedPhoneInCopy = (c: SiteContent): SiteContent => {
+          const { content: out, replaced } = withShippedPhone(c, oldPhones);
+          const line = shippedPhoneStep(replaced, out.brand?.phone ?? '');
+          if (line) step(line);
           return out;
         };
 
@@ -593,7 +611,7 @@ export async function POST(req: Request) {
               `Warning: ${missing.length} uploaded image(s) are no longer staged in console/.uploads (${missing.slice(0, 3).join(', ')}) — those slots fall back to placeholder photography.`,
             );
           }
-          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(resolved, vertical, step)))))));
+          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(resolved, vertical, step))))))));
           // A staged photo the pipeline couldn't encode is never copied in raw (Xander 2026-11-12).
           const unprocessed = stagedRefsIn(shipped);
           if (unprocessed.length > 0) {
@@ -620,14 +638,14 @@ export async function POST(req: Request) {
            * `content` — so no shipped client site carried this. It is reachable by any direct
            * API call, which is exactly how the vertical-templates-v1 R6 acceptances drove it.
            */
-          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step)))))));
+          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step))))))));
           if (!passesSeo(shipped)) return;
           writeSiteContent(repoRoot, slug, shipped);
         } else {
           // Seeds the repo from the studio's preview CONTENT. Takes the same overlay as the
           // other two branches — a preset's placeholder phone would otherwise overwrite a
           // provisioned one just as readily as an edited payload's.
-          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withoutPresetIdentity(preserveProvisioned(SEED_CONTENT)))));
+          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(SEED_CONTENT))))));
           if (!passesSeo(shipped)) return;
           copySiteData(repoRoot, slug, () => shipped);
         }
