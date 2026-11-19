@@ -36,7 +36,8 @@ export const PLACE_PATH: Record<PhotoPlaceId, string> = {
  *  components' own `consumes` by the test. Service photos have no entry: service pages show them. */
 export const SECTIONS_SHOWING: Record<Exclude<PhotoPlaceId, 'services'>, readonly string[]> = {
   hero: ['DetailHero', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'PlumbingHero', 'RoofingFinalCta', 'RoofingHero', 'WashHero', 'WashPageHeader'],
-  logo: ['DetailFooter', 'DetailNav', 'FooterColumns', 'HvacFooter', 'HvacNav', 'LawnFooter', 'LawnNav', 'NavEmergencyBar', 'NavMinimal', 'PlumbingFooter', 'PlumbingNav', 'RoofingFooter', 'RoofingNav', 'WashFooter', 'WashNav'],
+  // The logo is the footer's wordmark since 2026-11-19; the navs show the monogram (images.nav.logoImage).
+  logo: ['DetailFooter', 'FooterColumns', 'HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'WashFooter'],
   about: ['AboutFeature', 'HvacAbout', 'WashAbout'],
   reviews: ['DetailReviews', 'LawnReviews', 'TestimonialsGrid'],
 };

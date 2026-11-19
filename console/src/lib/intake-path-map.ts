@@ -32,7 +32,9 @@ export interface IntakeFieldMapping {
  */
 const FORM_PATH_MAP: Record<string, string | null> = {
   'business.industry': null,
+  // The wordmark (the footer's) and, since @jdd/schema v1.42.0, the monogram (the nav's).
   'branding.logo': 'images.footer.logoImage',
+  'branding.monogram': 'images.nav.logoImage',
   // Intake › Photos sets the hero (2026-11-19). It used to be unmappable, with a note pointing at a
   // Studio image picker that was deleted with the brand panes (054435d).
   'images.hero': 'images.hero.slides',

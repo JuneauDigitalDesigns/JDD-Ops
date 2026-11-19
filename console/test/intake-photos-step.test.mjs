@@ -217,7 +217,7 @@ test('nothing writes a photo the client didn\'t give', () => {
   // The upload says which field it is for, so the logo alone may be an SVG (the route's rule).
   assert.match(step, /fd\.append\('path', path\);/);
   assert.equal(PLACE_PATH.logo, 'images.footer.logoImage');
-  assert.match(read('src/app/api/build/upload/route.ts'), /allowSvg: form\.get\('path'\) === 'images\.footer\.logoImage'/);
+  assert.match(read('src/app/api/build/upload/route.ts'), /SVG_LOGO_PATHS = new Set\(\['images\.nav\.logoImage', 'images\.footer\.logoImage'\]\)/);
 });
 
 test("the five words for states the mockup doesn't draw, as approved (S1 to S5)", () => {

@@ -5,8 +5,9 @@
 // with a 300x90 logo and "Autobridge Car Detailing": car detailing and plumbing wrapped at 1024 to
 // 1440px, HVAC at 1024px.
 //
-// Now the logo tile gives way (narrowing to its square, the logo shrinking inside it) and every trade
-// nav keeps the name on one line from lg up. On a phone the name may still wrap.
+// Every trade nav keeps the name on one line from lg up; on a phone the name may still wrap. #207 also
+// let the logo tile narrow, which only shrank the wordmark: Xander's answer (same day) was a separate
+// monogram for the nav, at the nav's box height and never shrinking (nav-monogram-footer-wordmark.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -17,17 +18,17 @@ import { BrandBox } from '../src/lib/BrandBox.tsx';
 globalThis.React = React;
 const read = (rel) => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8');
 
-test('the logo tile gives way before the name: it can narrow, and the logo shrinks inside it', () => {
+test("the nav's mark is the monogram at a fixed height, never a wordmark squeezed to fit", () => {
   const html = renderToStaticMarkup(React.createElement(BrandBox, {
-    content: { images: { footer: { logoImage: '/img/l000000000000001' } } },
-    fallback: null,
+    content: { images: { nav: { logoImage: '/img/m000000000000001' }, footer: { logoImage: '/img/l000000000000001' } } },
+    mark: 'monogram',
     radius: 'rounded-[8px]',
   }));
+  assert.ok(!html.includes('/img/l0000'), 'the wordmark');
   const tile = html.match(/^<span class="([^"]*)"/)[1].split(/\s+/);
-  assert.ok(tile.includes('shrink') && !tile.includes('shrink-0'), tile.join(' '));
-  assert.ok(tile.some((c) => /^min-w-\[3\dpx\]$/.test(c)), 'it stops at its square');
+  assert.ok(tile.includes('shrink-0') && tile.includes('h-9') && tile.includes('min-w-[36px]'), tile.join(' '));
   const img = html.match(/<img [^>]*class="([^"]*)"/)[1].split(/\s+/);
-  assert.ok(img.includes('max-w-full') && img.includes('object-contain'), img.join(' '));
+  assert.ok(img.includes('object-contain') && img.includes('h-[30px]') && img.includes('max-w-[90px]'), img.join(' '));
 });
 
 for (const v of ['Hvac', 'Roofing', 'Plumbing', 'Lawn', 'Detail', 'Wash']) {

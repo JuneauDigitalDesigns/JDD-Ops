@@ -53,7 +53,7 @@ test('every console upload goes through the check, and each place shows the refu
   const route = read('src/app/api/build/upload/route.ts');
   assert.match(route, /await checkUpload\(/, 'the one upload route checks the content');
   assert.ok(route.indexOf('checkUpload(') < route.indexOf('writeFileSync('), 'before anything is staged');
-  assert.match(route, /allowSvg: form\.get\('path'\) === 'images\.footer\.logoImage'/);
+  assert.match(route, /SVG_LOGO_PATHS = new Set\(\['images\.nav\.logoImage', 'images\.footer\.logoImage'\]\)/);
   for (const f of ['src/components/wizard/intake/ServicesStep.tsx', 'src/components/fields/index.tsx', 'src/app/c/[slug]/build/brand/ImageTile.tsx']) {
     const src = read(f);
     assert.match(src, /setUploadError\(d\.error/, `${f}: the route's error is shown, not dropped`);

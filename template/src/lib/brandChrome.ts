@@ -19,9 +19,26 @@ type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-/** The client's logo (the intake's `branding.logo`, the Brand drawer's Logo tile), or ''. */
+/**
+ * The client's WORDMARK, the footer's logo (the intake's `branding.logo`), or ''. Before @jdd/schema
+ * v1.42.0 this was the one logo every nav and footer drew; a site made then keeps it here.
+ */
 export function logoUrl(content: unknown): string {
   return str(obj(obj(obj(content).images).footer).logoImage);
+}
+
+/**
+ * The client's MONOGRAM, the nav's square mark (the intake's `branding.monogram`, @jdd/schema
+ * v1.42.0), or ''. Never the wordmark: with no monogram the nav shows the name alone (Xander,
+ * 2026-11-19).
+ */
+export function monogramUrl(content: unknown): string {
+  return str(obj(obj(obj(content).images).nav).logoImage);
+}
+
+/** The business name, as the wordmark's alt text. */
+export function businessName(content: unknown): string {
+  return str(obj(obj(content).brand).name);
 }
 
 /** The name the copyright line carries, with its edit path: the legal name, else the business name. */

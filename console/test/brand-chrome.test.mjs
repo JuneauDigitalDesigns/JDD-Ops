@@ -71,26 +71,24 @@ async function render(category, name, content) {
 
 // ── F-D2: the logo ─────────────────────────────────────────────────────────────
 
-test('every nav and footer shows the intake logo in its brand box, through the local-image pipeline', async () => {
+// Since 2026-11-19 the one logo is two (nav-monogram-footer-wordmark.test.mjs): the intake logo is
+// the footer's wordmark, and the nav shows the monogram or the name alone.
+test('every footer shows the intake logo, through the local-image pipeline, and no nav does', async () => {
   // FooterMinimal is a one-line footer with no brand mark, so it has no box to fill.
-  for (const [cat, names] of [['nav', NAVS], ['footer', COLUMN_FOOTERS]]) {
-    for (const name of names) {
-      const html = await render(cat, name, tracewell());
-      assert.ok(html.includes(`src="${LOGO}-640.webp"`), `${name}: the logo is not shown (or not as a file the pipeline wrote)`);
-      // It sits beside the name, which is already text: decorative, so the name isn't read twice.
-      assert.match(html, new RegExp(`<img[^>]*alt=""[^>]*src="${LOGO}-640\\.webp"|<img[^>]*src="${LOGO}-640\\.webp"[^>]*alt=""`), `${name}: logo needs alt=""`);
-    }
+  for (const name of COLUMN_FOOTERS) {
+    const html = await render('footer', name, tracewell());
+    assert.ok(html.includes(`src="${LOGO}-640.webp"`), `${name}: the logo is not shown (or not as a file the pipeline wrote)`);
+  }
+  for (const name of NAVS) {
+    assert.ok(!(await render('nav', name, tracewell())).includes(LOGO), `${name}: the wordmark is in the nav`);
   }
 });
 
-test('with no logo, the vertical templates keep today\'s box and nothing points at an image', async () => {
+test('with no logo, nothing points at an image', async () => {
   for (const v of VERTICAL) {
     for (const [cat, name] of [['nav', `${v}Nav`], ['footer', `${v}Footer`]]) {
       const html = await render(cat, name, tracewell({ logo: '' }));
       assert.doesNotMatch(html, /<img/, `${name}: an image with no logo`);
-      // Pressure washing's mark is a plain accent square with the lime clean line (approved 2026-11-18),
-      // so it carries data-brand-mark rather than a gradient.
-      assert.match(html, /accent-bar|linear-gradient|data-brand-mark/, `${name}: the fallback box is gone`);
     }
   }
 });
@@ -103,6 +101,7 @@ test('logoUrl reads the one field the intake writes and the Brand drawer edits',
   // The intake's branding.logo lands on this path (intake-path-map.ts), which the pipeline localizes.
   assert.match(read(path.join(CONSOLE, 'src/lib/intake-path-map.ts')), /'branding\.logo': 'images\.footer\.logoImage'/);
   assert.match(read(path.join(CONSOLE, 'src/lib/image-pipeline.ts')), /isLogo: true, get: \(\) => imgs\.footer\.logoImage/);
+  assert.match(read(path.join(CONSOLE, 'src/lib/intake-path-map.ts')), /'branding\.monogram': 'images\.nav\.logoImage'/);
 });
 
 // ── F-D4: the copyright line ───────────────────────────────────────────────────

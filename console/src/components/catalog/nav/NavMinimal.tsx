@@ -26,7 +26,7 @@ export const meta = {
   id: 'nav-minimal',
   category: 'nav',
   label: 'Nav / Standard',
-  consumes: ['images.footer.logoImage', 'nav', 'hero.cta', 'brand.name', 'brand.phone', 'brand.phoneHref'],
+  consumes: ['images.nav.logoImage', 'nav', 'hero.cta', 'brand.name', 'brand.phone', 'brand.phoneHref'],
   sharedDeps: ['@/lib/BrandBox', 'framer-motion', '@phosphor-icons/react', '@/lib/useScrolled', '@/lib/skins', '@/lib/motion'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
@@ -73,7 +73,7 @@ export default function NavMinimal({
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-6">
         <a href={homeHref} className={`flex min-w-0 items-center gap-2.5 font-heading text-lg font-bold ${s.heading}`}>
-          <BrandBox content={content} radius="rounded-md" ring fallback={null} />
+          <BrandBox content={content} mark="monogram" radius="rounded-md" ring />
           <E p="brand.name">{brand.name}</E>
         </a>
 

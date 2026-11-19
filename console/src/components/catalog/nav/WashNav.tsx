@@ -23,22 +23,13 @@ export const meta = {
   id: 'wash-nav',
   category: 'nav',
   label: 'Pressure Washing / Nav',
-  consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
+  consumes: ['images.nav.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
   sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
 const isServices = (href: string) => href === '/services';
-
-/** The fallback mark: a teal tile with the lime clean line through it. */
-function Mark() {
-  return (
-    <span data-brand-mark="" className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[9px] bg-accent" aria-hidden="true">
-      <span className="h-[3px] w-[18px] bg-[color:var(--accent-2)] [transform:skewX(-24deg)_rotate(-18deg)]" />
-    </span>
-  );
-}
 
 export default function WashNav({
   content = CONTENT,
@@ -78,7 +69,7 @@ export default function WashNav({
     >
       <div className="mx-auto flex h-[64px] max-w-[1120px] items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[72px]">
         <a href="/" className="flex min-w-0 items-center gap-[11px]">
-          <BrandBox content={content} radius="rounded-[9px]" ring fallback={<Mark />} />
+          <BrandBox content={content} mark="monogram" radius="rounded-[9px]" ring />
           <span className="min-w-0 font-heading text-[18px] font-bold leading-none tracking-[-0.016em] text-ink md:text-[20px] lg:shrink-0 lg:whitespace-nowrap">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
