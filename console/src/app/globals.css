@@ -17,8 +17,14 @@
    The /build CLIENT preview is a separate world: it keeps its own palette
    (.studio-chrome + paletteVars), so a client's site — including a dark one —
    renders true regardless of this chrome.
+
+   `.onboard-chrome` takes this same block. Build's Onboard step (the runbook)
+   sits inside the build layout's .studio-chrome, which swaps --accent, --bg,
+   --rule and the rest for the client's palette; re-declaring them here puts the
+   runbook back on the console's own, from this one definition.
    ──────────────────────────────────────────────────────────────────────── */
-:root {
+:root,
+.onboard-chrome {
   --bg: #f4ecd8;
   --bg-deep: #ddd0b3;
   --surface: rgba(20, 18, 12, 0.04);
@@ -154,7 +160,11 @@
     --heading-tracking: normal;
     --heading-line-height: 1.15;
   }
-  .studio-chrome :where(h1, h2, h3, h4, h5, h6) {
+  /* Not inside Build's Onboard step: the runbook keeps the console's heading base above. The
+     exclusion sits in :where() so the rule keeps the specificity of one class: Tailwind's
+     @layer is not a CSS cascade layer, so a bare :not() here outranked utilities like
+     .font-display and restyled the Intake's headings. */
+  .studio-chrome :where(h1, h2, h3, h4, h5, h6):where(:not(.onboard-chrome *)) {
     font-family: var(--font-heading);
     font-weight: var(--heading-weight);
     /* Driven by brand.typography via typographyVars(); the fallbacks preserve the previous

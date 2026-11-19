@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ArrowUUpLeft, ArrowUUpRight } from '@phosphor-icons/react';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -36,6 +37,12 @@ import { landingStepId } from '@/lib/intake-steps';
 import { createAutosaver, combineStatus, postJson, type Autosaver, type SaveStatus, type Send } from '@/lib/autosave';
 import type { ReviewDraft } from '@/lib/review-draft';
 import NavSlot from '@/components/NavSlot';
+import OnboardTool from '@/components/client/OnboardTool';
+import { useClient } from '@/components/client/ClientProvider';
+import {
+  BUILD_STEPS, INTAKE_STEP, STUDIO_STEP, ONBOARD_STEP, asksForOnboard, phaseFrom, onboardHref, siteStepHref, phaseHref, buildPills,
+  type BuildStepId, type SiteStepId,
+} from '@/lib/buildSteps';
 import { useHistory, type ContentSnapshot } from '@/lib/useContentHistory';
 import type { StudioReadBack } from '@/lib/studio-readback';
 import { startingBundle, draftBaseOf, DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
@@ -47,19 +54,12 @@ import { useHydrationGate } from '@/lib/hydrationGate';
 const DEFAULT_VERTICAL: VerticalId = VERTICALS[0].id;
 const bundleKey = (slug: string) => `jdd-wizard:${slug}`;
 
-// Two steps. Build and Finalize were merged into one Studio — composing the page and
-// editing it are the same activity, and the old split meant assembling blind then
-// discovering the result. "Client" later went the same way for the same reason: the client
-// is chosen once at the root picker and pinned in the shell above, so asking again here was
-// a step that only restated something already decided.
-const STEPS = [
-  { id: 'intake', label: 'Intake' },
-  { id: 'studio', label: 'Studio' },
-] as const;
-type StepId = (typeof STEPS)[number]['id'];
-
-/** Index of the Studio step. Derived, so it can't drift out of range if STEPS changes again. */
-const STUDIO_STEP = STEPS.length - 1;
+// Three steps: Intake, Studio, Onboard (lib/buildSteps.ts). Build and Finalize were merged into
+// one Studio — composing the page and editing it are the same activity, and the old split meant
+// assembling blind then discovering the result. "Client" later went the same way for the same
+// reason: the client is chosen once at the root picker and pinned in the shell above, so asking
+// again here was a step that only restated something already decided. Onboard, the provisioning
+// runbook, was its own tool at /c/{slug}/onboard until 2026-11-18.
 
 /**
  * The full per-client wizard bundle persisted under jdd-wizard:{slug}.
@@ -237,9 +237,25 @@ export default function BuildWizard({
   // for a site that already shipped the answer is "the repo". You came here to change the
   // page, so start on the page. (The rail is forward-only, so landing on Intake would also
   // mean an extra click every single time.)
-  const [stepIndex, setStepIndex] = useState(exported ? STEPS.length - 1 : 0);
+  //
+  // Onboard is the one step held in the URL (?step=onboard), so a link, a reload and the
+  // browser's Back button land on it. Intake or Studio stays state: `siteIndex` is where Build
+  // is, or was before Onboard, and coming back from Onboard returns there.
+  const [siteIndex, setSiteIndex] = useState(exported ? STUDIO_STEP : INTAKE_STEP);
+  const { tools } = useClient();
+  const pathname = usePathname() ?? `/c/${slug}/build`;
+  const searchParams = useSearchParams();
+  const onOnboard = tools.onboard.enabled && asksForOnboard(searchParams);
+  const stepIndex = onOnboard ? ONBOARD_STEP : siteIndex;
+  const step: BuildStepId = BUILD_STEPS[stepIndex].id;
+  const siteStep = BUILD_STEPS[siteIndex].id as SiteStepId;
+  // Slide direction follows the step, wherever the change came from (a pill, a link, Back).
   const [dir, setDir] = useState(1);
-  const step: StepId = STEPS[stepIndex].id;
+  const [shownIndex, setShownIndex] = useState(stepIndex);
+  if (shownIndex !== stepIndex) {
+    setShownIndex(stepIndex);
+    setDir(stepIndex > shownIndex ? 1 : -1);
+  }
 
   // ── Content layer ───────────────────────────────────────────────────────────
   const [vertical, setVertical] = useState<VerticalId>(DEFAULT_VERTICAL);
@@ -907,61 +923,76 @@ export default function BuildWizard({
   }, [slug]);
 
   // ── Navigation ───────────────────────────────────────────────────────────
+  // Entering or leaving Onboard is a history entry (pushState, which Next's router follows), so
+  // Back returns to the step you came from, as it did when Onboard was its own route.
   function go(nextIndex: number) {
-    if (nextIndex < 0 || nextIndex > STEPS.length - 1) return;
-    setDir(nextIndex > stepIndex ? 1 : -1);
-    setStepIndex(nextIndex);
+    if (nextIndex < 0 || nextIndex > BUILD_STEPS.length - 1 || nextIndex === stepIndex) return;
+    if (nextIndex === ONBOARD_STEP) {
+      if (tools.onboard.enabled) window.history.pushState(null, '', onboardHref(slug, searchParams));
+      return;
+    }
+    setSiteIndex(nextIndex);
+    if (onOnboard) window.history.pushState(null, '', siteStepHref(pathname, searchParams));
   }
+  // The runbook's phase, kept in the URL so a reload stays on it.
+  const showPhase = useCallback((phaseId: string) => {
+    window.history.replaceState(null, '', phaseHref(window.location.pathname, new URLSearchParams(window.location.search), phaseId));
+  }, []);
 
   const variants = stepVariants(reduce);
 
   // The step pills, defined once and rendered in exactly one place per step: the ToolBar strip
-  // on Intake (via NavSlot) or the PageStudio toolbar on Studio (via the stepNav prop). Only one
-  // branch mounts at a time because `step` is one value, so there is no duplicate-key risk.
+  // on Intake and Onboard (via NavSlot) or the PageStudio toolbar on Studio (via the stepNav
+  // prop). Only one branch mounts at a time because `step` is one value, so there is no
+  // duplicate-key risk. What each pill shows and opens is buildPills (lib/buildSteps.ts).
+  const pills = buildPills({ active: step, siteStep, onboard: tools.onboard });
   const stepNav = (
-    <div className="flex shrink-0 items-center gap-1.5">
-      {STEPS.map((s, i) => {
-        const state = i === stepIndex ? 'active' : i < stepIndex ? 'done' : 'todo';
-        return (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => i < stepIndex && go(i)}
-            disabled={i > stepIndex}
+    <div className="flex shrink-0 items-center gap-1.5" data-build-steps>
+      {pills.map((p, i) => (
+        <button
+          key={p.id}
+          type="button"
+          data-build-step={p.id}
+          aria-current={p.look === 'active' ? 'step' : undefined}
+          onClick={() => p.clickable && go(i)}
+          disabled={!p.clickable && p.look !== 'active'}
+          title={p.title}
+          className={[
+            'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+            p.look === 'active'
+              ? 'bg-accent text-[var(--accent-ink)]'
+              : p.look === 'done'
+              ? 'text-accent hover:bg-surface'
+              : p.look === 'open'
+              ? 'text-fg2 hover:bg-surface hover:text-fg'
+              : 'cursor-default text-fg3/60',
+          ].join(' ')}
+        >
+          <span
             className={[
-              'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-              state === 'active'
+              'flex h-4 w-4 items-center justify-center rounded-full text-2xs',
+              p.look === 'active'
+                ? 'bg-[var(--accent-ink)] text-accent'
+                : p.look === 'done'
                 ? 'bg-accent text-[var(--accent-ink)]'
-                : state === 'done'
-                ? 'text-accent hover:bg-surface'
-                : 'cursor-default text-fg3/60',
+                : 'border border-current',
             ].join(' ')}
           >
-            <span
-              className={[
-                'flex h-4 w-4 items-center justify-center rounded-full text-2xs',
-                state === 'active'
-                  ? 'bg-[var(--accent-ink)] text-accent'
-                  : state === 'done'
-                  ? 'bg-accent text-[var(--accent-ink)]'
-                  : 'border border-current',
-              ].join(' ')}
-            >
-              {state === 'done' ? <Check size={9} weight="bold" /> : i + 1}
-            </span>
-            {s.label}
-          </button>
-        );
-      })}
+            {p.look === 'done' ? <Check size={9} weight="bold" /> : i + 1}
+          </span>
+          {p.label}
+        </button>
+      ))}
     </div>
   );
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-uiCanvas">
-      {/* The two step pills (Intake · Studio). On the Intake step they render in the ToolBar
-          strip (below); on the Studio step they are handed to PageStudio and render inline in
-          its toolbar, so the 40px strip collapses and the preview gets that height back. */}
+      {/* The step pills (Intake · Studio · Onboard). On Intake and Onboard they render in the
+          ToolBar strip (below); on the Studio step they are handed to PageStudio and render inline
+          in its toolbar, so the 40px strip collapses and the preview gets that height back. */}
       <NavSlot>
+        {step === 'onboard' && stepNav}
         {step === 'intake' && (
           <>
             {stepNav}
@@ -1034,9 +1065,8 @@ export default function BuildWizard({
                   onSetGeneratedSection={setGeneratedSection}
                   onReplaceContent={replaceContent}
                   imported={imported}
-                  // go(2) was dead. STEPS has two entries and go() rejects anything past the
-                  // last index, so "Go to Studio" silently did nothing. Left over from when
-                  // picking a client was step 0.
+                  // By id, never a number: go(2) once did nothing, left over from when picking a
+                  // client was step 0, and 2 is now Onboard.
                   onDone={() => go(STUDIO_STEP)}
                   brief={brief}
                   onBriefChange={updateBrief}
@@ -1049,6 +1079,16 @@ export default function BuildWizard({
                   saveStatus={saveStatus}
                   onRetrySave={retrySave}
                 />
+              </div>
+            )}
+
+            {/* The runbook, unchanged, in its own chrome. .onboard-chrome re-asserts the console
+                tokens that .studio-chrome (the build layout) swaps for the client's palette
+                (globals.css), and the dotfield is the one /onboard had. */}
+            {step === 'onboard' && (
+              <div className="onboard-chrome relative h-full text-fg" data-onboard-step>
+                <div className="dotfield" aria-hidden />
+                <OnboardTool slug={slug} phase={phaseFrom(searchParams)} onPhaseChange={showPhase} />
               </div>
             )}
 

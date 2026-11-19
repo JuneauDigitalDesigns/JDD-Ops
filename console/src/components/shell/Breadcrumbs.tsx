@@ -27,7 +27,6 @@ const LABELS: Record<string, string> = {
   'sms-consent': 'SMS consent',
   setup: 'Setup',
   'go-live': 'Go live',
-  onboard: 'Onboard',
   orphans: 'Orphans',
   // `/c/[slug]` is the per-client shell — label its crumb "Clients" and point it at the roster.
   c: 'Clients',

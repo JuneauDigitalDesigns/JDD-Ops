@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MagnifyingGlass, Stack, ClipboardText, Wrench, CircleNotch } from '@phosphor-icons/react';
 import type { ClientContext } from '@/lib/types';
+import { toolHref } from '@/lib/buildSteps';
 
 /**
  * ⌘K — jump to any client, from anywhere.
@@ -127,7 +128,7 @@ export default function CommandPalette() {
   const go = useCallback(
     (ctx: ClientContext) => {
       setOpen(false);
-      router.push(tool ? `/c/${ctx.slug}/${tool}` : `/c/${ctx.slug}`);
+      router.push(tool ? toolHref(ctx.slug, tool) : `/c/${ctx.slug}`);
     },
     [router, tool],
   );

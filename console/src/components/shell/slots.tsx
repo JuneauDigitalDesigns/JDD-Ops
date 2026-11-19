@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
  * band and the tool band would race for first position and the bar would reorder itself
  * depending on which subtree hydrated first.
  *
- *   #console-tools-slot    NAVIGATE zone — the Build/Onboard/Manage/Account segmented
+ *   #console-tools-slot    NAVIGATE zone — the Build/Manage/Account segmented
  *                          control. Owned by /c/[slug]/layout. Empty on / and /leads.
  *   #console-readout-slot  CONTEXT zone — the muted, inert client readout. Same owner.
  *   #console-utility-slot  UTILITIES zone — route-scoped utilities that sit beside ⌘K and
@@ -38,7 +38,7 @@ function Slot({ id, children }: { id: string; children: React.ReactNode }) {
   return target ? createPortal(children, target) : null;
 }
 
-/** The Build/Onboard/Manage segmented control. Left zone, full contrast. */
+/** The Build/Manage/Account segmented control. Left zone, full contrast. */
 export function ToolsSlot({ children }: { children: React.ReactNode }) {
   return <Slot id="console-tools-slot">{children}</Slot>;
 }

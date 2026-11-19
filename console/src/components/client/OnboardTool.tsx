@@ -10,7 +10,9 @@ import OnboardWizard from '@/components/onboard/OnboardWizard';
 import WarnBanner from '@/components/shell/WarnBanner';
 
 /**
- * Hosts the runbook for ONE client — the client half of what RunbookApp used to be. The
+ * Hosts the runbook for ONE client — the client half of what RunbookApp used to be. Build's
+ * Onboard step renders it (lib/buildSteps.ts); it was the /c/{slug}/onboard page until
+ * 2026-11-18. The
  * cross-client roster it was fused to is now the root picker, which is the whole point:
  * the board answers "where is everything", this answers "what do I do next for this one".
  *
@@ -19,7 +21,14 @@ import WarnBanner from '@/components/shell/WarnBanner';
  * exactly the ClientContext + OpsConfig pair OnboardWizard wants; a second endpoint would be
  * a second thing to keep in step with it.
  */
-export default function OnboardTool({ slug }: { slug: string }) {
+export default function OnboardTool({
+  slug, phase, onPhaseChange,
+}: {
+  slug: string;
+  /** Build's `&phase=`: the runbook phase to open on. */
+  phase?: string | null;
+  onPhaseChange?: (phaseId: string) => void;
+}) {
   const [clients, setClients] = useState<ClientContext[]>([]);
   const [config, setConfig] = useState<OpsConfig>({});
   const [loading, setLoading] = useState(true);
@@ -151,6 +160,8 @@ export default function OnboardTool({ slug }: { slug: string }) {
         onSetStatus={(s) => setStatus(ctx.slug, s)}
         onToggleStep={(id, done) => toggleStep(ctx.slug, id, done)}
         onRunComplete={handleRunComplete}
+        initialPhase={phase}
+        onPhaseChange={onPhaseChange}
       />
     </div>
   );

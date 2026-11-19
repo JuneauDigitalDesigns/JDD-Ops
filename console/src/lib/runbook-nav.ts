@@ -75,3 +75,14 @@ export function groupBySite(nodes: StepNode[]): Array<{ site?: string; nodes: St
   }
   return groups;
 }
+
+/**
+ * Where a link to one phase opens (Build's `?step=onboard&phase=<id>`): that phase's first step
+ * not yet done, else its first step. Undefined for a phase this client doesn't have, such as a
+ * voice phase on a web-only client, so the walk opens where it always does.
+ */
+export function phaseStart(nodes: StepNode[], done: Set<string>, phaseId: string | null | undefined): StepNode | undefined {
+  if (!phaseId) return undefined;
+  const inPhase = nodes.filter((x) => x.phase.id === phaseId);
+  return inPhase.find((x) => x.actionable && !done.has(x.step.id)) ?? inPhase[0];
+}

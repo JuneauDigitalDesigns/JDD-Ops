@@ -13,8 +13,8 @@ import ClientChrome from '@/components/client/ClientChrome';
 
 /**
  * The per-client shell — the console's central idea: you pick a client once, at the root,
- * and then Build / Onboard / Manage are things you do TO that client rather than three
- * separate tools that each ask who you meant.
+ * and then Build / Manage / Account are things you do TO that client rather than separate
+ * tools that each ask who you meant. Onboard, the provisioning runbook, is Build's step 3.
  *
  * A SERVER component that loads ClientContext once and hands it to the client provider.
  * App Router keeps a layout mounted across sibling segment changes, so moving between
@@ -92,6 +92,9 @@ export default async function ClientLayout({
   // in it worth building yet, so Build and Onboard wait on the client's agency-site onboarding
   // (lib/onboardingGate). Manage is the one tool that stays open, because that is where the
   // welcome email is sent from.
+  //
+  // `onboard` is no longer a tab: it is whether Build's Onboard step opens, and its reason is
+  // that pill's tooltip (lib/buildSteps.ts).
   const gate = pending ? null : await getOnboardingGate(ctx);
   const locked = gate !== null && !gate.onboarded;
 
