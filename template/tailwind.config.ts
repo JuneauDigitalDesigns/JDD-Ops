@@ -8,7 +8,13 @@ import rhythm from './src/styles/rhythm.plugin';
 // from CONTENT.brand.palette / .typography. Components use portable tokens like
 // `bg-accent`, `text-ink`, `border-rule` and never hardcode hex.
 const config: Config = {
-  content: ['./src/**/*.{ts,tsx}'],
+  content: [
+    './src/**/*.{ts,tsx}',
+    // The shared lead form (@jdd/ui). Unscanned, a class used only there came out as nothing on a
+    // client site: the detailing hero's button sat level with the labels (2026-11-19). Template-owned,
+    // so every client repo gets this on its next export.
+    './node_modules/@jdd/ui/src/**/*.{ts,tsx}',
+  ],
   theme: {
     extend: {
       colors: {

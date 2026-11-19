@@ -26,6 +26,9 @@ const config: Config = {
     // @template/lib/StickyCallBar into PageStudio). Without this glob its Tailwind classes are
     // never generated in the console build and the preview renders an unstyled bar.
     '../template/src/lib/**/*.{ts,tsx}',
+    // The shared lead form (@jdd/ui), which every catalog form renders. Unscanned, a class used only
+    // there came out as nothing: the detailing hero's button sat level with the labels (2026-11-19).
+    './node_modules/@jdd/ui/src/**/*.{ts,tsx}',
   ],
   theme: {
     extend: {
