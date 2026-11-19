@@ -31,13 +31,14 @@ const UPLOAD_REFUSED = 'Unsupported image type.';
 /** A Still to do jump's path, to the place it opens on. */
 const PLACE_FOR_PATH: Record<string, PhotoPlaceId> = {
   'images.hero.slides': 'hero',
+  'images.nav.logoImage': 'monogram',
   'images.footer.logoImage': 'logo',
   'images.about.feature': 'about',
   'services.items': 'services',
   'images.testimonials.avatars': 'reviews',
 };
 
-/** Stage one file through the console's upload route. `path` lets the logo be an SVG. */
+/** Stage one file through the console's upload route. `path` lets the monogram and the wordmark be SVGs. */
 async function stage(file: File, path: string): Promise<{ ref?: string; error?: string }> {
   const fd = new FormData();
   fd.append('file', file);
@@ -81,13 +82,14 @@ export default function PhotosStep({
   const reviewsGiven = state.reviews.filter((r) => r.url).length;
   const railValue: Record<PhotoPlaceId, string> = {
     hero: state.hero.client.length ? W.given : W.rail.standIn,
+    monogram: state.monogram.url ? W.given : W.rail.notGiven,
     logo: state.logo.url ? W.given : W.rail.notGiven,
     about: state.about.standIn ? W.rail.standIn : W.given,
     services: fill(W.rail.count, { given: servicesGiven, total: state.services.length }),
     reviews: reviewsGiven ? fill(W.rail.count, { given: reviewsGiven, total: state.reviews.length }) : W.rail.optional,
   };
   const railLabel: Record<PhotoPlaceId, string> = {
-    hero: W.hero.title, logo: W.logo.title, about: W.about.title, services: W.services.title, reviews: W.reviews.title,
+    hero: W.hero.title, monogram: W.monogram.title, logo: W.wordmark.title, about: W.about.title, services: W.services.title, reviews: W.reviews.title,
   };
 
   return (
@@ -99,7 +101,8 @@ export default function PhotosStep({
         </header>
 
         {places.includes('hero') && <HeroPlace state={state} setField={setField} />}
-        {places.includes('logo') && <LogoPlace url={state.logo.url} name={content.brand?.name ?? ''} setField={setField} />}
+        {places.includes('monogram') && <MonogramPlace url={state.monogram.url} setField={setField} />}
+        {places.includes('logo') && <WordmarkPlace url={state.logo.url} name={content.brand?.name ?? ''} setField={setField} />}
         {places.includes('about') && <AboutPlace url={state.about.url} standIn={state.about.standIn} setField={setField} />}
         {places.includes('services') && state.services.length > 0 && (
           <ServicesPlace state={state} setField={setField} onServicePhotos={onServicePhotos} />
@@ -172,7 +175,7 @@ function useUploader(path: string, onStaged: (refs: string[]) => void, multiple 
     <input
       ref={input}
       type="file"
-      accept={path === PLACE_PATH.logo ? 'image/*,.svg' : 'image/*'}
+      accept={path === PLACE_PATH.logo || path === PLACE_PATH.monogram ? 'image/*,.svg' : 'image/*'}
       multiple={multiple}
       className="hidden"
       onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; void take(fs); }}
@@ -237,17 +240,39 @@ function HeroPlace({ state, setField }: { state: PhotoState; setField: SetField 
   );
 }
 
-function LogoPlace({ url, name, setField }: { url: string; name: string; setField: SetField }) {
+/** The nav's mark: square. Without one the nav shows the name alone, so the box stays empty. */
+function MonogramPlace({ url, setField }: { url: string; setField: SetField }) {
+  const up = useUploader(PLACE_PATH.monogram, ([ref]) => setField(PLACE_PATH.monogram, ref));
+  return (
+    <Place id="monogram" title={W.monogram.title} chip={url ? <Tag tone="ok">{W.given}</Tag> : <Tag>{W.notGiven}</Tag>} line={W.monogram.line} rules={W.monogram.rules}>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-lg border border-uiCardRule bg-white p-1.5" data-mark-preview="monogram">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {url ? <img src={src(url)} alt="" className="max-h-full max-w-full object-contain" /> : null}
+        </div>
+        <button type="button" onClick={up.open} disabled={up.busy} className="btn btn-sm disabled:opacity-60">
+          {up.busy ? <CircleNotch size={13} className="animate-spin" /> : <UploadSimple size={13} />} {W.monogram.upload}
+        </button>
+        {url && <RemoveButton onClick={() => setField(PLACE_PATH.monogram, '')} />}
+      </div>
+      {up.picker}
+      {up.alert}
+    </Place>
+  );
+}
+
+/** The footer's wordmark, in place 'logo' (the single logo's field). Without one, the name as text. */
+function WordmarkPlace({ url, name, setField }: { url: string; name: string; setField: SetField }) {
   const up = useUploader(PLACE_PATH.logo, ([ref]) => setField(PLACE_PATH.logo, ref));
   return (
-    <Place id="logo" title={W.logo.title} chip={url ? <Tag tone="ok">{W.given}</Tag> : <Tag>{W.notGiven}</Tag>} line={W.logo.line} rules={W.logo.rules}>
+    <Place id="logo" title={W.wordmark.title} chip={url ? <Tag tone="ok">{W.given}</Tag> : <Tag>{W.notGiven}</Tag>} line={W.wordmark.line} rules={W.wordmark.rules}>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-[72px] w-[200px] items-center justify-center overflow-hidden rounded-lg border border-uiCardRule bg-uiSurface px-3 font-bold text-uiInk">
+        <div className="flex h-[72px] w-[200px] items-center justify-center overflow-hidden rounded-lg border border-uiCardRule bg-uiSurface px-3 font-bold text-uiInk" data-mark-preview="wordmark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {url ? <img src={src(url)} alt="" className="max-h-full max-w-full object-contain" /> : <span className="truncate">{name}</span>}
         </div>
         <button type="button" onClick={up.open} disabled={up.busy} className="btn btn-sm disabled:opacity-60">
-          {up.busy ? <CircleNotch size={13} className="animate-spin" /> : <UploadSimple size={13} />} {W.logo.upload}
+          {up.busy ? <CircleNotch size={13} className="animate-spin" /> : <UploadSimple size={13} />} {W.wordmark.upload}
         </button>
         {url && <RemoveButton onClick={() => setField(PLACE_PATH.logo, '')} />}
       </div>

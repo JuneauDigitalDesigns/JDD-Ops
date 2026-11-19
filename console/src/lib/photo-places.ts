@@ -18,14 +18,20 @@ import type { SiteComposition } from '@/lib/pages';
 import type { VerticalId } from '@/lib/verticals';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
 
-export type PhotoPlaceId = 'hero' | 'logo' | 'about' | 'services' | 'reviews';
+/**
+ * 'monogram' is the nav's mark and 'logo' the footer's wordmark (Xander, 2026-11-19: "the one in the
+ * nav bar would be a monogram, and then the one in the footer would be a word mark"). The wordmark
+ * keeps the key and field the single logo had, so an existing client's logo stays their wordmark.
+ */
+export type PhotoPlaceId = 'hero' | 'monogram' | 'logo' | 'about' | 'services' | 'reviews';
 
-/** The order the step lists them in: the mockup's, with the About photo after the Logo. */
-export const PLACE_ORDER: readonly PhotoPlaceId[] = ['hero', 'logo', 'about', 'services', 'reviews'];
+/** The order the step lists them in: the mockup's, the two marks where the Logo was, the About photo after them. */
+export const PLACE_ORDER: readonly PhotoPlaceId[] = ['hero', 'monogram', 'logo', 'about', 'services', 'reviews'];
 
 /** The content field each place writes. */
 export const PLACE_PATH: Record<PhotoPlaceId, string> = {
   hero: 'images.hero.slides',
+  monogram: 'images.nav.logoImage',
   logo: 'images.footer.logoImage',
   about: 'images.about.feature',
   services: 'services.items[].image',
@@ -36,7 +42,10 @@ export const PLACE_PATH: Record<PhotoPlaceId, string> = {
  *  components' own `consumes` by the test. Service photos have no entry: service pages show them. */
 export const SECTIONS_SHOWING: Record<Exclude<PhotoPlaceId, 'services'>, readonly string[]> = {
   hero: ['DetailHero', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'PlumbingHero', 'RoofingFinalCta', 'RoofingHero', 'WashHero', 'WashPageHeader'],
-  // The logo is the footer's wordmark since 2026-11-19; the navs show the monogram (images.nav.logoImage).
+  // Since 2026-11-19 the navs show the monogram (images.nav.logoImage) and the footers the wordmark
+  // (images.footer.logoImage, place 'logo'). A footer with no wordmark shows the monogram beside
+  // the name, so the footers read the monogram too (Xander's fallbacks).
+  monogram: ['DetailFooter', 'DetailNav', 'FooterColumns', 'HvacFooter', 'HvacNav', 'LawnFooter', 'LawnNav', 'NavEmergencyBar', 'NavMinimal', 'PlumbingFooter', 'PlumbingNav', 'RoofingFooter', 'RoofingNav', 'WashFooter', 'WashNav'],
   logo: ['DetailFooter', 'FooterColumns', 'HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'WashFooter'],
   about: ['AboutFeature', 'HvacAbout', 'WashAbout'],
   reviews: ['DetailReviews', 'LawnReviews', 'TestimonialsGrid'],
@@ -61,6 +70,8 @@ export type HeroSlide = { url: string; alt: string; standIn: boolean };
 
 export interface PhotoState {
   hero: { slides: HeroSlide[]; client: Array<{ url: string; alt: string }> };
+  monogram: { url: string };
+  /** The wordmark. */
   logo: { url: string };
   about: { url: string; standIn: boolean };
   /** Own-page services only: a page photo shows nowhere else. */
@@ -112,6 +123,7 @@ export function photoState(
 
   return {
     hero: { slides, client },
+    monogram: { url: str(effective.images?.nav?.logoImage) },
     logo: { url: str(effective.images?.footer?.logoImage) },
     about: { url: str(shown.images?.about?.feature), standIn: stock.has('images.about.feature') },
     services,
