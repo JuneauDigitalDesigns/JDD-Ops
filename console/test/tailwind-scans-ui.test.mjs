@@ -14,14 +14,23 @@ const CONSOLE = fileURLToPath(new URL('..', import.meta.url));
 const TEMPLATE = path.join(CONSOLE, '..', 'template');
 const GLOB = './node_modules/@jdd/ui/src/**/*.{ts,tsx}';
 
+const uiPin = (dir) => JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')).dependencies?.['@jdd/ui'];
+
 for (const [name, dir] of [['console', CONSOLE], ['template', TEMPLATE]]) {
   test(`the ${name}'s Tailwind config scans @jdd/ui, so the shared form's classes are generated`, () => {
     const config = readFileSync(path.join(dir, 'tailwind.config.ts'), 'utf8');
     assert.ok(config.includes(`'${GLOB}'`), `${name}/tailwind.config.ts content lacks ${GLOB}`);
-    // The glob points at real files: @jdd/ui ships its source, which is what it exports.
-    assert.ok(existsSync(path.join(dir, 'node_modules', '@jdd', 'ui', 'src', 'LeadForm.tsx')), `${name}: @jdd/ui/src/LeadForm.tsx`);
   });
 }
+
+test('the glob points at real files: the installed @jdd/ui ships its source', () => {
+  // The console's own install (CI installs the template only after this suite runs).
+  assert.ok(existsSync(path.join(CONSOLE, 'node_modules', '@jdd', 'ui', 'src', 'LeadForm.tsx')), 'console: @jdd/ui/src/LeadForm.tsx');
+  // The template (and so every client repo) installs the same @jdd/ui at the same pin, so the same
+  // path exists there.
+  assert.ok(uiPin(TEMPLATE), 'template/package.json depends on @jdd/ui');
+  assert.equal(uiPin(TEMPLATE), uiPin(CONSOLE), 'the template pins the @jdd/ui the console has installed');
+});
 
 test('the template config is template-owned, so every client repo gets the scan on its next export', () => {
   const src = readFileSync(path.join(CONSOLE, 'src', 'lib', 'sharedLibs.ts'), 'utf8');
