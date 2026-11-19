@@ -20,6 +20,7 @@ import { stagedRepoDir } from '@/lib/stagedExport';
 import { REVEAL_CLASS, revealsOnScroll } from '@/lib/revealPolicy';
 import { sectionSlugAttrs } from '@/lib/areaPageSections';
 import { writeRedirects } from '@/lib/redirects';
+import { isValidSlug } from './clientSlug';
 import type { SiteContent, SectionStyle, IntakeEnvelope } from '@jdd/schema';
 import { SITE_TYPES_SOURCE } from '@jdd/schema';
 import { CONTENT } from '@/data/site';
@@ -132,9 +133,7 @@ export function resolveRepoRoot(): string {
   return root;
 }
 
-export function isValidSlug(slug: string): boolean {
-  return /^[A-Za-z0-9_-]+$/.test(slug);
-}
+export { isValidSlug };
 
 export function repoDirFor(repoRoot: string, slug: string): string {
   // While an export runs, every write goes to its staged copy (lib/stagedExport.ts), so a failed
