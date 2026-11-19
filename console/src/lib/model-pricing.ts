@@ -33,12 +33,14 @@ export function isValidModelId(id: string): boolean {
 
 /** Rough $ estimate for one run: exact input tokens (from /api/build/estimate's
  *  countTokens call) plus an output guess, since output length is only known after
- *  generation. max_tokens is 4000 per chunk (generate-copy/route.ts) and a real response
- *  rarely fills it — 0.6 is a working guess, refined later from real `usage` once logged. */
+ *  generation. Output includes the model's thinking. Measured on _e2e_test_starter (2026-11-18,
+ *  claude-opus-5): 2,139 tokens for brand + page headers, 23,092 for 11 service pages + 3 town
+ *  pages (test/fixtures/anthropic/copy-chunk-starter.json). The old guess, 0.6 of a 4000-token
+ *  cap, was under a tenth of the large chunk. */
+export const OUTPUT_TOKENS_PER_CHUNK_GUESS = 12_000;
+
 export function estimateCost(model: ModelOption, inputTokens: number, chunks: number): { estInputTokens: number; estOutputTokens: number; estCostUsd: number } {
-  const MAX_TOKENS_PER_CHUNK = 4000;
-  const OUTPUT_FILL_RATIO = 0.6;
-  const estOutputTokens = Math.round(chunks * MAX_TOKENS_PER_CHUNK * OUTPUT_FILL_RATIO);
+  const estOutputTokens = Math.round(chunks * OUTPUT_TOKENS_PER_CHUNK_GUESS);
   const estCostUsd = (inputTokens / 1_000_000) * model.inputPerMTok + (estOutputTokens / 1_000_000) * model.outputPerMTok;
   return { estInputTokens: inputTokens, estOutputTokens, estCostUsd };
 }

@@ -17,6 +17,7 @@ import { pickTownPages, pickTownServicePages } from '@/lib/townPages';
 import { isValidModelId, DEFAULT_MODEL_ID } from '@/lib/model-pricing';
 import { planRunSections, missingSubpageRoutes, SKIP_REASONS, type CopyPage } from '@/lib/copy-brief/run-sections';
 import { sectionPreview } from '@/lib/copy-brief/section-preview';
+import { COPY_MAX_TOKENS, COPY_HEARTBEAT_MS, COPY_REFUSAL, copyReplyText } from '@/lib/copy-brief/copy-call';
 
 export const runtime = 'nodejs';
 
@@ -49,8 +50,6 @@ interface Body {
    *  SEO) and page-aware prompting; omit/empty for a single-page site. */
   subpages?: CopyPage[];
 }
-
-const REFUSAL = '__refusal__';
 
 export async function POST(req: Request) {
   let body: Body;
@@ -108,11 +107,20 @@ export async function POST(req: Request) {
     async start(controller) {
       const send = (obj: unknown) => {
         if (closed) return;
-        controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+        // The reader may have gone (a closed tab): enqueue then throws. Stop writing instead.
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+        } catch {
+          closed = true;
+        }
       };
+      // A heartbeat line while calls run: a call can think for minutes before it writes, and the
+      // Prompt stage gives up after 90 s of silence (lib/copy-brief/copy-call.ts). Readers skip it.
+      const heartbeat = setInterval(() => (closed ? clearInterval(heartbeat) : send({ type: 'heartbeat' })), COPY_HEARTBEAT_MS);
       const finish = () => {
         if (closed) return;
         closed = true;
+        clearInterval(heartbeat);
         controller.close();
       };
 
@@ -124,19 +132,19 @@ export async function POST(req: Request) {
         try {
           const { system, user } = compileBriefPrompt(ctx, blocks, chunk);
           const schema = buildCopySchema(chunk, false);
+          // Streamed, with room to think and write (lib/copy-brief/copy-call.ts): at 4000 tokens the
+          // service and town pages chunk spent everything thinking and returned no copy.
           const ask = async (messages: Anthropic.MessageParam[]) => {
-            const res = await client.messages.create({
+            const res = await client.messages.stream({
               model: modelId,
-              max_tokens: 4000,
+              max_tokens: COPY_MAX_TOKENS,
               system,
               output_config: { format: { type: 'json_schema', schema } },
               messages,
-            });
-            if (res.stop_reason === 'refusal') throw new Error(REFUSAL);
-            const tb = res.content.find((b) => b.type === 'text');
-            if (!tb || tb.type !== 'text') throw new Error('No copy returned.');
+            }).finalMessage();
+            // Billed whether or not it produced copy, so the run's cost counts it.
             send({ type: 'usage', model: modelId, input_tokens: res.usage.input_tokens, output_tokens: res.usage.output_tokens });
-            return tb.text;
+            return copyReplyText(res);
           };
           const firstText = await ask([{ role: 'user', content: user }]);
           // SEO plan D5 layer 2: a field with an em- or en-dash goes back to the model once, by
@@ -165,7 +173,7 @@ export async function POST(req: Request) {
           return { chunk, result };
         } catch (e) {
           const message =
-            e instanceof Error && e.message === REFUSAL ? 'The model declined this request.'
+            e instanceof Error && e.message === COPY_REFUSAL ? 'The model declined this request.'
             : e instanceof Anthropic.APIError ? `${e.status ?? ''} ${e.message}`.trim()
             : e instanceof Error ? e.message
             : 'Generation failed.';
