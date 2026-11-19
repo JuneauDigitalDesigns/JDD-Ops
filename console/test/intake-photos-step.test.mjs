@@ -78,10 +78,13 @@ test('which sections show each place is the catalog\'s own consumes', () => {
 
 test('a site lists only the places its template shows', () => {
   const detail = VERTICAL_TEMPLATES['car-detailing'].build();
-  assert.deepEqual(photoPlaces(detail), ['hero', 'logo', 'reviews'], 'no service pages yet, no About photo');
+  assert.deepEqual(photoPlaces(detail), ['hero', 'monogram', 'logo', 'reviews'], 'no service pages yet, no About photo');
   const withPages = syncServicePages(detail, [{ slug: 'ceramic-coating', label: 'Ceramic Coating' }]);
-  assert.deepEqual(photoPlaces(withPages), ['hero', 'logo', 'services', 'reviews'], 'the mockup\'s four, in its order');
-  // A template with an About photo lists it after the Logo (the canvas note: "HVAC adds an About photo").
+  assert.deepEqual(photoPlaces(withPages), ['hero', 'monogram', 'logo', 'services', 'reviews'], 'the two marks where the Logo was');
+  // The monogram's nav and the wordmark's footer are each enough on their own.
+  const footerless = { ...detail, chrome: { ...detail.chrome, footer: { categoryId: 'footer', name: 'FooterMinimal' } } };
+  assert.deepEqual(photoPlaces(footerless), ['hero', 'monogram', 'reviews'], 'FooterMinimal draws no logo: no wordmark place');
+  // A template with an About photo lists it after the two marks (the canvas note: "HVAC adds an About photo").
   assert.ok(photoPlaces(VERTICAL_TEMPLATES.hvac.build()).includes('about'));
   // A section the site doesn't use asks for nothing.
   const bare = { chrome: { nav: { categoryId: 'nav', name: 'X' }, footer: { categoryId: 'footer', name: 'Y' }, seo: { categoryId: 'seo', name: 'Z' } }, pages: [] };
@@ -200,6 +203,13 @@ test('every word is the approved mockup\'s', () => {
     upload: 'Upload wordmark',
   });
   assert.equal(W.logo, undefined, 'the single Logo place is retired');
+  // Each mark has its own place in the step, with its own words and field.
+  const marks = read('src/components/wizard/intake/PhotosStep.tsx');
+  assert.match(marks, /\{places\.includes\('monogram'\) && <MonogramPlace url=\{state\.monogram\.url\}/);
+  assert.match(marks, /\{places\.includes\('logo'\) && <WordmarkPlace url=\{state\.logo\.url\}/);
+  assert.match(marks, /useUploader\(PLACE_PATH\.monogram, \(\[ref\]\) => setField\(PLACE_PATH\.monogram, ref\)\)/);
+  assert.match(marks, /<Place id="monogram" title=\{W\.monogram\.title\}.* line=\{W\.monogram\.line\} rules=\{W\.monogram\.rules\}>/);
+  assert.match(marks, /<Place id="logo" title=\{W\.wordmark\.title\}.* line=\{W\.wordmark\.line\} rules=\{W\.wordmark\.rules\}>/);
   const all = JSON.stringify(PHOTO_WORDS);
   for (const gone of ['In the nav and the footer. Without one, the business name shows as text.', 'Upload logo', '"Logo"', '"The business name shows as text."']) {
     assert.ok(!all.includes(gone), `retired: ${gone}`);

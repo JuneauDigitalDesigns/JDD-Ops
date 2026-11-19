@@ -123,8 +123,7 @@ export function photoState(
 
   return {
     hero: { slides, client },
-    // Read loosely: images.nav is jdd-schema v1.42.0's, and the console's pin may trail it.
-    monogram: { url: str((effective.images as { nav?: { logoImage?: unknown } } | undefined)?.nav?.logoImage) },
+    monogram: { url: str(effective.images?.nav?.logoImage) },
     logo: { url: str(effective.images?.footer?.logoImage) },
     about: { url: str(shown.images?.about?.feature), standIn: stock.has('images.about.feature') },
     services,
