@@ -22,14 +22,12 @@
 // least MIN_GAP px after it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
-import postcss from 'postcss';
-import tailwindcss from 'tailwindcss';
 
 const CONSOLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FONTS = path.resolve(CONSOLE, '../template/src/lib/fonts');
@@ -201,10 +199,19 @@ test('no two groups of any nav bar overlap or touch, at any width from a phone t
     } finally {
       rmSync(entry, { force: true });
     }
-    // Its styles: the console's Tailwind config, over exactly these components.
-    const { default: config } = await import(pathToFileURL(path.join(CONSOLE, 'tailwind.config.ts')).href);
-    const tw = await postcss([tailwindcss({ ...config, content: [{ raw: js, extension: 'js' }] })])
-      .process('@tailwind base;\n@tailwind components;\n@tailwind utilities;', { from: undefined });
+    // Its styles: the console's Tailwind config, over exactly these components. In a child process
+    // whose NODE_PATH is the console's node_modules: the config loads template/src/styles/
+    // rhythm.plugin.ts, which needs `tailwindcss/plugin`, and CI installs no template/node_modules
+    // (the #204 gap). The console's own tailwindcss is the one this config is built for.
+    const jsFile = path.join(dir, 'navs.js');
+    const cssFile = path.join(dir, 'navs.css');
+    writeFileSync(jsFile, js);
+    execFileSync(process.execPath, ['--import', 'tsx', path.join(CONSOLE, 'test/helpers/tailwind-css.mjs'), CONSOLE, jsFile, cssFile], {
+      cwd: CONSOLE,
+      env: { ...process.env, NODE_PATH: [path.join(CONSOLE, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    const tw = { css: readFileSync(cssFile, 'utf8') };
     const fonts = ['oswald', 'inter', 'bricolage-grotesque'].map((f) =>
       `@font-face{font-family:'jdd-${f}';src:url(${JSON.stringify(pathToFileURL(path.join(FONTS, `${f}.woff2`)).href)}) format('woff2');font-weight:100 900;}`).join('\n');
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}\n:root{--font-oswald:'jdd-oswald';--font-inter:'jdd-inter';--font-bricolage:'jdd-bricolage-grotesque';}\n${tw.css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`;
