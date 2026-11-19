@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ClipboardText, CurrencyDollar, Stack, Wrench } from '@phosphor-icons/react';
+import { CurrencyDollar, Stack, Wrench } from '@phosphor-icons/react';
 import { useClient, type ToolState } from '@/components/client/ClientProvider';
 import { ToolsSlot } from './slots';
 
@@ -19,13 +19,16 @@ import { ToolsSlot } from './slots';
  */
 
 /**
- * Four phases, in the order a client passes through them. Account is last because it is
+ * Three tools, in the order a client passes through them. Account is last because it is
  * the only one that means anything after the work is finished — everything before it is
  * getting them live, and it is what the relationship becomes afterwards.
+ *
+ * Onboard, the provisioning runbook, was a fourth tab until 2026-11-18. It is now step 3 of
+ * Build (Intake · Studio · Onboard, lib/buildSteps.ts), so its address is under /build and the
+ * Build tab stays lit on it.
  */
 const TOOLS = [
   { id: 'build', label: 'Build', Icon: Stack },
-  { id: 'onboard', label: 'Onboard', Icon: ClipboardText },
   { id: 'manage', label: 'Manage', Icon: Wrench },
   { id: 'account', label: 'Account', Icon: CurrencyDollar },
 ] as const;

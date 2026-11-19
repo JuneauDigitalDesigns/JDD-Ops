@@ -24,6 +24,7 @@ export interface ToolState {
 
 export interface ToolAvailability {
   build: ToolState;
+  /** Build's Onboard step (the runbook), which used to be a tab of its own. */
   onboard: ToolState;
   manage: ToolState;
   /** The retention surface. Only meaningful once a client is actually being billed. */

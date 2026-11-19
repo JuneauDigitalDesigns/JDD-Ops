@@ -3,14 +3,15 @@ import { getClientCached } from '@/lib/clients';
 import { isManageable, SLUG_RE } from '@/lib/manageSites';
 import { getPendingOnboardRecord, pendingKvConfigured } from '@/lib/pendingKv';
 import { getOnboardingGate } from '@/lib/onboardingGate';
+import { onboardHref } from '@/lib/buildSteps';
 
 /**
- * /c/{slug} has no screen of its own — the shell is always showing one of the four tools.
+ * /c/{slug} has no screen of its own — the shell is always showing one of its tools.
  * Which one depends on where the client actually is, so opening a card from the picker
  * lands on the useful thing rather than a fixed default you'd have to click past.
  *
  * The order matches the pipeline: a provisioned client is one you maintain, an unbuilt one
- * is one you build, and everything between is mid-onboarding.
+ * is one you build, and everything between is mid-onboarding: Build's Onboard step.
  *
  * Account is deliberately NOT a landing target, even for a live client. Opening a client
  * usually means something needs doing to it, and Manage is where the findings are. Account
@@ -42,5 +43,5 @@ export default async function ClientIndex({ params }: { params: { slug: string }
 
   if (isManageable(ctx)) redirect(`/c/${params.slug}/manage`);
   if (!ctx.hasIntake || ctx.detectedStatus === 'needs-build') redirect(`/c/${params.slug}/build`);
-  redirect(`/c/${params.slug}/onboard`);
+  redirect(onboardHref(params.slug));
 }

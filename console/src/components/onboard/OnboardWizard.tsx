@@ -17,11 +17,11 @@
 //    "Complete step" button. Revisiting a completed step then shows the completed overlay,
 //    which is what makes one forward control sufficient.
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check } from '@phosphor-icons/react';
 import { buildRunbook } from '@/lib/runbook-content';
-import { firstIncomplete, flatten, progressOf } from '@/lib/runbook-nav';
+import { firstIncomplete, flatten, phaseStart, progressOf } from '@/lib/runbook-nav';
 import { useOnboardRun } from '@/lib/useOnboardRun';
 import { EASE } from '@/lib/motion';
 import type { ClientContext, ClientState, ClientStatus, OpsConfig } from '@/lib/types';
@@ -33,7 +33,7 @@ import OnboardLaunch from './OnboardLaunch';
 import ReferencePanel from './ReferencePanel';
 
 export default function OnboardWizard({
-  ctx, config, clientState, onSetStatus, onToggleStep, onRunComplete,
+  ctx, config, clientState, onSetStatus, onToggleStep, onRunComplete, initialPhase, onPhaseChange,
 }: {
   ctx: ClientContext;
   config: OpsConfig;
@@ -41,6 +41,10 @@ export default function OnboardWizard({
   onSetStatus: (status: ClientStatus) => void;
   onToggleStep: (id: string, done: boolean) => void;
   onRunComplete: (result: { ok: boolean; dryRun: boolean }) => void;
+  /** The phase a link opened (Build's `&phase=`). Unknown ids open where the walk always does. */
+  initialPhase?: string | null;
+  /** Told when you move to another phase, so Build can keep it in the URL. */
+  onPhaseChange?: (phaseId: string) => void;
 }) {
   const phases = useMemo(() => buildRunbook(ctx, config), [ctx, config]);
   const nodes = useMemo(() => flatten(phases), [phases]);
@@ -49,13 +53,22 @@ export default function OnboardWizard({
     [clientState],
   );
 
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<string | null>(() => phaseStart(nodes, done, initialPhase)?.step.id ?? null);
   const [mode, setMode] = useState<'steps' | 'launch'>('steps');
 
   const run = useOnboardRun(ctx, onRunComplete);
 
   const fallback = firstIncomplete(nodes, done) ?? nodes[nodes.length - 1];
   const active = nodes.find((x) => x.step.id === cursor) ?? fallback;
+
+  // Only a move reports, not where the walk opened, so a plain ?step=onboard link stays plain.
+  const reportedPhase = useRef(active?.phase.id);
+  useEffect(() => {
+    const id = active?.phase.id;
+    if (!id || id === reportedPhase.current) return;
+    reportedPhase.current = id;
+    onPhaseChange?.(id);
+  }, [active?.phase.id, onPhaseChange]);
 
   const { total, completed, pct } = progressOf(nodes, done);
   const effectiveStatus = clientState?.status ?? ctx.detectedStatus;

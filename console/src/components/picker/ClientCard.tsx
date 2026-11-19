@@ -14,6 +14,7 @@ import { relativeTime, absoluteTime } from '@/lib/relativeTime';
 import type { ClientHealth } from '@/lib/health';
 import type { AttentionItem } from '@/lib/attention';
 import PhaseMeter from '@/components/PhaseMeter';
+import { toolHref, type ClientTool } from '@/lib/buildSteps';
 
 /**
  * One client, as a card.
@@ -227,13 +228,14 @@ function ToolLink({
   slug, tool, label, icon,
 }: {
   slug: string;
-  tool: string;
+  tool: ClientTool;
   label: string;
   icon: React.ReactNode;
 }) {
   return (
     <Link
-      href={`/c/${slug}/${tool}`}
+      // Onboard is Build's step 3 (lib/buildSteps.ts), not a route of its own.
+      href={toolHref(slug, tool)}
       // The card itself is clickable; without this a tool click would also fire the card's
       // handler and race two navigations.
       onClick={(e) => e.stopPropagation()}

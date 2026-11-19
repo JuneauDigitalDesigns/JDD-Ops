@@ -11,8 +11,8 @@
 //   · effectiveStatus / columnFor — read by the client index's status sort and attention.ts
 //   · the ordering maths          — reused verbatim by the leads board
 //
-// Client status is still settable, just not by dragging: StatusControl in the /c/{slug}/onboard
-// step rail owns it now, which is where you'd actually know it changed.
+// Client status is still settable, just not by dragging: StatusControl in the runbook's
+// header (Build's Onboard step) owns it now, which is where you'd actually know it changed.
 
 import { STATUS_ORDER, type ClientState, type ClientStatus, type RunbookState } from './types';
 

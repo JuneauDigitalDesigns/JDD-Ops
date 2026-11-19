@@ -1,17 +1,20 @@
-import { redirect } from 'next/navigation';
-import OnboardTool from '@/components/client/OnboardTool';
-import { getClientCached } from '@/lib/clients';
-import { getOnboardingGate } from '@/lib/onboardingGate';
+import { permanentRedirect } from 'next/navigation';
+import { onboardHref } from '@/lib/buildSteps';
 
-// OnboardTool is a client component that fetches /api/runbook/clients and renders the
-// runbook for this slug. Force dynamic so it never gets statically cached.
-export const dynamic = 'force-dynamic';
-
-export default async function OnboardPage({ params }: { params: { slug: string } }) {
-  // Second layer of the onboarding gate; see the build page. A pending-onboarding client has
-  // no ctx here (no folder) and is already handled by the layout, so only real folders are checked.
-  const ctx = await getClientCached(params.slug);
-  if (ctx && !(await getOnboardingGate(ctx)).onboarded) redirect(`/c/${params.slug}/manage/overview`);
-
-  return <OnboardTool slug={params.slug} />;
+/**
+ * The runbook was its own tool here until 2026-11-18. It is now step 3 of Build
+ * (lib/buildSteps.ts), so an old link or bookmark lands there, with its query kept: a
+ * `?phase=` still opens that phase. Permanent (308): nothing lives at this address any more.
+ *
+ * The onboarding gate is the build page's, which redirects a client still waiting on the agency
+ * site to Manage exactly as this page used to.
+ */
+export default function OnboardRedirect({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  permanentRedirect(onboardHref(params.slug, searchParams));
 }
