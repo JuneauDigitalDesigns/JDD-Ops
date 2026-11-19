@@ -138,7 +138,22 @@ test('the runbook keeps the console palette inside Build\'s client-preview scope
   const names = (block) => new Set([...block.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
   const swapped = [...names(studio)].filter((n) => names(root).has(n));
   assert.ok(swapped.includes('--accent') && swapped.includes('--bg') && swapped.includes('--rule'), swapped.join(', '));
-  assert.match(css, /\.studio-chrome :where\(h1, h2, h3, h4, h5, h6\):not\(\.onboard-chrome \*\) \{/, 'its headings keep the console heading base');
+  assert.match(css, /\.studio-chrome :where\(h1, h2, h3, h4, h5, h6\):where\(:not\(\.onboard-chrome \*\)\) \{/, 'its headings keep the console heading base');
+});
+
+test('the Studio heading rule keeps the specificity of one class, so utilities still win', () => {
+  // Tailwind's @layer is not a CSS cascade layer: this rule and .font-display are plain CSS, and
+  // the utility wins only by coming later at equal specificity. The first cut excluded the runbook
+  // with a bare :not(), which outranked .font-display and restyled the Intake's headings
+  // (caught in this PR's own screenshots).
+  const css = read('src/app/globals.css');
+  const rules = [...css.matchAll(/^\s*(\.studio-chrome [^{]*)\{/gm)].map((m) => m[1].trim());
+  assert.ok(rules.length > 0);
+  const specificity = (sel) => {
+    const bare = sel.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '');
+    return (bare.match(/\.[a-z-]+|:(?!where)[a-z-]+/g) ?? []).length;
+  };
+  for (const r of rules) assert.equal(specificity(r), 1, `${r}: one class, as before`);
 });
 
 // A client shaped like the fixtures: one site, receptionist on.

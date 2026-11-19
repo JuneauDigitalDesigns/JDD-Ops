@@ -160,8 +160,11 @@
     --heading-tracking: normal;
     --heading-line-height: 1.15;
   }
-  /* Not inside Build's Onboard step: the runbook keeps the console's heading base above. */
-  .studio-chrome :where(h1, h2, h3, h4, h5, h6):not(.onboard-chrome *) {
+  /* Not inside Build's Onboard step: the runbook keeps the console's heading base above. The
+     exclusion sits in :where() so the rule keeps the specificity of one class: Tailwind's
+     @layer is not a CSS cascade layer, so a bare :not() here outranked utilities like
+     .font-display and restyled the Intake's headings. */
+  .studio-chrome :where(h1, h2, h3, h4, h5, h6):where(:not(.onboard-chrome *)) {
     font-family: var(--font-heading);
     font-weight: var(--heading-weight);
     /* Driven by brand.typography via typographyVars(); the fallbacks preserve the previous
