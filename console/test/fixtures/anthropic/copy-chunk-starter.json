@@ -1,0 +1,19 @@
+{
+  "_recorded": "2026-11-18, from a scratch copy of _e2e_test_starter's draft: the servicePages + townPages chunk exactly as generate-copy compiles it (11 service pages, 3 town pages), model claude-opus-5, output_config json_schema. Shapes and token counts only: the copy itself is not kept.",
+  "at4000": {
+    "request": { "max_tokens": 4000, "streamed": false },
+    "stop_reason": "max_tokens",
+    "content_types": ["thinking"],
+    "usage": { "input_tokens": 8855, "output_tokens": 4000, "output_tokens_details": { "thinking_tokens": 4000 } },
+    "seconds": 58
+  },
+  "at32000": {
+    "request": { "max_tokens": 32000, "streamed": true },
+    "stop_reason": "end_turn",
+    "content_types": ["thinking", "text"],
+    "text_chars": 25585,
+    "parsed": { "servicePages_items": 11, "townPages_items": 3 },
+    "usage": { "input_tokens": 8855, "output_tokens": 23092 },
+    "seconds": 290
+  }
+}
