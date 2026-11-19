@@ -16,11 +16,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import { effectiveContent } from '../src/lib/effectiveContent.ts';
 import { isValidSlug } from '../src/lib/clientSlug.ts';
 import { chosenAreaPages, keptSpokes, areaPageRefs } from '../src/app/c/[slug]/build/area-page-sync.ts';
 import { applyVerticalTemplate, syncAreaPages, areaPageRoutes } from '../src/app/c/[slug]/build/vertical-templates.tsx';
+import { studioPreviewContent } from '../src/app/c/[slug]/build/studio-preview.ts';
+
+globalThis.React = React;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -106,4 +111,30 @@ test('while the approved list is unknown, live spokes are kept unless their town
   assert.ok(!dropped.pages.some((p) => p.route.startsWith('areas/maitland')));
   // Once the list loads, it decides: an empty list removes the unapproved spoke.
   assert.ok(!sync(withSpoke, c, []).pages.includes(spoke));
+});
+
+test('the Studio draws each town page: its header and body find the town, as on the exported site', async () => {
+  // Loaded here, after globalThis.React is set: the catalog builds JSX when its modules load.
+  const { renderSection } = await import('../src/app/c/[slug]/build/compose-page.tsx');
+  const c = content();
+  const comp = sync(composition(), c);
+  const oviedo = comp.pages.find((p) => p.route === 'areas/oviedo');
+  const draw = (cc) => renderToStaticMarkup(React.createElement(React.Fragment, null, ...oviedo.sections.map((ref, i) => React.createElement(React.Fragment, { key: i }, renderSection(ref, oviedo, [], cc)))));
+
+  const html = draw(studioPreviewContent(c, comp));
+  assert.match(html, /Car Detailing in .*Oviedo/, 'the header');
+  assert.match(html, /What our Oviedo customers say/, 'the body, with the town\'s reviews');
+  assert.match(html, /You would never know\./);
+  // The content PageStudio used to draw from had no areaPages: the header and body drew nothing.
+  const before = draw({ ...c, nav: [] });
+  assert.doesNotMatch(before, /Oviedo/);
+
+  // The routing it adds is the export's: the pages that exist, from the composition.
+  const preview = studioPreviewContent(c, comp);
+  assert.deepEqual(preview.areaPages.map((r) => r.slug), ['winter-park', 'maitland', 'oviedo']);
+  assert.deepEqual(preview.servicePages, []);
+  assert.ok(!('areaPages' in c) && !('servicePages' in c), 'the saved content is left as it was');
+
+  const studio = read('src/app/c/[slug]/build/PageStudio.tsx');
+  assert.match(studio, /\(\) => studioPreviewContent\(effective, composition\)/);
 });
