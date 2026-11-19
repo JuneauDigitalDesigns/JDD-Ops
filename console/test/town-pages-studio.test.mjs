@@ -138,3 +138,31 @@ test('the Studio draws each town page: its header and body find the town, as on 
   const studio = read('src/app/c/[slug]/build/PageStudio.tsx');
   assert.match(studio, /\(\) => studioPreviewContent\(effective, composition\)/);
 });
+
+// The Studio's nav had no "Areas" link (2026-11-19). _e2e_test_starter had the /areas index and
+// all three town pages in the Studio, and the export writes "Areas" into the nav, but the nav
+// drawn in the Studio showed only Home, Services, About and Contact. Every catalog section, the
+// nav included, draws from the content BuildWizard hands buildCategories, and that content had
+// servicePages and areaPages but not the composition's nav, so the nav fell back to the intake's.
+test('the exact case: the Studio nav links to /areas, and its menu to each town page', async () => {
+  const { renderSection } = await import('../src/app/c/[slug]/build/compose-page.tsx');
+  const cats = await import('../src/app/c/[slug]/build/categories.tsx');
+  const buildCategories = cats.buildCategories ?? cats.default?.buildCategories;
+  const c = { ...content(), nav: [{ label: 'Home', href: '/' }, { label: 'Services', href: '/services' }, { label: 'About', href: '/about' }, { label: 'Contact', href: '/contact' }] };
+  const comp = sync(composition(), c);
+  const home = comp.pages.find((p) => p.route === '');
+  const drawNav = (cc) => renderToStaticMarkup(React.createElement(React.Fragment, null, renderSection(comp.chrome.nav, home, buildCategories(cc), cc)));
+
+  const html = drawNav(studioPreviewContent(c, comp));
+  assert.equal(comp.chrome.nav.name, 'DetailNav');
+  assert.match(html, />Areas</, 'the Areas link');
+  assert.match(html, /href="\/areas"/);
+  for (const slug of ['winter-park', 'maitland', 'oviedo']) assert.match(html, new RegExp(`href="/areas/${slug}"`), slug);
+  // What the nav drew before: the content without the composition's nav.
+  const before = drawNav({ ...c, areaPages: areaPageRefs(comp, c) });
+  assert.doesNotMatch(before, /href="\/areas"/);
+
+  const wizard = read('src/app/c/[slug]/build/BuildWizard.tsx');
+  assert.match(wizard, /studioPreviewContent\(fillImagePlaceholders\(effective, vertical, \{ includeWork: true \}\)\.content, siteComposition\)/);
+  assert.match(wizard, /buildCategories\(previewContent\)/);
+});
