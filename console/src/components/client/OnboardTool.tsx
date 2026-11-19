@@ -38,7 +38,7 @@ export default function OnboardTool({
   /** Whether we've ever successfully loaded — decides fatal error vs. soft warning. */
   const hasData = useRef(false);
 
-  const { state, setStatus, toggleStep } = useRunbookState();
+  const { state, loaded: stateLoaded, setStatus, toggleStep } = useRunbookState();
 
   // A refresh failure must NOT destroy the view. Refreshes happen right after a provisioning
   // run, and replacing the page with an error panel used to wipe the run's tracker/log/outcome
@@ -103,7 +103,11 @@ export default function OnboardTool({
 
   const ctx = clients.find((c) => c.slug === slug) ?? null;
 
-  if (loading) {
+  // Wait for the ticks as well as the clients. A run that ended while you were on another Build
+  // step closes its loop the moment the runbook mounts (status, "Launch onboard.js"), and doing
+  // that before the ticks arrive would read the client's status as unset, and the late load
+  // would then overwrite the tick it just made.
+  if (loading || !stateLoaded) {
     return (
       <div className="relative z-10 flex h-full items-center justify-center">
         <p className="meta text-fg3">Reading clients/ …</p>
