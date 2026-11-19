@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from 'react-dom';
 import type { Brand } from '@/data/site';
 import { paletteVars, typographyVars } from '@/lib/palette';
+import { makeLinksInert } from '@/lib/previewLinks';
 
 type Mode = 'scaled' | 'fluid' | 'flow';
 
@@ -29,6 +30,7 @@ export default function PreviewFrame({
   virtualWidth = 1280,
   className,
   rootClass,
+  inertLinks = true,
   children,
 }: {
   brand: Brand;
@@ -37,6 +39,11 @@ export default function PreviewFrame({
   className?: string;
   /** Extra class added to the iframe's <html> (alongside studio-chrome) for scoped preview-only CSS. */
   rootClass?: string;
+  /**
+   * Links and forms in the frame go nowhere (lib/previewLinks.ts), so the preview can never open
+   * a console page. Only a host that routes the links itself turns this off: the lead preview.
+   */
+  inertLinks?: boolean;
   children: ReactNode;
 }) {
   const outerRef = useRef<HTMLDivElement>(null);
@@ -147,6 +154,12 @@ export default function PreviewFrame({
       setMountEl(null);
     };
   }, [visible, rootClass]);
+
+  // Every link in the site resolves against the console (the <base> above), so none may go anywhere.
+  useEffect(() => {
+    if (!mountEl || !inertLinks) return;
+    return makeLinksInert(mountEl.ownerDocument);
+  }, [mountEl, inertLinks]);
 
   // (Re)apply brand palette + typography whenever the brand changes (vertical switch, edits).
   useEffect(() => {

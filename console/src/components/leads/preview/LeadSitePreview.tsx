@@ -314,7 +314,9 @@ export default function LeadSitePreview({
   }
 
   const frame = (
-    <PreviewFrame brand={content.brand} mode="fluid">
+    // inertLinks off: this preview routes its own links (onClickCapture below), and the photo
+    // credit, outside that wrapper, has to link out to the photographer.
+    <PreviewFrame brand={content.brand} mode="fluid" inertLinks={false}>
       {/* The photo credit's layer: zero height, at the site's top-left, above the page but below
           its sticky header (z 40), and outside the wrapper that cancels link clicks. */}
       {model.stockPhoto && creditSpot && (
