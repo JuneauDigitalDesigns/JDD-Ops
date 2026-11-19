@@ -16,10 +16,12 @@ import { claimGroups, presetGroups, pathLabel, type RiskGroup, type RiskTarget }
 import type { TodoItem, TodoStep as TodoGroup } from '@/lib/intake-todo';
 import { SOURCE_LABEL, type FactSource } from '@/lib/intake-sources';
 import { Card, StatusMark, Tag } from './ui';
+import { PHOTO_WORDS } from '@/lib/photo-wording';
 
 const GROUPS: Array<{ id: TodoGroup; title: string }> = [
   { id: 'business', title: 'Business' },
   { id: 'services', title: 'Services' },
+  { id: 'photos', title: PHOTO_WORDS.todo.column },
   { id: 'area', title: 'Area & profiles' },
   { id: 'reviews', title: 'Reviews' },
   { id: 'words', title: 'Their words' },

@@ -33,7 +33,9 @@ export interface IntakeFieldMapping {
 const FORM_PATH_MAP: Record<string, string | null> = {
   'business.industry': null,
   'branding.logo': 'images.footer.logoImage',
-  'images.hero': null,
+  // Intake › Photos sets the hero (2026-11-19). It used to be unmappable, with a note pointing at a
+  // Studio image picker that was deleted with the brand panes (054435d).
+  'images.hero': 'images.hero.slides',
   'services.items': null,
   'existingWebsiteUrl': null,
   'social.linkedin': null,
@@ -49,7 +51,6 @@ const FORM_PATH_MAP: Record<string, string | null> = {
 
 const UNMAPPABLE_NOTES: Record<string, string> = {
   'business.industry': "Set on the vertical picker, not as a text field.",
-  'images.hero': 'Add hero photos from the Studio image picker.',
   'services.items': 'Edit the service list from the Studio, not as a single field.',
   'existingWebsiteUrl': "The client didn't provide an existing site to scan.",
   'social.linkedin': 'No LinkedIn field exists on the built site yet.',

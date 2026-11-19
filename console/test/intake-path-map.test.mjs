@@ -36,8 +36,10 @@ test('services.items is unmappable rather than bound to the whole array', () => 
   assert.equal(m.contentPath, null);
 });
 
-test('images.hero is unmappable (no single leaf to bind)', () => {
-  assert.equal(mapIntakePath('images.hero').contentPath, null);
+test('images.hero maps to the hero photos Intake › Photos sets, with no note to a deleted picker', () => {
+  const m = mapIntakePath('images.hero');
+  assert.equal(m.contentPath, 'images.hero.slides');
+  assert.equal(m.note, undefined);
 });
 
 test('existingWebsiteUrl is unmappable — there is no SiteContent equivalent at all', () => {

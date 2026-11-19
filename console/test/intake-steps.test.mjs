@@ -10,9 +10,9 @@ import { INTAKE_STEPS, migrateStepId, landingStepId, LAST_STEP_ID } from '../src
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('eleven steps, ending on Still to do', () => {
+test('twelve steps, Photos third (2026-11-19), ending on Still to do', () => {
   assert.deepEqual(INTAKE_STEPS.map((s) => s.id), [
-    'business', 'services', 'area', 'reviews', 'words', 'voice', 'positioning', 'structure', 'prompt', 'review', 'todo',
+    'business', 'services', 'photos', 'area', 'reviews', 'words', 'voice', 'positioning', 'structure', 'prompt', 'review', 'todo',
   ]);
   assert.equal(INTAKE_STEPS.at(-1).id, LAST_STEP_ID);
 });

@@ -14,6 +14,8 @@ import type { ServiceFact } from '@jdd/schema';
 import { getPath } from '@/lib/merge';
 import type { SiteContent } from '@/data/site';
 import { sourceOf, isSupplied, hasValue, type FactSource, type SourceContext } from './intake-sources';
+import type { PhotoPlaceId, PhotoState } from './photo-places';
+import { PHOTO_WORDS, fill } from './photo-wording';
 
 /**
  * The service-page gate, passed in rather than imported: it is @jdd/schema's, and the package's
@@ -29,7 +31,7 @@ export interface ServiceGate {
   TYPICAL_JOBS_MIN: number;
 }
 
-export type TodoStep = 'business' | 'services' | 'area' | 'reviews' | 'words' | 'review';
+export type TodoStep = 'business' | 'services' | 'photos' | 'area' | 'reviews' | 'words' | 'review';
 
 export interface TodoItem {
   step: TodoStep;
@@ -43,6 +45,8 @@ export interface TodoItem {
   /** Where Go lands: a field path to focus, or a service to open. */
   path?: string;
   serviceIndex?: number;
+  /** The part of that service Go opens, when not its Summary: a missing job photo opens the upload. */
+  servicePart?: 'photos';
 }
 
 export interface BusinessField {
@@ -119,7 +123,13 @@ export function servicePageHint(
 export const realReviews = (c: SiteContent) =>
   (c.testimonials?.items ?? []).map((t, i) => ({ t, i })).filter(({ t }) => hasValue(t?.q));
 
-export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?: string[] }): TodoItem[] {
+/** What Intake › Photos knows about the site: the places its template shows, and what each holds. */
+export interface PhotoTodo {
+  places: readonly PhotoPlaceId[];
+  state: PhotoState;
+}
+
+export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?: string[]; photos?: PhotoTodo }): TodoItem[] {
   const servicePageFacts = gate.servicePageFacts;
   const c = ctx.effective;
   const out: TodoItem[] = [];
@@ -165,9 +175,33 @@ export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?
         step: 'services', key: `service.${i}`, label: name,
         detail: `Own page. Not given: ${parts.join(', ')}.`,
         status: 'page', optional: true, serviceIndex: i,
+        // Go opens the upload itself, not the Summary one click short of it (Xander, 2026-11-19).
+        ...(facts.missing.includes('photo') ? { servicePart: 'photos' as const } : {}),
       });
     }
   });
+
+  // ── Photos (Intake › Photos, approved as drawn 2026-11-19) ──
+  // A place still on its stock stand-in, by the template's own places. The logo is optional: without
+  // one the name shows as text. A place the template doesn't show never asks.
+  if (ctx.photos) {
+    const { places, state } = ctx.photos;
+    const T = PHOTO_WORDS.todo;
+    if (places.includes('hero') && state.hero.client.length === 0) {
+      out.push({ step: 'photos', key: 'photos.hero', label: T.heroLabel, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.hero.slides' });
+    }
+    if (places.includes('logo') && !state.logo.url) {
+      out.push({ step: 'photos', key: 'photos.logo', label: T.logoLabel, detail: T.logoDetail, status: 'notGiven', optional: true, path: 'images.footer.logoImage' });
+    }
+    if (places.includes('about') && state.about.standIn) {
+      out.push({ step: 'photos', key: 'photos.about', label: PHOTO_WORDS.about.title, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.about.feature' });
+    }
+    const total = places.includes('services') ? state.services.length : 0;
+    const given = state.services.filter((x) => !x.standIn).length;
+    if (total > 0 && given < total) {
+      out.push({ step: 'photos', key: 'photos.services', label: T.servicesLabel, detail: fill(T.servicesDetail, { given, total }), status: 'notGiven', optional: false, path: 'services.items' });
+    }
+  }
 
   // ── Area & profiles ──
   const ext = c.extensions ?? ({} as SiteContent['extensions']);
@@ -218,7 +252,7 @@ export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?
 
 /** Badge counts per step: required items only. */
 export function attentionByStep(items: TodoItem[]): Record<TodoStep, number> {
-  const out: Record<TodoStep, number> = { business: 0, services: 0, area: 0, reviews: 0, words: 0, review: 0 };
+  const out: Record<TodoStep, number> = { business: 0, services: 0, photos: 0, area: 0, reviews: 0, words: 0, review: 0 };
   for (const it of items) if (!it.optional) out[it.step] += 1;
   return out;
 }

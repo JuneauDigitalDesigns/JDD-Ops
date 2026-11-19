@@ -26,6 +26,7 @@ import {
 } from './page-order';
 import { buildCategories } from './categories';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { photoPlaces } from '@/lib/photo-places';
 import PageStudio from './PageStudio';
 import { defaultCompositionFor } from './page-templates';
 import { applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages } from './vertical-templates';
@@ -397,6 +398,8 @@ export default function BuildWizard({
   // The non-home pages the Intake copy review groups by (decision 49). Derived from the live
   // composition so a client with four service pages gets four groups and one with nine gets nine;
   // the review surface and its gate read exactly the pages the operator has actually composed.
+  // Intake › Photos lists the places this composition shows a photo (lib/photo-places.ts).
+  const intakePhotoPlaces = useMemo(() => photoPlaces(siteComposition), [siteComposition]);
   const intakePages = useMemo(
     () => siteComposition.pages
       .filter((p) => p.route !== '')
@@ -1067,6 +1070,7 @@ export default function BuildWizard({
                   copyModel={copyModel}
                   onCopyModelChange={setCopyModel}
                   pages={intakePages}
+                  photoPlaces={intakePhotoPlaces}
                   edits={edits}
                   reviewDraft={reviewDraft}
                   onReviewDraftChange={setReviewDraft}

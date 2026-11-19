@@ -19,6 +19,13 @@
 // imagery, and must never reach a client site — jdd-ops CLAUDE.md forbids
 // inventing values. Only the preview passes it.
 //
+// Two places never take stock beside the client's own (Xander, 2026-11-19, Intake › Photos):
+//   · the hero: once one slide is the client's, the rotation is the client's photos only, and a
+//     stand-in portrait gives way to the first of them;
+//   · review photos: never stock. A stranger's face beside a real, named review is an invented
+//     photo; without one the review sections draw the reviewer's initials. A previous run's stock
+//     headshots are taken out.
+//
 // A slot becomes "real" when the user sets an image in the BrandDrawer (a
 // present, non-picsum value not carried over from a previous placeholder run),
 // which this transform then leaves untouched.
@@ -312,21 +319,35 @@ export function fillImagePlaceholders(
   c.images.testimonials = c.images.testimonials ?? {};
   c.images.footer = c.images.footer ?? {};
 
-  // Hero portrait — the single-image hero variants read this, not `slides`.
-  if (needsFill('images.hero.portrait', c.images.hero.portrait)) {
-    c.images.hero.portrait = set.heroSlides[0].url;
-    mark('images.hero.portrait');
+  // Hero slides. Once one is the client's own, the rotation is theirs alone: stand-ins are taken
+  // out, never added (Xander, 2026-11-19). With none of theirs, fill each slot that's empty or
+  // picsum, keeping any real alt, as before.
+  const slides = [...(c.images.hero.slides ?? [])];
+  const isClientSlide = (s: { url?: string } | undefined, i: number): boolean =>
+    isPresent(s?.url) && !needsFill(`images.hero.slides.${i}`, s?.url);
+  const clientSlides = slides.filter((s, i) => isClientSlide(s, i));
+  if (clientSlides.length) {
+    c.images.hero.slides = clientSlides;
+  } else {
+    set.heroSlides.forEach((ph, i) => {
+      if (needsFill(`images.hero.slides.${i}`, slides[i]?.url)) {
+        slides[i] = { url: ph.url, alt: slides[i]?.alt || ph.alt };
+        mark(`images.hero.slides.${i}`);
+      }
+    });
+    c.images.hero.slides = slides;
   }
 
-  // Hero slides — fill each slot that's empty or picsum, keeping any real alt.
-  const slides = [...(c.images.hero.slides ?? [])];
-  set.heroSlides.forEach((ph, i) => {
-    if (needsFill(`images.hero.slides.${i}`, slides[i]?.url)) {
-      slides[i] = { url: ph.url, alt: slides[i]?.alt || ph.alt };
-      mark(`images.hero.slides.${i}`);
+  // Hero portrait — the single-image hero variants read this, not `slides`. A stand-in gives way to
+  // the client's first slide, so those variants show the client's photo too.
+  if (needsFill('images.hero.portrait', c.images.hero.portrait)) {
+    if (clientSlides.length) {
+      c.images.hero.portrait = clientSlides[0].url;
+    } else {
+      c.images.hero.portrait = set.heroSlides[0].url;
+      mark('images.hero.portrait');
     }
-  });
-  c.images.hero.slides = slides;
+  }
 
   // About feature image.
   if (needsFill('images.about.feature', c.images.about.feature)) {
@@ -354,10 +375,13 @@ export function fillImagePlaceholders(
     c.work = { ...c.work, hidden: false, projects: set.workProjects.map((p) => ({ ...p })) };
   }
 
-  // Testimonial avatars — only when none are set (or ours are still in place).
-  if (needsFill('images.testimonials.avatars', c.images.testimonials.avatars)) {
-    c.images.testimonials.avatars = [...PLACEHOLDER_AVATARS];
-    mark('images.testimonials.avatars');
+  // Review photos are never stock (Xander, 2026-11-19): without one, the review sections draw the
+  // reviewer's initials. Stock a previous run wrote (a literal placeholder URL or its localized
+  // /img/<hash>) is taken out; the client's own are kept.
+  const avatars = c.images.testimonials.avatars;
+  if (Array.isArray(avatars) && avatars.length) {
+    const kept = avatars.map((a) => (isOwnPlaceholder(a, localizedOwn) ? '' : a));
+    c.images.testimonials.avatars = kept.some((a) => isPresent(a)) ? kept : [];
   }
 
   return { content: c, filled };
