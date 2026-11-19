@@ -79,7 +79,7 @@ export default function WashNav({
       <div className="mx-auto flex h-[64px] max-w-[1120px] items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[72px]">
         <a href="/" className="flex min-w-0 items-center gap-[11px]">
           <BrandBox content={content} radius="rounded-[9px]" ring fallback={<Mark />} />
-          <span className="min-w-0 font-heading text-[18px] font-bold leading-none tracking-[-0.016em] text-ink md:text-[20px]">
+          <span className="min-w-0 font-heading text-[18px] font-bold leading-none tracking-[-0.016em] text-ink md:text-[20px] lg:shrink-0 lg:whitespace-nowrap">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
               <small className="mt-1 hidden font-sans text-[11px] font-medium tracking-[0.02em] text-inkSoft lg:block">

@@ -90,7 +90,7 @@ export default function LawnNav({
               />
             }
           />
-          <span className="min-w-0 font-heading text-[16px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[19px] md:text-[22px] lg:whitespace-nowrap">
+          <span className="min-w-0 font-heading text-[16px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[19px] md:text-[22px] lg:shrink-0 lg:whitespace-nowrap">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
               <small className="mt-1 hidden font-sans text-[11px] font-medium tracking-[0.04em] text-inkSoft lg:block">

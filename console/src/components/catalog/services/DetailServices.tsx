@@ -17,8 +17,14 @@
 // with "Details" and an arrow under the tag in the foot; a section-only service is a plain card,
 // linked from nowhere. Every card carries id="<slug>". Edit paths use the ORIGINAL services.items
 // index, so a blank item ahead of a filled one can't send an edit to the wrong service.
+//
+// Each card opens with its service's photo (Xander, 2026-11-19): services.items[i].image, the
+// client's first photo of that service, or the stock stand-in fillImagePlaceholders gives an empty
+// slot in the Studio and the export alike. Through <CoverImage> (the pipeline's srcset, lazy, width
+// and height). A card with no image at all keeps the icon-only layout.
 // ─────────────────────────────────────────────────────────────────────────────
 import { ArrowRight } from '@phosphor-icons/react';
+import { CoverImage } from '@/lib/CoverImage';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E, Ico } from '@/lib/editable';
 import { serviceIcon } from '@/lib/icons';
@@ -29,7 +35,7 @@ export const meta = {
   category: 'services',
   label: 'Car Detailing / Priced package cards',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -63,14 +69,21 @@ export default function DetailServices({ content = CONTENT }: { content?: SiteCo
           {refs.map((ref) => {
             const i = ref.index;
             const item = services.items[i];
+            const photo = item.image?.url;
             const Card = ref.href ? 'a' : 'div';
             return (
               <Card
                 key={ref.slug}
                 id={ref.slug}
                 {...(ref.href ? { href: ref.href } : {})}
-                className="group flex scroll-mt-24 flex-col rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7"
+                className="group flex scroll-mt-24 flex-col overflow-hidden rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)]"
               >
+                {photo && (
+                  <div className="relative isolate aspect-[3/2] overflow-hidden border-b border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)]">
+                    <CoverImage url={photo} alt={item.image?.alt ?? item.t} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+                  </div>
+                )}
+                <div className="flex flex-1 flex-col p-6 sm:p-7">
                 <span className="mb-5 grid h-[44px] w-[44px] place-items-center rounded-[10px] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-accentFg">
                   <Ico p={`services.items.${i}.icon`} icon={serviceIcon(item.icon, item.tag)} size={21} />
                 </span>
@@ -111,6 +124,7 @@ export default function DetailServices({ content = CONTENT }: { content?: SiteCo
                       )}
                     </span>
                   )}
+                </div>
                 </div>
               </Card>
             );
