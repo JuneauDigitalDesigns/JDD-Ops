@@ -167,13 +167,16 @@ export function localShare(
 }
 
 /** Every town and service name replaced by one token, so "AC repair in Minneola" and "AC repair
- *  in Groveland" read the same. Longest names first, so "Winter Garden" masks before "Garden". */
+ *  in Groveland" read the same. Longest names first, so "Winter Garden" masks before "Garden".
+ *  A run of names (the service links every town page lists) collapses to one token: a list of the
+ *  client's own services is not boilerplate, and left as eight tokens in a row it matched itself on
+ *  every town page and blocked the export (_e2e_test_starter, 2026-11-19). */
 function maskNames(text: string, names: string[]): string {
   let out = ` ${words(text).join(' ')} `;
   for (const n of [...new Set(names.map((x) => words(x).join(' ')).filter(Boolean))].sort((a, b) => b.length - a.length)) {
     out = out.split(` ${n} `).join(' zname ');
   }
-  return out.trim();
+  return out.trim().replace(/\bzname(?: zname)+\b/g, 'zname');
 }
 
 /** Flesch-Kincaid grade over prose. Approximate (vowel-group syllables), which is enough for a

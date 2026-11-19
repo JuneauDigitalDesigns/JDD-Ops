@@ -103,6 +103,22 @@ test('swapped-city boilerplate is refused even when every town has its own facts
   assert.ok(hardFor(c).some((h) => /areas\/minneola/.test(h) && /areas\/groveland/.test(h) && /8-word/.test(h)), JSON.stringify(hardFor(c)));
 });
 
+test('the service links every town page lists are a list of names, not swapped-city boilerplate', () => {
+  // _e2e_test_starter, 2026-11-19: eleven service pages, so every town page linked the same eleven
+  // names. Masked, that list read "zname zname zname zname zname zname zname zname" on all three
+  // town pages and the export refused all three. A run of names collapses to one token.
+  const names = ['Exterior Hand Wash', 'Interior Detailing', 'Paint Correction', 'Ceramic Coating', 'Paint Protection Film', 'Headlight Restoration', 'Odor Removal', 'Engine Bay Detailing', 'Mobile Detailing'];
+  const items = names.map((t) => ({ t, slug: t.toLowerCase().replace(/ /g, '-'), d: '', included: [], page: { intro: `${t} done by hand.` } }));
+  const c = base({ services: { items }, servicePages: items.map((it) => it.slug), areaPages: [{ town: 'Minneola', slug: 'minneola', spokes: [] }, { town: 'Groveland', slug: 'groveland', spokes: [] }] });
+  const townPages = pages.filter((p) => p.pageType !== 'spoke');
+  const hard = scoreSite(c, townPages, buildPageSeo(c, townPages, 'hvac')).hard.filter((h) => /8-word/.test(h));
+  assert.deepEqual(hard, []);
+  // Real shared wording is still caught with the list in place.
+  const same = (town) => `In ${town} we fix it. ${town} calls get a tech fast. ${town} homes stay cool.`;
+  const c2 = { ...c, areaCopy: { minneola: { intro: same('Minneola') }, groveland: { intro: same('Groveland') } } };
+  assert.ok(scoreSite(c2, townPages, buildPageSeo(c2, townPages, 'hvac')).hard.some((h) => /8-word/.test(h)));
+});
+
 test('a spoke may not repeat its service page with the town name swapped in', () => {
   const svcIntro = base().services.items[0].page.intro;
   const c = base({ areaCopy: { ...base().areaCopy, minneola: { intro: base().areaCopy.minneola.intro, spokes: { 'ac-repair': { intro: svcIntro.replace('across the area', 'across Minneola') } } } } });
