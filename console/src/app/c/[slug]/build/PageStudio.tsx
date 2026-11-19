@@ -12,9 +12,8 @@ import type { VerticalId } from '@/lib/verticals';
 import type { StudioReverts } from './page-order';
 import type { CategoryEntry } from './categories';
 import type { PageInstance, SiteComposition } from '@/lib/pages';
-import { withStagedPreviews } from '@/lib/stagedUploads';
 import { popoverPosition } from '@/lib/popoverPosition';
-import { homeLegacyView, navLinksFor } from '@/lib/pages';
+import { homeLegacyView } from '@/lib/pages';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
@@ -22,6 +21,7 @@ import { EditProvider } from '@/lib/editable';
 import { VERTICAL_TEMPLATES, templateIdFor } from './vertical-templates';
 import { renderSection } from './compose-page';
 import { pageNodes } from './page-nodes';
+import { studioPreviewContent } from './studio-preview';
 import PreviewFrame from './PreviewFrame';
 import StickyCallBar from '@template/lib/StickyCallBar';
 import LaunchDialog from './LaunchDialog';
@@ -116,8 +116,9 @@ export default function PageStudio({
   // Export writes content.nav from the composition's routes. Preview the same links here so
   // the studio nav matches the site that ships, rather than the intake's hash anchors.
   const previewContent = useMemo(
-    // Staged uploads shown through the console (lib/stagedUploads.ts); the saved content keeps the refs.
-    () => withStagedPreviews({ ...effective, nav: navLinksFor(composition) }),
+    // The routing the export writes (nav, servicePages, areaPages) and staged uploads shown through
+    // the console (./studio-preview.ts); the saved content keeps neither.
+    () => studioPreviewContent(effective, composition),
     [effective, composition],
   );
 

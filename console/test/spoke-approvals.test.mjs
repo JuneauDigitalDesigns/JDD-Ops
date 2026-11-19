@@ -3,7 +3,9 @@
 // Two holes the Local SEO lead named (2026-11-13), both closed here:
 //   1. The Studio's town-page sync removes every spoke not in the approved list. Run with [] before
 //      the list has loaded, it strips a client's live spokes, and the next export 308s their URLs.
-//      So the sync waits for the list, and a failed load keeps waiting.
+//      So until the list is known (loading, or a failed load) the sync keeps the composition's
+//      spokes as they are (keptSpokes). It used to wait instead, which also held back town pages:
+//      on _e2e_test_starter the list never loaded (2026-11-18, test/town-pages-studio.test.mjs).
 //   2. The export's SEO score checks a spoke with qualifiesForSpokePage(..., true): it trusts that
 //      an approval exists. So the export itself refuses a spoke route that isn't approved.
 import { test } from 'node:test';
@@ -30,13 +32,14 @@ test('a spoke route with no approval behind it is named; town case does not matt
 
 const wizard = readFileSync(new URL('../src/app/c/[slug]/build/BuildWizard.tsx', import.meta.url), 'utf8');
 
-test('the Studio syncs town pages only once the approved list has loaded', () => {
+test('the Studio never strips a spoke on a guess: until the approved list loads, spokes are kept', () => {
   assert.match(wizard, /useState<ApprovedSpoke\[\] \| null>\(null\)/, 'null until loaded');
   const at = wizard.indexOf('chosenSpokePages(effective, approvedSpokes)');
   assert.ok(at > 0, 'the sync passes the loaded list, not []');
   assert.doesNotMatch(wizard, /chosenSpokePages\(effective, \[\]\)/);
-  const effect = wizard.slice(wizard.lastIndexOf('useEffect(', at), at);
-  assert.match(effect, /if \(approvedSpokes === null\) return;/, 'held until the list arrives');
+  const effect = wizard.slice(wizard.lastIndexOf('useEffect(', at), at + 'chosenSpokePages(effective, approvedSpokes)'.length);
+  assert.doesNotMatch(effect, /if \(approvedSpokes === null\) return;/, 'town pages are not held back by the list');
+  assert.match(effect, /approvedSpokes === null \? keptSpokes\(siteComposition\) : chosenSpokePages\(effective, approvedSpokes\)/, 'kept as they are until the list arrives');
   // A failed load must leave it null, never [] (which would strip every spoke).
   const load = wizard.slice(wizard.indexOf('/api/manage/search-console/approved'), wizard.indexOf('/api/manage/search-console/approved') + 600);
   assert.doesNotMatch(load, /setApprovedSpokes\(\[\]\)/);

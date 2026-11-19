@@ -85,6 +85,20 @@ export function chosenSpokePages(content: unknown, approved: ApprovedSpoke[]): C
 }
 
 /**
+ * The spokes a composition already has, as the sync takes them. Used while the approved list is
+ * unknown (loading, or its load failed): town pages still follow their facts, and each spoke stays
+ * exactly as it is unless its town page goes (a spoke needs its town page), so nothing live is
+ * stripped on a guess.
+ */
+export function keptSpokes(comp: Pick<SiteComposition, 'pages'>): { townSlug: string; service: string; label: string }[] {
+  return comp.pages
+    .filter((p) => p.pageType === 'spoke')
+    .map((p) => ({ parts: p.route.split('/'), label: p.label }))
+    .filter(({ parts }) => parts.length === 3 && parts[0] === AREAS_ROUTE)
+    .map(({ parts, label }) => ({ townSlug: parts[1], service: parts[2], label }));
+}
+
+/**
  * `content.areaPages`: the composition's town pages with the spokes under each, in page order.
  * Routing, not client data, written by the export beside `servicePages`. A town page whose slug
  * names no town the client covers is left out rather than guessed.

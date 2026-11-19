@@ -102,7 +102,9 @@ test('a staged photo can be shown before export, in the intake and in the Studio
 test('the preview maps staged refs, the saved draft keeps them, and the thumbnails show them', () => {
   const wizard = read('src/app/c/[slug]/build/BuildWizard.tsx');
   assert.match(wizard, /withStagedPreviews\(/, 'the Studio preview shows staged photos');
-  assert.match(read('src/app/c/[slug]/build/PageStudio.tsx'), /withStagedPreviews\(/, 'and so do the sections PageStudio draws itself');
+  // PageStudio draws from studioPreviewContent (./studio-preview.ts), which maps them.
+  assert.match(read('src/app/c/[slug]/build/PageStudio.tsx'), /studioPreviewContent\(effective, composition\)/, 'and so do the sections PageStudio draws itself');
+  assert.match(read('src/app/c/[slug]/build/studio-preview.ts'), /return withStagedPreviews\(\{/);
   assert.doesNotMatch(wizard, /const effective = useMemo\([^;]*withStagedPreviews/s, 'effective (saved, exported) keeps upload:// refs');
   for (const f of ['src/components/wizard/intake/ServicesStep.tsx', 'src/components/fields/index.tsx', 'src/app/c/[slug]/build/brand/ImageTile.tsx']) {
     assert.match(read(f), /previewSrc\(/, `${f}: a staged photo shows as a thumbnail`);

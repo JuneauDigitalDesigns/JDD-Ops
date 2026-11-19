@@ -29,7 +29,7 @@ import PageStudio from './PageStudio';
 import { defaultCompositionFor } from './page-templates';
 import { applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages } from './vertical-templates';
 import { chosenServicePages } from './service-page-sync';
-import { areaPageRefs, chosenAreaPages, chosenSpokePages, type ApprovedSpoke } from './area-page-sync';
+import { areaPageRefs, chosenAreaPages, chosenSpokePages, keptSpokes, type ApprovedSpoke } from './area-page-sync';
 import { compositionFromBundle, ensureSectionIds, type SiteComposition } from '@/lib/pages';
 import IntakeStep, { type IntakeStageId } from '@/components/wizard/IntakeStep';
 import { landingStepId } from '@/lib/intake-steps';
@@ -453,11 +453,16 @@ export default function BuildWizard({
 
   // Town pages and spokes follow the same way (local SEO L6, Xander 2026-11-12): the schema's gate
   // decides, syncAreaPages adds and removes, and it is a no-op until a vertical has town pages.
-  // A spoke needs an approval as well as its facts, so this waits for the approved list.
+  // A spoke needs an approval as well as its facts. Until the approved list is known (loading, or a
+  // failed load), the spokes the composition has are kept as they are (keptSpokes) and town pages
+  // still follow their facts. This used to wait for the list: on _e2e_test_starter the list never
+  // loaded, so three towns that earned a page never got one, with nothing on screen to say why.
+  // A town that stops qualifying loses its page (and its spokes) here; the next export redirects
+  // its URL to the closest page that still exists (lib/redirects.ts).
   useEffect(() => {
     if (!hydrated) return;
-    if (approvedSpokes === null) return;
-    const next = syncAreaPages(siteComposition, chosenAreaPages(effective), chosenSpokePages(effective, approvedSpokes));
+    const spokes = approvedSpokes === null ? keptSpokes(siteComposition) : chosenSpokePages(effective, approvedSpokes);
+    const next = syncAreaPages(siteComposition, chosenAreaPages(effective), spokes);
     if (areaPageRoutes(next).join('|') !== areaPageRoutes(siteComposition).join('|')) setSiteComposition(next);
   }, [hydrated, approvedSpokes, effective, siteComposition]);
 
