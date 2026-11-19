@@ -1,7 +1,8 @@
 /**
  * Every word of Intake › Photos and its Still to do rows, word for word as the mockup Xander
- * approved "as drawn" on 2026-11-19 (https://claude.ai/artifact/PuUEpTXZFkd4nk1RzBrMj6). Don't
- * reword one without his sign-off; test/intake-photos-step.test.mjs pins each.
+ * approved "as drawn" on 2026-11-19 (https://claude.ai/artifact/PuUEpTXZFkd4nk1RzBrMj6), plus the
+ * five for states the mockup doesn't draw, which he approved the same day (S1 to S5, marked below).
+ * Don't reword one without his sign-off; test/intake-photos-step.test.mjs pins each.
  *
  * `{template}`, `{n}`, `{given}` and `{total}` are filled in; the rest is literal.
  */
@@ -15,6 +16,8 @@ export const PHOTO_WORDS = {
     line: 'Behind the headline on the home page. One to five photos; they rotate in this order.',
     rules: 'Landscape 16:10 · at least 2048 px wide · JPEG, PNG, WebP, AVIF or GIF · up to 8 MB each',
     stockCaption: '{n} · Stock photo',
+    /** S1: an uploaded hero photo's caption. */
+    clientCaption: '{n} · Client photo',
     standInBadge: 'STAND-IN',
     upload: 'Upload photos',
     drop: 'or drop them here',
@@ -35,8 +38,16 @@ export const PHOTO_WORDS = {
     colJobs: 'JOB PHOTOS',
     noJobs: 'None yet',
     upload: 'Upload',
+    /** S3: a service's page-photo cell after an upload. */
+    clientPhoto: 'Client photo',
     jobPhotos: 'Job photos ›',
     more: 'Show {n} more services',
+  },
+  /** S4: the About photo place, on templates that show one. */
+  about: {
+    title: 'About photo',
+    line: 'Beside the story in the About section.',
+    rules: 'Portrait 4:5 · at least 1536 px wide · up to 8 MB',
   },
   reviews: {
     title: 'Review photos',
@@ -45,8 +56,9 @@ export const PHOTO_WORDS = {
     add: 'Add photo',
   },
 
-  /** Chips on a place. */
+  /** Chips on a place. S2, "Given": the chip and rail value once the hero, logo or About photo is the client's. */
   stockStandIn: 'Stock stand-in',
+  given: 'Given',
   notGiven: 'Not given',
   optional: 'Optional',
 
@@ -60,6 +72,9 @@ export const PHOTO_WORDS = {
     next: 'Next: Area & profiles',
   },
 
+  /** S5: the Services step's last button, now that Photos follows Services. */
+  servicesNext: 'Next: Photos',
+
   /** Still to do's Photos column. */
   todo: {
     column: 'Photos',
@@ -69,28 +84,6 @@ export const PHOTO_WORDS = {
     logoDetail: 'The business name shows as text.',
     servicesLabel: 'Service photos',
     servicesDetail: '{given} of {total} services have a photo of their own. Their pages show stock stand-ins.',
-  },
-} as const;
-
-/**
- * Wording the mockup doesn't draw, sent for approval on 2026-11-19 (S1 to S5) and not yet
- * answered. Shown only in states the mockup has no picture of: after an upload, and for the About
- * photo some templates have.
- */
-export const PENDING_WORDS = {
-  /** S1: an uploaded hero photo's caption, beside "{n} · Stock photo". */
-  clientCaption: '{n} · Client photo',
-  /** S2: the chip and rail value once the hero, logo or About photo is the client's. */
-  given: 'Given',
-  /** S3: a service's page-photo cell after an upload. */
-  clientPhoto: 'Client photo',
-  /** S5: the Services step's last button, now that Photos follows Services. */
-  servicesNext: 'Next: Photos',
-  /** S4: the About photo place. Its title is in the mockup's own note ("HVAC adds an About photo"). */
-  about: {
-    title: 'About photo',
-    line: 'Beside the story in the About section.',
-    rules: 'Portrait 4:5 · at least 1536 px wide · up to 8 MB',
   },
 } as const;
 

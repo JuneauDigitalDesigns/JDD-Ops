@@ -84,10 +84,9 @@ export function photoState(
   const slides: HeroSlide[] = (shown.images?.hero?.slides ?? [])
     .map((s, i) => ({ url: str(s?.url), alt: str(s?.alt), standIn: stock.has(`images.hero.slides.${i}`) }))
     .filter((s) => s.url);
-  const client = (effective.images?.hero?.slides ?? [])
-    .map((s, i) => ({ url: str(s?.url), alt: str(s?.alt), i }))
-    .filter((s) => s.url && !stock.has(`images.hero.slides.${s.i}`))
-    .map(({ url, alt }) => ({ url, alt }));
+  // Once one slide is the client's, the hero is theirs alone (fillImagePlaceholders); a hero with a
+  // stand-in in it has none of theirs.
+  const client = slides.some((s) => s.standIn) ? [] : slides.map(({ url, alt }) => ({ url, alt }));
 
   const items = effective.services?.items ?? [];
   const projects = effective.work?.projects ?? [];
@@ -104,7 +103,8 @@ export function photoState(
       };
     });
 
-  const avatars = stock.has('images.testimonials.avatars') ? [] : (effective.images?.testimonials?.avatars ?? []);
+  // Never stock (fillImagePlaceholders takes a previous run's out), so what it returns is the client's.
+  const avatars = shown.images?.testimonials?.avatars ?? [];
   const reviews = (effective.testimonials?.items ?? [])
     .map((t, index) => ({ index, name: str(t?.a), quote: str(t?.q), url: str(avatars[index]) }))
     .filter((r) => r.quote);

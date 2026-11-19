@@ -15,10 +15,7 @@ import { getPath } from '@/lib/merge';
 import type { SiteContent } from '@/data/site';
 import { sourceOf, isSupplied, hasValue, type FactSource, type SourceContext } from './intake-sources';
 import type { PhotoPlaceId, PhotoState } from './photo-places';
-import { PHOTO_WORDS, PENDING_WORDS, fill } from './photo-wording';
-
-/** The About photo's title: in the mockup's own note, its line and rules awaiting approval (S4). */
-const ABOUT_TITLE = PENDING_WORDS.about.title;
+import { PHOTO_WORDS, fill } from './photo-wording';
 
 /**
  * The service-page gate, passed in rather than imported: it is @jdd/schema's, and the package's
@@ -197,7 +194,7 @@ export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?
       out.push({ step: 'photos', key: 'photos.logo', label: T.logoLabel, detail: T.logoDetail, status: 'notGiven', optional: true, path: 'images.footer.logoImage' });
     }
     if (places.includes('about') && state.about.standIn) {
-      out.push({ step: 'photos', key: 'photos.about', label: ABOUT_TITLE, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.about.feature' });
+      out.push({ step: 'photos', key: 'photos.about', label: PHOTO_WORDS.about.title, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.about.feature' });
     }
     const total = places.includes('services') ? state.services.length : 0;
     const given = state.services.filter((x) => !x.standIn).length;

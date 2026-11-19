@@ -19,7 +19,8 @@ import path from 'node:path';
 
 import { INTAKE_STEPS } from '../src/lib/intake-steps.ts';
 import { photoPlaces, photoState, SECTIONS_SHOWING, PLACE_PATH, HERO_MAX, initials, sentenceName } from '../src/lib/photo-places.ts';
-import { PHOTO_WORDS, PENDING_WORDS, fill } from '../src/lib/photo-wording.ts';
+import { PHOTO_WORDS, fill } from '../src/lib/photo-wording.ts';
+import { fillImagePlaceholders, PLACEHOLDER_AVATARS } from '../src/data/image-placeholders.ts';
 import { intakeTodo, attentionByStep } from '../src/lib/intake-todo.ts';
 import { VERTICAL_TEMPLATES, syncServicePages } from '../src/app/c/[slug]/build/vertical-templates.tsx';
 import { presetFor } from '../src/lib/verticals.ts';
@@ -219,10 +220,66 @@ test('nothing writes a photo the client didn\'t give', () => {
   assert.match(read('src/app/api/build/upload/route.ts'), /allowSvg: form\.get\('path'\) === 'images\.footer\.logoImage'/);
 });
 
-test('the words awaiting approval are only the five asked about', () => {
-  assert.deepEqual(Object.keys(PENDING_WORDS).sort(), ['about', 'clientCaption', 'clientPhoto', 'given', 'servicesNext']);
+test("the five words for states the mockup doesn't draw, as approved (S1 to S5)", () => {
+  const W = PHOTO_WORDS;
+  assert.equal(fill(W.hero.clientCaption, { n: 1 }), '1 · Client photo');
+  assert.equal(W.given, 'Given');
+  assert.equal(W.services.clientPhoto, 'Client photo');
+  assert.deepEqual(W.about, { title: 'About photo', line: 'Beside the story in the About section.', rules: 'Portrait 4:5 · at least 1536 px wide · up to 8 MB' });
+  assert.equal(W.servicesNext, 'Next: Photos');
+  assert.match(read('src/components/wizard/intake/ServicesStep.tsx'), /<>\{PHOTO_WORDS\.servicesNext\}<\/>/);
   assert.equal(initials('Maria de la Cruz'), 'MD');
   assert.equal(initials(''), '?');
   assert.equal(sentenceName('HVAC'), 'HVAC');
   assert.equal(sentenceName('Pressure Washing'), 'Pressure washing');
+});
+
+// Q1 (Xander, 2026-11-19: "Initials, no stock"): a stranger's face beside a real, named review is an
+// invented photo. Review photos are never stock; a previous run's stock is taken out.
+test('review photos are never stock: initials show, and old stock headshots go', () => {
+  const bare = presetFor('car-detailing');
+  const none = fillImagePlaceholders({ ...bare, images: { ...bare.images, testimonials: {} } }, 'car-detailing');
+  assert.ok(!(none.content.images.testimonials.avatars ?? []).length, 'none added');
+  assert.ok(!none.filled.includes('images.testimonials.avatars'));
+
+  // Stock an earlier export wrote, as a URL and localized: taken out.
+  const literal = fillImagePlaceholders({ ...bare, images: { ...bare.images, testimonials: { avatars: [...PLACEHOLDER_AVATARS] } } }, 'car-detailing');
+  assert.deepEqual(literal.content.images.testimonials.avatars, []);
+  const localized = fillImagePlaceholders({
+    ...bare,
+    images: { ...bare.images, testimonials: { avatars: ['/img/stockface', '/img/clientface'] } },
+    _meta: { ...bare._meta, placeholder_images: ['images.testimonials.avatars'], local_images: { [PLACEHOLDER_AVATARS[0]]: '/img/stockface', 'upload://me.jpg': '/img/clientface' } },
+  }, 'car-detailing');
+  assert.deepEqual(localized.content.images.testimonials.avatars, ['', '/img/clientface'], "the client's kept, in its place");
+
+  // The client's own are kept as they are.
+  const own = fillImagePlaceholders({ ...bare, images: { ...bare.images, testimonials: { avatars: ['upload://a.jpg'] } } }, 'car-detailing');
+  assert.deepEqual(own.content.images.testimonials.avatars, ['upload://a.jpg']);
+
+  // The review sections draw initials when there is no photo.
+  assert.match(read('src/components/catalog/testimonials/DetailReviews.tsx'), /\{avatars\[i\] \? \(/);
+});
+
+// Q2 (Xander, 2026-11-19: "Client photos only"): once one hero photo is the client's, no stock rotates
+// beside it. A hero with none of theirs keeps its stand-ins.
+test("the hero is the client's photos only once it has one", () => {
+  const bare = presetFor('car-detailing');
+  const stock = fillImagePlaceholders(bare, 'car-detailing');
+  assert.ok(stock.filled.some((f) => f.startsWith('images.hero.slides.')), 'no client photo: stand-ins as before');
+  assert.ok(stock.filled.includes('images.hero.portrait'));
+
+  const picsum = bare.images.hero.slides[0].url;
+  assert.match(picsum, /picsum/);
+  const mixed = fillImagePlaceholders({
+    ...bare,
+    images: { ...bare.images, hero: { portrait: picsum, slides: [{ url: picsum, alt: '' }, { url: 'upload://mine.jpg', alt: 'Ours' }] } },
+  }, 'car-detailing');
+  assert.deepEqual(mixed.content.images.hero.slides, [{ url: 'upload://mine.jpg', alt: 'Ours' }], 'stand-ins out, none added');
+  assert.equal(mixed.content.images.hero.portrait, 'upload://mine.jpg', 'the single-photo heroes show it too');
+  assert.ok(!mixed.filled.some((f) => f.startsWith('images.hero.')), 'nothing recorded as stock');
+
+  // And the step shows exactly that: one client photo, no stand-in beside it.
+  const state = photoState({ ...bare, images: { ...bare.images, hero: { slides: [{ url: picsum, alt: '' }, { url: 'upload://mine.jpg', alt: '' }] } } }, 'car-detailing', []);
+  assert.deepEqual(state.hero.slides.map((x) => [x.url, x.standIn]), [['upload://mine.jpg', false]]);
+  assert.deepEqual(state.hero.client, [{ url: 'upload://mine.jpg', alt: '' }]);
 });

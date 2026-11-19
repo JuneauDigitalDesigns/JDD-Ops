@@ -18,7 +18,7 @@ import type { SiteContent } from '@/data/site';
 import type { SetField } from '@/components/fields';
 import { previewSrc } from '@/lib/stagedUploads';
 import { HERO_MAX, PLACE_PATH, initials, sentenceName, type PhotoPlaceId, type PhotoState } from '@/lib/photo-places';
-import { PHOTO_WORDS as W, PENDING_WORDS as P, fill } from '@/lib/photo-wording';
+import { PHOTO_WORDS as W, fill } from '@/lib/photo-wording';
 import { VERTICALS, type VerticalId } from '@/lib/verticals';
 import { ClientFactRows, useClientFacts } from './ClientFacts';
 import { Tag } from './ui';
@@ -80,14 +80,14 @@ export default function PhotosStep({
   const servicesGiven = state.services.filter((s) => !s.standIn).length;
   const reviewsGiven = state.reviews.filter((r) => r.url).length;
   const railValue: Record<PhotoPlaceId, string> = {
-    hero: state.hero.client.length ? P.given : W.rail.standIn,
-    logo: state.logo.url ? P.given : W.rail.notGiven,
-    about: state.about.standIn ? W.rail.standIn : P.given,
+    hero: state.hero.client.length ? W.given : W.rail.standIn,
+    logo: state.logo.url ? W.given : W.rail.notGiven,
+    about: state.about.standIn ? W.rail.standIn : W.given,
     services: fill(W.rail.count, { given: servicesGiven, total: state.services.length }),
     reviews: reviewsGiven ? fill(W.rail.count, { given: reviewsGiven, total: state.reviews.length }) : W.rail.optional,
   };
   const railLabel: Record<PhotoPlaceId, string> = {
-    hero: W.hero.title, logo: W.logo.title, about: P.about.title, services: W.services.title, reviews: W.reviews.title,
+    hero: W.hero.title, logo: W.logo.title, about: W.about.title, services: W.services.title, reviews: W.reviews.title,
   };
 
   return (
@@ -199,7 +199,7 @@ function HeroPlace({ state, setField }: { state: PhotoState; setField: SetField 
     void up.take(files);
   };
   return (
-    <Place id="hero" title={W.hero.title} chip={client.length ? <Tag tone="ok">{P.given}</Tag> : <StandIn />} line={W.hero.line} rules={W.hero.rules}>
+    <Place id="hero" title={W.hero.title} chip={client.length ? <Tag tone="ok">{W.given}</Tag> : <StandIn />} line={W.hero.line} rules={W.hero.rules}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {state.hero.slides.slice(0, HERO_MAX).map((s, i) => (
           <figure key={`${s.url}-${i}`} className="flex flex-col gap-1.5" data-hero-slide={s.standIn ? 'stand-in' : 'client'}>
@@ -211,7 +211,7 @@ function HeroPlace({ state, setField }: { state: PhotoState; setField: SetField 
               )}
             </div>
             <figcaption className="flex items-center justify-between gap-2 text-xs text-uiFg2">
-              <span>{fill(s.standIn ? W.hero.stockCaption : P.clientCaption, { n: i + 1 })}</span>
+              <span>{fill(s.standIn ? W.hero.stockCaption : W.hero.clientCaption, { n: i + 1 })}</span>
               {!s.standIn && <RemoveButton onClick={() => remove(s.url)} />}
             </figcaption>
           </figure>
@@ -240,7 +240,7 @@ function HeroPlace({ state, setField }: { state: PhotoState; setField: SetField 
 function LogoPlace({ url, name, setField }: { url: string; name: string; setField: SetField }) {
   const up = useUploader(PLACE_PATH.logo, ([ref]) => setField(PLACE_PATH.logo, ref));
   return (
-    <Place id="logo" title={W.logo.title} chip={url ? <Tag tone="ok">{P.given}</Tag> : <Tag>{W.notGiven}</Tag>} line={W.logo.line} rules={W.logo.rules}>
+    <Place id="logo" title={W.logo.title} chip={url ? <Tag tone="ok">{W.given}</Tag> : <Tag>{W.notGiven}</Tag>} line={W.logo.line} rules={W.logo.rules}>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-[72px] w-[200px] items-center justify-center overflow-hidden rounded-lg border border-uiCardRule bg-uiSurface px-3 font-bold text-uiInk">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -260,7 +260,7 @@ function LogoPlace({ url, name, setField }: { url: string; name: string; setFiel
 function AboutPlace({ url, standIn, setField }: { url: string; standIn: boolean; setField: SetField }) {
   const up = useUploader(PLACE_PATH.about, ([ref]) => setField(PLACE_PATH.about, ref));
   return (
-    <Place id="about" title={P.about.title} chip={standIn ? <StandIn /> : <Tag tone="ok">{P.given}</Tag>} line={P.about.line} rules={P.about.rules}>
+    <Place id="about" title={W.about.title} chip={standIn ? <StandIn /> : <Tag tone="ok">{W.given}</Tag>} line={W.about.line} rules={W.about.rules}>
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative aspect-[4/5] w-[140px] overflow-hidden rounded-lg bg-uiSurface">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -315,7 +315,7 @@ function ServicesPlace({ state, setField, onServicePhotos }: {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {s.url && <img src={src(s.url)} alt="" className="h-full w-full object-cover" />}
                     </span>
-                    <span className={`text-xs font-semibold ${s.standIn ? 'text-[#7d500f]' : 'text-uiFg2'}`}>{s.standIn ? W.stockStandIn : P.clientPhoto}</span>
+                    <span className={`text-xs font-semibold ${s.standIn ? 'text-[#7d500f]' : 'text-uiFg2'}`}>{s.standIn ? W.stockStandIn : W.services.clientPhoto}</span>
                   </div>
                 </td>
                 <td className="p-2 text-uiFg2">{s.jobs ? String(s.jobs) : W.services.noJobs}</td>

@@ -33,7 +33,7 @@ import { addServiceItems } from '@/lib/service-structure';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { withPhotoTown } from '@/lib/service-towns';
 import { showsBeforeAfter } from '@/lib/beforeAfter';
-import { PENDING_WORDS } from '@/lib/photo-wording';
+import { PHOTO_WORDS } from '@/lib/photo-wording';
 
 type Item = SiteContent['services']['items'][number];
 type Project = SiteContent['work']['projects'][number];
@@ -589,7 +589,7 @@ function GuidedService({
           <button type="button" className="btn btn-sm btn-primary" onClick={() => onPart(next)}>Next: {nextLabel} <ArrowRight size={13} /></button>
         ) : (
           <button type="button" className="btn btn-sm btn-primary" onClick={onNextService}>
-            {nextName ? <>Next service: {nextName}</> : <>{PENDING_WORDS.servicesNext}</>} <ArrowRight size={13} />
+            {nextName ? <>Next service: {nextName}</> : <>{PHOTO_WORDS.servicesNext}</>} <ArrowRight size={13} />
           </button>
         )}
       </div>
