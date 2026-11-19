@@ -6,11 +6,11 @@ import type { ArchiveStep, ArchiveStatus } from './archive';
 /**
  * Consumes the NDJSON stream from POST /api/manage/teardown.
  *
- * Same line-buffered reader loop as useOnboardRun, with one addition: `step` events, since
+ * Same line-buffered reader loop as the onboard run (onboardRunStore), with one addition: `step` events, since
  * teardown's progress is a per-resource checklist rather than a linear phase list — the UI
  * wants to show "GitHub repo: deleted, Vercel project: failed" as they land, not just a log.
  *
- * Keeps the beforeunload guard from useOnboardRun. It matters more here than there: an
+ * Keeps the onboard run’s beforeunload guard. It matters more here than there: an
  * onboard run left half-finished is annoying; a teardown left half-finished is exactly the
  * case the "skip the local-folder delete on any failure" rule exists to make survivable,
  * but you'd still rather not walk away mid-run without knowing.

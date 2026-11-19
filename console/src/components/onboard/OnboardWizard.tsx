@@ -2,8 +2,8 @@
 // One client's onboarding, as a top-breadcrumb wizard.
 //
 // The state model is one cursor (which step is on stage) and one mode ('steps' | 'launch'),
-// with the run itself in useOnboardRun — kept here, above the stage, so switching steps or
-// phases mid-run never aborts the stream.
+// with the run itself in onboardRunStore (through useOnboardRun), outside React, so neither
+// switching runbook steps nor leaving for another Build step aborts the stream.
 //
 // Three things about the chrome are deliberate:
 //
@@ -53,16 +53,25 @@ export default function OnboardWizard({
     [clientState],
   );
 
-  const [cursor, setCursor] = useState<string | null>(() => phaseStart(nodes, done, initialPhase)?.step.id ?? null);
-  const [mode, setMode] = useState<'steps' | 'launch'>('steps');
-
   const run = useOnboardRun(ctx, onRunComplete);
+
+  // Coming back to a run, one still going or one that ended while you were on another Build
+  // step, opens on its launch screen: the log is the first thing you see, still streaming.
+  // Otherwise the walk opens where it always did. Decided once, when the runbook mounts.
+  const launchStep = nodes.find((x) => x.step.launch);
+  const [openedOnRun] = useState(() => run.openOnRun && launchStep != null);
+  const [cursor, setCursor] = useState<string | null>(() =>
+    openedOnRun ? launchStep!.step.id : phaseStart(nodes, done, initialPhase)?.step.id ?? null,
+  );
+  const [mode, setMode] = useState<'steps' | 'launch'>(openedOnRun ? 'launch' : 'steps');
 
   const fallback = firstIncomplete(nodes, done) ?? nodes[nodes.length - 1];
   const active = nodes.find((x) => x.step.id === cursor) ?? fallback;
 
   // Only a move reports, not where the walk opened, so a plain ?step=onboard link stays plain.
-  const reportedPhase = useRef(active?.phase.id);
+  // Opening on a run is the exception when the link named another phase: the URL then follows
+  // the run's phase, so a reload lands where you are.
+  const reportedPhase = useRef(openedOnRun && initialPhase ? initialPhase : active?.phase.id);
   useEffect(() => {
     const id = active?.phase.id;
     if (!id || id === reportedPhase.current) return;

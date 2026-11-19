@@ -183,11 +183,11 @@ test('&phase= skips what is already ticked in that phase, and reference steps', 
 
 test('the runbook opens on the linked phase and reports moves, not where it opened', () => {
   const ow = read('src/components/onboard/OnboardWizard.tsx');
-  assert.match(ow, /useState<string \| null>\(\(\) => phaseStart\(nodes, done, initialPhase\)\?\.step\.id \?\? null\)/);
-  assert.match(ow, /const reportedPhase = useRef\(active\?\.phase\.id\);/);
+  assert.match(ow, /: phaseStart\(nodes, done, initialPhase\)\?\.step\.id \?\? null,/);
+  assert.match(ow, /const reportedPhase = useRef\(openedOnRun && initialPhase \? initialPhase : active\?\.phase\.id\);/);
   assert.match(ow, /if \(!id \|\| id === reportedPhase\.current\) return;/);
   // Its progress is still the per-client /api/state record.
   const tool = read('src/components/client/OnboardTool.tsx');
-  assert.match(tool, /const \{ state, setStatus, toggleStep \} = useRunbookState\(\);/);
+  assert.match(tool, /const \{ state, loaded: stateLoaded, setStatus, toggleStep \} = useRunbookState\(\);/);
   assert.match(tool, /initialPhase=\{phase\}\s*onPhaseChange=\{onPhaseChange\}/);
 });
