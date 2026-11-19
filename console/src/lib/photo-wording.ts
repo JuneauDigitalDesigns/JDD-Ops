@@ -22,11 +22,19 @@ export const PHOTO_WORDS = {
     upload: 'Upload photos',
     drop: 'or drop them here',
   },
-  logo: {
-    title: 'Logo',
-    line: 'In the nav and the footer. Without one, the business name shows as text.',
-    rules: 'SVG, or PNG with a clear background · up to 8 MB',
-    upload: 'Upload logo',
+  /** M1 to M4: the nav's mark (images.nav.logoImage). Approved word for word, 2026-11-19. */
+  monogram: {
+    title: 'Monogram',
+    line: 'In the nav, beside the business name, and in the footer when there\'s no wordmark. Without one, the nav shows the name alone.',
+    rules: 'Square · at least 256 px · SVG, or PNG with a clear background · up to 8 MB',
+    upload: 'Upload monogram',
+  },
+  /** W1 to W4: the footer's name (images.footer.logoImage, the place called 'logo'). Approved word for word, 2026-11-19. */
+  wordmark: {
+    title: 'Wordmark',
+    line: 'In the footer, in place of the business name. Without one, the footer shows the name as text, beside the monogram if there is one.',
+    rules: 'Wide, up to 5:1 · at least 600 px wide · SVG, or PNG with a clear background · up to 8 MB',
+    upload: 'Upload wordmark',
   },
   services: {
     title: 'Service photos',
@@ -56,7 +64,7 @@ export const PHOTO_WORDS = {
     add: 'Add photo',
   },
 
-  /** Chips on a place. S2, "Given": the chip and rail value once the hero, logo or About photo is the client's. */
+  /** Chips on a place. S2, "Given": the chip and rail value once the hero, monogram, wordmark or About photo is the client's. */
   stockStandIn: 'Stock stand-in',
   given: 'Given',
   notGiven: 'Not given',
@@ -80,8 +88,11 @@ export const PHOTO_WORDS = {
     column: 'Photos',
     heroLabel: 'Home hero',
     heroDetail: 'Stock stand-in. Not given: the client\'s own photo.',
-    logoLabel: 'Logo',
-    logoDetail: 'The business name shows as text.',
+    /** M5 and W5 (2026-11-19). */
+    monogramLabel: 'Monogram',
+    monogramDetail: 'The nav shows the business name alone.',
+    wordmarkLabel: 'Wordmark',
+    wordmarkDetail: 'The footer shows the business name as text, beside the monogram if there is one.',
     servicesLabel: 'Service photos',
     servicesDetail: '{given} of {total} services have a photo of their own. Their pages show stock stand-ins.',
   },

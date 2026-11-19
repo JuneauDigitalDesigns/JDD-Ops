@@ -59,7 +59,7 @@ test('Photos is the Intake\'s third step', () => {
 });
 
 test('which sections show each place is the catalog\'s own consumes', () => {
-  const found = { hero: [], logo: [], about: [], reviews: [] };
+  const found = { hero: [], monogram: [], logo: [], about: [], reviews: [] };
   for (const f of walk(path.join(CONSOLE, 'src/components/catalog')).filter((f) => f.endsWith('.tsx'))) {
     const m = readFileSync(f, 'utf8').match(/consumes:\s*\[([\s\S]*?)\]/);
     if (!m) continue;
@@ -95,6 +95,7 @@ test('each place says what the site will show: stand-in or the client\'s', () =>
   assert.equal(before.hero.client.length, 0, 'the preset\'s picsum hero is a stand-in');
   assert.ok(before.hero.slides.length > 0 && before.hero.slides.every((s) => s.standIn));
   assert.equal(before.logo.url, '');
+  assert.equal(before.monogram.url, '');
   assert.ok(before.services.every((s) => s.standIn));
 
   const after = photoState({
@@ -103,13 +104,15 @@ test('each place says what the site will show: stand-in or the client\'s', () =>
       ...preset.images,
       hero: { ...preset.images.hero, slides: [{ url: 'upload://a.jpg', alt: '' }] },
       footer: { ...preset.images.footer, logoImage: 'upload://logo.svg' },
+      nav: { logoImage: 'upload://mark.svg' },
     },
     services: { ...preset.services, items: preset.services.items.map((it, i) => (i === 1 ? { ...it, image: { url: 'upload://s.jpg', alt: it.t } } : it)) },
     work: { ...preset.work, projects: [{ t: 'x', service: 's1', caption: 'x', image: { url: 'upload://j.jpg', alt: 'x' } }] },
   }, 'car-detailing', own);
   assert.deepEqual(after.hero.client, [{ url: 'upload://a.jpg', alt: '' }]);
   assert.equal(after.hero.slides[0].standIn, false);
-  assert.equal(after.logo.url, 'upload://logo.svg');
+  assert.equal(after.logo.url, 'upload://logo.svg', 'the wordmark');
+  assert.equal(after.monogram.url, 'upload://mark.svg', 'the monogram, its own');
   assert.deepEqual(after.services.map((s) => s.standIn), [true, false, true]);
   assert.equal(after.services[1].jobs, 1, 'job photos are counted by the service\'s slug');
 });
@@ -117,16 +120,26 @@ test('each place says what the site will show: stand-in or the client\'s', () =>
 test('Still to do: a Photos group, in the approved words', () => {
   const preset = presetFor('car-detailing');
   const own = (preset.services.items ?? []).map((_, index) => ({ index, slug: `s${index}` }));
-  const places = ['hero', 'logo', 'services', 'reviews'];
+  const places = ['hero', 'monogram', 'logo', 'services', 'reviews'];
   const items = intakeTodo(ALL_PAGES, { ...ctxFor(preset), photos: { places, state: photoState(preset, 'car-detailing', own) } })
     .filter((i) => i.step === 'photos');
   const total = own.length;
   assert.deepEqual(items.map((i) => [i.label, i.detail, i.status, i.optional, i.path]), [
     ['Home hero', 'Stock stand-in. Not given: the client\'s own photo.', 'notGiven', false, 'images.hero.slides'],
-    ['Logo', 'The business name shows as text.', 'notGiven', true, 'images.footer.logoImage'],
+    // M5 and W5, approved word for word on 2026-11-19.
+    ['Monogram', 'The nav shows the business name alone.', 'notGiven', true, 'images.nav.logoImage'],
+    ['Wordmark', 'The footer shows the business name as text, beside the monogram if there is one.', 'notGiven', true, 'images.footer.logoImage'],
     ['Service photos', `0 of ${total} services have a photo of their own. Their pages show stock stand-ins.`, 'notGiven', false, 'services.items'],
   ]);
-  assert.equal(attentionByStep(items).photos, 2, 'the optional logo never nags');
+  assert.equal(attentionByStep(items).photos, 2, 'the optional monogram and wordmark never nag');
+  assert.equal(items.find((i) => i.label === 'Wordmark').key, 'photos.logo', 'the wordmark keeps the logo\'s key');
+
+  // Each row goes once its own mark is in, and only its own.
+  const withMark = intakeTodo(ALL_PAGES, {
+    ...ctxFor(preset),
+    photos: { places, state: photoState({ ...preset, images: { ...preset.images, nav: { logoImage: 'upload://m.svg' } } }, 'car-detailing', own) },
+  }).filter((i) => i.step === 'photos').map((i) => i.label);
+  assert.ok(!withMark.includes('Monogram') && withMark.includes('Wordmark'));
 
   // A place the template doesn't show asks for nothing.
   const none = intakeTodo(ALL_PAGES, { ...ctxFor(preset), photos: { places: [], state: photoState(preset, 'car-detailing', own) } });
@@ -173,9 +186,24 @@ test('every word is the approved mockup\'s', () => {
   assert.equal(W.hero.rules, 'Landscape 16:10 · at least 2048 px wide · JPEG, PNG, WebP, AVIF or GIF · up to 8 MB each');
   assert.equal(fill(W.hero.stockCaption, { n: 1 }), '1 · Stock photo');
   assert.deepEqual([W.hero.standInBadge, W.hero.upload, W.hero.drop], ['STAND-IN', 'Upload photos', 'or drop them here']);
-  assert.equal(W.logo.line, 'In the nav and the footer. Without one, the business name shows as text.');
-  assert.equal(W.logo.rules, 'SVG, or PNG with a clear background · up to 8 MB');
-  assert.equal(W.logo.upload, 'Upload logo');
+  // M1 to M4 and W1 to W4, approved word for word on 2026-11-19; the single Logo's words retired.
+  assert.deepEqual(W.monogram, {
+    title: 'Monogram',
+    line: 'In the nav, beside the business name, and in the footer when there\'s no wordmark. Without one, the nav shows the name alone.',
+    rules: 'Square · at least 256 px · SVG, or PNG with a clear background · up to 8 MB',
+    upload: 'Upload monogram',
+  });
+  assert.deepEqual(W.wordmark, {
+    title: 'Wordmark',
+    line: 'In the footer, in place of the business name. Without one, the footer shows the name as text, beside the monogram if there is one.',
+    rules: 'Wide, up to 5:1 · at least 600 px wide · SVG, or PNG with a clear background · up to 8 MB',
+    upload: 'Upload wordmark',
+  });
+  assert.equal(W.logo, undefined, 'the single Logo place is retired');
+  const all = JSON.stringify(PHOTO_WORDS);
+  for (const gone of ['In the nav and the footer. Without one, the business name shows as text.', 'Upload logo', '"Logo"', '"The business name shows as text."']) {
+    assert.ok(!all.includes(gone), `retired: ${gone}`);
+  }
   assert.equal(W.services.line, 'The photo at the top of each service\'s own page. Job photos, the "Our work" row on that page and on town pages, stay in Services › Photos.');
   assert.equal(W.services.rules, 'Landscape 3:2 · at least 1536 px wide · up to 8 MB');
   assert.equal(fill(W.services.given, { given: 0, total: 11 }), '0 of 11 given');
@@ -214,9 +242,11 @@ test('nothing writes a photo the client didn\'t give', () => {
   // The hero keeps the client's photos and the new ones, never more than five.
   assert.match(step, /\[\.\.\.client, \.\.\.refs\.map\(\(url\) => \(\{ url, alt: '' \}\)\)\]\.slice\(0, HERO_MAX\)/);
   assert.equal(HERO_MAX, 5);
-  // The upload says which field it is for, so the logo alone may be an SVG (the route's rule).
+  // The upload says which field it is for, so the two marks alone may be SVGs (the route's rule).
   assert.match(step, /fd\.append\('path', path\);/);
-  assert.equal(PLACE_PATH.logo, 'images.footer.logoImage');
+  assert.equal(PLACE_PATH.logo, 'images.footer.logoImage', "the wordmark keeps the single logo's field");
+  assert.equal(PLACE_PATH.monogram, 'images.nav.logoImage');
+  assert.match(step, /accept=\{path === PLACE_PATH\.logo \|\| path === PLACE_PATH\.monogram \? 'image\/\*,\.svg' : 'image\/\*'\}/);
   assert.match(read('src/app/api/build/upload/route.ts'), /SVG_LOGO_PATHS = new Set\(\['images\.nav\.logoImage', 'images\.footer\.logoImage'\]\)/);
 });
 

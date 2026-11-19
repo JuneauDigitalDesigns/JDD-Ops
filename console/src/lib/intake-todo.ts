@@ -182,16 +182,20 @@ export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?
   });
 
   // ── Photos (Intake › Photos, approved as drawn 2026-11-19) ──
-  // A place still on its stock stand-in, by the template's own places. The logo is optional: without
-  // one the name shows as text. A place the template doesn't show never asks.
+  // A place still on its stock stand-in, by the template's own places. The monogram and the
+  // wordmark are optional: without them the name shows as text (Xander's fallbacks, 2026-11-19).
+  // A place the template doesn't show never asks.
   if (ctx.photos) {
     const { places, state } = ctx.photos;
     const T = PHOTO_WORDS.todo;
     if (places.includes('hero') && state.hero.client.length === 0) {
       out.push({ step: 'photos', key: 'photos.hero', label: T.heroLabel, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.hero.slides' });
     }
+    if (places.includes('monogram') && !state.monogram.url) {
+      out.push({ step: 'photos', key: 'photos.monogram', label: T.monogramLabel, detail: T.monogramDetail, status: 'notGiven', optional: true, path: 'images.nav.logoImage' });
+    }
     if (places.includes('logo') && !state.logo.url) {
-      out.push({ step: 'photos', key: 'photos.logo', label: T.logoLabel, detail: T.logoDetail, status: 'notGiven', optional: true, path: 'images.footer.logoImage' });
+      out.push({ step: 'photos', key: 'photos.logo', label: T.wordmarkLabel, detail: T.wordmarkDetail, status: 'notGiven', optional: true, path: 'images.footer.logoImage' });
     }
     if (places.includes('about') && state.about.standIn) {
       out.push({ step: 'photos', key: 'photos.about', label: PHOTO_WORDS.about.title, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.about.feature' });
