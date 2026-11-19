@@ -18,6 +18,7 @@ import { List, X, PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { BrandBox } from '@/lib/BrandBox';
+import { useNavFit } from '@/lib/navFit';
 import { useScrolled } from '@/lib/useScrolled';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, stillFor } from '@/lib/motion';
@@ -27,7 +28,7 @@ export const meta = {
   category: 'nav',
   label: 'Nav / Standard',
   consumes: ['images.nav.logoImage', 'nav', 'hero.cta', 'brand.name', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/BrandBox', 'framer-motion', '@phosphor-icons/react', '@/lib/useScrolled', '@/lib/skins', '@/lib/motion'],
+  sharedDeps: ['@/lib/BrandBox', '@/lib/navFit', 'framer-motion', '@phosphor-icons/react', '@/lib/useScrolled', '@/lib/skins', '@/lib/motion'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'sticky-bar',
@@ -50,6 +51,8 @@ export default function NavMinimal({
   const { brand, nav, hero } = content;
   const [open, setOpen] = useState(false);
   const scrolled = useScrolled();
+  // The bar's groups never overlap: it grows, then collapses step by step (lib/navFit.ts).
+  const fit = useNavFit<HTMLElement>();
 
   // On a multi-page site (nav carries route links, not the lone home link) the brand wordmark and
   // CTA can't be `#top`/`#cta` anchors: those sections live on other routes, so they scroll to
@@ -69,15 +72,16 @@ export default function NavMinimal({
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b ${s.rule} ${s.section} backdrop-blur transition-shadow duration-200 ${scrolled ? 'shadow-sm' : ''}`}
+      ref={fit}
+      className={`sticky top-0 z-50 group/bar border-b ${s.rule} ${s.section} backdrop-blur transition-shadow duration-200 ${scrolled ? 'shadow-sm' : ''}`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-6">
-        <a href={homeHref} className={`flex min-w-0 items-center gap-2.5 font-heading text-lg font-bold ${s.heading}`}>
+      <div className="mx-auto flex w-fit min-w-[min(100%,72rem)] max-w-full items-center justify-between gap-3 px-5 py-3 sm:px-6">
+        <a href={homeHref} data-nav-group="brand" className={`flex min-w-0 items-center gap-2.5 md:shrink-0 md:whitespace-nowrap group-data-[fit~=wrap]/bar:shrink group-data-[fit~=wrap]/bar:whitespace-normal font-heading text-lg font-bold ${s.heading}`}>
           <BrandBox content={content} mark="monogram" radius="rounded-md" ring />
           <E p="brand.name">{brand.name}</E>
         </a>
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
+        <nav data-nav-group="links" className="hidden shrink-0 items-center gap-7 md:flex group-data-[fit~=menu]/bar:hidden" aria-label="Main navigation">
           {nav.map((item, i) => (
             <a
               key={item.href}
@@ -89,7 +93,7 @@ export default function NavMinimal({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div data-nav-group="actions" className="flex shrink-0 items-center gap-2">
           {/* Secondary to the phone, and desktop-only by choice: on mobile it would compete
               with the call button for the same tap, and the call is the conversion. The
               action itself is not lost — the hero carries it. */}
@@ -108,12 +112,12 @@ export default function NavMinimal({
             className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-3.5 font-bold text-accentFg transition-[filter] hover:brightness-105 sm:px-4"
           >
             <PhoneCall size={20} weight="fill" aria-hidden="true" />
-            <span className="hidden text-[15px] md:inline">
+            <span className="hidden text-[15px] md:inline group-data-[fit~=phone]/bar:hidden">
               <E p="brand.phone">{brand.phone}</E>
             </span>
             {/* Below md the digits are dropped for space, so the link would otherwise have no
                 accessible name at all — the icon is aria-hidden. */}
-            <span className="sr-only md:hidden">Call {brand.phone}</span>
+            <span className="sr-only md:hidden group-data-[fit~=phone]/bar:inline">Call {brand.phone}</span>
           </a>
 
           <button
@@ -121,7 +125,7 @@ export default function NavMinimal({
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border ${s.rule} ${s.heading} md:hidden`}
+            className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border ${s.rule} ${s.heading} md:hidden group-data-[fit~=menu]/bar:inline-flex`}
           >
             {open ? <X size={22} /> : <List size={22} />}
           </button>
@@ -131,7 +135,7 @@ export default function NavMinimal({
       <AnimatePresence>
         {open && (
           <motion.div
-            className={`overflow-hidden border-t ${s.rule} ${s.section} md:hidden`}
+            className={`overflow-hidden border-t ${s.rule} ${s.section} md:hidden group-data-[fit~=menu]/bar:block`}
             initial={still ? false : { height: 0 }}
             animate={{ height: 'auto' }}
             exit={still ? undefined : { height: 0 }}

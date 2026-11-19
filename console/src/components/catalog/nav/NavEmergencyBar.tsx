@@ -55,12 +55,12 @@ export default function NavEmergencyBar({
         </div>
       )}
       <nav className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b ${s.rule} ${s.section} px-6 py-4`} aria-label="Main navigation">
-        <span className={`flex min-w-0 items-center gap-2.5 font-heading text-lg font-bold ${s.heading}`}>
+        <span data-nav-group="brand" className={`flex min-w-0 items-center gap-2.5 font-heading text-lg font-bold ${s.heading}`}>
           <BrandBox content={content} mark="monogram" radius="rounded-md" ring />
           <E p="brand.name">{brand.name}</E>
         </span>
         {showLinks && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div data-nav-group="links" className="flex flex-wrap items-center gap-x-5 gap-y-1">
             {nav.map((item, i) => (
               <a
                 key={item.href}
@@ -72,7 +72,7 @@ export default function NavEmergencyBar({
             ))}
           </div>
         )}
-        <a href={ctaHref} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accentFg transition-transform hover:-translate-y-0.5">Book now</a>
+        <a href={ctaHref} data-nav-group="actions" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accentFg transition-transform hover:-translate-y-0.5">Book now</a>
       </nav>
     </header>
   );

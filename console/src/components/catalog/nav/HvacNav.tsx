@@ -21,6 +21,7 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { BrandBox } from '@/lib/BrandBox';
 import { useDisclosure } from '@/lib/disclosure';
+import { useNavFit } from '@/lib/navFit';
 import { linkedServices } from '@/lib/serviceLinks';
 import { areaRefs, areaHref } from '@/lib/townLinks';
 
@@ -29,7 +30,7 @@ export const meta = {
   category: 'nav',
   label: 'HVAC / Nav',
   consumes: ['images.nav.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
-  sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/BrandBox', '@/lib/navFit', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -58,6 +59,8 @@ export default function HvacNav({
         ? { d: ad, label: 'Areas menu', items: towns.map((a) => ({ key: a.slug, href: areaHref(a.slug), text: <>{a.town}</> })) }
         : null;
   const mm = useDisclosure();
+  // The bar's groups never overlap: it grows, then collapses step by step (lib/navFit.ts).
+  const fit = useNavFit<HTMLElement>();
   const linkCls =
     'group relative px-[13px] py-2 text-[14.5px] font-semibold text-inkSoft transition-colors hover:text-ink aria-[current=page]:text-ink';
   const underline = (
@@ -70,14 +73,15 @@ export default function HvacNav({
 
   return (
     <nav
-      className="sticky top-0 z-50 border-b border-rule backdrop-blur-md"
+      ref={fit}
+      className="sticky top-0 z-50 group/bar border-b border-rule backdrop-blur-md"
       style={{ background: 'color-mix(in srgb, var(--bg) 92%, transparent)' }}
       {...mm.root}
     >
-      <div className="mx-auto flex h-[64px] max-w-[1120px] items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
-        <a href="/" className="flex min-w-0 items-center gap-[11px]">
+      <div className="mx-auto flex h-[64px] w-fit min-w-[min(100%,1120px)] max-w-full items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
+        <a href="/" data-nav-group="brand" className="flex min-w-0 items-center gap-[11px] lg:shrink-0 group-data-[fit~=wrap]/bar:shrink">
           <BrandBox content={content} mark="monogram" radius="rounded-[10px]" ring phone={false} />
-          <span className="min-w-0 font-heading text-[18px] font-semibold leading-none tracking-[-0.01em] text-ink md:text-[22px] lg:shrink-0 lg:whitespace-nowrap">
+          <span className="min-w-0 font-heading text-[18px] font-semibold leading-none tracking-[-0.01em] text-ink md:text-[22px] lg:shrink-0 lg:whitespace-nowrap group-data-[fit~=wrap]/bar:shrink group-data-[fit~=wrap]/bar:whitespace-normal">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
               <small className="mt-0.5 hidden font-sans text-[11px] font-medium tracking-[0.04em] text-inkSoft lg:block">
@@ -87,7 +91,7 @@ export default function HvacNav({
           </span>
         </a>
 
-        <div className="ml-2 hidden items-center gap-1 lg:flex">
+        <div data-nav-group="links" className="ml-2 hidden shrink-0 items-center gap-1 lg:flex group-data-[fit~=menu]/bar:hidden">
           {nav.map((item, i) => {
             const link = (
               <a
@@ -135,15 +139,15 @@ export default function HvacNav({
           })}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-[18px]">
-          <a href={brand.phoneHref} className="hidden items-center gap-2 font-heading text-[19px] font-semibold text-ink xl:flex">
+        <div data-nav-group="actions" className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-[18px]">
+          <a href={brand.phoneHref} className="hidden items-center gap-2 font-heading text-[19px] font-semibold text-ink xl:flex group-data-[fit~=phone]/bar:hidden">
             <Phone size={18} weight="fill" className="text-accent" aria-hidden="true" />
             <E p="brand.phone">{brand.phone}</E>
           </a>
           <a
             href={brand.phoneHref}
             aria-label={`Call ${brand.phone}`}
-            className="grid h-[42px] w-[42px] place-items-center rounded-[10px] border border-rule text-accent xl:hidden"
+            className="grid h-[42px] w-[42px] place-items-center rounded-[10px] border border-rule text-accent xl:hidden group-data-[fit~=phone]/bar:grid"
           >
             <Phone size={18} weight="fill" aria-hidden="true" />
           </a>
@@ -157,7 +161,7 @@ export default function HvacNav({
           <button
             {...mm.button}
             aria-label={mm.open ? 'Close menu' : 'Open menu'}
-            className={`grid h-[42px] w-[42px] place-items-center rounded-[10px] text-ink lg:hidden ${focusRing}`}
+            className={`grid h-[42px] w-[42px] place-items-center rounded-[10px] text-ink lg:hidden group-data-[fit~=menu]/bar:grid ${focusRing}`}
           >
             {mm.open ? <X size={20} weight="bold" aria-hidden="true" /> : <List size={20} weight="bold" aria-hidden="true" />}
           </button>
@@ -167,7 +171,7 @@ export default function HvacNav({
       {/* Phone menu: the same links, in the server HTML, shown when the menu button opens it. */}
       <div
         {...mm.panel}
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100vh-80px)] overflow-auto border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden"
+        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100vh-80px)] overflow-auto border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
