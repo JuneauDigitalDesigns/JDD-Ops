@@ -8,14 +8,15 @@ import FindUsOn from '@/lib/FindUsOn';
 import { displayAddress, footerColumns } from '@/lib/serviceLinks';
 import { E } from '@/lib/editable';
 import { BrandBox, AgencyCredit, Copyright } from '@/lib/BrandBox';
+import { logoUrl } from '@/lib/brandChrome';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
 export const meta = {
   id: 'footer-columns',
   category: 'footer',
   label: 'Footer / Columns',
-  consumes: ['images.footer.logoImage', 'brand.name', 'brand.long', 'brand.license', 'brand.established', 'brand.address', 'brand.phone', 'brand.phoneHref', 'brand.email', 'footer.blurb', 'footer.social', 'footer.legalLinks', 'services.items', 'servicePages', 'nav'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
+  consumes: ['images.footer.logoImage', 'images.nav.logoImage', 'brand.name', 'brand.long', 'brand.license', 'brand.established', 'brand.address', 'brand.phone', 'brand.phoneHref', 'brand.email', 'footer.blurb', 'footer.social', 'footer.legalLinks', 'services.items', 'servicePages', 'nav'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@/lib/brandChrome', '@phosphor-icons/react', '@/lib/skins'],
   skins: ['inverted', 'default'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'column-grid',
@@ -32,6 +33,8 @@ export default function FooterColumns({
   content?: SiteContent;
   skin?: SkinId;
 }) {
+  // The wordmark stands in for the text name (Xander, 2026-11-19); BrandBox draws it.
+  const wordmark = Boolean(logoUrl(content));
   const s = skinClasses(skin);
   const { brand, footer } = content;
   const cols = footerColumns(content);
@@ -48,8 +51,8 @@ export default function FooterColumns({
           {/* Company */}
           <div>
             <div className="flex items-center gap-3">
-              <BrandBox content={content} radius="rounded-md" fallback={null} />
-              <p className={`font-heading text-lg font-bold ${s.heading}`}><E p="brand.long">{brand.long}</E></p>
+              <BrandBox content={content} mark="wordmark" radius="rounded-md" />
+              {!wordmark && <p className={`font-heading text-lg font-bold ${s.heading}`}><E p="brand.long">{brand.long}</E></p>}
             </div>
             {brand.established && (
               <p className={`mt-1 text-sm ${s.body}`}><E p="brand.established">{brand.established}</E></p>

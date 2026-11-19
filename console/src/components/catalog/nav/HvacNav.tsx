@@ -28,7 +28,7 @@ export const meta = {
   id: 'hvac-nav',
   category: 'nav',
   label: 'HVAC / Nav',
-  consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
+  consumes: ['images.nav.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
   sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -76,17 +76,7 @@ export default function HvacNav({
     >
       <div className="mx-auto flex h-[64px] max-w-[1120px] items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
         <a href="/" className="flex min-w-0 items-center gap-[11px]">
-          <BrandBox
-            content={content}
-            radius="rounded-[10px]"
-            ring
-            fallback={
-              <span
-                className="accent-bar !h-9 !w-9 shrink-0 !rounded-[10px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]"
-                aria-hidden="true"
-              />
-            }
-          />
+          <BrandBox content={content} mark="monogram" radius="rounded-[10px]" ring phone={false} />
           <span className="min-w-0 font-heading text-[18px] font-semibold leading-none tracking-[-0.01em] text-ink md:text-[22px] lg:shrink-0 lg:whitespace-nowrap">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
@@ -146,14 +136,14 @@ export default function HvacNav({
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-[18px]">
-          <a href={brand.phoneHref} className="hidden items-center gap-2 font-heading text-[19px] font-semibold text-ink lg:flex">
+          <a href={brand.phoneHref} className="hidden items-center gap-2 font-heading text-[19px] font-semibold text-ink xl:flex">
             <Phone size={18} weight="fill" className="text-accent" aria-hidden="true" />
             <E p="brand.phone">{brand.phone}</E>
           </a>
           <a
             href={brand.phoneHref}
             aria-label={`Call ${brand.phone}`}
-            className="grid h-[42px] w-[42px] place-items-center rounded-[10px] border border-rule text-accent lg:hidden"
+            className="grid h-[42px] w-[42px] place-items-center rounded-[10px] border border-rule text-accent xl:hidden"
           >
             <Phone size={18} weight="fill" aria-hidden="true" />
           </a>

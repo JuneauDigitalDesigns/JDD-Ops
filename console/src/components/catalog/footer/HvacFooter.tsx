@@ -15,6 +15,7 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { isInsured } from '@/lib/insured';
 import { BrandBox, AgencyCredit, Copyright } from '@/lib/BrandBox';
+import { logoUrl } from '@/lib/brandChrome';
 import { displayAddress, profileLinks, footerColumns, type ProfileKind } from '@/lib/serviceLinks';
 import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
 import { OfficialMark, officialMarkFor, GOOGLE_PILL_CLASS, markClearSpace, onPill } from '@/lib/officialMarks';
@@ -29,13 +30,15 @@ export const meta = {
   id: 'hvac-footer',
   category: 'footer',
   label: 'HVAC / Footer',
-  consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'brand.license', 'extensions.insured', 'footer.blurb', 'extensions.trustBadges', 'extensions.profiles', 'extensions.serviceAreaBusiness', 'extensions.hours', 'brand.long', 'services.items', 'servicePages', 'nav'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
+  consumes: ['images.footer.logoImage', 'images.nav.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'brand.license', 'extensions.insured', 'footer.blurb', 'extensions.trustBadges', 'extensions.profiles', 'extensions.serviceAreaBusiness', 'extensions.hours', 'brand.long', 'services.items', 'servicePages', 'nav'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@/lib/brandChrome', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
 export default function HvacFooter({ content = CONTENT }: { content?: SiteContent }) {
+  // The wordmark stands in for the text name (Xander, 2026-11-19); BrandBox draws it.
+  const wordmark = Boolean(logoUrl(content));
   const { footer, brand, extensions } = content;
   const badges = extensions.trustBadges ?? [];
   // "Find us on" (D11): the client's own profiles, Google first; hidden when there are none.
@@ -55,16 +58,10 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
-            <a href="/" className="flex items-center gap-[11px] text-onInk">
-              <BrandBox
-                content={content}
-                radius="rounded-[10px]"
-                fallback={
-                  <span className="accent-bar !h-9 !w-9 !rounded-[10px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" aria-hidden="true" />
-                }
-              />
-              <span className="font-heading text-[22px] font-semibold leading-none tracking-[-0.01em]">
-                <E p="brand.name">{brand.name}</E>
+            <a href="/" className={`flex ${wordmark ? 'flex-col items-start gap-2' : 'items-center gap-[11px]'} text-onInk`}>
+              <BrandBox content={content} mark="wordmark" radius="rounded-[10px]" />
+              <span className="font-heading text-[22px] font-semibold leading-none tracking-[-0.01em] empty:hidden">
+                {!wordmark && <E p="brand.name">{brand.name}</E>}
                 {brand.tagline && <small className="mt-0.5 block font-sans text-[11px] font-medium text-onInkSoft"><E p="brand.tagline">{brand.tagline}</E></small>}
               </span>
             </a>

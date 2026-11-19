@@ -89,6 +89,13 @@ function collectSlots(c: SiteContent): Slot[] {
   if (Array.isArray(avatars)) {
     avatars.forEach((_, i) => slots.push({ ratioKey: 'avatar', get: () => avatars[i], set: (v) => { avatars[i] = v; } }));
   }
+  // The two logos (@jdd/schema v1.42.0): the nav's monogram and the footer's wordmark. Both are
+  // logos to the encoder: no crop, no grade, transparency kept, a plain SVG shipped as itself. A
+  // monogram with no slot here would ship as its staged upload ref, and the export refuses that.
+  const nav = imgs?.nav;
+  if (nav) {
+    slots.push({ ratioKey: 'avatar', isLogo: true, get: () => nav.logoImage, set: (v) => { nav.logoImage = v; } });
+  }
   if (imgs?.footer) {
     slots.push({ ratioKey: 'avatar', isLogo: true, get: () => imgs.footer.logoImage, set: (v) => { imgs.footer.logoImage = v; } });
   }

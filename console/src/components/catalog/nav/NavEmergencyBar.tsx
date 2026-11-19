@@ -9,7 +9,7 @@ export const meta = {
   id: 'nav-emergency-bar',
   category: 'nav',
   label: 'Nav / Emergency 24-7 Bar',
-  consumes: ['images.footer.logoImage', 'announcement', 'brand.phone', 'brand.phoneHref', 'brand.name', 'nav'],
+  consumes: ['images.nav.logoImage', 'announcement', 'brand.phone', 'brand.phoneHref', 'brand.name', 'nav'],
   sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
   skins: ['inverted', 'default'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
@@ -56,7 +56,7 @@ export default function NavEmergencyBar({
       )}
       <nav className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b ${s.rule} ${s.section} px-6 py-4`} aria-label="Main navigation">
         <span className={`flex min-w-0 items-center gap-2.5 font-heading text-lg font-bold ${s.heading}`}>
-          <BrandBox content={content} radius="rounded-md" ring fallback={null} />
+          <BrandBox content={content} mark="monogram" radius="rounded-md" ring />
           <E p="brand.name">{brand.name}</E>
         </span>
         {showLinks && (

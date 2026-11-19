@@ -30,14 +30,12 @@ export const meta = {
   id: 'detail-nav',
   category: 'nav',
   label: 'Car Detailing / Nav',
-  consumes: ['images.footer.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
+  consumes: ['images.nav.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'nav', 'services.items', 'servicePages', 'areaPages', 'extensions.serviceArea'],
   sharedDeps: ['@/lib/BrandBox', '@phosphor-icons/react', '@/lib/editable', '@/lib/disclosure', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** The champagne mark: accent → accent pulled toward black, as the mockup's gold --accent-bar. */
-const GOLD_MARK = 'linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black))';
 const isServices = (href: string) => href === '/services';
 
 export default function DetailNav({
@@ -80,18 +78,7 @@ export default function DetailNav({
     >
       <div className="mx-auto flex h-[64px] max-w-[1120px] items-center gap-2.5 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
         <a href="/" className="flex min-w-0 items-center gap-[11px]">
-          <BrandBox
-            content={content}
-            radius="rounded-[8px]"
-            ring
-            fallback={
-              <span
-                className="h-9 w-9 shrink-0 rounded-[8px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]"
-                style={{ background: GOLD_MARK }}
-                aria-hidden="true"
-              />
-            }
-          />
+          <BrandBox content={content} mark="monogram" radius="rounded-[8px]" ring phone={false} />
           <span className="min-w-0 font-heading text-[17px] font-extrabold leading-none tracking-[-0.016em] text-ink sm:text-[19px] md:text-[22px] lg:shrink-0 lg:whitespace-nowrap">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
