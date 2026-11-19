@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BUILT_IN_VERTICALS } from '@jdd/schema';
+import { BUILT_IN_VERTICALS, serviceSlugs } from '@jdd/schema';
 import type { CopyBrief } from '@jdd/schema';
 import type { SiteContent } from '@/data/site';
 import { VERTICALS, presetFor, type VerticalId } from '@/lib/verticals';
@@ -13,6 +13,7 @@ import { resolveBrief } from '@/lib/copy-brief/resolve';
 import { sourceOf, isSupplied, type SourceContext } from '@/lib/intake-sources';
 import { intakeTodo, attentionByStep, servicePageHint, realReviews, BUSINESS_GROUPS } from '@/lib/intake-todo';
 import { SERVICE_GATE } from '@/lib/service-gate';
+import { photoState, type PhotoPlaceId } from '@/lib/photo-places';
 import { copyRisks, intakeServicePicks } from '@/lib/copyRisks';
 import type { ReviewDraft } from '@/lib/review-draft';
 import type { SaveStatus } from '@/lib/autosave';
@@ -62,6 +63,7 @@ export default function IntakeStep({
   onReviewDraftChange,
   saveStatus,
   onRetrySave,
+  photoPlaces,
 }: {
   stage: IntakeStageId;
   onStageChange: (s: IntakeStageId) => void;
@@ -91,6 +93,8 @@ export default function IntakeStep({
   /** The wizard's save status, shown in the intake (autosave). */
   saveStatus: SaveStatus;
   onRetrySave: () => void;
+  /** The photo places the site's composition shows (lib/photo-places.ts photoPlaces). */
+  photoPlaces: PhotoPlaceId[];
 }) {
 
   // Only the six built-in verticals are visible client-side today — a custom/overridden
@@ -235,10 +239,20 @@ export default function IntakeStep({
     return VERTICALS.find((v) => v.id === industry || v.label.toLowerCase() === industry)?.id ?? null;
   }, [imported]);
 
+  // Intake › Photos: what each of the template's photo places holds. Own-page services only, with
+  // the slug their job photos are tagged by (@jdd/schema's gate and serviceSlugs).
+  const photos = useMemo(() => {
+    const slugs = serviceSlugs(effective);
+    const ownPages = (effective.services?.items ?? [])
+      .map((_, index) => ({ index, slug: slugs[index] ?? '' }))
+      .filter(({ index }) => SERVICE_GATE.qualifiesForServicePage(effective, index));
+    return { places: photoPlaces, state: photoState(effective, vertical, ownPages) };
+  }, [effective, vertical, photoPlaces]);
+
   // Still to do, the rail's counts and the summary's figures: one list, so they never disagree.
   const todo = useMemo(
-    () => intakeTodo(SERVICE_GATE, { ...sources, unreviewed: unreviewed.map(unreviewedLabel) }),
-    [sources, unreviewed, unreviewedLabel],
+    () => intakeTodo(SERVICE_GATE, { ...sources, unreviewed: unreviewed.map(unreviewedLabel), photos }),
+    [sources, unreviewed, unreviewedLabel, photos],
   );
   // SEO plan D2 (Xander, 2026-11-10): preset sample copy and claims the facts don't support,
   // warned about loudly on Still to do. client-seo's detector; a warning, never a block.
@@ -304,6 +318,7 @@ export default function IntakeStep({
       unreviewed={unreviewedSet}
       gateReason={gateReason}
       onApprove={approve}
+      photos={photos}
     />
   );
 }

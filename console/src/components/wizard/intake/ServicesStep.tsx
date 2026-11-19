@@ -33,6 +33,7 @@ import { addServiceItems } from '@/lib/service-structure';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { withPhotoTown } from '@/lib/service-towns';
 import { showsBeforeAfter } from '@/lib/beforeAfter';
+import { PENDING_WORDS } from '@/lib/photo-wording';
 
 type Item = SiteContent['services']['items'][number];
 type Project = SiteContent['work']['projects'][number];
@@ -43,7 +44,7 @@ const PAGE_SIZE = 8;
 const BIG_INPUT = 'h-11 w-full rounded-[10px] border border-ruleStrong bg-panel px-3 text-[15px] text-fg outline-none focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-glow)]';
 
 export default function ServicesStep({
-  content, setField, focusService, vertical, onDone, sources, generated,
+  content, setField, focusService, focusPart, vertical, onDone, sources, generated,
 }: {
   content: SiteContent;
   setField: SetField;
@@ -51,8 +52,10 @@ export default function ServicesStep({
   sources?: SourceContext;
   /** The generated layer, so add and remove can tell copy a run wrote from copy typed by hand. */
   generated?: Partial<SiteContent> | null;
-  /** A service Still to do jumped to: it opens on its Summary. */
+  /** A service Still to do jumped to: it opens on its Summary, or on `focusPart`. */
   focusService?: number;
+  /** The part to open it on: a missing job photo opens Photos, the upload itself. */
+  focusPart?: 'photos';
   /** The vertical, for its own service categories. */
   vertical?: string;
   /** After the last service's Summary: on to the next intake step. */
@@ -65,9 +68,9 @@ export default function ServicesStep({
   useEffect(() => {
     if (focusService === undefined) return;
     setSel(focusService);
-    setPart('summary');
+    setPart(focusPart ?? 'summary');
     setPage(Math.floor(focusService / PAGE_SIZE));
-  }, [focusService]);
+  }, [focusService, focusPart]);
 
   const slugs = useMemo(() => serviceSlugs(content), [content]);
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
@@ -586,7 +589,7 @@ function GuidedService({
           <button type="button" className="btn btn-sm btn-primary" onClick={() => onPart(next)}>Next: {nextLabel} <ArrowRight size={13} /></button>
         ) : (
           <button type="button" className="btn btn-sm btn-primary" onClick={onNextService}>
-            {nextName ? <>Next service: {nextName}</> : <>Next: Area &amp; profiles</>} <ArrowRight size={13} />
+            {nextName ? <>Next service: {nextName}</> : <>{PENDING_WORDS.servicesNext}</>} <ArrowRight size={13} />
           </button>
         )}
       </div>

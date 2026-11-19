@@ -1,0 +1,133 @@
+/**
+ * Intake › Photos (mockup approved "as drawn" by Xander, 2026-11-19): every place the chosen
+ * template shows a photo, what is in each one now, and the Still to do rows for the empty ones.
+ *
+ * Which places a site has is a fact of its composition, never a guess: a place is listed when a
+ * section the site is made of reads its field (each catalog component's own `consumes`), and the
+ * service photos when the site has service pages. SECTIONS_SHOWING below is that list of sections;
+ * test/intake-photos-step.test.mjs re-reads every catalog component and fails if it drifts.
+ *
+ * What is a stock stand-in is decided by the code that puts the stock there,
+ * fillImagePlaceholders (data/image-placeholders.ts), through its `filled` paths. That is the one
+ * place that knows a stand-in from a client photo, even after the export has turned both into
+ * /img/<hash>. Nothing here writes stock into a site: a place left empty keeps the stand-in the
+ * preview and the export already give it.
+ */
+import type { SiteContent } from '@/data/site';
+import type { SiteComposition } from '@/lib/pages';
+import type { VerticalId } from '@/lib/verticals';
+import { fillImagePlaceholders } from '@/data/image-placeholders';
+
+export type PhotoPlaceId = 'hero' | 'logo' | 'about' | 'services' | 'reviews';
+
+/** The order the step lists them in: the mockup's, with the About photo after the Logo. */
+export const PLACE_ORDER: readonly PhotoPlaceId[] = ['hero', 'logo', 'about', 'services', 'reviews'];
+
+/** The content field each place writes. */
+export const PLACE_PATH: Record<PhotoPlaceId, string> = {
+  hero: 'images.hero.slides',
+  logo: 'images.footer.logoImage',
+  about: 'images.about.feature',
+  services: 'services.items[].image',
+  reviews: 'images.testimonials.avatars',
+};
+
+/** The catalog sections that show each place's photo, by component name. Kept equal to the
+ *  components' own `consumes` by the test. Service photos have no entry: service pages show them. */
+export const SECTIONS_SHOWING: Record<Exclude<PhotoPlaceId, 'services'>, readonly string[]> = {
+  hero: ['DetailHero', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'PlumbingHero', 'RoofingFinalCta', 'RoofingHero', 'WashHero', 'WashPageHeader'],
+  logo: ['DetailFooter', 'DetailNav', 'FooterColumns', 'HvacFooter', 'HvacNav', 'LawnFooter', 'LawnNav', 'NavEmergencyBar', 'NavMinimal', 'PlumbingFooter', 'PlumbingNav', 'RoofingFooter', 'RoofingNav', 'WashFooter', 'WashNav'],
+  about: ['AboutFeature', 'HvacAbout', 'WashAbout'],
+  reviews: ['DetailReviews', 'LawnReviews', 'TestimonialsGrid'],
+};
+
+/** A hero takes one to five photos (the approved "One to five photos; they rotate in this order."). */
+export const HERO_MAX = 5;
+
+/** The places a composition shows, in PLACE_ORDER. */
+export function photoPlaces(composition: Pick<SiteComposition, 'chrome' | 'pages'>): PhotoPlaceId[] {
+  const names = new Set<string>([
+    composition.chrome.nav.name,
+    composition.chrome.footer.name,
+    ...composition.pages.flatMap((p) => p.sections.map((s) => s.name)),
+  ]);
+  const hasServicePages = composition.pages.some((p) => p.pageType === 'service');
+  return PLACE_ORDER.filter((id) =>
+    id === 'services' ? hasServicePages : SECTIONS_SHOWING[id].some((n) => names.has(n)));
+}
+
+export type HeroSlide = { url: string; alt: string; standIn: boolean };
+
+export interface PhotoState {
+  hero: { slides: HeroSlide[]; client: Array<{ url: string; alt: string }> };
+  logo: { url: string };
+  about: { url: string; standIn: boolean };
+  /** Own-page services only: a page photo shows nowhere else. */
+  services: Array<{ index: number; name: string; url: string; standIn: boolean; jobs: number }>;
+  /** Real reviews, by their index in testimonials.items (the index the review sections use). */
+  reviews: Array<{ index: number; name: string; quote: string; url: string }>;
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/**
+ * What every place holds now. `ownPages` is the services with their own page, with the slug their
+ * job photos are tagged with: @jdd/schema decides both (its gate and serviceSlugs) and the caller
+ * passes them in, since the package can't be loaded here under the test runner (lib/intake-todo.ts).
+ */
+export function photoState(
+  effective: SiteContent, vertical: VerticalId, ownPages: ReadonlyArray<{ index: number; slug: string }>,
+): PhotoState {
+  const { content: shown, filled } = fillImagePlaceholders(effective, vertical);
+  const stock = new Set(filled);
+
+  const slides: HeroSlide[] = (shown.images?.hero?.slides ?? [])
+    .map((s, i) => ({ url: str(s?.url), alt: str(s?.alt), standIn: stock.has(`images.hero.slides.${i}`) }))
+    .filter((s) => s.url);
+  const client = (effective.images?.hero?.slides ?? [])
+    .map((s, i) => ({ url: str(s?.url), alt: str(s?.alt), i }))
+    .filter((s) => s.url && !stock.has(`images.hero.slides.${s.i}`))
+    .map(({ url, alt }) => ({ url, alt }));
+
+  const items = effective.services?.items ?? [];
+  const projects = effective.work?.projects ?? [];
+  const services = ownPages
+    .filter(({ index }) => items[index])
+    .map(({ index: i, slug }) => {
+      const it = items[i];
+      return {
+        index: i,
+        name: str(it.t),
+        url: str(shown.services?.items?.[i]?.image?.url),
+        standIn: stock.has(`services.items.${i}.image`),
+        jobs: slug ? projects.filter((p) => (p as { service?: string }).service === slug).length : 0,
+      };
+    });
+
+  const avatars = stock.has('images.testimonials.avatars') ? [] : (effective.images?.testimonials?.avatars ?? []);
+  const reviews = (effective.testimonials?.items ?? [])
+    .map((t, index) => ({ index, name: str(t?.a), quote: str(t?.q), url: str(avatars[index]) }))
+    .filter((r) => r.quote);
+
+  return {
+    hero: { slides, client },
+    logo: { url: str(effective.images?.footer?.logoImage) },
+    about: { url: str(shown.images?.about?.feature), standIn: stock.has('images.about.feature') },
+    services,
+    reviews,
+  };
+}
+
+/** Initials for a reviewer, as the review sections draw them when there is no photo. */
+export function initials(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  return words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+}
+
+/** A template's name inside a sentence: "Car Detailing" reads "Car detailing", "HVAC" stays. */
+export function sentenceName(label: string): string {
+  return label
+    .split(' ')
+    .map((w, i) => (i === 0 || w === w.toUpperCase() ? w : w.toLowerCase()))
+    .join(' ');
+}

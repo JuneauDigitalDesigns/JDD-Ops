@@ -13,6 +13,9 @@
  * The rail shows every step's name, because there is room: the old phase-and-dot stepper
  * existed only because fourteen labelled pills overflowed a narrower layout.
  *
+ * Photos, third, was added on 2026-11-19 (mockup approved as drawn): every place the chosen
+ * template shows a photo, with an upload for each. Twelve steps since.
+ *
  * INVARIANT: `facts` never appears in blockIds. resolveBrief doesn't produce it; the Business
  * step edits those paths directly.
  */
@@ -21,7 +24,7 @@ import type { CopyBriefBlockId } from '@jdd/schema';
 export type IntakePhaseId = 'intake' | 'direction' | 'structure' | 'generate' | 'summary';
 
 export type IntakeStepKind =
-  | 'business' | 'services' | 'area' | 'reviews' | 'words' | 'blocks' | 'prompt' | 'review' | 'todo';
+  | 'business' | 'services' | 'photos' | 'area' | 'reviews' | 'words' | 'blocks' | 'prompt' | 'review' | 'todo';
 
 export const PHASES: ReadonlyArray<{ id: IntakePhaseId; label: string }> = [
   { id: 'intake', label: 'Intake' },
@@ -44,6 +47,7 @@ export interface IntakeStepDef {
 export const INTAKE_STEPS: ReadonlyArray<IntakeStepDef> = [
   { id: 'business', label: 'Business', phase: 'intake', kind: 'business' },
   { id: 'services', label: 'Services', phase: 'intake', kind: 'services' },
+  { id: 'photos', label: 'Photos', phase: 'intake', kind: 'photos' },
   { id: 'area', label: 'Area & profiles', phase: 'intake', kind: 'area' },
   { id: 'reviews', label: 'Reviews', phase: 'intake', kind: 'reviews' },
   { id: 'words', label: 'Their words', phase: 'intake', kind: 'words', blockIds: ['clientWords', 'website'] },

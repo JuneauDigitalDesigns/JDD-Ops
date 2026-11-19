@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The Intake: eleven steps, each a board that fills the window with no page scroll
+ * The Intake: twelve steps, each a board that fills the window with no page scroll
  * (redesign approved 2026-11-10; lib/intake-steps.ts declares the sequence).
  *
  * One rail of named steps on top, the board, and Back / Next at the bottom. Navigation is free:
@@ -17,7 +17,7 @@ import type { LinesBlock, ResolvedBlock } from '@/lib/copy-brief/types';
 import type { Section, VerdictKey } from '@/lib/copy-schema';
 import type { ReviewPage } from '@/lib/copy-review-groups';
 import type { SourceContext } from '@/lib/intake-sources';
-import type { TodoItem } from '@/lib/intake-todo';
+import type { PhotoTodo, TodoItem } from '@/lib/intake-todo';
 import type { CopyRisks } from '@/lib/copyRisks';
 import type { RiskTarget } from '@/lib/intake-risks';
 import type { ReviewDraft } from '@/lib/review-draft';
@@ -32,6 +32,7 @@ import type { SectionVerdict } from '../CopyWireframe';
 import StepRail from '../intake/StepRail';
 import BusinessStep from '../intake/BusinessStep';
 import ServicesStep from '../intake/ServicesStep';
+import PhotosStep from '../intake/PhotosStep';
 import AreaStep from '../intake/AreaStep';
 import ReviewsStep from '../intake/ReviewsStep';
 import WordsStep from '../intake/WordsStep';
@@ -54,7 +55,7 @@ export default function IntakeShell({
   brief, verticalDef, imported, tickedSections, copyModel, onCopyModelChange,
   onGenerated, onClearGenerated, hasGenerated, generated,
   verdictFor, pages, unreviewed, gateReason, onApprove,
-  todo, counts, stats, risks, reviewDraft, onReviewDraftChange, saveStatus, onRetrySave,
+  todo, counts, stats, risks, reviewDraft, onReviewDraftChange, saveStatus, onRetrySave, photos,
 }: {
   activeId: string;
   onSelect: (id: string) => void;
@@ -96,11 +97,13 @@ export default function IntakeShell({
   onReviewDraftChange: (d: ReviewDraft | null) => void;
   saveStatus: SaveStatus;
   onRetrySave: () => void;
+  /** Intake › Photos: the template's photo places and what each holds (lib/photo-places.ts). */
+  photos: PhotoTodo;
 }) {
   const reduce = useReducedMotion();
   const [dir, setDir] = useState(1);
   /** Where a Still to do jump points inside the step it opens. */
-  const [focus, setFocus] = useState<{ path?: string; service?: number; section?: string; route?: string; n: number }>({ n: 0 });
+  const [focus, setFocus] = useState<{ path?: string; service?: number; part?: 'photos'; section?: string; route?: string; n: number }>({ n: 0 });
 
   const index = stepIndex(activeId);
   const step: IntakeStepDef = INTAKE_STEPS[index];
@@ -112,7 +115,7 @@ export default function IntakeShell({
 
   const jump = useCallback((it: TodoItem) => {
     const target = it.step === 'review' ? 'review' : it.step;
-    setFocus((f) => ({ path: it.path, service: it.serviceIndex, n: f.n + 1 }));
+    setFocus((f) => ({ path: it.path, service: it.serviceIndex, part: it.servicePart, n: f.n + 1 }));
     select(target);
   }, [select]);
 
@@ -165,7 +168,19 @@ export default function IntakeShell({
                 />
               )}
               {step.kind === 'services' && (
-                <ServicesStep content={content} setField={setField} sources={sources} generated={generated} focusService={focus.service} vertical={vertical} onDone={() => select('area')} />
+                <ServicesStep content={content} setField={setField} sources={sources} generated={generated} focusService={focus.service} focusPart={focus.part} vertical={vertical} onDone={() => select('photos')} />
+              )}
+              {step.kind === 'photos' && (
+                <PhotosStep
+                  content={content}
+                  setField={setField}
+                  vertical={vertical}
+                  places={photos.places}
+                  state={photos.state}
+                  focusPath={focus.path}
+                  onServicePhotos={(i) => { setFocus((f) => ({ service: i, part: 'photos', n: f.n + 1 })); select('services'); }}
+                  onNext={() => select('area')}
+                />
               )}
               {step.kind === 'area' && <AreaStep content={content} sources={sources} setField={setField} />}
               {step.kind === 'reviews' && (
