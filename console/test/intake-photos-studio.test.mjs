@@ -101,8 +101,9 @@ test('a staged photo can be shown before export, in the intake and in the Studio
 
 test('the preview maps staged refs, the saved draft keeps them, and the thumbnails show them', () => {
   const wizard = read('src/app/c/[slug]/build/BuildWizard.tsx');
-  assert.match(wizard, /withStagedPreviews\(/, 'the Studio preview shows staged photos');
-  // PageStudio draws from studioPreviewContent (./studio-preview.ts), which maps them.
+  // Both draw from studioPreviewContent (./studio-preview.ts), which maps them: BuildWizard for the
+  // catalog sections, PageStudio for the ones it draws itself.
+  assert.match(wizard, /studioPreviewContent\(fillImagePlaceholders\(/, 'the Studio preview shows staged photos');
   assert.match(read('src/app/c/[slug]/build/PageStudio.tsx'), /studioPreviewContent\(effective, composition\)/, 'and so do the sections PageStudio draws itself');
   assert.match(read('src/app/c/[slug]/build/studio-preview.ts'), /return withStagedPreviews\(\{/);
   assert.doesNotMatch(wizard, /const effective = useMemo\([^;]*withStagedPreviews/s, 'effective (saved, exported) keeps upload:// refs');

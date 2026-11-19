@@ -30,7 +30,8 @@ import PageStudio from './PageStudio';
 import { defaultCompositionFor } from './page-templates';
 import { applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages } from './vertical-templates';
 import { chosenServicePages } from './service-page-sync';
-import { areaPageRefs, chosenAreaPages, chosenSpokePages, keptSpokes, type ApprovedSpoke } from './area-page-sync';
+import { chosenAreaPages, chosenSpokePages, keptSpokes, type ApprovedSpoke } from './area-page-sync';
+import { studioPreviewContent } from './studio-preview';
 import { compositionFromBundle, ensureSectionIds, type SiteComposition } from '@/lib/pages';
 import IntakeStep, { type IntakeStageId } from '@/components/wizard/IntakeStep';
 import { landingStepId } from '@/lib/intake-steps';
@@ -48,7 +49,6 @@ import type { StudioReadBack } from '@/lib/studio-readback';
 import { startingBundle, draftBaseOf, DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
 import { draftLagsSite, draftOnRepoBaseline, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
 import SiteDriftBanner from './SiteDriftBanner';
-import { withStagedPreviews } from '@/lib/stagedUploads';
 import { useHydrationGate } from '@/lib/hydrationGate';
 
 const DEFAULT_VERTICAL: VerticalId = VERTICALS[0].id;
@@ -384,18 +384,12 @@ export default function BuildWizard({
   // here is what ships — except `includeWork`, whose fabricated sample projects are
   // preview-only and are never serialized into a client repo.
   //
-  // `servicePages` is routing, not copy: the slugs of the composition's per-service pages, which
-  // the export writes the same way (beside `nav`). The Services menu, the cards, related services
-  // and the footer link only to these, so the preview never links to a page that won't ship.
-  // Staged uploads (upload://) shown through the console, for the preview only: `effective`, which
-  // is saved and exported, keeps the refs (lib/stagedUploads.ts).
+  // The routing the export writes (`nav`, `servicePages`, `areaPages`) and staged uploads, from
+  // the one function PageStudio uses too (./studio-preview.ts). These categories draw every
+  // catalog section, the nav included, so without `nav` here the Studio's nav showed the intake's
+  // four links and never "Areas", although the export writes it (2026-11-19, _e2e_test_starter).
   const previewContent = useMemo(
-    () => withStagedPreviews({
-      ...fillImagePlaceholders(effective, vertical, { includeWork: true }).content,
-      servicePages: servicePageSlugs(siteComposition),
-      // Routing too: the town pages that exist, so the preview links no town page that won't ship.
-      areaPages: areaPageRefs(siteComposition, effective),
-    }) as SiteContent,
+    () => studioPreviewContent(fillImagePlaceholders(effective, vertical, { includeWork: true }).content, siteComposition),
     [effective, vertical, siteComposition],
   );
   const categories = useMemo(() => buildCategories(previewContent), [previewContent]);
