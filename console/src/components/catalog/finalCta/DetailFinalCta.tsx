@@ -18,6 +18,7 @@ import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
@@ -42,8 +43,8 @@ export const meta = {
   id: 'detail-final-cta',
   category: 'finalCta',
   label: 'Car Detailing / Inverted light band',
-  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
+  consumes: ['hero.formNote', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -97,7 +98,7 @@ export default function DetailFinalCta({
           <h3 className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-onInk">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
-          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-onInkSoft">Tell us what&apos;s going on. We&apos;ll call you right back.</p>
+          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-onInkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
           <LeadForm
             mode={mode}
             surface="dark"
