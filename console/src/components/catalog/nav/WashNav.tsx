@@ -51,7 +51,7 @@ export default function WashNav({
       : href === '/areas' && towns.length > 0
         ? { d: ad, label: 'Areas menu', items: towns.map((a) => ({ key: a.slug, href: areaHref(a.slug), text: <>{a.town}</> })) }
         : null;
-  const mm = useDisclosure();
+  const mm = useDisclosure({ lockScroll: true });
   // The bar's groups never overlap: it grows, then collapses step by step (lib/navFit.ts).
   const fit = useNavFit<HTMLElement>();
   const linkCls =
@@ -160,7 +160,8 @@ export default function WashNav({
       {/* Phone menu: the same links, in the server HTML, shown when the menu button opens it. */}
       <div
         {...mm.panel}
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100vh-80px)] overflow-auto border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        data-lenis-prevent=""
+        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
@@ -179,7 +180,7 @@ export default function WashNav({
                       <a
                         href={s.href}
                         aria-current={currentPath === s.href ? 'page' : undefined}
-                        className={`block border-l-2 border-rule py-[9px] pl-3 text-[15px] font-semibold text-inkSoft transition-colors hover:border-accent hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent ${focusRing}`}
+                        className={`block border-l-2 border-rule py-3 pl-3 text-[15px] font-semibold text-inkSoft transition-colors hover:border-accent hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent ${focusRing}`}
                       >
                         {s.text}
                       </a>

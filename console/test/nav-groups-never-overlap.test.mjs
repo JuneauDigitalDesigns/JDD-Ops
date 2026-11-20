@@ -22,37 +22,19 @@
 // least MIN_GAP px after it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import * as esbuild from 'esbuild';
+import { pathToFileURL } from 'node:url';
+import { abs, buildPage, CONSOLE, FRAME, launchChrome, removeDir } from './helpers/real-browser.mjs';
 
-const CONSOLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FONTS = path.resolve(CONSOLE, '../template/src/lib/fonts');
 const NAVS = ['HvacNav', 'RoofingNav', 'LawnNav', 'PlumbingNav', 'DetailNav', 'WashNav', 'NavMinimal', 'NavEmergencyBar'];
 const MIN_GAP = 8;
 const WIDTHS = [
-  360, 375, 414, 640, 768, 900, 996, 1023,
+  360, 375, 390, 414, 430, 640, 768, 900, 996, 1023,
   ...Array.from({ length: 73 }, (_, i) => 1024 + i * 8), // 1024 to 1600
   1292, 1338, 1412, 1508,
 ];
-
-function chromePath() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ];
-  return candidates.find((p) => p && existsSync(p));
-}
 
 const ENTRY = (abs) => `
 import { createRoot } from 'react-dom/client';
@@ -154,89 +136,14 @@ const MEASURE = (minGap) => `(() => {
   return out;
 })()`;
 
-/** A tiny DevTools protocol client over Node's WebSocket. */
-async function connect(wsUrl) {
-  const ws = new WebSocket(wsUrl);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let id = 0;
-  const pending = new Map();
-  const events = [];
-  ws.onmessage = (m) => {
-    const msg = JSON.parse(m.data);
-    if (msg.id && pending.has(msg.id)) {
-      const { res, rej } = pending.get(msg.id);
-      pending.delete(msg.id);
-      msg.error ? rej(new Error(JSON.stringify(msg.error))) : res(msg.result);
-    } else if (msg.method) events.push(msg);
-  };
-  const send = (method, params = {}) => new Promise((res, rej) => { pending.set(++id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
-  const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
-    return r.result.value;
-  };
-  return { send, evaluate, events, close: () => ws.close() };
-}
-
 test('no two groups of any nav bar overlap or touch, at any width from a phone to 1600px, with a long name, with and without a monogram, narrow and wide fonts', { timeout: 240_000 }, async () => {
-  const chrome = chromePath();
-  assert.ok(chrome, 'no Chrome to measure with: set CHROME_PATH (GitHub\'s ubuntu runners have /usr/bin/google-chrome)');
   const dir = mkdtempSync(path.join(tmpdir(), 'nav-overlap-'));
-  let proc;
+  let browser;
   try {
-    // The page: the real navs, bundled.
-    const abs = (rel) => JSON.stringify(path.join(CONSOLE, rel).replace(/\\/g, '/'));
-    const entry = path.join(CONSOLE, `.nav-overlap-entry-${process.pid}.tsx`);
-    writeFileSync(entry, ENTRY(abs));
-    let js;
-    try {
-      const built = await esbuild.build({
-        entryPoints: [entry], bundle: true, write: false, format: 'iife', platform: 'browser',
-        jsx: 'automatic', tsconfig: path.join(CONSOLE, 'tsconfig.json'), logLevel: 'silent',
-        define: { 'process.env.NODE_ENV': '"production"' },
-      });
-      js = built.outputFiles[0].text;
-    } finally {
-      rmSync(entry, { force: true });
-    }
-    // Its styles: the console's Tailwind config, over exactly these components. In a child process
-    // whose NODE_PATH is the console's node_modules: the config loads template/src/styles/
-    // rhythm.plugin.ts, which needs `tailwindcss/plugin`, and CI installs no template/node_modules
-    // (the #204 gap). The console's own tailwindcss is the one this config is built for.
-    const jsFile = path.join(dir, 'navs.js');
-    const cssFile = path.join(dir, 'navs.css');
-    writeFileSync(jsFile, js);
-    execFileSync(process.execPath, ['--import', 'tsx', path.join(CONSOLE, 'test/helpers/tailwind-css.mjs'), CONSOLE, jsFile, cssFile], {
-      cwd: CONSOLE,
-      env: { ...process.env, NODE_PATH: [path.join(CONSOLE, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-    const tw = { css: readFileSync(cssFile, 'utf8') };
-    const fonts = ['oswald', 'inter', 'bricolage-grotesque'].map((f) =>
-      `@font-face{font-family:'jdd-${f}';src:url(${JSON.stringify(pathToFileURL(path.join(FONTS, `${f}.woff2`)).href)}) format('woff2');font-weight:100 900;}`).join('\n');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}\n:root{--font-oswald:'jdd-oswald';--font-inter:'jdd-inter';--font-bricolage:'jdd-bricolage-grotesque';}\n${tw.css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`;
-    const page = path.join(dir, 'navs.html');
-    writeFileSync(page, html);
-
-    // Chrome, headless, on a port it picks.
-    proc = spawn(chrome, [
-      '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(dir, 'profile')}`,
-      '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
-      '--allow-file-access-from-files', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank',
-    ], { stdio: ['ignore', 'ignore', 'pipe'] });
-    const browserWs = await new Promise((res, rej) => {
-      let err = '';
-      const t = setTimeout(() => rej(new Error(`Chrome did not start: ${err.slice(0, 400)}`)), 30_000);
-      proc.stderr.on('data', (d) => {
-        err += d;
-        const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
-        if (m) { clearTimeout(t); res(m[1]); }
-      });
-    });
-    const port = new URL(browserWs).port;
-    const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-    const cdp = await connect(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
-    const frame = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))))';
+    const page = await buildPage(dir, ENTRY(abs), { name: 'navs' });
+    browser = await launchChrome(dir);
+    const { cdp } = browser;
+    const frame = FRAME;
 
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.navigate', { url: pathToFileURL(page).href });
@@ -251,30 +158,14 @@ test('no two groups of any nav bar overlap or touch, at any width from a phone t
       await cdp.evaluate(frame);
       for (const p of await cdp.evaluate(MEASURE(MIN_GAP))) problems.push(`${w}px ${p}`);
     }
-    cdp.close();
     assert.deepEqual(problems, [], `${problems.length} overlaps:\n${problems.slice(0, 40).join('\n')}`);
   } finally {
-    // Chrome keeps writing its profile until it has exited, so wait for that before removing it
-    // (CI once failed here: "ENOTEMPTY ... profile/Default"). Clean-up is best effort: the temp
-    // folder is the OS's to reclaim, and a race in it is no failure of the navs.
-    await stopChrome(proc);
-    try {
-      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    } catch (e) {
-      console.warn(`nav overlap test: left ${dir} behind (${e.code ?? e.message})`);
-    }
+    // Chrome keeps writing its profile until it has exited (CI once failed on ENOTEMPTY), so it is
+    // stopped first; removing the folder is best effort.
+    await browser?.stop();
+    removeDir(dir, 'nav overlap test');
   }
 });
-
-/** Ask Chrome to quit and wait for it to exit; force it after 5s. Resolves once it is gone. */
-async function stopChrome(proc) {
-  if (!proc || proc.exitCode !== null || proc.signalCode !== null) return;
-  const exited = new Promise((r) => proc.once('exit', r));
-  proc.kill();
-  const timer = setTimeout(() => proc.kill('SIGKILL'), 5_000);
-  await exited;
-  clearTimeout(timer);
-}
 
 test('every nav that can collapse uses the shared fit, and its copies match', () => {
   const lib = readFileSync(path.join(CONSOLE, 'src/lib/navFit.ts'));

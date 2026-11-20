@@ -58,7 +58,7 @@ export default function HvacNav({
       : href === '/areas' && towns.length > 0
         ? { d: ad, label: 'Areas menu', items: towns.map((a) => ({ key: a.slug, href: areaHref(a.slug), text: <>{a.town}</> })) }
         : null;
-  const mm = useDisclosure();
+  const mm = useDisclosure({ lockScroll: true });
   // The bar's groups never overlap: it grows, then collapses step by step (lib/navFit.ts).
   const fit = useNavFit<HTMLElement>();
   const linkCls =
@@ -80,7 +80,7 @@ export default function HvacNav({
     >
       <div className="mx-auto flex h-[64px] w-fit min-w-[min(100%,1120px)] max-w-full items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
         <a href="/" data-nav-group="brand" className="flex min-w-0 items-center gap-[11px] lg:shrink-0 group-data-[fit~=wrap]/bar:shrink">
-          <BrandBox content={content} mark="monogram" radius="rounded-[10px]" ring phone={false} />
+          <BrandBox content={content} mark="monogram" radius="rounded-[10px]" ring />
           <span className="min-w-0 font-heading text-[18px] font-semibold leading-none tracking-[-0.01em] text-ink md:text-[22px] lg:shrink-0 lg:whitespace-nowrap group-data-[fit~=wrap]/bar:shrink group-data-[fit~=wrap]/bar:whitespace-normal">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
@@ -153,7 +153,7 @@ export default function HvacNav({
           </a>
           <a
             href="/contact"
-            className="inline-flex items-center whitespace-nowrap rounded-full bg-accent px-[14px] py-[11px] text-[14px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] md:rounded-[10px] md:px-[22px] md:py-[13px] md:text-[15px]"
+            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-full bg-accent px-[14px] py-[11px] text-[14px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] md:rounded-[10px] md:px-[22px] md:py-[13px] md:text-[15px]"
             style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
           >
             Book a visit
@@ -171,7 +171,8 @@ export default function HvacNav({
       {/* Phone menu: the same links, in the server HTML, shown when the menu button opens it. */}
       <div
         {...mm.panel}
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100vh-80px)] overflow-auto border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        data-lenis-prevent=""
+        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
@@ -190,7 +191,7 @@ export default function HvacNav({
                       <a
                         href={s.href}
                         aria-current={currentPath === s.href ? 'page' : undefined}
-                        className={`block border-l-2 border-rule py-[9px] pl-3 text-[15px] font-semibold text-inkSoft transition-colors hover:border-accent hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent ${focusRing}`}
+                        className={`block border-l-2 border-rule py-3 pl-3 text-[15px] font-semibold text-inkSoft transition-colors hover:border-accent hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent ${focusRing}`}
                       >
                         {s.text}
                       </a>
