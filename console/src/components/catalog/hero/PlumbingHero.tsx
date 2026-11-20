@@ -25,6 +25,7 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
@@ -36,8 +37,8 @@ export const meta = {
   id: 'plumbing-hero',
   category: 'hero',
   label: 'Plumbing / Split intake hero',
-  consumes: ['hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
+  consumes: ['hero.formNote', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -138,7 +139,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
           }}
         >
           <div className="font-heading text-[20px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">{mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>What&apos;s going on?</>}</div>
-          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-inkSoft">Tell us what&apos;s going on. We&apos;ll call you right back.</p>
+          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
           <LeadForm mode={mode} surface="light" className="mt-3.5" submitLabel="Get a callback now" />
           <a href={brand.phoneHref} className="mt-3 flex items-center justify-center gap-1.5 text-[13.5px] font-semibold text-inkSoft transition-colors hover:text-ink">
             <Phone size={14} weight="fill" className="text-accent" aria-hidden="true" />

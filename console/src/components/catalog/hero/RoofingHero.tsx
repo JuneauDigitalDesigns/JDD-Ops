@@ -21,6 +21,7 @@ import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
@@ -32,12 +33,12 @@ export const meta = {
   id: 'roofing-hero',
   category: 'hero',
   label: 'Roofing / Standard hero',
-  consumes: [
+  consumes: ['hero.formNote', 
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -142,8 +143,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
         >
           <div className="font-heading text-[20px] font-extrabold tracking-[-0.024em] text-ink sm:text-[22px]">{mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>Storm damage?</>}</div>
           <p className="mt-[9px] text-[14px] leading-[1.55] text-inkSoft">
-            Hail and wind claims have a filing deadline. We inspect free, document everything, and
-            deal with the adjuster for you.
+            <E p="hero.formNote">{formNote(content)}</E>
           </p>
           <LeadForm
             mode={mode}

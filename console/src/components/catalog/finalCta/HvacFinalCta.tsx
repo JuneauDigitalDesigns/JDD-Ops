@@ -13,6 +13,7 @@ import { CheckCircle, ShieldCheck } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
@@ -36,8 +37,8 @@ export const meta = {
   id: 'hvac-final-cta',
   category: 'finalCta',
   label: 'HVAC / Final CTA',
-  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers', 'extensions.trustBadges'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
+  consumes: ['hero.formNote', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers', 'extensions.trustBadges'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -100,7 +101,7 @@ export default function HvacFinalCta({
           <h3 className="font-heading text-[22px] font-semibold text-ink">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
-          <p className="mt-1.5 text-[14px] text-inkSoft">Tell us what&rsquo;s going on. We&rsquo;ll call you right back.</p>
+          <p className="mt-1.5 text-[14px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
           <LeadForm
             mode={mode}
             surface="light"

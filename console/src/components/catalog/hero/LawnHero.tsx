@@ -29,6 +29,7 @@ import { useState } from 'react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
@@ -40,11 +41,11 @@ export const meta = {
   id: 'lawn-hero',
   category: 'hero',
   label: 'Lawn / Plan-picker hero',
-  consumes: [
+  consumes: ['hero.formNote', 
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -214,7 +215,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
             <h2 className="font-heading text-[20px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[22px]">
               <E p="hero.formLabel">{formLabel}</E>
             </h2>
-            <p className="mt-1.5 text-[14px] text-inkSoft">We&rsquo;ll call you back with a quote.</p>
+            <p className="mt-1.5 text-[14px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
             <span
               className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-bold text-accent"
               // 6% tint, not 12%: --accent-text is AA on the ground, and was 4.3:1 on the stronger tint.

@@ -29,6 +29,7 @@ import { E } from '@/lib/editable';
 import { isInsured } from '@/lib/insured';
 import { ratingStars } from '@/lib/reviewStars';
 import { LeadForm } from '@/lib/LeadForm';
+import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
@@ -40,12 +41,12 @@ export const meta = {
   id: 'hvac-hero',
   category: 'hero',
   label: 'HVAC / Standard hero',
-  consumes: [
+  consumes: ['hero.formNote', 
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
     'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured',
     'extensions.reviewBadge', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/insured'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -179,7 +180,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
             <h2 className="font-heading text-[20px] font-semibold leading-[1.15] text-ink sm:text-[22px]">
               <E p="hero.formLabel">{formLabel}</E>
             </h2>
-            <p className="mt-1.5 text-[14px] text-inkSoft">Tell us what&rsquo;s going on. We&rsquo;ll call you right back.</p>
+            <p className="mt-1.5 text-[14px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
             <LeadForm
               mode={mode}
               surface="light"
