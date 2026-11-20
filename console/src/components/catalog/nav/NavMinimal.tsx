@@ -12,13 +12,14 @@
 // The number collapses to an icon below `md` because 390px cannot hold brand +
 // digits + burger — but the ACTION never disappears, and it stays a 48px target.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { List, X, PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { BrandBox } from '@/lib/BrandBox';
 import { useNavFit } from '@/lib/navFit';
+import { usePageScrollLock } from '@/lib/disclosure';
 import { useScrolled } from '@/lib/useScrolled';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, stillFor } from '@/lib/motion';
@@ -28,7 +29,7 @@ export const meta = {
   category: 'nav',
   label: 'Nav / Standard',
   consumes: ['images.nav.logoImage', 'nav', 'hero.cta', 'brand.name', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/BrandBox', '@/lib/navFit', 'framer-motion', '@phosphor-icons/react', '@/lib/useScrolled', '@/lib/skins', '@/lib/motion'],
+  sharedDeps: ['@/lib/BrandBox', '@/lib/navFit', '@/lib/disclosure', 'framer-motion', '@phosphor-icons/react', '@/lib/useScrolled', '@/lib/skins', '@/lib/motion'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'sticky-bar',
@@ -53,6 +54,9 @@ export default function NavMinimal({
   const scrolled = useScrolled();
   // The bar's groups never overlap: it grows, then collapses step by step (lib/navFit.ts).
   const fit = useNavFit<HTMLElement>();
+  // The phone menu holds the page still while open, and scrolls inside itself (lib/disclosure.ts).
+  const panelRef = useRef<HTMLElement>(null);
+  usePageScrollLock(open, panelRef);
 
   // On a multi-page site (nav carries route links, not the lone home link) the brand wordmark and
   // CTA can't be `#top`/`#cta` anchors: those sections live on other routes, so they scroll to
@@ -141,7 +145,7 @@ export default function NavMinimal({
             exit={still ? undefined : { height: 0 }}
             transition={{ duration: 0.22, ease: EASE }}
           >
-            <nav className="flex flex-col gap-1 px-5 pb-4 pt-2" aria-label="Mobile navigation">
+            <nav ref={panelRef} data-lenis-prevent="" className="flex max-h-[calc(100dvh-72px)] flex-col gap-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-2" aria-label="Mobile navigation">
               {nav.map((item, i) => (
                 <a
                   key={item.href}

@@ -5,8 +5,14 @@
 // carries a tappable number at every breakpoint (SPEC §4), so a desktop duplicate
 // is noise. It shows the DIGITS, not the word "Call" (the number is itself a trust
 // signal), with a short assurance line beneath, on a 56px minimum tap target.
+//
+// One full-width call button (Xander, 2026-11-20, on _e2e_test_starter: the number sat "pushed all the
+// way to the right, and there's nothing else in this field that indicates what a user should do"):
+// the phone icon and "Call <number>", the phone menu's own words, across the bar. It steps aside
+// while a lead form is on screen, so it never covers the form's button.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useRef, useState } from 'react';
+import { Phone } from '@phosphor-icons/react';
 
 export default function StickyCallBar({
   phone,
@@ -19,7 +25,9 @@ export default function StickyCallBar({
   assurance?: string | null;
   badge?: string | null;
 }) {
-  const [visible, setVisible] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
+  const [formInView, setFormInView] = useState(false);
+  const visible = pastHero && !formInView;
   const [reduce, setReduce] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const [barH, setBarH] = useState(0);
@@ -31,13 +39,23 @@ export default function StickyCallBar({
   useEffect(() => {
     setReduce(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const top = document.getElementById('top');
+    // A lead form on screen: the bar steps aside so it can't cover the form's button.
+    const shown = new Set<Element>();
+    const forms = new IntersectionObserver((entries) => {
+      for (const e of entries) (e.isIntersecting ? shown.add(e.target) : shown.delete(e.target));
+      setFormInView(shown.size > 0);
+    }, { threshold: 0 });
+    document.querySelectorAll('form').forEach((f) => forms.observe(f));
     if (!top) {
-      setVisible(true);
-      return;
+      setPastHero(true);
+      return () => forms.disconnect();
     }
-    const io = new IntersectionObserver(([e]) => setVisible(!e.isIntersecting), { threshold: 0 });
+    const io = new IntersectionObserver(([e]) => setPastHero(!e.isIntersecting), { threshold: 0 });
     io.observe(top);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      forms.disconnect();
+    };
   }, []);
 
   // Measure our own height so the sibling spacer can reserve exactly that much at the
@@ -85,10 +103,12 @@ export default function StickyCallBar({
           )}
           <a
             href={phoneHref}
-            aria-label={`Call ${phone}`}
-            className="ml-auto flex min-h-[56px] flex-col justify-center rounded-control bg-accent px-5 py-2 text-accentFg shadow-slab"
+            className="flex min-h-[56px] flex-1 flex-col items-center justify-center rounded-control bg-accent px-5 py-2 text-accentFg shadow-slab"
           >
-            <span className="text-lead font-extrabold leading-none tracking-[-0.01em]">{phone}</span>
+            <span className="flex items-center gap-2 text-lead font-extrabold leading-none tracking-[-0.01em]">
+              <Phone size={20} weight="fill" aria-hidden="true" />
+              Call {phone}
+            </span>
             {assurance && <span className="mt-0.5 text-fine leading-tight">{assurance}</span>}
           </a>
         </div>

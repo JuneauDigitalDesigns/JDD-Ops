@@ -28,6 +28,8 @@ export default function SmoothScroll() {
         duration: 1.05,
         easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       });
+      // The phone menu's scroll lock (lib/disclosure.ts lockPageScroll) stops and restarts it.
+      (window as unknown as { __jddLenis?: unknown }).__jddLenis = instance;
       const loop = (time: number) => {
         instance?.raf(time);
         frame = requestAnimationFrame(loop);

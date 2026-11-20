@@ -35,7 +35,6 @@ const text = (html) => html.replace(/<[^>]+>/g, '');
 const NAVS = ['HvacNav', 'LawnNav', 'PlumbingNav', 'RoofingNav', 'DetailNav', 'WashNav', 'NavMinimal', 'NavEmergencyBar'];
 const FOOTERS = ['HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'DetailFooter', 'WashFooter', 'FooterColumns'];
 const VERTICAL_NAVS = NAVS.slice(0, 6);
-const PHONE_NAME_ONLY = ['HvacNav', 'LawnNav', 'PlumbingNav', 'RoofingNav', 'DetailNav'];
 const VERTICAL_FOOTERS = FOOTERS.slice(0, 6);
 
 const MONO = '/img/0000000000000a11';
@@ -71,8 +70,8 @@ test('every nav shows the monogram beside the name, at a fixed height, through t
     assert.ok(cls(img).includes('object-contain'), `${name}: the monogram keeps its shape`);
     const tile = html.slice(0, html.indexOf(img)).match(/<span class="[^"]*"[^>]*>$/)[0];
     const t = cls(tile);
-    // On a phone the five navs with a booking button show the name alone (measured at 375px).
-    assert.equal(t.includes('hidden') && t.includes('sm:flex'), PHONE_NAME_ONLY.includes(name), `${name}: ${t.join(' ')}`);
+    // On a phone too (2026-11-20): every nav keeps only its phone and menu buttons there, so the mark has room.
+    assert.ok(!t.includes('hidden'), `${name}: the monogram is hidden somewhere, ${t.join(' ')}`);
     assert.ok(t.includes('shrink-0') && !t.includes('shrink'), `${name}: the tile never gives way (#207 shrank it)`);
     assert.ok(t.some((c) => /^h-(8|9)$/.test(c)) && t.some((c) => /^min-w-\[3[26]px\]$/.test(c)), `${name}: the nav's box height, at least square, ${t.join(' ')}`);
     const i = cls(img);

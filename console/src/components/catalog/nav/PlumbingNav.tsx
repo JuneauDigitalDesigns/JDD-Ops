@@ -59,7 +59,7 @@ export default function PlumbingNav({
       : href === '/areas' && towns.length > 0
         ? { d: ad, label: 'Areas menu', items: towns.map((a) => ({ key: a.slug, href: areaHref(a.slug), text: <>{a.town}</> })) }
         : null;
-  const mm = useDisclosure();
+  const mm = useDisclosure({ lockScroll: true });
   // The bar's groups never overlap: it grows, then collapses step by step (lib/navFit.ts).
   const fit = useNavFit<HTMLElement>();
   const linkCls =
@@ -81,7 +81,7 @@ export default function PlumbingNav({
     >
       <div className="mx-auto flex h-[64px] w-fit min-w-[min(100%,1120px)] max-w-full items-center gap-2.5 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
         <a href="/" data-nav-group="brand" className="flex min-w-0 items-center gap-2.5 md:gap-[11px] lg:shrink-0 group-data-[fit~=wrap]/bar:shrink">
-          <BrandBox content={content} mark="monogram" radius="rounded-full" size="sm" ring phone={false} />
+          <BrandBox content={content} mark="monogram" radius="rounded-full" size="sm" ring />
           <span className="min-w-0 font-heading text-[16px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[19px] md:text-[22px] md:leading-none lg:shrink-0 lg:whitespace-nowrap group-data-[fit~=wrap]/bar:shrink group-data-[fit~=wrap]/bar:whitespace-normal">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
@@ -154,7 +154,7 @@ export default function PlumbingNav({
           </a>
           <a
             href="/contact"
-            className="inline-flex items-center whitespace-nowrap rounded-full bg-accent px-3 py-[10px] text-[13.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:px-[14px] sm:py-[11px] md:px-[22px] md:py-[13px] md:text-[15px]"
+            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-full bg-accent px-3 py-[10px] text-[13.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:px-[14px] sm:py-[11px] md:px-[22px] md:py-[13px] md:text-[15px]"
             style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
           >
             Get a plumber
@@ -172,7 +172,8 @@ export default function PlumbingNav({
       {/* Phone menu: the same links, in the server HTML, shown when the menu button opens it. */}
       <div
         {...mm.panel}
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100vh-80px)] overflow-auto border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        data-lenis-prevent=""
+        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
@@ -191,7 +192,7 @@ export default function PlumbingNav({
                       <a
                         href={s.href}
                         aria-current={currentPath === s.href ? 'page' : undefined}
-                        className={`block rounded-full px-4 py-[9px] text-[15px] font-semibold text-inkSoft transition-colors hover:bg-[color:var(--accent-2-soft)] hover:text-accent aria-[current=page]:bg-[color:var(--accent-2-soft)] aria-[current=page]:text-accent ${focusRing}`}
+                        className={`block rounded-full px-4 py-3 text-[15px] font-semibold text-inkSoft transition-colors hover:bg-[color:var(--accent-2-soft)] hover:text-accent aria-[current=page]:bg-[color:var(--accent-2-soft)] aria-[current=page]:text-accent ${focusRing}`}
                       >
                         {s.text}
                       </a>

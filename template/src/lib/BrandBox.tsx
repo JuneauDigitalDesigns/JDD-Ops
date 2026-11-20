@@ -9,9 +9,9 @@
 //   mark="monogram"  every nav: the MONOGRAM (images.nav.logoImage) beside the name, at the nav's own
 //                    box height. A square mark sits in a square; a wider one (Autobridge's real
 //                    monogram is 2.4 to 1) keeps its height and widens to at most 3 to 1. It never
-//                    shrinks to make room, so it is never squeezed. A nav with a booking button on a
-//                    phone passes phone={false}: there the name alone fits and the mark would push
-//                    a long first word under the call button (measured at 375px). With no monogram
+//                    shrinks to make room, so it is never squeezed. On a phone it shows too: below
+//                    640px every nav keeps only its phone and menu buttons, which leaves the mark
+//                    room beside the name (Xander, 2026-11-20). With no monogram
 //                    nothing is drawn and the nav shows the name alone ("Name only"), never the
 //                    wordmark and no longer the template's own box.
 //   mark="wordmark"  every footer: the WORDMARK (images.footer.logoImage), about 40px tall and up to
@@ -46,7 +46,6 @@ export function BrandBox({
   radius,
   size = 'md',
   ring = false,
-  phone = true,
 }: {
   content: unknown;
   /** Which place this is: a nav's monogram, or a footer's wordmark (the monogram when it has none). */
@@ -56,8 +55,6 @@ export function BrandBox({
   size?: keyof typeof SIZE;
   /** A hairline around the tile, for a light nav where white meets white. */
   ring?: boolean;
-  /** false: the monogram shows from sm up only, the name alone on a phone. */
-  phone?: boolean;
 }) {
   const edge = ring ? 'ring-1 ring-inset ring-rule' : '';
   const wordmark = mark === 'wordmark' ? logoUrl(content) : '';
@@ -73,7 +70,7 @@ export function BrandBox({
   const monogram = monogramUrl(content);
   if (!monogram) return null;
   return (
-    <span className={`${phone ? 'flex' : 'hidden sm:flex'} shrink-0 items-center justify-center overflow-hidden bg-white p-[3px] ${SIZE[size].tile} ${radius} ${edge}`}>
+    <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-white p-[3px] ${SIZE[size].tile} ${radius} ${edge}`}>
       <img src={imageAt(monogram, 640)} alt="" className={`block w-auto object-contain ${SIZE[size].img}`} />
     </span>
   );
