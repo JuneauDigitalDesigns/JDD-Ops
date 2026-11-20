@@ -14,6 +14,7 @@ import { serviceSlugs } from '@/lib/servicePages';
 import { servicePageIndices } from '@/lib/copy-brief/compile';
 import { clientFaq, pinFixed, withoutRepeats } from '@/lib/copy-brief/client-faq';
 import { normalizeRoute } from '@/lib/copy-brief/run-sections';
+import { mentionsQuote } from '@/lib/copy-brief/form-heading';
 import { isPresent } from '@/lib/merge';
 import type { AreaPageCopy } from '@jdd/schema';
 import { pickTownPages, pickTownServicePages, townRoute, townServiceRoute } from '@/lib/townPages';
@@ -70,7 +71,9 @@ export function applyGeneratedCopy(
     const h = copy.hero;
     const hero = written({
       eyebrow: h.eyebrow, headline: h.headline, headlineEmphasis: h.headlineEmphasis, sub: h.sub,
-      cta: h.cta, secondaryCta: h.secondaryCta, formLabel: h.formLabel, trust: h.trust, badge: h.badge,
+      // The form heading never mentions a quote (Xander, 2026-11-20). One that does is not written,
+      // so the field keeps what it had; on Starter an empty one shows his default (form-heading.ts).
+      cta: h.cta, secondaryCta: h.secondaryCta, formLabel: mentionsQuote(h.formLabel) ? undefined : h.formLabel, trust: h.trust, badge: h.badge,
       frictionReducers: h.frictionReducers, heroBullets: h.heroBullets,
     });
     if (hero) generated.hero = hero as SiteContent['hero'];
