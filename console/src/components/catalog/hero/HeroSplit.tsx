@@ -26,6 +26,7 @@ import { E, useEditing } from '@/lib/editable';
 import { ratingStars } from '@/lib/reviewStars';
 import { responsiveImage, responsivePicture } from '@/lib/img';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
 export const meta = {
@@ -38,7 +39,7 @@ export const meta = {
     'brand.phoneHref', 'brand.phone', 'brand.short', 'brand.name',
     'images.hero.slides', 'extensions.reviewBadge',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm', '@/lib/starterForm'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'asymmetric-split',
@@ -76,7 +77,8 @@ export default function HeroSplit({
   // The hero lead form (operator decision 2026-11-09): the shared <LeadForm>, same props as the
   // final CTA, in a light card beside the copy. An empty hero.formLabel switches it off.
   const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
-  const formLabel = hero.formLabel?.trim();
+  // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
+  const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   // The hero is the LCP image and the one slot the export pipeline emits AVIF for (decision 44).
   // Non-null only after export localizes the slot to /img/<hash>; in the console preview (an origin
   // URL) webpSrcSet is undefined and the responsiveImage fallback below renders instead.

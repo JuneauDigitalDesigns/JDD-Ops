@@ -29,6 +29,7 @@ import { useState } from 'react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 
@@ -43,7 +44,7 @@ export const meta = {
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -75,7 +76,8 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
   // The picked plan travels with the submission as the editable message, the same contract
   // LawnContact honours from ?frequency=. An empty hero.formLabel switches the card off.
   const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
-  const formLabel = hero.formLabel?.trim();
+  // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
+  const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   const plan = FREQUENCIES.find((f) => f.key === selected) ?? FREQUENCIES[0];
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).

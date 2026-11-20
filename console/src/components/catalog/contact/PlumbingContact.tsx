@@ -11,6 +11,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
   id: 'plumbing-contact',
@@ -20,7 +21,7 @@ export const meta = {
     'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address',
     'extensions.contactDetails',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -60,7 +61,7 @@ export default function PlumbingContact({ content = CONTENT }: { content?: SiteC
 
         <div className="shadow-brand-3 rounded-[20px] border border-rule bg-bg p-6 sm:p-7">
           <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <LeadForm mode={mode} withMessage surface="light" className="mt-3.5" submitLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />
         </div>

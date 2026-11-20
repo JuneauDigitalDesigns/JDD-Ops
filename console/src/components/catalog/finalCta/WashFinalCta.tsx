@@ -14,6 +14,7 @@ import { CheckCircle, ShieldCheck, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
 /** Headline with an optional emphasis phrase in lime, legible on the dark band. */
@@ -35,7 +36,7 @@ export const meta = {
   category: 'finalCta',
   label: 'Pressure Washing / Final CTA',
   consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers', 'extensions.trustBadges', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -95,7 +96,7 @@ export default function WashFinalCta({
         {/* White capture card: the shared LeadForm owns the POST to /api/contact. */}
         <div className="shadow-brand-3 rounded-[14px] bg-bg p-6 text-ink sm:p-7">
           <h3 className="font-heading text-[22px] font-bold tracking-[-0.016em] text-ink">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
           <p className="mt-1.5 text-[14px] text-inkSoft">Tell us what&rsquo;s going on. We&rsquo;ll call you right back.</p>
           <LeadForm

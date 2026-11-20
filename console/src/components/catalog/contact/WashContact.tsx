@@ -10,6 +10,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
   id: 'wash-contact',
@@ -19,7 +20,7 @@ export const meta = {
     'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address',
     'extensions.contactDetails',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -62,7 +63,7 @@ export default function WashContact({ content = CONTENT }: { content?: SiteConte
 
         <div className="shadow-brand-3 rounded-[14px] border border-rule bg-bg p-6 sm:p-7">
           <h2 className="font-heading text-[22px] font-bold tracking-[-0.016em] text-ink">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <LeadForm
             mode={mode}

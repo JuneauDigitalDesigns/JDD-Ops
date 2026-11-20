@@ -21,6 +21,7 @@ import { CheckCircle, PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
 export const meta = {
@@ -31,7 +32,7 @@ export const meta = {
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'hero.frictionReducers', 'brand.phone', 'brand.phoneHref',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm', '@/lib/starterForm'],
   skins: ['default', 'soft'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'form-led-split',
@@ -65,6 +66,8 @@ export default function HeroFormFocus({
   const dark = skin === 'inverted' || skin === 'contrast';
   const { hero, brand } = content;
   const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
+  const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel;
 
   return (
     <section id="top" className={`${s.section} py-16 lg:py-24`}>
@@ -112,7 +115,7 @@ export default function HeroFormFocus({
           }`}
         >
           <p className={`text-[20px] font-extrabold leading-snug ${s.heading}`}>
-            <E p="hero.formLabel">{hero.formLabel}</E>
+            <E p="hero.formLabel">{formLabel}</E>
           </p>
           <LeadForm
             mode={mode}

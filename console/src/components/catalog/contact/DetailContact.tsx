@@ -11,6 +11,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
   id: 'detail-contact',
@@ -20,7 +21,7 @@ export const meta = {
     'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address',
     'extensions.contactDetails',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -59,7 +60,7 @@ export default function DetailContact({ content = CONTENT }: { content?: SiteCon
 
         <div className="rounded-[12px] border border-rule bg-inkPanel p-6 text-onInk sm:p-[30px]">
           <h2 className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-onInk">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <LeadForm mode={mode} withMessage surface="dark" className="mt-3.5" submitLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />
         </div>

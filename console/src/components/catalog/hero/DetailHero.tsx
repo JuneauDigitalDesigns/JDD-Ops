@@ -25,6 +25,7 @@ import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 
@@ -36,7 +37,7 @@ export const meta = {
   category: 'hero',
   label: 'Car Detailing / Centred vignette hero',
   consumes: ['hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -67,7 +68,8 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
   // final CTA, in a wide row-layout card under the reducers so the centred composition holds.
   // An empty hero.formLabel switches it off for a site.
   const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
-  const formLabel = hero.formLabel?.trim();
+  // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
+  const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
 
   return (
     <header className="relative isolate flex items-center overflow-hidden bg-inkPanel text-center text-onInk sm:min-h-[700px]">

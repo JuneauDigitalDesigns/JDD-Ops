@@ -4,6 +4,7 @@ import { PhoneCall, Envelope, MapPin } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, viewportOnce, stillFor } from '@/lib/motion';
 
@@ -12,7 +13,7 @@ export const meta = {
   category: 'contact',
   label: 'Contact / Overlap cards',
   consumes: ['finalCta.headline', 'finalCta.sub', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'extensions.contactDetails'],
-  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/skins', '@/lib/motion', '@/lib/LeadForm'],
+  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/skins', '@/lib/motion', '@/lib/LeadForm', '@/lib/starterForm'],
   skins: ['default', 'soft'],
   // No fixed leadMode: it reads _meta.selectedPlan and serves either plan.
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
@@ -94,7 +95,7 @@ export default function ContactCardOverlap({
                 accessible name) and a "Something went wrong." with no recovery route.
                 <LeadForm> owns labels, validation, aria-invalid, the sent state and an error
                 that points at the phone number. */}
-            <h3 className={`font-heading text-xl font-bold ${s.heading}`}>Request a quote</h3>
+            <h3 className={`font-heading text-xl font-bold ${s.heading}`}>{mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : 'Request a quote'}</h3>
             <LeadForm
               mode={mode}
               className="mt-5"
