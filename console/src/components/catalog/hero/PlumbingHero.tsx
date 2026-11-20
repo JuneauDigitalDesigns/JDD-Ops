@@ -25,6 +25,7 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 
@@ -36,7 +37,7 @@ export const meta = {
   category: 'hero',
   label: 'Plumbing / Split intake hero',
   consumes: ['hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -136,7 +137,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
               '0 10px 24px color-mix(in srgb, var(--ink-panel) 14%, transparent), 0 40px 70px -30px color-mix(in srgb, var(--ink-panel) 50%, transparent)',
           }}
         >
-          <div className="font-heading text-[20px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">What&apos;s going on?</div>
+          <div className="font-heading text-[20px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">{mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>What&apos;s going on?</>}</div>
           <p className="mt-1.5 text-[13.5px] leading-[1.5] text-inkSoft">Tell us what&apos;s going on. We&apos;ll call you right back.</p>
           <LeadForm mode={mode} surface="light" className="mt-3.5" submitLabel="Get a callback now" />
           <a href={brand.phoneHref} className="mt-3 flex items-center justify-center gap-1.5 text-[13.5px] font-semibold text-inkSoft transition-colors hover:text-ink">

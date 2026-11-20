@@ -11,6 +11,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
   id: 'roofing-contact',
@@ -20,7 +21,7 @@ export const meta = {
     'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address',
     'extensions.contactDetails',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -60,7 +61,7 @@ export default function RoofingContact({ content = CONTENT }: { content?: SiteCo
 
         <div className="shadow-brand-3 rounded-b-[6px] border border-t-4 border-rule border-t-[color:var(--accent-2)] bg-bg p-6 sm:p-7">
           <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.024em] text-ink">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <LeadForm
             mode={mode}

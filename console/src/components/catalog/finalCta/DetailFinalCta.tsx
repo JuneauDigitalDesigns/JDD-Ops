@@ -18,6 +18,7 @@ import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
 /** Dark gold: legible as text on the light band, where the champagne accent is not. */
@@ -42,7 +43,7 @@ export const meta = {
   category: 'finalCta',
   label: 'Car Detailing / Inverted light band',
   consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -94,7 +95,7 @@ export default function DetailFinalCta({
 
         <div className="rounded-[12px] border border-rule bg-inkPanel p-6 text-onInk sm:p-7">
           <h3 className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-onInk">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
           <p className="mt-1.5 text-[13.5px] leading-[1.5] text-onInkSoft">Tell us what&apos;s going on. We&apos;ll call you right back.</p>
           <LeadForm

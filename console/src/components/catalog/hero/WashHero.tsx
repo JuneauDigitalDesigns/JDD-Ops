@@ -20,6 +20,7 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 
@@ -34,7 +35,7 @@ export const meta = {
     'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/insured'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -59,7 +60,8 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
   const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
-  const formLabel = hero.formLabel?.trim();
+  // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
+  const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   const license = brand.license?.trim();
 
   return (

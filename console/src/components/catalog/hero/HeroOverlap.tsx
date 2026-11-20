@@ -6,6 +6,7 @@ import type { SiteContent } from '@/data/site';
 import { E, useEditing } from '@/lib/editable';
 import { responsiveImage, responsivePicture } from '@/lib/img';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
   id: 'hero-overlap',
@@ -16,7 +17,7 @@ export const meta = {
     'hero.badge', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers',
     'brand.phoneHref', 'brand.phone', 'images.hero.slides',
   ],
-  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/LeadForm'],
+  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/LeadForm', '@/lib/starterForm'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'full-bleed-overlay',
   /** True if this component owns a SIGNATURE motion moment (a scroll-linked transform, a pin,
@@ -46,7 +47,8 @@ export default function HeroOverlap({ content = CONTENT }: { content?: SiteConte
   // The hero lead form (operator decision 2026-11-09): the shared <LeadForm> inside the solid
   // card, under the CTAs, so the overlap card becomes the lead card. Empty hero.formLabel = off.
   const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
-  const formLabel = hero.formLabel?.trim();
+  // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
+  const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   // Full-bleed hero = the LCP image and the only AVIF slot (decision 44). Localized only after
   // export; in the preview the responsiveImage fallback renders (origin URL, no typed source).
   const heroPic = slide?.url ? responsivePicture(slide.url, { avif: true }) : null;

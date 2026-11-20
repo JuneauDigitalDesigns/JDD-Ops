@@ -20,6 +20,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm, type LeadMode } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
   id: 'lawn-contact',
@@ -29,7 +30,7 @@ export const meta = {
     'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address',
     'extensions.contactDetails',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -96,7 +97,7 @@ export default function LawnContact({ content = CONTENT }: { content?: SiteConte
 
         <div className="shadow-brand-2 rounded-[22px] border border-rule bg-bg p-6 sm:p-7">
           <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <Suspense fallback={<LeadForm mode={mode} withMessage surface="light" className="mt-3.5" submitLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />}>
             <ContactForm mode={mode} ctaLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />

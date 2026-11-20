@@ -14,6 +14,7 @@ import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
 /** Headline with an optional emphasis phrase in the editable accent2, matching `.pl-cta h2 .em`. */
@@ -35,7 +36,7 @@ export const meta = {
   category: 'finalCta',
   label: 'Plumbing / Accent-band final CTA',
   consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -100,7 +101,7 @@ export default function PlumbingFinalCta({
           }}
         >
           <h3 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
-            <E p="finalCta.cta">{finalCta.cta}</E>
+            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
           <p className="mt-1.5 text-[14px] text-inkSoft">Tell us what&apos;s going on. We&apos;ll call you right back.</p>
           <LeadForm
