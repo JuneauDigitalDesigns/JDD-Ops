@@ -254,11 +254,27 @@ test('no two groups of any nav bar overlap or touch, at any width from a phone t
     cdp.close();
     assert.deepEqual(problems, [], `${problems.length} overlaps:\n${problems.slice(0, 40).join('\n')}`);
   } finally {
-    proc?.kill();
-    await new Promise((r) => setTimeout(r, 300));
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // Chrome keeps writing its profile until it has exited, so wait for that before removing it
+    // (CI once failed here: "ENOTEMPTY ... profile/Default"). Clean-up is best effort: the temp
+    // folder is the OS's to reclaim, and a race in it is no failure of the navs.
+    await stopChrome(proc);
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (e) {
+      console.warn(`nav overlap test: left ${dir} behind (${e.code ?? e.message})`);
+    }
   }
 });
+
+/** Ask Chrome to quit and wait for it to exit; force it after 5s. Resolves once it is gone. */
+async function stopChrome(proc) {
+  if (!proc || proc.exitCode !== null || proc.signalCode !== null) return;
+  const exited = new Promise((r) => proc.once('exit', r));
+  proc.kill();
+  const timer = setTimeout(() => proc.kill('SIGKILL'), 5_000);
+  await exited;
+  clearTimeout(timer);
+}
 
 test('every nav that can collapse uses the shared fit, and its copies match', () => {
   const lib = readFileSync(path.join(CONSOLE, 'src/lib/navFit.ts'));
