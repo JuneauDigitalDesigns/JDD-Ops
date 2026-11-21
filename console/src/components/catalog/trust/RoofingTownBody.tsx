@@ -30,15 +30,20 @@ export const TRADE = 'Roofing';
 
 const LOOK: TownBodyLook = {
   trade: TRADE,
-  cap: <span className="accent-bar mb-[18px] block !h-1 !w-11 !rounded-none" aria-hidden="true" />,
-  h2: 'font-heading text-[clamp(30px,3.2vw,36px)] font-extrabold leading-[1.02] tracking-[-0.024em] text-ink',
+  cap: <span className="mb-4 block h-[2px] w-[22px] bg-accent" aria-hidden="true" />,
+  h2: 'font-heading text-[clamp(32px,4vw,50px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink',
   bands: ['bg-bg', 'bg-bgSoft'],
   card: 'shadow-brand-1 rounded-[6px] border border-rule bg-bg',
-  photo: 'shadow-brand-1 rounded-[6px] bg-bg',
+  photo: 'rounded-[4px_4px_6px_6px] border border-rule bg-bg',
   muted: 'text-inkSoft',
-  link: 'text-[color:var(--accent-2)]',
+  // The clay accent as text: amber (accent2) on white is 2:1 and fails as a link colour.
+  link: 'text-accent',
   chip: 'rounded-[4px] border border-rule bg-bg',
   chipLink: 'rounded-[4px] border border-[color:var(--accent-2)] bg-bg text-ink transition-colors hover:bg-bgSoft',
+  // Visual upgrade (2026-11-21, canvas Town board): reviews as Roofing's pull quotes, the notes
+  // beside their heading.
+  quoteReviews: true,
+  splitNotes: true,
 };
 
 export default function RoofingTownBody({

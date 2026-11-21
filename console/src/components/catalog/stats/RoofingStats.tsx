@@ -38,10 +38,10 @@ export default function RoofingStats({ content = CONTENT }: { content?: SiteCont
                 i >= 2 ? 'border-t lg:border-t-0' : ''
               } ${i === 0 ? 'lg:border-l-0 lg:pl-0' : 'lg:border-l lg:pl-7'}`}
             >
-              <div className="font-heading text-[38px] font-extrabold leading-none tracking-[-0.03em] text-[color:var(--accent-2)] tabular-nums lg:text-[52px]">
+              <div className="font-heading text-[42px] font-extrabold leading-none tracking-[-0.03em] text-[color:var(--accent-2)] tabular-nums lg:text-[clamp(48px,5vw,68px)]">
                 <E p={`about.stats.${i}.n`}>{s.n}</E>
               </div>
-              <div className="mt-2.5 text-[12.5px] font-semibold uppercase leading-[1.3] tracking-[0.07em] text-onInkSoft">
+              <div className="mt-3 text-[12px] font-bold uppercase leading-[1.3] tracking-[0.14em] text-onInkSoft">
                 <E p={`about.stats.${i}.l`}>{s.l}</E>
               </div>
             </div>

@@ -18,13 +18,15 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { ratingStars, reviewStars } from '@/lib/reviewStars';
+import { reviewMeta } from '@/lib/serviceLinks';
+import { ReviewDetails } from '@/lib/TownPage';
 
 export const meta = {
   id: 'roofing-reviews',
   category: 'testimonials',
   label: 'Roofing / Dark aggregate + pull-quotes',
   consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge'],
-  sharedDeps: ['@/lib/editable'],
+  sharedDeps: ['@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -38,42 +40,47 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
   const badgeStars = ratingStars(review?.rating);
 
   return (
-    <section className="py-14 lg:py-[88px]" style={{ background: 'color-mix(in srgb, var(--bg-soft) 70%, var(--rule))' }}>
+    <section className="py-16 lg:py-[104px]" style={{ background: 'color-mix(in srgb, var(--bg-soft) 70%, var(--rule))' }}>
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-        <div className={review ? 'grid gap-10 lg:grid-cols-[0.8fr_1.2fr]' : ''}>
+        <div className={review ? 'grid gap-10 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-16' : ''}>
           {review && (
-            <div className="rounded-[6px] bg-inkPanel2 p-7 text-onInk sm:p-9">
-              <div className="flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-                <span className="accent-bar !h-[3px] !w-7 !rounded-[2px]" aria-hidden="true" />
+            <div className="flex flex-col justify-between gap-7 rounded-[4px_4px_6px_6px] bg-inkPanel2 p-7 text-onInk sm:p-9">
+              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
+                <span className="h-[2px] w-[22px] bg-[color:var(--accent-2)]" aria-hidden="true" />
                 Reviews
               </div>
-              <div className="mt-4 font-heading text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] text-[color:var(--accent-2)] tabular-nums lg:text-[80px]">
-                {review.rating}
+              <div>
+                <div className="flex items-baseline gap-3">
+                  <span className="font-heading text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] text-[color:var(--accent-2)] tabular-nums lg:text-[80px]">
+                    {review.rating}
+                  </span>
+                  {badgeStars && (
+                    <span className="text-[19px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
+                  )}
+                </div>
+                <div className="mt-2 text-[14px] font-semibold text-onInkSoft">Based on {review.count}+ verified reviews</div>
               </div>
-              {badgeStars && (
-                <div className="mt-3 text-[21px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></div>
-)}
-              <div className="mt-2 text-[13.5px] text-onInkSoft">Based on {review.count}+ verified reviews</div>
             </div>
           )}
 
-          <div className={`rv-stagger ${review ? '' : 'mx-auto max-w-[760px]'}`}>
+          <div className="rv-stagger flex flex-col justify-center gap-10">
             {items.map((t, i) => (
-              <div key={t.a || i} className="mb-7 border-l-[3px] border-accent py-1 pl-5 last:mb-0 sm:pl-[26px]">
+              <figure key={t.a || i} className={`m-0 border-l-[3px] py-1 pl-5 sm:pl-7 ${i === 0 ? 'border-accent' : 'border-rule'}`}>
                 {reviewStars(t) && (
                   <div className="mb-3 text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
                     {'★'.repeat(reviewStars(t)!)}
                   </div>
                 )}
-                <p className="font-heading text-[clamp(19px,1.8vw,22px)] font-medium leading-[1.5] tracking-[-0.012em] text-ink">
+                <blockquote className={`font-heading font-semibold tracking-[-0.012em] text-ink ${i === 0 ? 'text-[clamp(20px,2.1vw,27px)] leading-[1.42]' : 'text-[18px] leading-[1.5]'}`}>
                   &ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;
-                </p>
-                <div className="mt-3.5 text-[13.5px] font-semibold text-inkSoft">
-                  <b className="text-ink"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
-                  {' · '}
-                  <E p={`testimonials.items.${i}.r`}>{t.r}</E>
-                </div>
-              </div>
+                </blockquote>
+                <figcaption className="mt-4 text-[14px] leading-[1.4] text-inkSoft">
+                  <b className="font-bold text-ink"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
+                  {/* The second line only when there is one: never a dangling " · " (seen live, 2026-11-20). */}
+                  {t.r?.trim() && <> · <E p={`testimonials.items.${i}.r`}>{t.r}</E></>}
+                  <ReviewDetails meta={reviewMeta(t)} className="mt-1" link="text-accent" />
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>

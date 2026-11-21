@@ -26,13 +26,14 @@ import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
+import { priceFactors } from '@/lib/townLinks';
 
 export const meta = {
   id: 'roofing-service-header',
   category: 'pageHeader',
   label: 'Roofing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -51,8 +52,10 @@ export default function RoofingServiceHeader({ content = CONTENT, serviceSlug }:
   const U = SERVICE_UPGRADE_WORDS;
   const price = servicePrice(s);
   const hasQuestions = serviceQuestions(content, s).length > 0;
+  // "Pricing" (approved 2026-11-10) only when "What affects the price" (id="pricing") is drawn below.
+  const hasPricing = priceFactors(s).length > 0;
   const jumpCls =
-    'border-b border-ruleInk pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-accent hover:text-accent';
+    'border-b-2 border-ruleInk pb-[3px] text-[15px] font-bold text-onInk transition-colors hover:border-accent hover:text-accent';
 
   return (
     <section id="top" className="relative isolate flex items-end overflow-hidden bg-inkPanel2 text-onInk lg:min-h-[600px]">
@@ -101,7 +104,7 @@ export default function RoofingServiceHeader({ content = CONTENT, serviceSlug }:
             </span>
           )}
 
-          <h1 className="mt-[22px] max-w-[18ch] text-balance font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.024em] text-onInk sm:text-[clamp(44px,5.6vw,72px)] sm:leading-[0.95]">
+          <h1 className="mt-[22px] max-w-[14ch] text-balance font-heading text-[42px] font-extrabold leading-[0.96] tracking-[-0.024em] text-onInk sm:text-[clamp(46px,6.6vw,92px)] sm:leading-[0.94]">
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && (
               <>
@@ -116,7 +119,7 @@ export default function RoofingServiceHeader({ content = CONTENT, serviceSlug }:
             </p>
           )}
 
-          <div className="mt-[30px]">
+          <div className="mt-[30px] flex flex-wrap items-center gap-x-7 gap-y-4">
             <a
               href={brand.phoneHref}
               className="inline-flex w-full items-center justify-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:w-auto"
@@ -125,13 +128,13 @@ export default function RoofingServiceHeader({ content = CONTENT, serviceSlug }:
               <Phone size={20} weight="fill" aria-hidden="true" />
               <E p="brand.phone">{brand.phone}</E>
             </a>
+            {(hasPricing || hasQuestions) && (
+              <ul aria-label="On this page" className="flex flex-wrap gap-x-7 gap-y-2">
+                {hasPricing && <li><a href="#pricing" className={jumpCls}>{W.pricing}</a></li>}
+                {hasQuestions && <li><a href="#questions" className={jumpCls}>{W.questions}</a></li>}
+              </ul>
+            )}
           </div>
-
-          {hasQuestions && (
-            <ul aria-label="On this page" className="mt-[26px] flex max-w-[50ch] flex-wrap gap-x-[22px] gap-y-2 border-t border-ruleInk pt-5">
-              <li><a href="#questions" className={jumpCls}>{W.questions}</a></li>
-            </ul>
-          )}
         </div>
 
         {/* Upfront pricing (Xander 2026-11-11): the price the client gave, in view from the start,

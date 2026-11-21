@@ -30,44 +30,47 @@ export default function RoofingContact({ content = CONTENT }: { content?: SiteCo
   const { brand, finalCta, extensions } = content;
   const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
   const mapsUrl = extensions.contactDetails?.mapsUrl;
-  const row = 'flex items-start gap-3 border-b border-rule py-4';
+  // Visual upgrade (2026-11-21, canvas Contact board): each detail beside a square icon tile, the
+  // phone set large, under a heavy rule.
+  const row = 'flex items-center gap-5 border-b border-rule py-[22px]';
+  const tile = 'grid h-12 w-12 shrink-0 place-items-center rounded-[4px] bg-bgSoft text-accent';
 
   return (
-    <section id="contact" className="bg-bg py-16 lg:py-[88px]">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-        <div className="min-w-0 border-t border-rule text-[16px] text-ink">
-          <a href={brand.phoneHref} className={`${row} font-heading text-[22px] font-extrabold tracking-[-0.024em]`}>
-            <Phone size={20} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+    <section id="contact" className="bg-bg py-16 lg:py-[120px]">
+      <div className="mx-auto grid max-w-[1120px] items-start gap-12 px-5 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-[72px]">
+        <div className="min-w-0 border-t-2 border-ink text-ink">
+          <a href={brand.phoneHref} className={`${row} py-[26px] font-heading text-[clamp(30px,3.8vw,50px)] font-extrabold leading-none tracking-[-0.03em]`}>
+            <span className={tile} aria-hidden="true"><Phone size={22} weight="fill" /></span>
             <E p="brand.phone">{brand.phone}</E>
           </a>
           {brand.email && (
-            <a href={`mailto:${brand.email}`} className={`${row} break-all font-semibold text-inkSoft transition-colors hover:text-ink`}>
-              <Envelope size={18} weight="bold" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-              <E p="brand.email">{brand.email}</E>
+            <a href={`mailto:${brand.email}`} className={`${row} min-w-0 text-[17px] font-bold transition-colors hover:text-accent lg:text-[18px]`}>
+              <span className={tile} aria-hidden="true"><Envelope size={22} weight="bold" /></span>
+              <span className="min-w-0 break-all"><E p="brand.email">{brand.email}</E></span>
             </a>
           )}
           {mapsUrl ? (
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={`${row} text-inkSoft transition-colors hover:text-ink`}>
-              <MapPin size={18} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={`${row} text-[17px] font-bold transition-colors hover:text-accent lg:text-[18px]`}>
+              <span className={tile} aria-hidden="true"><MapPin size={22} weight="fill" /></span>
               <E p="brand.address">{brand.address}</E>
             </a>
           ) : (
-            <div className={`${row} text-inkSoft`}>
-              <MapPin size={18} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            <div className={`${row} text-[17px] font-bold lg:text-[18px]`}>
+              <span className={tile} aria-hidden="true"><MapPin size={22} weight="fill" /></span>
               <E p="brand.address">{brand.address}</E>
             </div>
           )}
         </div>
 
-        <div className="shadow-brand-3 rounded-b-[6px] border border-t-4 border-rule border-t-[color:var(--accent-2)] bg-bg p-6 sm:p-7">
-          <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.024em] text-ink">
+        <div className="shadow-brand-3 w-full max-w-[540px] rounded-b-[6px] border border-t-[5px] border-rule border-t-[color:var(--accent-2)] bg-bg p-6 sm:px-8 sm:py-[30px] lg:justify-self-end">
+          <h2 className="font-heading text-[26px] font-extrabold tracking-[-0.024em] text-ink lg:text-[30px]">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <LeadForm
             mode={mode}
             withMessage
             surface="light"
-            className="mt-3.5"
+            className="mt-5"
             submitLabel={<E p="finalCta.cta">{finalCta.cta}</E>}
           />
         </div>

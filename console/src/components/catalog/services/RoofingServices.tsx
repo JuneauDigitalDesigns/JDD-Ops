@@ -14,12 +14,17 @@
 // linked from nowhere. Every row carries id="<slug>". Edit paths use the ORIGINAL services.items
 // index, so a blank item ahead of a filled one can't send an edit to the wrong service.
 //
+// Visual upgrade (Xander, 2026-11-21, canvas "Roofing template visual upgrade"): a service with its
+// own photo (services.items[i].image) shows it in its row, 4:3 beside the numeral, full width above
+// the title on a phone; a service without one keeps the plain row, never an empty frame.
+//
 // Colours are palette tokens: the resting numeral stroke and chevron are an ink-soft/bg mix
 // (the warm mid-grey the hardcoded #93847C was), hover is accent. Content schema-driven.
 // ─────────────────────────────────────────────────────────────────────────────
 import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 
 export const meta = {
@@ -27,7 +32,7 @@ export const meta = {
   category: 'services',
   label: 'Roofing / Ruled-row services',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -43,12 +48,12 @@ export default function RoofingServices({ content = CONTENT }: { content?: SiteC
         <div className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-12">
           <div>
             {services.eyebrow && (
-              <div className="flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent">
-                <span className="accent-bar !h-[3px] !w-7 !rounded-[2px]" aria-hidden="true" />
+              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+                <span className="h-[2px] w-[22px] bg-accent" aria-hidden="true" />
                 <E p="services.eyebrow">{services.eyebrow}</E>
               </div>
             )}
-            <h2 className="mt-4 font-heading text-[clamp(34px,4vw,46px)] font-extrabold leading-[1.02] tracking-[-0.024em] text-ink">
+            <h2 className="mt-4 max-w-[13ch] font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
               <E p="services.title">{services.title}</E>
             </h2>
           </div>
@@ -57,19 +62,22 @@ export default function RoofingServices({ content = CONTENT }: { content?: SiteC
           </p>
         </div>
 
-        <div className="rv-stagger mt-10 border-t border-rule lg:mt-12">
+        <div className="rv-stagger mt-10 border-t-2 border-ink lg:mt-12">
           {refs.map((ref, k) => {
             const i = ref.index;
             const item = services.items[i];
             const Row = ref.href ? 'a' : 'div';
+            const photo = item.image?.url?.trim();
             return (
               <Row
                 key={ref.slug}
                 id={ref.slug}
                 {...(ref.href ? { href: ref.href } : {})}
                 className={`group scroll-mt-24 grid grid-cols-[56px_1fr] items-start [--rf-stroke:color-mix(in_srgb,var(--ink-soft)_70%,var(--bg))] hover:[--rf-stroke:var(--accent)] gap-x-4 border-b border-rule px-1 py-[22px] transition-[background-color,padding] duration-300 hover:bg-bgSoft md:gap-6 md:px-3 md:py-[30px] md:hover:pl-5 ${
-                  ref.href ? 'md:grid-cols-[96px_1fr_1.25fr_auto]' : 'md:grid-cols-[96px_1fr_1.25fr_40px]'
-                }`}
+                  photo
+                    ? ref.href ? 'md:grid-cols-[96px_168px_1fr_1.25fr_auto]' : 'md:grid-cols-[96px_168px_1fr_1.25fr_40px]'
+                    : ref.href ? 'md:grid-cols-[96px_1fr_1.25fr_auto]' : 'md:grid-cols-[96px_1fr_1.25fr_40px]'
+                } md:items-center`}
               >
                 <div
                   className="font-heading text-[32px] font-extrabold leading-[0.9] tracking-[-0.04em] text-transparent md:text-[44px]"
@@ -78,7 +86,12 @@ export default function RoofingServices({ content = CONTENT }: { content?: SiteC
                 >
                   {item.n ?? String(k + 1).padStart(2, '0')}
                 </div>
-                <div className="min-w-0">
+                {photo && (
+                  <span className="relative isolate mb-3.5 block aspect-[16/9] overflow-hidden rounded-[4px] bg-bgSoft md:mb-0 md:aspect-[4/3] md:w-[168px]">
+                    <CoverImage url={photo} alt={item.image?.alt || item.t} sizes="(min-width: 768px) 168px, 100vw" />
+                  </span>
+                )}
+                <div className="col-start-2 min-w-0 md:col-start-auto">
                   <h3 className="font-heading text-[21px] font-extrabold leading-[1.1] tracking-[-0.024em] text-ink md:text-[24px]">
                     <E p={`services.items.${i}.t`}>{item.t}</E>
                   </h3>
@@ -94,7 +107,7 @@ export default function RoofingServices({ content = CONTENT }: { content?: SiteC
                   </p>
                 )}
                 {ref.href && (
-                  <span className="col-start-2 mt-3 flex items-center gap-1.5 text-[14px] font-bold text-inkSoft transition-colors duration-300 group-hover:text-accent md:col-start-4 md:mt-0 md:justify-self-end md:pt-1.5">
+                  <span className="col-start-2 mt-3 flex items-center gap-1.5 text-[14px] font-bold text-inkSoft transition-colors duration-300 group-hover:text-accent md:col-start-auto md:mt-0 md:justify-self-end">
                     Details
                     <ArrowRight size={16} weight="bold" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1.5" />
                   </span>

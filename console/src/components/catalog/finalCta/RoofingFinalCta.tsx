@@ -81,15 +81,15 @@ export default function RoofingFinalCta({
 
       <div className="relative mx-auto max-w-[1120px] px-5 sm:px-6">
         {finalCta.eyebrow && (
-          <div className="flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-            <span className="accent-bar !h-[3px] !w-7 !rounded-[2px]" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
+            <span className="h-[2px] w-[22px] bg-[color:var(--accent-2)]" aria-hidden="true" />
             <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
           </div>
         )}
-        <h2 className="mt-3.5 max-w-[20ch] text-balance font-heading text-[clamp(32px,4.2vw,54px)] font-extrabold leading-[1.0] tracking-[-0.024em] text-onInk">
+        <h2 className="mt-[18px] max-w-[18ch] text-balance font-heading text-[clamp(38px,5.4vw,72px)] font-extrabold leading-[0.96] tracking-[-0.026em] text-onInk">
           <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
         </h2>
-        <p className="mt-3.5 max-w-[52ch] text-[17px] leading-[1.65] text-onInkSoft">
+        <p className="mt-[18px] max-w-[50ch] text-[17px] leading-[1.65] text-onInkSoft lg:text-[18px]">
           <E p="finalCta.sub">{finalCta.sub}</E>
         </p>
 
@@ -97,15 +97,15 @@ export default function RoofingFinalCta({
           mode={mode}
           surface="dark"
           layout="row"
-          className="mt-[34px] max-w-[780px]"
+          className="mt-[34px] max-w-[780px] font-normal"
           submitLabel="Book my inspection"
           {...(service ? { withMessage: true, initialMessage: serviceMessage(service) } : {})}
         />
 
         {finalCta.frictionReducers.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+          <div className="mt-[26px] flex max-w-[780px] flex-wrap gap-x-[26px] gap-y-2.5 border-t border-ruleInk pt-[18px]">
             {finalCta.frictionReducers.map((f, i) => (
-              <span key={f} className="flex items-center gap-2 text-[13px] font-semibold text-onInkSoft">
+              <span key={f} className="flex items-center gap-2 text-[14.5px] font-bold text-onInk">
                 <CheckCircle size={15} weight="fill" className="text-[color:var(--accent-2)]" aria-hidden="true" />
                 <E p={`finalCta.frictionReducers.${i}`}>{f}</E>
               </span>

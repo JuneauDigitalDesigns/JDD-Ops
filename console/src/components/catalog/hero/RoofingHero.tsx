@@ -95,7 +95,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
             </span>
           )}
 
-          <h1 className="mt-[22px] text-balance font-heading text-[44px] font-extrabold leading-[0.95] tracking-[-0.024em] text-onInk sm:text-[clamp(46px,6.2vw,78px)]">
+          <h1 className="mt-[22px] max-w-[12ch] text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,108px)]">
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </h1>
 
