@@ -1,39 +1,45 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // HvacServiceDetail — the body of one per-service page (/services/<slug>), blocks 4–12 of
-// service-page-spec.md §3, in the approved HVAC language (service-pages mockup v6, Xander
-// 2026-11-10). Every block renders ONE service's own content and is omitted when its data is
-// absent (D5); no block is a site-wide section, so no two service pages share a body.
-// Upgraded 2026-11-11 (Xander approved the mockup "HVAC Service Page Upgrade"): the price moved
-// into the header, the job photos lead, and the page carries generated explanation for search.
-//   Our work                  job photos tagged to this service (client photos only, never stock)
-//   About {service}           services.items[i].page.body       (generated: facts + general trade knowledge)
+// service-page-spec.md §3, in the approved HVAC language. Every block renders ONE service's own
+// content and is omitted when its data is absent (D5); no block is a site-wide section, so no two
+// service pages share a body.
+//
+// Visual upgrade (Xander, 2026-11-20, canvas "HVAC template visual upgrade", Service page board):
+// no drawn graphics (the ring per sign and the map shape behind the areas are gone), type, space,
+// rules and surfaces instead. With the fields he approved the same day, each shown only when the
+// content has it:
+//   Our work                  job photos tagged to this service, each with the client's caption and
+//                             the job's town; a job with a before photo is a before and after pair
+//   About {service}           the service's own detail (client), then page.body (generated)
 //   Know before you book      duration, areas, brands (service's own, else site-wide); only rows given
-//   What's included           included[] + page.includedNotes   (cards, staggered reveal: motion 1)
-//   Signs it's time to call   typicalJobs[] + page.signNotes    (navy band, ring per sign: motion 2)
-//   What to expect            services.items[i].page.expect     (generated from stated facts)
-//   Areas we serve            services.items[i].areas           (own towns only, hidden if none)
-//   Common questions          tagged customer questions, then page.faq (3–5)
-//   Proof                     a review tagged to this service
+//   What's included           included[] + page.includedNotes, numbered under a heavy rule
+//   What affects the price    the client's own answer (Q5), id="pricing" for the header's jump link
+//   Signs it's time to call   typicalJobs[] + page.signNotes on the navy band, beside the phone
+//   What to expect            page.expect; else the client's own typical visit (never both)
+//   Areas we serve            the service's own towns, beside "{Service} in nearby towns"
+//   Common questions          tagged customer questions, then page.faq, numbered
+//   What customers say        EVERY review tagged to this service, with town, source and date
 //   Related services          2–3 sibling services that have pages, same tag first
-// "Starting at" and "Ask for a quote" are in HvacServiceHeader now.
-// Block 13 is the vertical's own final CTA, which wirePages gives the same serviceSlug.
+// "Starting at" and "Ask for a quote" are in HvacServiceHeader. Block 13 is the vertical's own final
+// CTA, which wirePages gives the same serviceSlug.
 //
 // Each block carries its own `rv` scroll reveal, so this component is in SELF_ANIMATED
-// (revealPolicy.ts): a reveal on the whole body would fade a page-tall block. Edit paths use the
-// ORIGINAL services.items index. Headings were approved word for word on 2026-11-10.
+// (revealPolicy.ts). Edit paths use the ORIGINAL services.items index. Headings were approved word
+// for word on 2026-11-10 to 2026-11-12, "What customers say" on 2026-11-20.
 // ─────────────────────────────────────────────────────────────────────────────
-import { Check, MapPin, Plus, ArrowRight, Phone } from '@phosphor-icons/react';
+import { ArrowRight, MapPin, Phone, Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
-import { ServiceNearbyTowns, ServicePriceFactors, type ServiceBlockLook } from '@/lib/TownPage';
+import { BeforeAfter, ReviewDetails } from '@/lib/TownPage';
+import { AREA_WORDS, nearbyTownLinks, priceFactors } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { WorkCarousel } from '@/lib/PhotoCarousel';
 import {
-  primaryCity, relatedServices, serviceBySlug, serviceList, serviceProof, serviceQuestions,
+  primaryCity, relatedServices, serviceBySlug, serviceList, serviceProof, serviceQuestions, type ServiceReview,
 } from '@/lib/serviceLinks';
 import {
-  SERVICE_UPGRADE_WORDS, aboutParagraphs, listWithNotes, ourWorkPhotos, serviceFacts,
+  SERVICE_UPGRADE_WORDS, aboutParagraphs, expectSteps, listWithNotes, ourWorkPhotos, serviceDetail, serviceFacts,
 } from '@/lib/servicePage';
 
 export const meta = {
@@ -46,7 +52,7 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Approved word for word, 2026-11-10. */
+/** Approved word for word, 2026-11-10 ("What customers say": 2026-11-20). */
 export const SERVICE_PAGE_WORDS = {
   included: "What's included",
   signs: "Signs it's time to call",
@@ -58,97 +64,175 @@ export const SERVICE_PAGE_WORDS = {
   brands: 'Brands we work with',
   questions: 'Common questions',
   related: 'Related services',
+  reviews: 'What customers say',
 } as const;
 
-const Cap = ({ center = false }: { center?: boolean }) => (
-  <span className={`accent-bar mb-[18px] !h-1 !w-11 ${center ? 'mx-auto' : ''}`} aria-hidden="true" />
+const WRAP = 'mx-auto max-w-[1120px] px-5 sm:px-6';
+const H2 = 'font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[42px]';
+const NUM = 'font-heading font-semibold leading-none tabular-nums';
+
+/** The short accent bar over each heading (the section's eyebrow, with no words). */
+const Cap = ({ onInk = false }: { onInk?: boolean }) => (
+  <span className={`accent-bar mb-4 block !h-[3px] !w-[34px] ${onInk ? 'opacity-90' : ''}`} aria-hidden="true" />
 );
 
-/** How this trade draws the two town-era blocks (lib/TownPage.tsx; approved 2026-11-12). */
-const blockLook = (band: string): ServiceBlockLook => ({
-  cap: <Cap />,
-  h2: 'font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]',
-  band,
-  card: 'shadow-brand-1 rounded-[14px] border border-rule bg-bg',
-  link: 'text-[color:var(--accent-2)]',
-});
+/** A two-digit index, "01". */
+const two = (k: number) => String(k + 1).padStart(2, '0');
+
+/** One review: stars only when it has its own rating, the words, the name, its town, source and date. */
+function Review({ r, featured }: { r: ServiceReview; featured: boolean }) {
+  return (
+    <figure
+      className={`shadow-brand-1 relative m-0 flex flex-col overflow-hidden rounded-[14px] border border-rule bg-bg ${
+        featured ? 'p-7 lg:p-11' : 'p-6 lg:p-7'
+      }`}
+    >
+      {featured && <span className="accent-bar absolute inset-x-0 top-0 !h-1 !w-auto !rounded-none" aria-hidden="true" />}
+      {featured && (
+        <span className="font-heading text-[88px] font-semibold leading-[0.6] text-[color:var(--accent-2-soft)]" aria-hidden="true">
+          &ldquo;
+        </span>
+      )}
+      {r.stars && (
+        <div className={`tracking-[2px] text-[color:var(--star)] ${featured ? 'mt-4 text-[15px]' : 'text-[14px]'}`} aria-hidden="true">
+          {'★'.repeat(r.stars)}
+        </div>
+      )}
+      <blockquote
+        className={`mt-3 text-ink ${featured ? 'text-[clamp(19px,1.9vw,24px)] font-medium leading-[1.5]' : 'text-[15.5px] leading-[1.6]'}`}
+      >
+        <E p={`${r.path}.q`}>{r.q}</E>
+      </blockquote>
+      <figcaption
+        className={`flex items-center gap-3.5 ${featured ? 'mt-7 border-t border-rule pt-[22px]' : 'mt-4'}`}
+      >
+        {featured && r.a && (
+          <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[10px] bg-inkPanel font-heading text-[19px] font-semibold text-onInk" aria-hidden="true">
+            {r.a.charAt(0)}
+          </span>
+        )}
+        <span className="min-w-0 text-[13.5px] leading-[1.35] text-inkSoft">
+          {r.a && <b className={`block font-semibold text-ink ${featured ? 'text-[15.5px]' : 'text-[14px]'}`}><E p={`${r.path}.a`}>{r.a}</E></b>}
+          {r.r && <span className="block">{r.r}</span>}
+          <ReviewDetails meta={r.meta} className={r.a || r.r ? 'mt-1' : ''} link="text-[color:var(--accent-2)]" />
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { content?: SiteContent; serviceSlug?: string }) {
   const s = serviceBySlug(content, serviceSlug);
   if (!s) return null;
   const W = SERVICE_PAGE_WORDS;
+  const U = SERVICE_UPGRADE_WORDS;
   const { brand } = content;
   const n = s.index;
-  const U = SERVICE_UPGRADE_WORDS;
   const city = primaryCity(content);
-  // The photos' alt is the page's own heading, "{service} in {city}": facts, never a guess.
+  // Every job photo's alt is the page's own heading, "{service} in {city}": facts, never a guess.
   const headline = city ? `${s.t} in ${city}` : s.t;
   const work = ourWorkPhotos(content, s);
+  const detail = serviceDetail(s);
   const about = aboutParagraphs(s);
   const facts = serviceFacts(content, s, { howLong: U.howLong, areas: W.areas, brands: W.brands });
   const included = listWithNotes(s, 'included');
+  const prices = priceFactors(s);
   const signs = listWithNotes(s, 'typicalJobs');
-  const expect = (Array.isArray((s.item.page as { expect?: unknown } | undefined)?.expect)
-    ? ((s.item.page as { expect: unknown[] }).expect)
-    : []
-  )
-    .map((v, i) => ({ text: typeof v === 'string' ? v.trim() : '', i }))
-    .filter((x) => x.text);
+  const expect = expectSteps(s);
   const areas = serviceList(s, 'areas');
+  const nearby = nearbyTownLinks(content, s.slug);
   const questions = serviceQuestions(content, s);
   const { reviews } = serviceProof(content, s);
   const related = relatedServices(content, s);
-  const review = reviews[0];
+  const [featured, ...rest] = reviews;
 
   return (
     <>
       {work.length > 0 && (
-        <section className="rv bg-bg pb-4 pt-14 lg:pt-20">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        <section className="rv bg-bg pb-6 pt-14 lg:pt-24">
+          <div className={WRAP}>
             <Cap />
-            <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">{U.ourWork}</h2>
+            <h2 className={H2}>{U.ourWork}</h2>
             <div className="mt-7">
               <WorkCarousel
                 photos={work.map((ph) => ({ url: ph.url, alt: headline }))}
-                frame={`shadow-brand-2 rounded-[16px] bg-bgSoft`}
-                aspect="aspect-[3/2] lg:aspect-[16/9]"
+                frame="rounded-[14px] bg-bgSoft"
+                slide={(k) => {
+                  const ph = work[k];
+                  const photo = 'shadow-brand-2 overflow-hidden rounded-[14px] bg-bgSoft aspect-[3/2] lg:aspect-[16/8]';
+                  return (
+                    <figure className="m-0">
+                      {ph.before ? (
+                        <BeforeAfter
+                          before={{ url: ph.before.url, alt: headline }}
+                          after={{ url: ph.url, alt: headline }}
+                          sizes="(min-width: 1120px) 536px, 50vw"
+                          className={photo}
+                        />
+                      ) : (
+                        <div className={`relative isolate ${photo}`}>
+                          <CoverImage url={ph.url} alt={headline} sizes="(min-width: 1120px) 1072px, 100vw" />
+                        </div>
+                      )}
+                      {(ph.caption || ph.town) && (
+                        <figcaption className="mt-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[15px]">
+                          {ph.caption && <b className="font-semibold text-ink"><E p={`${ph.path}.caption`}>{ph.caption}</E></b>}
+                          {ph.town && (
+                            <span className="flex items-center gap-1.5 font-semibold text-inkSoft">
+                              <MapPin size={14} weight="fill" className="text-accent" aria-hidden="true" />
+                              {ph.town}
+                            </span>
+                          )}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                }}
               />
             </div>
           </div>
         </section>
       )}
 
-      {(about.length > 0 || facts.length > 0) && (
+      {(detail || about.length > 0 || facts.length > 0) && (
         <section className="rv bg-bg py-14 lg:py-20">
-          <div className={`mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:gap-14 ${about.length && facts.length ? 'lg:grid-cols-[1.6fr_1fr]' : ''}`}>
-            {about.length > 0 && (
+          <div className={`${WRAP} grid items-start gap-10 lg:gap-[72px] ${(detail || about.length) && facts.length ? 'lg:grid-cols-[1.5fr_1fr]' : ''}`}>
+            {(detail || about.length > 0) && (
               <div>
                 <Cap />
-                <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">
+                <h2 className={H2}>
                   {U.about} <E p={`services.items.${n}.t`}>{s.t}</E>
                 </h2>
+                {detail && (
+                  <p className="mt-5 max-w-[60ch] text-[clamp(17.5px,1.6vw,20px)] font-medium leading-[1.6] text-ink">
+                    <E p={detail.path}>{detail.text}</E>
+                  </p>
+                )}
                 {about.map((p) => (
-                  <p key={p.path} className="mt-5 max-w-[62ch] text-[17px] leading-[1.72] text-ink">
+                  <p key={p.path} className="mt-4 max-w-[62ch] text-[16.5px] leading-[1.7] text-inkSoft">
                     <E p={p.path}>{p.text}</E>
                   </p>
                 ))}
               </div>
             )}
             {facts.length > 0 && (
-              <aside className="rounded-[16px] bg-bgSoft p-6 shadow-[inset_0_0_0_1px_var(--rule)] lg:mt-[22px] lg:p-7">
-                <h2 className="font-heading text-[21px] font-semibold leading-[1.15] text-ink">{U.facts}</h2>
-                <dl className="mt-1">
-                  {facts.map((f, k) => (
-                    <div key={f.label} className={k ? 'mt-3.5 border-t border-rule pt-3.5' : 'mt-3.5'}>
-                      <dt className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-inkSoft">{f.label}</dt>
-                      <dd className="mt-1 font-heading text-[18px] font-semibold leading-[1.3] text-ink">
-                        {f.values.map((v, j) => (
-                          <span key={v.path}>{j > 0 && ', '}<E p={v.path}>{v.text}</E></span>
-                        ))}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+              <aside className="shadow-brand-1 overflow-hidden rounded-[14px] border border-rule bg-bg lg:mt-[22px]">
+                <span className="accent-bar block !h-1 !w-auto !rounded-none" aria-hidden="true" />
+                <div className="p-6 lg:p-7">
+                  <h2 className="font-heading text-[23px] font-semibold leading-[1.1] text-ink">{U.facts}</h2>
+                  <dl className="mt-1">
+                    {facts.map((f) => (
+                      <div key={f.label} className="mt-4 border-t border-rule pt-4">
+                        <dt className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-inkSoft">{f.label}</dt>
+                        <dd className="mt-1.5 font-heading text-[18px] font-semibold leading-[1.35] text-ink">
+                          {f.values.map((v, j) => (
+                            <span key={v.path}>{j > 0 && ', '}<E p={v.path}>{v.text}</E></span>
+                          ))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               </aside>
             )}
           </div>
@@ -156,20 +240,16 @@ export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { 
       )}
 
       {included.length > 0 && (
-        <section className="rv bg-bgSoft py-14 lg:py-20">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        <section className="rv bg-bgSoft py-16 lg:py-24">
+          <div className={WRAP}>
             <Cap />
-            <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">{W.included}</h2>
-            <ul className="rv-stagger mt-8 grid gap-3.5 sm:grid-cols-2">
-              {included.map((x) => (
-                <li key={x.path} className="shadow-brand-1 flex items-start gap-4 rounded-[14px] border border-rule bg-bg p-5">
-                  <span className="accent-bar grid !h-9 !w-9 shrink-0 place-items-center !rounded-[10px] text-onInk" aria-hidden="true">
-                    <Check size={17} weight="bold" />
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block text-[16px] font-semibold leading-[1.4] text-ink"><E p={x.path}>{x.text}</E></b>
-                    {x.note && <span className="mt-1 block text-[14.5px] leading-[1.55] text-inkSoft"><E p={x.notePath}>{x.note}</E></span>}
-                  </span>
+            <h2 className={H2}>{W.included}</h2>
+            <ul className="rv-stagger mt-10 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+              {included.map((x, k) => (
+                <li key={x.path} className="border-t-2 border-ink pb-7 pt-6">
+                  <span className={`${NUM} text-[30px] text-accent`} aria-hidden="true">{two(k)}</span>
+                  <b className="mt-3.5 block font-heading text-[22px] font-semibold leading-[1.15] text-ink"><E p={x.path}>{x.text}</E></b>
+                  {x.note && <span className="mt-2 block text-[15.5px] leading-[1.6] text-inkSoft"><E p={x.notePath}>{x.note}</E></span>}
                 </li>
               ))}
             </ul>
@@ -177,109 +257,137 @@ export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { 
         </section>
       )}
 
-      {/* What affects the price: the client's own answer to Q5, hidden when they gave none. */}
-      <ServicePriceFactors s={s} look={blockLook('bg-bg')} />
+      {/* What affects the price: the client's own answer to Q5, word for word; hidden when they gave none. */}
+      {prices.length > 0 && (
+        <section id="pricing" className="rv scroll-mt-20 bg-bg py-16 lg:py-24">
+          <div className={`${WRAP} grid gap-9 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]`}>
+            <div>
+              <Cap />
+              <h2 className={H2}>{AREA_WORDS.priceFactors}</h2>
+            </div>
+            <ul className="border-t-2 border-ink">
+              {prices.map((x) => (
+                <li key={x.path} className="flex items-start gap-4 border-b border-rule py-[18px] text-[17px] font-semibold leading-[1.5] text-ink">
+                  <span className="mt-[9px] h-[9px] w-[9px] shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                  <E p={x.path}>{x.text}</E>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {signs.length > 0 && (
-        <section className="rv bg-inkPanel py-14 text-onInk lg:py-20">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-            <Cap />
-            <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-onInk lg:text-[36px]">{W.signs}</h2>
-            <ul className="mt-8 grid gap-3.5 sm:grid-cols-2">
+        <section className="rv bg-inkPanel py-16 text-onInk lg:py-24">
+          <div className={`${WRAP} grid gap-9 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]`}>
+            <div>
+              <Cap onInk />
+              <h2 className="font-heading text-[32px] font-semibold leading-[1.04] text-onInk lg:text-[50px]">{W.signs}</h2>
+              {brand.phoneHref && (
+                <a
+                  href={brand.phoneHref}
+                  className="mt-7 inline-flex items-center gap-2.5 rounded-[10px] bg-accent px-[22px] py-[13px] font-heading text-[19px] font-semibold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105"
+                >
+                  <Phone size={18} weight="fill" aria-hidden="true" />
+                  <E p="brand.phone">{brand.phone}</E>
+                </a>
+              )}
+            </div>
+            <ul className="border-t border-ruleInk">
               {signs.map((x) => (
-                <li key={x.path} className="flex items-start gap-4 rounded-[14px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_4%,transparent)] p-5">
-                  <span className="sign-ring mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full bg-accent text-accent" aria-hidden="true" />
+                <li key={x.path} className="flex items-start gap-[18px] border-b border-ruleInk py-[22px]">
+                  <span className="mt-[9px] h-2.5 w-2.5 shrink-0 rounded-full bg-[color:var(--accent-on-ink,var(--accent))]" aria-hidden="true" />
                   <span className="min-w-0">
-                    <b className="block text-[16px] font-semibold leading-[1.4] text-onInk"><E p={x.path}>{x.text}</E></b>
-                    {x.note && <span className="mt-1 block text-[14.5px] leading-[1.55] text-onInkSoft"><E p={x.notePath}>{x.note}</E></span>}
+                    <b className="block font-heading text-[21px] font-semibold leading-[1.2] text-onInk"><E p={x.path}>{x.text}</E></b>
+                    {x.note && <span className="mt-1.5 block text-[15.5px] leading-[1.6] text-onInkSoft"><E p={x.notePath}>{x.note}</E></span>}
                   </span>
                 </li>
               ))}
             </ul>
-            {brand.phoneHref && (
-              <a
-                href={brand.phoneHref}
-                className="mt-7 inline-flex items-center gap-2.5 rounded-[10px] bg-accent px-[22px] py-[13px] font-heading text-[19px] font-semibold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105"
-              >
-                <Phone size={18} weight="fill" aria-hidden="true" />
-                <E p="brand.phone">{brand.phone}</E>
-              </a>
-            )}
           </div>
         </section>
       )}
 
       {expect.length > 0 && (
-        <section className="rv bg-bgSoft py-16 lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-            <div>
-                <Cap />
-                <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">{W.expect}</h2>
-                <ol className="mt-7">
-                  {expect.map((x, k) => (
-                    <li key={x.i} className="relative pb-[26px] pl-[62px] text-[16.5px] leading-[1.55] text-ink last:pb-0">
-                      <span className="shadow-brand-2 absolute left-0 top-[-4px] grid h-10 w-10 place-items-center rounded-full bg-bg font-heading text-[18px] font-semibold text-[color:var(--accent-2)]" aria-hidden="true">
-                        {k + 1}
-                      </span>
-                      {k < expect.length - 1 && <span className="absolute bottom-0.5 left-[19px] top-[42px] w-0.5 bg-rule" aria-hidden="true" />}
-                      <E p={`services.items.${n}.page.expect.${x.i}`}>{x.text}</E>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-          </div>
-        </section>
-      )}
-
-      {areas.length > 0 && (
-        <section className="rv relative overflow-hidden bg-[color:var(--accent-2-soft)] py-14 lg:py-[72px]">
-          <svg viewBox="0 0 200 200" aria-hidden="true" className="pointer-events-none absolute right-[-40px] top-1/2 w-[560px] max-w-[52%] -translate-y-1/2 text-[color:var(--accent-2)] opacity-[0.10]" fill="currentColor">
-            <path d="M40 20l30 6 28-10 34 8 26 18-8 30 10 28-20 24-30 6-26-14-28 4-22-20 6-28-14-26 10-28z" />
-          </svg>
-          <div className="relative mx-auto grid max-w-[1120px] items-center gap-9 px-5 sm:px-6 lg:grid-cols-[1fr_1.25fr] lg:gap-12">
-            <div>
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-                <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
-                {W.areasEyebrow}
-              </div>
-              <h2 className="mt-4 flex items-center gap-3 font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">
-                <MapPin size={28} weight="fill" className="text-accent" aria-hidden="true" />
-                {W.areas}
-              </h2>
-              <a href={brand.phoneHref} className="mt-4 inline-flex items-center gap-2 font-heading text-[21px] font-semibold text-accent">
-                <E p="brand.phone">{brand.phone}</E>
-              </a>
-            </div>
-            <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-[10px]">
-              {areas.map((x, k) => (
-                <li key={x.i} className="shadow-brand-1 flex items-center gap-[7px] rounded-[10px] border border-rule bg-bg px-[15px] py-[10px] text-[14.5px] font-bold text-ink sm:text-[15px]">
-                  {k === 0 && <MapPin size={14} weight="fill" className="text-accent" aria-hidden="true" />}
-                  <E p={`services.items.${n}.areas.${x.i}`}>{x.text}</E>
+        <section className="rv bg-bg py-16 lg:py-24">
+          <div className={WRAP}>
+            <Cap />
+            <h2 className={H2}>{W.expect}</h2>
+            <ol className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+              {expect.map((x, k) => (
+                <li key={x.path} className="flex items-start gap-5">
+                  <span className={`${NUM} text-[56px] text-accent lg:text-[64px]`} aria-hidden="true">{k + 1}</span>
+                  <span className="pt-2 text-[17px] font-medium leading-[1.55] text-ink"><E p={x.path}>{x.text}</E></span>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </section>
       )}
 
-      {/* {Service} in nearby towns: the town + service pages the site has, hidden until one exists. */}
-      <ServiceNearbyTowns content={content} s={s} look={blockLook('bg-bgSoft')} />
+      {(areas.length > 0 || nearby.length > 0) && (
+        <section className="rv bg-[color:var(--accent-2-soft)] py-14 lg:py-[88px]">
+          <div className={`${WRAP} grid items-start gap-10 ${areas.length && nearby.length ? 'lg:grid-cols-[1fr_1.3fr] lg:gap-[72px]' : ''}`}>
+            {areas.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
+                  <span className="accent-bar !h-[3px] !w-[34px]" aria-hidden="true" />
+                  {W.areasEyebrow}
+                </div>
+                <h2 className={`mt-4 flex items-center gap-3 ${H2}`}>
+                  <MapPin size={28} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
+                  {W.areas}
+                </h2>
+                <ul className="mt-6 flex flex-wrap gap-2.5">
+                  {areas.map((x) => (
+                    <li key={x.i} className="rounded-[9px] border border-rule bg-bg px-[14px] py-[9px] text-[14.5px] font-bold text-ink">
+                      <E p={`services.items.${n}.areas.${x.i}`}>{x.text}</E>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {nearby.length > 0 && (
+              <div>
+                <h2 className="font-heading text-[24px] font-semibold leading-[1.1] text-ink lg:text-[32px]">{AREA_WORDS.nearbyTowns(s.t)}</h2>
+                <ul className="mt-4 border-t-2 border-ink">
+                  {nearby.map((t) => (
+                    <li key={t.href}>
+                      <a href={t.href} className="group flex items-center justify-between gap-4 border-b border-rule px-1 py-[18px] font-heading text-[19px] font-semibold leading-[1.25] text-ink transition-colors hover:text-[color:var(--accent-2)]">
+                        {AREA_WORDS.inTown(s.t, t.town)}
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border-[1.5px] border-rule transition-colors group-hover:border-[color:var(--accent-2)]" aria-hidden="true">
+                          <ArrowRight size={16} weight="bold" />
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {questions.length > 0 && (
-        <section id="questions" className="rv scroll-mt-20 bg-bg py-14 lg:py-20">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-            <div className="mx-auto max-w-[620px] text-center">
-              <Cap center />
-              <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">{W.questions}</h2>
+        <section id="questions" className="rv scroll-mt-20 bg-bg py-16 lg:py-24">
+          <div className={`${WRAP} grid gap-9 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]`}>
+            <div>
+              <Cap />
+              <h2 className={H2}>{W.questions}</h2>
             </div>
-            <div className="mx-auto mt-9 max-w-[760px] border-t border-rule">
+            <div className="border-t-2 border-ink">
               {questions.map((f, k) => (
                 <details key={f.path} open={k === 0} className="group border-b border-rule">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-1 py-[22px] text-[16.5px] font-bold leading-[1.35] text-ink transition-colors group-open:text-[color:var(--accent-2)] [&::-webkit-details-marker]:hidden">
-                    <E p={`${f.path}.q`}>{f.q}</E>
-                    <Plus size={18} weight="bold" className="shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
+                  <summary className="flex cursor-pointer list-none items-center gap-[18px] py-5 [&::-webkit-details-marker]:hidden">
+                    <span className={`${NUM} w-[34px] shrink-0 text-[17px] text-inkSoft`} aria-hidden="true">{two(k)}</span>
+                    <span className="flex-1 text-[17px] font-bold leading-[1.35] text-ink transition-colors group-open:text-accent">
+                      <E p={`${f.path}.q`}>{f.q}</E>
+                    </span>
+                    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] border-[1.5px] border-rule text-ink transition-[transform,background-color,border-color,color] duration-300 group-open:rotate-45 group-open:border-accent group-open:bg-accent group-open:text-accentFg" aria-hidden="true">
+                      <Plus size={16} weight="bold" />
+                    </span>
                   </summary>
-                  <p className="max-w-[62ch] px-1 pb-[26px] text-[15.5px] leading-[1.72] text-inkSoft">
+                  <p className="max-w-[62ch] pb-[22px] pl-[52px] pr-[52px] text-[15.5px] leading-[1.7] text-inkSoft">
                     <E p={`${f.path}.a`}>{f.a}</E>
                   </p>
                 </details>
@@ -289,28 +397,23 @@ export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { 
         </section>
       )}
 
-      {review && (
-        <section className="rv bg-bgSoft py-16 lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+      {featured && (
+        <section className="rv bg-bg pb-16 lg:pb-24">
+          <div className={WRAP}>
             <Cap />
-            <div className="grid items-stretch gap-[22px]">
-              {review && (
-                <figure className="shadow-brand-1 relative flex flex-col justify-center rounded-[16px] border border-rule bg-bg p-7 lg:p-10">
-                  <span className="pointer-events-none absolute right-[30px] top-[18px] font-heading text-[140px] font-semibold leading-[0.8] text-[color:var(--accent-2-soft)]" aria-hidden="true">&ldquo;</span>
-                  {review.stars && <div className="relative tracking-[2px] text-[color:var(--star)] mb-5" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
-                  <blockquote className="relative max-w-[30ch] text-[clamp(20px,2vw,26px)] font-medium leading-[1.4] tracking-[-0.012em] text-ink">
-                    <E p={`${review.path}.q`}>{review.q}</E>
-                  </blockquote>
-                  <figcaption className="mt-7 flex items-center gap-3">
-                    <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full font-heading text-[21px] font-semibold text-onInk" style={{ background: 'var(--accent-bar)' }} aria-hidden="true">
-                      {review.a.charAt(0)}
-                    </span>
-                    <span>
-                      <b className="block text-[15px] font-semibold text-ink"><E p={`${review.path}.a`}>{review.a}</E></b>
-                      {review.r && <small className="text-[13px] text-inkSoft">{review.r}</small>}
-                    </span>
-                  </figcaption>
-                </figure>
+            <h2 className={H2}>{W.reviews}</h2>
+            {/* One review: one wide card. Two: side by side. More: the first featured, the rest beside it. */}
+            <div
+              className={`mt-8 grid gap-6 ${
+                rest.length === 0 ? '' : rest.length === 1 ? 'lg:grid-cols-2' : 'lg:grid-cols-[1.5fr_1fr]'
+              }`}
+            >
+              <Review r={featured} featured={rest.length !== 1} />
+              {rest.length === 1 && <Review r={rest[0]} featured={false} />}
+              {rest.length > 1 && (
+                <div className="grid gap-6">
+                  {rest.map((r) => <Review key={r.path} r={r} featured={false} />)}
+                </div>
               )}
             </div>
           </div>
@@ -318,27 +421,30 @@ export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { 
       )}
 
       {related.length > 0 && (
-        <section className="rv bg-bg py-16 lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        <section className="rv bg-bgSoft py-14 lg:py-[88px]">
+          <div className={WRAP}>
             <Cap />
-            <h2 className="font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]">{W.related}</h2>
-            <ul className="rv-stagger mt-9 grid gap-[18px] lg:grid-cols-3">
+            <h2 className={H2}>{W.related}</h2>
+            <ul className="rv-stagger mt-8 grid max-w-[860px] gap-5 sm:grid-cols-2">
               {related.map((r) => {
                 const img = (r.item.image as { url?: string } | undefined)?.url;
                 return (
                   <li key={r.slug}>
-                    <a href={r.href!} className="group shadow-brand-1 flex items-center gap-4 rounded-[14px] border border-rule bg-bg p-4 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-[3px] hover:border-[color:var(--accent-2)] hover:shadow-brand-2">
+                    <a href={r.href!} className="group shadow-brand-1 flex h-full items-stretch overflow-hidden rounded-[14px] border border-rule bg-bg transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-[3px] hover:border-[color:var(--accent-2)] hover:shadow-brand-2">
                       {img && (
-                        <span className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[10px] isolate" aria-hidden="true">
-                          <CoverImage url={img} alt="" sizes="96px" />
-                          <span className="absolute inset-0 bg-[color:var(--accent-2)] opacity-35 mix-blend-color" aria-hidden="true" />
+                        <span className="relative isolate w-[112px] shrink-0 overflow-hidden bg-inkPanel sm:w-[132px]" aria-hidden="true">
+                          <CoverImage url={img} alt="" sizes="132px" />
                         </span>
                       )}
-                      <span className="min-w-0">
-                        <b className="block font-heading text-[18px] font-semibold leading-[1.15] text-ink"><E p={`services.items.${r.index}.t`}>{r.t}</E></b>
-                        {r.tag && <small className="mt-1.5 block text-[12px] font-bold uppercase tracking-[0.06em] text-accent">{r.tag}</small>}
+                      <span className="flex min-w-0 flex-1 items-center justify-between gap-3.5 px-5 py-5">
+                        <span className="min-w-0">
+                          <b className="block font-heading text-[20px] font-semibold leading-[1.12] text-ink"><E p={`services.items.${r.index}.t`}>{r.t}</E></b>
+                          {r.tag && <small className="mt-2 block text-[11.5px] font-bold uppercase tracking-[0.14em] text-accent">{r.tag}</small>}
+                        </span>
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border-[1.5px] border-rule text-ink transition-colors group-hover:border-[color:var(--accent-2)] group-hover:text-[color:var(--accent-2)]" aria-hidden="true">
+                          <ArrowRight size={16} weight="bold" />
+                        </span>
                       </span>
-                      <ArrowRight size={20} weight="bold" className="ml-auto shrink-0 text-[color:var(--accent-2)] transition-transform duration-300 group-hover:translate-x-[3px]" aria-hidden="true" />
                     </a>
                   </li>
                 );

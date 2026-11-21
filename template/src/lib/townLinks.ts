@@ -19,7 +19,7 @@
  * services with pages and ONE generated intro (`content.areaCopy`). The 40% share in the console's
  * scorePage.ts counts exactly these, so nothing else is drawn in a page body.
  */
-import { primaryCity, serviceBySlug, servicePhoto, serviceRefs, type ServiceRef } from '@/lib/serviceLinks';
+import { primaryCity, reviewMeta, serviceBySlug, servicePhoto, serviceRefs, type ReviewMeta, type ServiceRef } from '@/lib/serviceLinks';
 import { reviewStars } from '@/lib/reviewStars';
 
 type Json = Record<string, unknown>;
@@ -45,6 +45,10 @@ export const AREA_WORDS = {
   inTown: (what: string, town: string) => `${what} in ${town}`,
   nearbyTowns: (service: string) => `${service} in nearby towns`,
 } as const;
+
+/** A job's before and after photos, labelled with the words approved for pressure washing
+ *  (BS1, BS2; Xander, 2026-11-18) and, on 2026-11-20, for every trade's service and town pages. */
+export const BEFORE_AFTER = { before: 'Before', after: 'After' } as const;
 
 /**
  * "About our {service} service", the across link on a town + service page. The service name is
@@ -113,7 +117,23 @@ export function townIntro(content: unknown, townSlug: string, serviceSlug?: stri
 const tagged = (content: unknown, town: string, x: Json) => town !== '' && canonicalTown(content, x.town) === town;
 const ofService = (serviceSlug: string | undefined, x: Json) => !serviceSlug || str(x.service) === serviceSlug;
 
-export type TownJob = { url: string; alt: string; caption: string; captionPath: string; town: string };
+/** The service a job or review was about: its name, and its page when it has one (else null). */
+export type TaggedService = { t: string; href: string | null; path: string };
+const taggedService = (content: unknown, x: Json): TaggedService | null => {
+  const slug = str(x.service);
+  const s = slug ? serviceBySlug(content, slug) : null;
+  return s ? { t: s.t, href: s.href, path: `services.items.${s.index}.t` } : null;
+};
+/** A job's before photo (`image` is the after), or null: a pair only when the client gave one. */
+export const beforePhoto = (job: unknown): { url: string; alt: string } | null => {
+  const b = obj(obj(job).before);
+  return str(b.url) ? { url: str(b.url), alt: str(b.alt) } : null;
+};
+
+export type TownJob = {
+  url: string; alt: string; caption: string; captionPath: string; town: string;
+  service: TaggedService | null; before: { url: string; alt: string } | null;
+};
 /** The town's job photos (a spoke's: of that service too). A job counts only with a photo. */
 export function townJobs(content: unknown, town: string, serviceSlug?: string): TownJob[] {
   return arr(obj(obj(content).work).projects)
@@ -125,17 +145,19 @@ export function townJobs(content: unknown, town: string, serviceSlug?: string): 
       caption: str(p.caption),
       captionPath: `work.projects.${i}.caption`,
       town,
+      service: taggedService(content, p),
+      before: beforePhoto(p),
     }));
 }
 
 /** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. */
-export type TownReview = { q: string; a: string; path: string; stars: number | null };
+export type TownReview = { q: string; a: string; path: string; stars: number | null; service: TaggedService | null; meta: ReviewMeta };
 /** The town's reviews (a spoke's: of that service too). A review counts only with words. */
 export function townReviews(content: unknown, town: string, serviceSlug?: string): TownReview[] {
   return arr(obj(obj(content).testimonials).items)
     .map((raw, i) => ({ r: obj(raw), i }))
     .filter(({ r }) => tagged(content, town, r) && str(r.q) !== '' && ofService(serviceSlug, r))
-    .map(({ r, i }) => ({ q: str(r.q), a: str(r.a), path: `testimonials.items.${i}`, stars: reviewStars(r) }));
+    .map(({ r, i }) => ({ q: str(r.q), a: str(r.a), path: `testimonials.items.${i}`, stars: reviewStars(r), service: taggedService(content, r), meta: { ...reviewMeta(r), town } }));
 }
 
 export type TownNote = { text: string; url: string; path: string };

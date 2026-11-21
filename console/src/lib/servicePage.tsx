@@ -30,6 +30,25 @@ function pageCopy(s: ServiceRef) {
   return obj(s.item.page);
 }
 
+/** The service's own two or three sentences (`detail`), in the client's words, or null (Xander, 2026-11-20). */
+export function serviceDetail(s: ServiceRef): { text: string; path: string } | null {
+  const text = str(s.item.detail);
+  return text ? { text, path: `services.items.${s.index}.detail` } : null;
+}
+
+/**
+ * "What to expect": the generated steps (`page.expect`) when there are some, else the client's own
+ * typical visit as they entered it (`typicalVisit`, Xander 2026-11-20). Never both: the generated
+ * steps are written from the typical visit, so showing both would say each step twice.
+ */
+export function expectSteps(s: ServiceRef): { text: string; path: string }[] {
+  const generated = arr(pageCopy(s).expect)
+    .map((v, i) => ({ text: str(v), path: `services.items.${s.index}.page.expect.${i}` }))
+    .filter((x) => x.text);
+  if (generated.length) return generated;
+  return serviceList(s, 'typicalVisit').map((x) => ({ text: x.text, path: `services.items.${s.index}.typicalVisit.${x.i}` }));
+}
+
 /** "About {service}" paragraphs (generated, `page.body`), non-blank, with original indexes. */
 export function aboutParagraphs(s: ServiceRef): { text: string; path: string }[] {
   return arr(pageCopy(s).body)
@@ -59,12 +78,29 @@ export function listWithNotes(s: ServiceRef, key: 'included' | 'typicalJobs'): {
  * and stock under "Our work" would claim someone else's job. (Onboarding files photo 1 as a tagged
  * job photo too, so the client's main photo is here when it is theirs.)
  */
-export function ourWorkPhotos(content: unknown, s: ServiceRef, max = 10): { url: string; alt: string; path: string }[] {
+export type WorkPhoto = {
+  url: string; alt: string; path: string;
+  /** The client's caption and the job's town, each '' when not given (Xander, 2026-11-20). */
+  caption: string; town: string;
+  /** The same job before the work, or null: a before and after pair only when the client gave one. */
+  before: { url: string; alt: string } | null;
+};
+export function ourWorkPhotos(content: unknown, s: ServiceRef, max = 10): WorkPhoto[] {
   const seen = new Set<string>();
   return arr(obj(obj(content).work).projects)
     .map((raw, i) => ({ x: obj(raw), i }))
     .filter(({ x }) => str(x.service) === s.slug && str(obj(x.image).url))
-    .map(({ x, i }) => ({ url: str(obj(x.image).url), alt: str(obj(x.image).alt) || str(x.t) || s.t, path: `work.projects.${i}` }))
+    .map(({ x, i }) => {
+      const b = obj(x.before);
+      return {
+        url: str(obj(x.image).url),
+        alt: str(obj(x.image).alt) || str(x.t) || s.t,
+        path: `work.projects.${i}`,
+        caption: str(x.caption),
+        town: str(x.town),
+        before: str(b.url) ? { url: str(b.url), alt: str(b.alt) } : null,
+      };
+    })
     .filter((p) => !seen.has(p.url) && Boolean(seen.add(p.url)))
     .slice(0, max);
 }

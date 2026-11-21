@@ -27,7 +27,7 @@ import { findDashes } from '@/lib/copy-brief/dash-guard';
 import { canonicalTown, isMainCity, qualifiesForAreaPage, qualifiesForSpokePage, toE164, townSlugs } from '@jdd/schema';
 import { primaryCity, qualifiesForServicePage, serviceSlugs } from '@/lib/servicePages';
 import type { PageSeo, SeoPageRef } from '@/lib/pageSeo';
-import { AREA_WORDS, aboutOurService } from '@/lib/townLinks';
+import { AREA_WORDS, BEFORE_AFTER, aboutOurService } from '@/lib/townLinks';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
@@ -122,11 +122,13 @@ const HTTP_URL = /^https?:\/\/[^\s/]+\.[^\s]+$/i;
 /**
  * What share of a town page's or spoke's body comes from facts tagged to that place, measured by
  * SOURCE from content, in words:
- *   local     = the town's job captions and its town line, its review quotes and its sourced notes
- *               (a spoke: the jobs and reviews tagged to both the town and the service; no notes);
+ *   local     = the town's job captions, each job's service name (when it names one) and its town
+ *               line, its review quotes and its sourced notes (a spoke: the jobs and reviews tagged
+ *               to both the town and the service; no notes);
  *   generated = the intro and the links to services (a town page lists the services with pages);
- *   fixed     = a spoke's two approved link lines, "More of our work in {Town}" and "About our
- *               {service} service" (lib/townLinks.ts). Shown on every spoke, so not local; kept
+ *   fixed     = "Before" and "After" on each job drawn as a pair (BEFORE_AFTER), and a spoke's two
+ *               approved link lines, "More of our work in {Town}" and "About our {service}
+ *               service" (lib/townLinks.ts). Shown on every spoke, so not local; kept
  *               out of generatedText because the swapped-city detector would otherwise flag every
  *               pair of spokes for the approved wording they are meant to share.
  * Neither generated nor fixed words ever count as local, so more of them can only lower the share.
@@ -147,17 +149,23 @@ export function localShare(
   const reviews = arr(obj(c.testimonials).items).map(obj).filter((r) => here(r) && str(r.q) !== '');
   const notes = service ? [] : arr(obj(c.extensions).townNotes).map(obj)
     .filter((n) => town !== '' && canonicalTown(content, n.town) === town && str(n.text) !== '' && HTTP_URL.test(str(n.sourceUrl)));
-  const localText = [...jobs.flatMap((p) => [str(p.caption), town]), ...reviews.map((r) => str(r.q)), ...notes.map((n) => str(n.text))].join(' ');
-
-  const copy = obj(obj(c.areaCopy)[parts[1] ?? '']);
-  const intro = service ? str(obj(obj(copy.spokes)[service]).intro) : str(copy.intro);
   const items = arr(obj(c.services).items).map(obj);
   const paged = new Set(arr(c.servicePages).map(str));
   const slugs = serviceSlugs(content);
+  // A job card names the service it was for (lib/townLinks.ts taggedService): that job's fact.
+  const jobService = (p: Json) => (str(p.service) ? str(items[slugs.indexOf(str(p.service))]?.t) : '');
+  const localText = [...jobs.flatMap((p) => [str(p.caption), jobService(p), town]), ...reviews.map((r) => str(r.q)), ...notes.map((n) => str(n.text))].join(' ');
+
+  const copy = obj(obj(c.areaCopy)[parts[1] ?? '']);
+  const intro = service ? str(obj(obj(copy.spokes)[service]).intro) : str(copy.intro);
   const links = service ? [] : items.filter((_, i) => paged.has(slugs[i])).map((it) => str(it.t));
   const generatedText = [intro, ...links].join(' ');
   const serviceName = service ? str(items[slugs.indexOf(service)]?.t) : '';
-  const fixedText = service && town && serviceName ? [AREA_WORDS.moreWorkIn(town), aboutOurService(serviceName)].join(' ') : '';
+  const pairs = jobs.filter((p) => str(obj(p.before).url) !== '').length;
+  const fixedText = [
+    ...Array.from({ length: pairs }, () => `${BEFORE_AFTER.before} ${BEFORE_AFTER.after}`),
+    ...(service && town && serviceName ? [AREA_WORDS.moreWorkIn(town), aboutOurService(serviceName)] : []),
+  ].join(' ');
 
   const local = words(localText).length;
   const generated = words(generatedText).length;

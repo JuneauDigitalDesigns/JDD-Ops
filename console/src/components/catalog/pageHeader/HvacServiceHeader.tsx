@@ -4,8 +4,9 @@
 // service-page-spec.md §3, in the approved HVAC language (service-pages mockup v6, Xander
 // 2026-11-10): the service's own photo under the home hero's navy wash and scrim, a visible
 // breadcrumb that matches client-seo's BreadcrumbList, "{service} in {city}" as the page's only
-// H1, the generated answer-first intro, the phone button and jump links to the price and the
-// questions (shown only when that block exists below). Since 2026-11-11 (Xander, "be upfront with
+// H1, the generated answer-first intro, the phone button and, on the same row, jump links to
+// "What affects the price" and the questions, each shown only when that block exists below
+// (visual upgrade, Xander 2026-11-20; "Pricing" was approved 2026-11-10). Since 2026-11-11 (Xander, "be upfront with
 // pricing") the starting price sits here, beside the heading, with "Ask for a quote" taking the
 // visitor to the closing form already filled with the service.
 //
@@ -19,13 +20,14 @@ import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
+import { priceFactors } from '@/lib/townLinks';
 
 export const meta = {
   id: 'hvac-service-header',
   category: 'pageHeader',
   label: 'HVAC / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -44,6 +46,9 @@ export default function HvacServiceHeader({ content = CONTENT, serviceSlug }: { 
   const U = SERVICE_UPGRADE_WORDS;
   const price = servicePrice(s);
   const hasQuestions = serviceQuestions(content, s).length > 0;
+  // The same test the body uses to draw "What affects the price" (id="pricing").
+  const hasPricing = priceFactors(s).length > 0;
+  const jump = 'border-b-2 border-ruleInk pb-[3px] text-[15px] font-bold text-onInk transition-colors hover:border-accent hover:text-accent';
 
   return (
     <section id="top" className="relative isolate overflow-hidden bg-inkPanel text-onInk">
@@ -88,7 +93,7 @@ export default function HvacServiceHeader({ content = CONTENT, serviceSlug }: { 
             </div>
           )}
 
-          <h1 className="mt-4 max-w-[16ch] font-heading text-[40px] font-medium leading-none tracking-[-0.015em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(40px,5vw,66px)]">
+          <h1 className="mt-4 max-w-[16ch] font-heading text-[42px] font-semibold leading-[0.98] tracking-[-0.005em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] [text-wrap:balance] sm:text-[clamp(44px,6.2vw,84px)]">
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && (
               <>
@@ -103,7 +108,7 @@ export default function HvacServiceHeader({ content = CONTENT, serviceSlug }: { 
             </p>
           )}
 
-          <div className="mt-7">
+          <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
             <a
               href={brand.phoneHref}
               className="inline-flex w-full items-center justify-center gap-2.5 rounded-[10px] bg-accent px-[22px] py-[14px] font-heading text-[21px] font-semibold tracking-[0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 sm:w-auto"
@@ -112,13 +117,13 @@ export default function HvacServiceHeader({ content = CONTENT, serviceSlug }: { 
               <Phone size={20} weight="fill" aria-hidden="true" />
               <E p="brand.phone">{brand.phone}</E>
             </a>
+            {(hasPricing || hasQuestions) && (
+              <ul aria-label="On this page" className="flex flex-wrap gap-x-7 gap-y-2">
+                {hasPricing && <li><a href="#pricing" className={jump}>{W.pricing}</a></li>}
+                {hasQuestions && <li><a href="#questions" className={jump}>{W.questions}</a></li>}
+              </ul>
+            )}
           </div>
-
-          {hasQuestions && (
-            <ul aria-label="On this page" className="mt-7 flex max-w-[50ch] flex-wrap gap-x-[22px] gap-y-2 border-t border-ruleInk pt-5">
-              <li><a href="#questions" className="border-b border-ruleInk pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-accent hover:text-accent">{W.questions}</a></li>
-            </ul>
-          )}
         </div>
 
         {/* Upfront pricing (Xander 2026-11-11): the price the client gave, in view from the start.

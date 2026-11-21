@@ -30,15 +30,18 @@ export const TRADE = 'HVAC';
 
 const LOOK: TownBodyLook = {
   trade: TRADE,
-  cap: <span className="accent-bar mb-[18px] !h-1 !w-11" aria-hidden="true" />,
-  h2: 'font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[36px]',
+  cap: <span className="accent-bar mb-4 block !h-[3px] !w-[34px]" aria-hidden="true" />,
+  h2: 'font-heading text-[30px] font-semibold leading-[1.04] text-ink lg:text-[42px]',
   bands: ['bg-bg', 'bg-bgSoft'],
   card: 'shadow-brand-1 rounded-[14px] border border-rule bg-bg',
-  photo: 'shadow-brand-2 rounded-[16px] bg-bg',
+  photo: 'shadow-brand-1 rounded-[14px] border border-rule bg-bg',
   muted: 'text-inkSoft',
   link: 'text-[color:var(--accent-2)]',
   chip: 'shadow-brand-1 rounded-[10px] border border-rule bg-bg',
   chipLink: 'shadow-brand-1 rounded-[10px] border border-[color:var(--accent-2)] bg-bg text-[color:var(--accent-2)] transition-colors hover:bg-[color:var(--accent-2-soft)]',
+  // Visual upgrade (2026-11-20, canvas Town board): one review featured, the notes beside their heading.
+  featuredReview: true,
+  splitNotes: true,
 };
 
 export default function HvacTownBody({

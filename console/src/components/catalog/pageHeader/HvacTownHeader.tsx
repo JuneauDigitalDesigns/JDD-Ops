@@ -47,7 +47,7 @@ const LOOK: TownHeaderLook = {
   ),
   inner: 'relative mx-auto max-w-[1120px] px-5 pb-12 pt-7 sm:px-6 lg:pb-24 lg:pt-14',
   crumbs: 'flex flex-wrap items-center gap-2 text-[13px] font-semibold text-onInkSoft',
-  h1: 'mt-4 max-w-[16ch] font-heading text-[40px] font-medium leading-none tracking-[-0.015em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(40px,5vw,66px)]',
+  h1: 'mt-4 max-w-[16ch] font-heading text-[44px] font-semibold leading-[0.98] tracking-[-0.01em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] [text-wrap:balance] sm:text-[clamp(48px,7vw,100px)]',
   intro: 'mt-5 max-w-[50ch] text-[17px] leading-[1.62] text-onInkSoft sm:text-[18px]',
   phone: 'inline-flex w-full items-center justify-center gap-2.5 rounded-[10px] bg-accent px-[22px] py-[14px] font-heading text-[21px] font-semibold tracking-[0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 sm:w-auto',
   phoneStyle: { boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' },

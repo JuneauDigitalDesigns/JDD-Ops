@@ -202,7 +202,12 @@ for (const [vertical, P] of Object.entries(TRADES)) {
     // Services with pages only; AC goes to its Maitland page (listed), furnace to its service page.
     assert.match(html, new RegExp(`href="/areas/maitland/${SLUG}"`));
     assert.match(html, /href="\/services\/furnace-repair"/);
-    assert.doesNotMatch(t, /Duct Sealing/);
+    // Duct sealing has no page: never in "Our services in", never linked. Its job still names it
+    // (Xander, 2026-11-20: a job shows the service it was for, linked only when that has a page).
+    const listed = html.slice(html.indexOf('Our services in'), html.indexOf('Recent jobs in'));
+    assert.doesNotMatch(listed, /Duct Sealing/);
+    assert.doesNotMatch(html, /href="\/services\/duct-sealing"/);
+    assert.match(t, /Attic return sealed Duct Sealing · Maitland/);
     // Each job: the client's caption and the town. Nothing from Oviedo, no unsourced note.
     assert.ok(t.includes('Condenser swap beside the lake'));
     assert.ok(t.includes('Attic return sealed'));

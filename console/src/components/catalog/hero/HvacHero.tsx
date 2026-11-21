@@ -16,6 +16,9 @@
 // switch needs no schema change. On a phone the card follows the reducers, so the rating, H1 and
 // call button stay in the first screen and the form is one swipe down.
 //
+// Visual upgrade 2026-11-20 (canvas): the rating sits in a hairline box, the reassurances are ruled
+// rows, and the form card carries the accent bar along its top. No drawn graphics.
+//
 // LCP: the H1 and sub never animate. The rating line, buttons, reducers and the card take the
 // pure-CSS hero-rise fade (reduced-motion → none). The card ships in server HTML, no fetch.
 //
@@ -114,7 +117,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
       >
         <div className="max-w-[640px]">
           {review && (
-            <div className="hero-rise flex items-center gap-[9px] text-[15px] font-bold text-onInk">
+            <div className="hero-rise inline-flex flex-wrap items-center gap-[9px] rounded-[8px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_5%,transparent)] py-[7px] pl-3 pr-3.5 text-[15px] font-bold text-onInk">
               {badgeStars && (
                 <span className="tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
 )} {review.rating}
@@ -152,11 +155,11 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
 
           {hero.frictionReducers.length > 0 && (
             <div
-              className="hero-rise mt-[34px] grid max-w-[520px] grid-cols-2 gap-x-[22px] gap-y-[10px] border-t border-ruleInk pt-5"
+              className="hero-rise mt-[38px] grid max-w-[520px] gap-x-[22px] border-t border-ruleInk sm:grid-cols-2"
               style={{ animationDelay: '.16s' }}
             >
               {hero.frictionReducers.map((f, i) => (
-                <span key={f} className="flex items-center gap-[9px] text-[14.5px] font-semibold leading-[1.3] text-onInk">
+                <span key={f} className="flex items-center gap-2.5 border-b border-ruleInk py-[13px] text-[14.5px] font-semibold leading-[1.3] text-onInk">
                   <Check size={16} weight="bold" className="shrink-0 text-accent" aria-hidden="true" />
                   <E p={`hero.frictionReducers.${i}`}>{f}</E>
                 </span>
@@ -175,8 +178,9 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
         {/* The lead form: the shared <LeadForm>, same props as the final CTA. Empty formLabel = off. */}
         {formLabel && (
           <div
-            className="shadow-brand-3 relative z-[1] w-full rounded-[18px] bg-bg p-6 text-ink sm:p-7 lg:max-w-[460px] lg:justify-self-end"
+            className="shadow-brand-3 relative z-[1] w-full overflow-hidden rounded-[14px] bg-bg p-6 pt-[30px] text-ink sm:p-7 sm:pt-[33px] lg:max-w-[460px] lg:justify-self-end"
           >
+            <span className="accent-bar absolute inset-x-0 top-0 !h-[5px] !w-auto !rounded-none" aria-hidden="true" />
             <h2 className="font-heading text-[20px] font-semibold leading-[1.15] text-ink sm:text-[22px]">
               <E p="hero.formLabel">{formLabel}</E>
             </h2>
