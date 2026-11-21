@@ -4,6 +4,11 @@
 // raster only) or paste an https link; it replaces the stock photo in that section. Each section
 // shows what the preview shows now: the photo chosen for it, their own photo, or the stock one.
 // Preview only (lib/leadPreviewPhotos.ts).
+//
+// The monogram and the wordmark (2026-11-21) sit after the hero, in the intake's Photos step order
+// (lib/photo-places.ts), named, described and buttoned in that step's approved words
+// (lib/photo-wording.ts). With none chosen the site shows the business name, so they read "Not
+// given" rather than "Stock photo".
 
 import { useMemo, useRef, useState } from 'react';
 import { Image as ImageIcon, LinkSimple, UploadSimple, X } from '@phosphor-icons/react';
@@ -11,13 +16,22 @@ import { buildLeadPreview } from '@/lib/lead-preview';
 import { PREVIEW_PHOTO_UI, previewLink } from '@/lib/leadPreviewPhotos';
 import { leadFileUrl } from '@/lib/leadFilesUrl';
 import { leadFacts } from '@/lib/leadFacts';
+import { PHOTO_WORDS } from '@/lib/photo-wording';
 import type { LeadPreviewPhoto, PreviewPhotoSlot, QueuedLead } from '@/lib/leadTypes';
 import type { SalesPatch } from './BusinessTab';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-type Slot = { slot: PreviewPhotoSlot; label: string; shown: string };
+type Slot = {
+  slot: PreviewPhotoSlot;
+  label: string;
+  shown: string;
+  /** The logos only: the Photos step's line under the title and its button. */
+  line?: string;
+  upload?: string;
+};
+const isLogo = (slot: PreviewPhotoSlot) => slot === 'monogram' || slot === 'logo';
 
 export default function PreviewPhotos({ lead, onPatch }: { lead: QueuedLead; onPatch: (p: SalesPatch) => Promise<void> }) {
   const chosen = lead.previewPhotos ?? {};
@@ -28,6 +42,8 @@ export default function PreviewPhotos({ lead, onPatch }: { lead: QueuedLead; onP
     const items = (c.services?.items ?? []) as unknown as { slug?: string; image?: { url?: string } }[];
     return [
       { slot: 'hero', label: PREVIEW_PHOTO_UI.hero, shown: String(c.images?.hero?.portrait ?? '') },
+      { slot: 'monogram', label: PHOTO_WORDS.monogram.title, line: PHOTO_WORDS.monogram.line, upload: PHOTO_WORDS.monogram.upload, shown: String(c.images?.nav?.logoImage ?? '') },
+      { slot: 'logo', label: PHOTO_WORDS.wordmark.title, line: PHOTO_WORDS.wordmark.line, upload: PHOTO_WORDS.wordmark.upload, shown: String(c.images?.footer?.logoImage ?? '') },
       { slot: 'about', label: PREVIEW_PHOTO_UI.about, shown: String(c.images?.about?.feature ?? '') },
       ...model.services.map((s) => ({
         slot: `service:${s.slug}` as PreviewPhotoSlot,
@@ -57,7 +73,7 @@ export default function PreviewPhotos({ lead, onPatch }: { lead: QueuedLead; onP
             leadId={lead.id}
             slot={s}
             photo={chosen[s.slot]}
-            source={chosen[s.slot] ? PREVIEW_PHOTO_UI.chosen : own && (s.slot === 'hero' || s.slot === 'about') ? PREVIEW_PHOTO_UI.own : PREVIEW_PHOTO_UI.stock}
+            source={chosen[s.slot] ? PREVIEW_PHOTO_UI.chosen : isLogo(s.slot) ? PHOTO_WORDS.notGiven : own && (s.slot === 'hero' || s.slot === 'about') ? PREVIEW_PHOTO_UI.own : PREVIEW_PHOTO_UI.stock}
             onSave={(p) => save(s.slot, p)}
           />
         ))}
@@ -80,6 +96,7 @@ function SlotRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shown = photo?.url || slot.shown;
+  const logo = isLogo(slot.slot);
 
   async function upload(file: File) {
     setError(null);
@@ -115,7 +132,7 @@ function SlotRow({
       <div className="relative aspect-[4/3] overflow-hidden rounded-[7px] border border-rule" style={{ background: 'var(--surface-2)' }}>
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-full w-full object-cover" />
+          <img src={shown} alt="" referrerPolicy="no-referrer" loading="lazy" className={logo ? 'h-full w-full object-contain p-1.5' : 'h-full w-full object-cover'} />
         ) : (
           <span className="grid h-full w-full place-items-center text-fg3"><ImageIcon size={18} /></span>
         )}
@@ -130,9 +147,10 @@ function SlotRow({
             </button>
           )}
         </div>
+        {slot.line && <p className="text-[11px] leading-[1.4] text-fg3">{slot.line}</p>}
         <div className="flex items-center gap-1.5">
           <button type="button" className="btn btn-sm shrink-0 gap-1" disabled={busy} onClick={() => input.current?.click()}>
-            <UploadSimple size={12} /> {busy ? PREVIEW_PHOTO_UI.uploading : PREVIEW_PHOTO_UI.upload}
+            <UploadSimple size={12} /> {busy ? PREVIEW_PHOTO_UI.uploading : slot.upload ?? PREVIEW_PHOTO_UI.upload}
           </button>
           <input ref={input} type="file" accept={IMAGE_TYPES.join(',')} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
           <span className="relative min-w-0 flex-1">

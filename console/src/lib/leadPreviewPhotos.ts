@@ -1,6 +1,6 @@
 /**
  * Photos chosen for a lead's preview, section by section (Xander, 2026-11-18): the hero, the about
- * picture, and each service's picture. Each is an upload, kept as one of the lead's files on this
+ * picture, and each service's picture; since 2026-11-21 the monogram and the wordmark too. Each is an upload, kept as one of the lead's files on this
  * machine (lib/leadFiles.ts: raster only, served loopback only), or a link typed in. It replaces
  * whatever the section would show otherwise: the lead's scanned photos, the Unsplash pick, the
  * template's placeholder.
@@ -15,6 +15,7 @@ import { serviceSlug } from '@jdd/schema';
 import type { LeadPreviewPhoto, PreviewPhotoSlot, QueuedLead } from './leadTypes';
 import { isFileId, leadFileUrl } from './leadFilesUrl';
 import type { ActivityEntry } from './leadActivity';
+import { PHOTO_WORDS } from './photo-wording';
 
 /** NEW UI strings (2026-11-18), console only. */
 export const PREVIEW_PHOTO_UI = {
@@ -45,13 +46,18 @@ export const PREVIEW_PHOTO_UI = {
 } as const;
 
 const MAX_LINK = 500;
-const SLOT = /^(hero|about|service:[a-z0-9-]{1,80})$/;
+const SLOT = /^(hero|about|monogram|logo|service:[a-z0-9-]{1,80})$/;
 export const isPreviewSlot = (s: unknown): s is PreviewPhotoSlot => typeof s === 'string' && SLOT.test(s);
 
-/** A slot's name as the console says it: "Hero", "About", "Service: Roof Repair". */
+/**
+ * A slot's name as the console says it: "Hero", "About", "Monogram", "Wordmark", "Service: Roof
+ * Repair". The two logos are named with the Photos step's approved titles (lib/photo-wording.ts).
+ */
 export function slotLabel(slot: string, serviceNames: string[] = []): string {
   if (slot === 'hero') return PREVIEW_PHOTO_UI.hero;
   if (slot === 'about') return PREVIEW_PHOTO_UI.about;
+  if (slot === 'monogram') return PHOTO_WORDS.monogram.title;
+  if (slot === 'logo') return PHOTO_WORDS.wordmark.title;
   const slug = slot.replace(/^service:/, '');
   const name = serviceNames.find((n) => serviceSlug({ t: n }, []) === slug);
   return PREVIEW_PHOTO_UI.service(name ?? slug);
