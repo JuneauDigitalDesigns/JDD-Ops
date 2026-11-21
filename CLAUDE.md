@@ -93,6 +93,14 @@ web-only): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (in addition to `RETELL_API
   and files into every client repo on every run (`lib/site-fonts.js`), which is how repos
   copied before the fix get it. `test/template-fonts.test.mjs` enforces all of it.
 
+## Template design rule: no forced graphics
+
+A trade template never draws decorative graphics or background designs: no dials, tick marks,
+textures, patterns, rings, watermarks or trade motifs (Xander, 2026-11-20: "graphics are a brand
+choice, and should never be forced on a template"). Templates stay simple and improve through type,
+space, photography, layout and surfaces only. It applies to every trade and every page type,
+including templates added later. The full rule is `console/design/RULE-templates-no-forced-graphics.md`.
+
 ## How components in client repos consume the schema
 
 ```ts
