@@ -180,6 +180,18 @@ export function previewProfiles(lead: Pick<QueuedLead, 'socialPages'>): { kind: 
   });
 }
 
+/**
+ * The plan a lead previews on: the one picked for it, else the template's own (Growth). An export
+ * stamps the client's plan on `_meta.selectedPlan` (withPlan, seedClientFolder), and every catalog
+ * form reads it: email mode on Starter (a required message box, "Send", "Tell us what you need", no
+ * AI-call consent), phone mode otherwise. Until 2026-11-21 the preview never stamped it, so a lead
+ * with Starter picked previewed Growth's forms.
+ */
+export function previewPlan(lead: Pick<QueuedLead, 'planInterest'>): 'starter' | 'growth' | 'enterprise' {
+  const p = lead.planInterest;
+  return p === 'starter' || p === 'growth' || p === 'enterprise' ? p : 'growth';
+}
+
 export function buildLeadPreview(lead: QueuedLead): LeadPreview {
   const vertical = previewVertical(lead);
   const preset = presetFor(vertical);
@@ -221,6 +233,7 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
   patch['extensions.profiles'] = previewProfiles(lead);
 
   let content = effectiveContent(vertical, null, null, patch);
+  content = { ...content, _meta: { ...content._meta, selectedPlan: previewPlan(lead) } } as SiteContent;
   const year = facts.established ? establishedYear(facts.established.value) : '';
   content = stripClaims(content, { year, town: mainTown, licensed: Boolean(facts.license) });
 
@@ -299,6 +312,10 @@ export function buildLeadPreview(lead: QueuedLead): LeadPreview {
     const images = { ...content.images } as SiteContent['images'];
     if (chosen.hero) images.hero = { ...images.hero, portrait: chosen.hero.url, slides: [{ url: chosen.hero.url, alt: '' }] };
     if (chosen.about) images.about = { ...images.about, feature: chosen.about.url };
+    // The two logos (2026-11-21): the monogram in the nav, the wordmark in the footer, the fields
+    // the intake's Photos step fills (lib/photo-places.ts). The templates' own fallbacks do the rest.
+    if (chosen.monogram) images.nav = { ...images.nav, logoImage: chosen.monogram.url };
+    if (chosen.logo) images.footer = { ...images.footer, logoImage: chosen.logo.url };
     const items = ((content.services?.items ?? []) as unknown as Record<string, unknown>[]).map((it) => {
       const own = chosen[`service:${String(it.slug ?? '')}`];
       return own ? { ...it, image: { url: own.url, alt: String(it.t ?? '') } } : it;

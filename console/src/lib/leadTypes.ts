@@ -174,8 +174,13 @@ export type LeadPreviewPhoto =
   | { kind: 'upload'; fileId: string; url: string }
   | { kind: 'link'; url: string };
 
-/** The preview's photo sections: the hero, the about picture, and each service's picture. */
-export type PreviewPhotoSlot = 'hero' | 'about' | `service:${string}`;
+/**
+ * The preview's photo sections: the hero, the about picture, each service's picture, and the two
+ * logos (2026-11-21): the monogram in the nav ('monogram', images.nav.logoImage) and the wordmark in
+ * the footer ('logo', images.footer.logoImage), keyed as the intake's Photos step keys them
+ * (lib/photo-places.ts).
+ */
+export type PreviewPhotoSlot = 'hero' | 'about' | 'monogram' | 'logo' | `service:${string}`;
 
 /** An Unsplash photo shown in a lead's preview, with what its credit needs (lib/stockPhotos.ts). */
 export interface LeadStockPhoto {

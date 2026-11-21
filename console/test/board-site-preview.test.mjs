@@ -169,9 +169,9 @@ test('the picked lead is highlighted and checked, and its scan, reviews and sect
   // The sales tool's Site preview content, then the photos, then Preview site.
   assert.ok(html.indexOf('data-preview-photos') > 0);
   const slots = [...html.matchAll(/data-preview-slot="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(slots[0], 'hero');
-  assert.equal(slots[1], 'about');
-  assert.ok(slots.slice(2).length >= 1 && slots.slice(2).every((s) => s.startsWith('service:')), slots.join(', '));
+  // The two logos sit after the hero, in the Photos step's order (2026-11-21, lead-preview-plan.test.mjs).
+  assert.deepEqual(slots.slice(0, 4), ['hero', 'monogram', 'logo', 'about']);
+  assert.ok(slots.slice(4).length >= 1 && slots.slice(4).every((s) => s.startsWith('service:')), slots.join(', '));
   assert.ok(html.indexOf('data-preview-photos') < html.lastIndexOf('Preview site'), 'Preview site stays last');
   // Selecting is a radio group: one lead at a time, each a button.
   assert.match(code('components/leads/BoardSitePreview.tsx'), /onClick=\{\(\) => setSelected\(l\.id\)\}/);
