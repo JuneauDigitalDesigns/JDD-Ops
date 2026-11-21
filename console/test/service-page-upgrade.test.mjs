@@ -135,7 +135,11 @@ test('every trade\'s body carries the client\'s photos, the explanation, the fac
     assert.doesNotMatch(html, /photo-stock/, `${v}ServiceDetail: stock under "Our work"`);
     assert.match(html, /alt="AC Installation &amp; Service in Winter Park"/, `${v}ServiceDetail: photo alt must be the page's own heading`);
     assert.match(html, /class="[^"]*rv-stagger[^"]*"/, `${v}ServiceDetail: motion 1 (staggered inclusions)`);
-    assert.match(html, /class="[^"]*sign-ring[^"]*"/, `${v}ServiceDetail: motion 2 (sign ring)`);
+    // HVAC's visual upgrade (2026-11-20) dropped the ring: "graphics are a brand choice, and should
+    // never be forced on a template" (console/design/RULE-templates-no-forced-graphics.md). The other
+    // trades keep it until their own upgrade; hvac-visual-upgrade.test.mjs holds HVAC to the rule.
+    if (v === 'Hvac') assert.doesNotMatch(html, /sign-ring/, 'HvacServiceDetail: a forced graphic');
+    else assert.match(html, /class="[^"]*sign-ring[^"]*"/, `${v}ServiceDetail: motion 2 (sign ring)`);
     assert.ok(!t.includes('Starting at') && !t.includes('Ask for a quote'), `${v}ServiceDetail: the price moved to the header`);
     assert.ok(!/[–—]/.test(t.replace(/Tracewell Heating & Air/g, '')), `${v}ServiceDetail: a dash in visible text`);
   }

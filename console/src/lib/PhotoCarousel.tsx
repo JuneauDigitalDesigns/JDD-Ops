@@ -151,6 +151,7 @@ export function WorkCarousel({
   aspect = 'aspect-[3/2]',
   sizes = '(min-width: 1120px) 1072px, 100vw',
   after,
+  slide,
 }: {
   photos: CarouselPhoto[];
   frame: string;
@@ -158,6 +159,9 @@ export function WorkCarousel({
   sizes?: string;
   /** Anything the trade draws over each photo (rarely needed). */
   after?: ReactNode;
+  /** The trade draws each slide itself (a caption under it, a before and after pair), given the
+   *  photo's index. Without it, each slide is the photo alone. */
+  slide?: (k: number) => ReactNode;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -168,7 +172,7 @@ export function WorkCarousel({
       {after}
     </figure>
   );
-  if (photos.length === 1) return figure(photos[0], 0);
+  if (photos.length === 1) return slide ? <>{slide(0)}</> : figure(photos[0], 0);
 
   const go = (k: number) => {
     const el = track.current;
@@ -191,7 +195,7 @@ export function WorkCarousel({
       >
         {photos.map((p, k) => (
           <div key={p.url + k} className="w-full shrink-0 snap-center" aria-hidden={k === index ? undefined : true}>
-            {figure(p, k)}
+            {slide ? slide(k) : figure(p, k)}
           </div>
         ))}
       </div>

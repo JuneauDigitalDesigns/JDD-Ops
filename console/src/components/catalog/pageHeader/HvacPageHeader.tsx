@@ -1,9 +1,10 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // HvacPageHeader — Northstar page opener for Services, About, and Contact, premium pass
-// (2026-11-09, approved mockup). The thin grey band became a NAVY band with the steel glow: steel
-// eyebrow, a condensed H1 up to 64px, the sub, the CTA, and on desktop a photo on the right (the
-// second hero slide under the navy wash) when the site has one. Copy is per-route:
+// (2026-11-09, approved mockup). Visual upgrade 2026-11-20 (canvas About and Contact boards): a flat
+// NAVY band, no glow; the title large on the left (steel eyebrow, sub and CTA when the page has
+// them), and the photo (the second hero slide under the navy wash) filling the right of the band
+// to its edge, faded into the navy. On a phone the photo is a strip under the title. Copy is per-route:
 // SiteContent.subpages[route].header, passed as `data` by wirePages. Studio sets editPrefix so the
 // fields stay inline-editable. Every colour is a palette token.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -36,28 +37,20 @@ export default function HvacPageHeader({
   const photo = slides[1] ?? slides[0];
 
   return (
-    <section
-      id="page-header"
-      className="relative isolate overflow-hidden bg-inkPanel text-onInk"
-      style={{
-        background:
-          'radial-gradient(900px 300px at 80% 0%, color-mix(in srgb, color-mix(in srgb, var(--accent-2) 45%, var(--on-ink)) 14%, transparent), transparent 60%),' +
-          'var(--ink-panel)',
-      }}
-    >
-      <div className={`mx-auto grid max-w-[1120px] items-center gap-8 px-5 py-12 sm:px-6 lg:py-[72px] ${photo ? 'lg:grid-cols-[1.1fr_0.9fr] lg:gap-12' : ''}`}>
-        <div>
+    <section id="page-header" className="relative isolate overflow-hidden bg-inkPanel text-onInk">
+      <div className="relative mx-auto max-w-[1120px] px-5 py-14 sm:px-6 lg:py-[104px]">
+        <div className={photo ? 'lg:max-w-[50%] lg:pr-10' : ''}>
           {data.eyebrow ? (
-            <p className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-[color:color-mix(in_srgb,var(--accent-2)_45%,var(--on-ink))]">
-              <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
+            <p className="mb-5 flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-onInkSoft">
+              <span className="accent-bar !h-[3px] !w-[34px]" aria-hidden="true" />
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="mt-4 max-w-[18ch] font-heading text-[clamp(40px,4.8vw,64px)] font-medium leading-[1] tracking-[-0.015em] text-onInk">
+          <h1 className="max-w-[18ch] font-heading text-[clamp(48px,7vw,104px)] font-semibold leading-[0.98] tracking-[-0.01em] text-onInk [text-wrap:balance]">
             {field('title', data.title)}
           </h1>
           {data.sub ? (
-            <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft">
+              <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]">
               {field('sub', data.sub)}
             </p>
           ) : null}
@@ -71,20 +64,21 @@ export default function HvacPageHeader({
             </a>
           ) : null}
         </div>
-        {photo && (
-          <div
-            className="shadow-brand-3 relative hidden aspect-[4/3] overflow-hidden rounded-[16px] lg:block isolate"
-          >
-            <CoverImage url={photo.url} alt={photo.alt} sizes="(min-width: 1024px) 50vw, 100vw" priority />
-            <div className="absolute inset-0 bg-[color:var(--accent-2)] opacity-45 mix-blend-color" aria-hidden="true" />
-            <div
-              className="absolute inset-0"
-              aria-hidden="true"
-              style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--ink-panel) 60%, transparent), transparent 50%)' }}
-            />
-          </div>
-        )}
       </div>
+      {photo && (
+        <div className="relative isolate h-[240px] overflow-hidden sm:h-[300px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[46%]">
+          <CoverImage url={photo.url} alt={photo.alt} sizes="(min-width: 1024px) 46vw, 100vw" priority />
+          <div className="absolute inset-0 bg-[color:var(--accent-2)] opacity-45 mix-blend-color" aria-hidden="true" />
+          <div
+            className="absolute inset-0 hidden lg:block"
+            aria-hidden="true"
+            style={{
+              background:
+                'linear-gradient(90deg, var(--ink-panel) 0%, color-mix(in srgb, var(--ink-panel) 35%, transparent) 38%, color-mix(in srgb, var(--ink-panel) 15%, transparent) 100%)',
+            }}
+          />
+        </div>
+      )}
     </section>
   );
 }

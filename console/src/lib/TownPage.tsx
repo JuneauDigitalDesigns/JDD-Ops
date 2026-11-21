@@ -14,6 +14,11 @@
 //   service page     "What affects the price" and "{Service} in nearby towns" (each trade's
 //                    ServiceDetail places them), each hidden until it has data
 //
+// Since 2026-11-20 (Xander approved the fields for every trade's service and town pages): a job
+// names the service it was for (linked when that service has a page), a job with a before photo is
+// drawn as a before and after pair, and a review carries its town, the service it was about, and
+// where and when it was posted. Each only when the content has it; never guessed.
+//
 // Every block is hidden when it has no data, and a page the site doesn't have (not in
 // content.areaPages) renders nothing. Each body block carries `data-src` (intro, services, job,
 // review, note) and no body text sits outside one: the local SEO check over the built HTML proves
@@ -25,10 +30,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, MapPin, Phone } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
-import type { ServiceRef } from '@/lib/serviceLinks';
+import type { ReviewMeta, ServiceRef } from '@/lib/serviceLinks';
 import {
-  AREA_WORDS, aboutOurService, areaHref, areasIndex, nearbyTownLinks, priceFactors, townHeaderPhoto, townIntro,
-  townJobs, townNotes, townPageFor, townReviews, townServices,
+  AREA_WORDS, BEFORE_AFTER, aboutOurService, areaHref, areasIndex, nearbyTownLinks, priceFactors, townHeaderPhoto, townIntro,
+  townJobs, townNotes, townPageFor, townReviews, townServices, type TaggedService,
 } from '@/lib/townLinks';
 
 /** Any SiteContent shape: read structurally, like the rest of the shared town page code. */
@@ -65,9 +70,63 @@ export type TownBodyLook = {
   link: string;
   chip: string;
   chipLink: string;
+  /** With three reviews or more, the first is drawn large beside the others (HVAC, 2026-11-20). */
+  featuredReview?: boolean;
+  /** "Working in {Town}" with its heading on the left and the notes on the right (HVAC, 2026-11-20). */
+  splitNotes?: boolean;
 };
 
 const WRAP = 'mx-auto max-w-[1120px] px-5 sm:px-6';
+
+type Photo = { url: string; alt: string };
+
+/**
+ * A job's before and after photos side by side, each labelled ("Before", "After"). Drawn only for a
+ * job whose client gave a before photo; it fills the box a single photo would (give it the aspect).
+ * The label is the page's own text on a dark plate, so it reads over any photo.
+ */
+export function BeforeAfter({ before, after, sizes, className = '' }: { before: Photo; after: Photo; sizes: string; className?: string }) {
+  const plate =
+    'absolute left-3 top-3 z-[1] rounded-full bg-[color:color-mix(in_srgb,var(--ink-panel)_84%,transparent)] px-[11px] py-[5px] text-[12px] font-bold uppercase leading-none tracking-[0.12em] text-onInk';
+  return (
+    <div className={`grid grid-cols-2 gap-1 ${className}`}>
+      {[{ p: before, w: BEFORE_AFTER.before }, { p: after, w: BEFORE_AFTER.after }].map(({ p, w }) => (
+        <div key={w} className="relative isolate overflow-hidden">
+          <CoverImage url={p.url} alt={p.alt} sizes={sizes} />
+          <span className={plate}>{w}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The lines under a reviewer's name: the town and the service the review was about, then where and
+ * when it was posted, the source linked only to a real web address (lib/serviceLinks.ts reviewMeta).
+ * Each part only when the review carries it; with none, nothing.
+ */
+export function ReviewDetails({ meta, service, className = '', link = '' }: { meta: ReviewMeta; service?: TaggedService | null; className?: string; link?: string }) {
+  const place = [meta.town, service?.t ?? ''].filter(Boolean);
+  const posted = Boolean(meta.source || meta.date);
+  if (!place.length && !posted) return null;
+  return (
+    <span className={`block ${className}`}>
+      {place.length > 0 && <span className="block">{place.join(' · ')}</span>}
+      {posted && (
+        <span className={`flex flex-wrap items-center gap-x-2 ${place.length ? 'mt-1' : ''}`}>
+          {meta.source &&
+            (meta.sourceUrl ? (
+              <a href={meta.sourceUrl} rel="nofollow noopener" target="_blank" className={`font-bold underline underline-offset-2 ${link}`}>{meta.source}</a>
+            ) : (
+              <span>{meta.source}</span>
+            ))}
+          {meta.source && meta.date && <span aria-hidden="true">·</span>}
+          {meta.date && <span>{meta.date}</span>}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function TownHeader({
   content, townSlug, serviceSlug, look,
@@ -188,14 +247,35 @@ export function TownBody({
           {jobs.map((j) => (
             <li key={j.captionPath}>
               <figure className={`m-0 overflow-hidden ${look.photo}`}>
-                <div className="relative isolate aspect-[3/2] overflow-hidden">
-                  <CoverImage url={j.url} alt={j.alt} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
-                </div>
+                {j.before ? (
+                  <BeforeAfter
+                    before={{ url: j.before.url, alt: j.before.alt || j.alt }}
+                    after={{ url: j.url, alt: j.alt }}
+                    sizes="(min-width: 1024px) 180px, (min-width: 640px) 25vw, 50vw"
+                    className="aspect-[3/2]"
+                  />
+                ) : (
+                  <div className="relative isolate aspect-[3/2] overflow-hidden">
+                    <CoverImage url={j.url} alt={j.alt} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+                  </div>
+                )}
                 <figcaption className="px-4 py-3.5">
                   {j.caption && <b className="block text-[16px] font-semibold leading-[1.35] text-ink"><E p={j.captionPath}>{j.caption}</E></b>}
-                  <span className={`mt-1 flex items-center gap-1.5 text-[13.5px] ${look.muted}`}>
-                    <MapPin size={14} weight="fill" className="text-accent" aria-hidden="true" />
-                    {j.town}
+                  <span className={`mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] ${look.muted}`}>
+                    {j.service && (
+                      <>
+                        {j.service.href ? (
+                          <a href={j.service.href} className={`font-semibold underline underline-offset-2 ${look.link}`}>{j.service.t}</a>
+                        ) : (
+                          <span className="font-semibold">{j.service.t}</span>
+                        )}
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    <span className="flex items-center gap-1.5">
+                      <MapPin size={14} weight="fill" className="text-accent" aria-hidden="true" />
+                      {j.town}
+                    </span>
                   </span>
                 </figcaption>
               </figure>
@@ -205,25 +285,25 @@ export function TownBody({
       </div>
     </section>
   ) });
+  const featured = Boolean(look.featuredReview) && reviews.length >= 3;
   if (reviews.length) blocks.push({ key: 'reviews', node: (band) => (
     <section key="reviews" data-src="review" className={`rv ${band} py-14 lg:py-20`}>
       <div className={WRAP}>
         {look.cap}
         <h2 className={look.h2}>{W.customersSay(town)}</h2>
-        <ul className="mt-8 grid gap-[18px] lg:grid-cols-2">
-          {reviews.map((r) => (
-            <li key={r.path}>
-              <figure className={`m-0 h-full p-6 lg:p-8 ${look.card}`}>
+        <ul className={`mt-8 grid gap-[18px] ${featured ? 'lg:grid-cols-[1.5fr_1fr] lg:gap-6' : 'lg:grid-cols-2'}`}>
+          {reviews.map((r, k) => (
+            <li key={r.path} className={featured && k === 0 ? 'lg:row-span-2' : ''}>
+              <figure className={`m-0 h-full ${featured && k === 0 ? 'flex flex-col justify-center p-7 lg:p-11' : 'p-6 lg:p-8'} ${look.card}`}>
                 {/* Its own rating, or no stars row: never an invented five. */}
                 {r.stars && <div className="mb-4 tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(r.stars)}</div>}
-                <blockquote className="text-[18px] font-medium leading-[1.5] text-ink">
+                <blockquote className={`font-medium leading-[1.5] text-ink ${featured && k === 0 ? 'text-[clamp(19px,1.9vw,24px)]' : 'text-[18px]'}`}>
                   <E p={`${r.path}.q`}>{r.q}</E>
                 </blockquote>
-                {r.a && (
-                  <figcaption data-attribution className={`mt-5 text-[14px] font-semibold ${look.muted}`}>
-                    <E p={`${r.path}.a`}>{r.a}</E>
-                  </figcaption>
-                )}
+                <figcaption data-attribution className={`mt-5 text-[14px] ${look.muted}`}>
+                  {r.a && <span className="block font-semibold"><E p={`${r.path}.a`}>{r.a}</E></span>}
+                  <ReviewDetails meta={r.meta} service={r.service} className={r.a ? 'mt-1 text-[13px]' : 'text-[13px]'} link={look.link} />
+                </figcaption>
               </figure>
             </li>
           ))}
@@ -233,10 +313,12 @@ export function TownBody({
   ) });
   if (notes.length) blocks.push({ key: 'notes', node: (band) => (
     <section key="notes" data-src="note" className={`rv ${band} py-14 lg:py-20`}>
-      <div className={WRAP}>
-        {look.cap}
-        <h2 className={look.h2}>{W.workingIn(town)}</h2>
-        <ul className="mt-6 max-w-[760px] border-t border-rule">
+      <div className={look.splitNotes ? `${WRAP} grid gap-8 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]` : WRAP}>
+        <div>
+          {look.cap}
+          <h2 className={look.h2}>{W.workingIn(town)}</h2>
+        </div>
+        <ul className={look.splitNotes ? 'border-t-2 border-ink' : 'mt-6 max-w-[760px] border-t border-rule'}>
           {notes.map((n) => (
             <li key={n.path} className="flex items-start gap-3.5 border-b border-rule py-4 text-[16.5px] leading-[1.6] text-ink">
               <span className="mt-[9px] h-2 w-2 shrink-0 rounded-full bg-[color:var(--accent-2)]" aria-hidden="true" />
@@ -280,7 +362,7 @@ export function ServicePriceFactors({ s, look }: { s: ServiceRef; look: ServiceB
   const items = priceFactors(s);
   if (!items.length) return null;
   return (
-    <section className={`rv ${look.band} py-14 lg:py-20`}>
+    <section id="pricing" className={`rv scroll-mt-20 ${look.band} py-14 lg:py-20`}>
       <div className={WRAP}>
         {look.cap}
         <h2 className={look.h2}>{AREA_WORDS.priceFactors}</h2>

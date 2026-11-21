@@ -3,6 +3,7 @@
 // HvacStatBand — Northstar "Home — Standard" stat band, premium pass (2026-11-09, approved mockup).
 // Four white cards became ONE hairline ledger on the soft band: an accent-bar cap, then the stats
 // on a shared baseline separated by vertical rules, 56px condensed numerals, supporting label.
+// Visual upgrade 2026-11-20 (canvas): the cap mark is gone and the numerals are larger.
 // Phone: a 2×2 ledger instead of four stacked cards. Reads about.stats; returns null when empty
 // (d5-degradation). Every colour is a palette token.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -24,10 +25,9 @@ export default function HvacStatBand({ content = CONTENT }: { content?: SiteCont
   if (!stats.length) return null;
 
   return (
-    <section className="bg-bgSoft py-10 lg:py-14">
+    <section className="border-b border-rule bg-bgSoft py-10 lg:py-[52px]">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-        <span className="accent-bar !h-1 !w-11 !rounded-b-[4px] !rounded-t-none" aria-hidden="true" />
-        <div className="mt-5 grid grid-cols-2 border-y border-rule lg:grid-cols-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4">
           {stats.map((s, i) => (
             <div
               key={s.l || i}
@@ -35,10 +35,10 @@ export default function HvacStatBand({ content = CONTENT }: { content?: SiteCont
                 i % 2 === 0 ? 'pl-0' : 'border-l border-rule'
               } ${i >= 2 ? 'border-t border-rule' : ''} lg:border-t-0 ${i > 0 ? 'lg:border-l lg:border-rule' : ''} ${i === 0 ? '' : 'lg:pl-7'}`}
             >
-              <div className="font-heading text-[42px] font-semibold leading-none tracking-[-0.01em] text-ink tabular-nums lg:text-[56px]">
+              <div className="font-heading text-[44px] font-semibold leading-none tracking-[-0.01em] text-ink tabular-nums lg:text-[clamp(52px,5.4vw,72px)]">
                 <E p={`about.stats.${i}.n`}>{s.n}</E>
               </div>
-              <div className="mt-2.5 text-[13.5px] font-semibold leading-[1.3] text-inkSoft">
+              <div className="mt-3 text-[14.5px] leading-[1.4] text-inkSoft">
                 <E p={`about.stats.${i}.l`}>{s.l}</E>
               </div>
             </div>
