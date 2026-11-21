@@ -1,44 +1,48 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // RoofingServiceDetail — the body of one per-service page (/services/<slug>), blocks 4–12 of
-// service-page-spec.md §3, in the approved Roofing language (service-pages mockup, `roofing`,
-// Xander 2026-11-10): square and structural, roofing's 4px/6px corners throughout. Every block
-// renders ONE service's own content and is omitted when its data is absent (D5); no block is a
-// site-wide section, so no two service pages share a body.
-// Upgraded 2026-11-11 (Xander approved the mockup "HVAC Service Page Upgrade", drawn here in the
-// Roofing language): the price moved into the header, the job photos lead, and the page carries
-// generated explanation for search.
-//   Our work                  job photos tagged to this service (client photos only, never stock)
-//   About {service}           services.items[i].page.body       (generated: facts + general trade knowledge)
+// service-page-spec.md §3, in the approved Roofing language: square and structural, 4px/6px
+// corners, ruled rows. Every block renders ONE service's own content and is omitted when its data
+// is absent (D5); no block is a site-wide section, so no two service pages share a body.
+//
+// Visual upgrade (Xander, 2026-11-21, canvas "Roofing template visual upgrade", Service page board):
+// no drawn graphics (the ring per sign, the pitched-roof watermark behind the areas and the
+// hand-drawn chevron are gone). With the fields he approved on 2026-11-20, each only when the content
+// has it:
+//   Our work                  job photos tagged to this service, each with the client's caption and
+//                             the job's town; a job with a before photo is a before and after pair
+//   About {service}           the service's own detail (client), then page.body (generated)
 //   Know before you book      duration, areas, brands (service's own, else site-wide); only rows given
-//   What's included           included[] + page.includedNotes   (square-ticked cards, staggered reveal: motion 1)
-//   Signs it's time to call   typicalJobs[] + page.signNotes    (ink-panel-2 band, ring per sign: motion 2)
-//   What to expect            services.items[i].page.expect     square numbered steps
-//   Areas we serve            services.items[i].areas           the hairline town index (own towns only)
-//   Common questions          tagged customer questions, then page.faq (3–5), two-column rows
-//   Proof                     the pull quote of a review tagged to this service
+//   What's included           included[] + page.includedNotes, ruled columns with a square tick
+//   What affects the price    the client's own answer (Q5), id="pricing" for the header's jump link
+//   Signs it's time to call   typicalJobs[] + page.signNotes on the dark band, square markers
+//   What to expect            page.expect; else the client's own typical visit (never both)
+//   Areas we serve            the service's own towns, beside "{Service} in nearby towns"
+//   Common questions          tagged customer questions, then page.faq, two columns of rows
+//   What customers say        EVERY review tagged to this service, as pull quotes
 //   Related services          2–3 sibling services that have pages, as the home's numbered rows
-// "Starting at" and "Ask for a quote" are in RoofingServiceHeader now.
-// Block 13 is RoofingFinalCta, which wirePages gives the same serviceSlug.
+// "Starting at" and "Ask for a quote" are in RoofingServiceHeader. Block 13 is RoofingFinalCta,
+// which wirePages gives the same serviceSlug.
 //
 // Each block carries its own `rv` scroll reveal, so this component is in SELF_ANIMATED
-// (revealPolicy.ts): a reveal on the whole body would fade a page-tall block. Edit paths use the
-// ORIGINAL services.items index. Headings were approved word for word on 2026-11-10.
+// (revealPolicy.ts). Edit paths use the ORIGINAL services.items index. Headings were approved word
+// for word on 2026-11-10 to 2026-11-12, "What customers say" on 2026-11-20.
 //
-// Colours are palette tokens: the emphasis colour (facts bar, stars) is var(--accent-2), the
-// editable accent2 slot; ticks, sign markers and steps are accent; the resting numeral stroke is
-// the same ink-soft/bg mix RoofingServices uses.
+// Colours are palette tokens: the clay accent marks and links (text-accent is the readable one),
+// the amber accent2 marks the dark band and the facts rule, --star the stars.
 // ─────────────────────────────────────────────────────────────────────────────
-import { Check, Plus, Phone } from '@phosphor-icons/react';
+import { ArrowRight, Check, Phone, Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
-import { ServiceNearbyTowns, ServicePriceFactors, type ServiceBlockLook } from '@/lib/TownPage';
+import { BeforeAfter, ReviewDetails } from '@/lib/TownPage';
+import { AREA_WORDS, nearbyTownLinks, priceFactors } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
+import { CoverImage } from '@/lib/CoverImage';
 import { WorkCarousel } from '@/lib/PhotoCarousel';
 import {
-  primaryCity, relatedServices, serviceBySlug, serviceList, serviceProof, serviceQuestions, serviceRefs,
+  primaryCity, relatedServices, serviceBySlug, serviceList, serviceProof, serviceQuestions, serviceRefs, type ServiceReview,
 } from '@/lib/serviceLinks';
 import {
-  SERVICE_UPGRADE_WORDS, aboutParagraphs, listWithNotes, ourWorkPhotos, serviceFacts,
+  SERVICE_UPGRADE_WORDS, aboutParagraphs, expectSteps, listWithNotes, ourWorkPhotos, serviceDetail, serviceFacts,
 } from '@/lib/servicePage';
 
 export const meta = {
@@ -51,7 +55,7 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Approved word for word, 2026-11-10. */
+/** Approved word for word, 2026-11-10 ("What customers say": 2026-11-20). */
 export const SERVICE_PAGE_WORDS = {
   included: "What's included",
   signs: "Signs it's time to call",
@@ -63,25 +67,35 @@ export const SERVICE_PAGE_WORDS = {
   brands: 'Brands we work with',
   questions: 'Common questions',
   related: 'Related services',
+  reviews: 'What customers say',
 } as const;
 
-/** The square accent-bar cap over a section heading (roofing's hard edge, no rounding). */
-const Cap = () => <span className="accent-bar mb-[18px] block !h-1 !w-11 !rounded-none" aria-hidden="true" />;
-
-const H2_LG = 'font-heading text-[clamp(34px,4vw,46px)] font-extrabold leading-[1.02] tracking-[-0.024em] text-ink';
-const H2_MD = 'font-heading text-[clamp(30px,3.2vw,36px)] font-extrabold leading-[1.02] tracking-[-0.024em] text-ink';
-/** H2_MD on the dark ink-panel-2 band. */
-const H2_MD_DARK = 'font-heading text-[clamp(30px,3.2vw,36px)] font-extrabold leading-[1.02] tracking-[-0.024em] text-onInk';
+const WRAP = 'mx-auto max-w-[1120px] px-5 sm:px-6';
+const H2 = 'font-heading text-[clamp(32px,4vw,50px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink';
+/** The short clay tick over each heading (Roofing's eyebrow mark, with no words). */
+const Cap = ({ tone = 'bg-accent' }: { tone?: string }) => <span className={`mb-4 block h-[2px] w-[22px] ${tone}`} aria-hidden="true" />;
 const pad2 = (k: number) => String(k + 1).padStart(2, '0');
 
-/** How this trade draws the two town-era blocks (lib/TownPage.tsx; approved 2026-11-12). */
-const blockLook = (band: string): ServiceBlockLook => ({
-  cap: <Cap />,
-  h2: H2_MD,
-  band,
-  card: 'shadow-brand-1 rounded-[6px] border border-rule bg-bg',
-  link: 'text-[color:var(--accent-2)]',
-});
+/** One review as a pull quote: the stars it carries, the words, the name, its town, source, date. */
+function Quote({ r, lead }: { r: ServiceReview; lead: boolean }) {
+  return (
+    <figure className={`m-0 border-l-[3px] py-1 ${lead ? 'max-w-[860px] border-accent pl-[30px]' : 'border-rule pl-[26px]'}`}>
+      {r.stars && (
+        <div className={`tracking-[2px] text-[color:var(--star)] ${lead ? 'text-[15px]' : 'text-[14px]'}`} aria-hidden="true">{'★'.repeat(r.stars)}</div>
+      )}
+      <blockquote
+        className={`mt-3 font-heading font-semibold text-ink ${lead ? 'text-[clamp(20px,2.2vw,28px)] leading-[1.42] tracking-[-0.01em]' : 'text-[18px] leading-[1.5]'}`}
+      >
+        <E p={`${r.path}.q`}>{r.q}</E>
+      </blockquote>
+      <figcaption className="mt-4 text-[14px] leading-[1.4] text-inkSoft">
+        {r.a && <b className="block font-bold text-ink"><E p={`${r.path}.a`}>{r.a}</E></b>}
+        {r.r && <span className="block">{r.r}</span>}
+        <ReviewDetails meta={r.meta} className={r.a || r.r ? 'mt-1' : ''} link="text-accent" />
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }: { content?: SiteContent; serviceSlug?: string }) {
   const s = serviceBySlug(content, serviceSlug);
@@ -91,24 +105,22 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
   const { brand } = content;
   const n = s.index;
   const city = primaryCity(content);
-  // The photos' alt is the page's own heading, "{service} in {city}": facts, never a guess.
+  // Every job photo's alt is the page's own heading, "{service} in {city}": facts, never a guess.
   const headline = city ? `${s.t} in ${city}` : s.t;
   const work = ourWorkPhotos(content, s);
+  const detail = serviceDetail(s);
   const about = aboutParagraphs(s);
   const facts = serviceFacts(content, s, { howLong: U.howLong, areas: W.areas, brands: W.brands });
   const included = listWithNotes(s, 'included');
+  const prices = priceFactors(s);
   const signs = listWithNotes(s, 'typicalJobs');
-  const expect = (Array.isArray((s.item.page as { expect?: unknown } | undefined)?.expect)
-    ? ((s.item.page as { expect: unknown[] }).expect)
-    : []
-  )
-    .map((v, i) => ({ text: typeof v === 'string' ? v.trim() : '', i }))
-    .filter((x) => x.text);
+  const expect = expectSteps(s);
   const areas = serviceList(s, 'areas');
+  const nearby = nearbyTownLinks(content, s.slug);
   const questions = serviceQuestions(content, s);
   const { reviews } = serviceProof(content, s);
   const related = relatedServices(content, s);
-  const review = reviews[0];
+  const [lead, ...rest] = reviews;
   // A related row shows the same numeral its service has on the home's ruled rows.
   const order = serviceRefs(content);
   const numeral = (index: number, item: Record<string, unknown>) => {
@@ -119,46 +131,81 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
   return (
     <>
       {work.length > 0 && (
-        <section className="rv bg-bg pb-4 pt-14 lg:pt-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        <section className="rv bg-bg pb-6 pt-14 lg:pt-[104px]">
+          <div className={WRAP}>
             <Cap />
-            <h2 className={H2_MD}>{U.ourWork}</h2>
-            <div className="mt-[26px]">
+            <h2 className={H2}>{U.ourWork}</h2>
+            <div className="mt-7">
               <WorkCarousel
                 photos={work.map((ph) => ({ url: ph.url, alt: headline }))}
-                frame={`shadow-brand-1 rounded-[6px] bg-bgSoft`}
-                aspect="aspect-[3/2] lg:aspect-[16/9]"
+                frame="rounded-[4px_4px_6px_6px] bg-bgSoft"
+                slide={(k) => {
+                  const ph = work[k];
+                  const box = 'shadow-brand-1 overflow-hidden rounded-[4px_4px_6px_6px] bg-bgSoft aspect-[3/2] lg:aspect-[16/8]';
+                  return (
+                    <figure className="m-0">
+                      {ph.before ? (
+                        <BeforeAfter
+                          before={{ url: ph.before.url, alt: headline }}
+                          after={{ url: ph.url, alt: headline }}
+                          sizes="(min-width: 1120px) 536px, 50vw"
+                          className={box}
+                        />
+                      ) : (
+                        <div className={`relative isolate ${box}`}>
+                          <CoverImage url={ph.url} alt={headline} sizes="(min-width: 1120px) 1072px, 100vw" />
+                        </div>
+                      )}
+                      {(ph.caption || ph.town) && (
+                        <figcaption className="mt-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[15px]">
+                          {ph.caption && <b className="font-bold text-ink"><E p={`${ph.path}.caption`}>{ph.caption}</E></b>}
+                          {ph.town && (
+                            <span className="flex items-center gap-2 font-bold text-inkSoft">
+                              <span className="h-[7px] w-[7px] shrink-0 bg-accent" aria-hidden="true" />
+                              {ph.town}
+                            </span>
+                          )}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                }}
               />
             </div>
           </div>
         </section>
       )}
 
-      {(about.length > 0 || facts.length > 0) && (
-        <section className="rv bg-bg py-14 lg:py-[88px]">
-          <div className={`mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:gap-14 ${about.length && facts.length ? 'lg:grid-cols-[1.6fr_1fr]' : ''}`}>
-            {about.length > 0 && (
+      {(detail || about.length > 0 || facts.length > 0) && (
+        <section className="rv bg-bg py-14 lg:py-[96px]">
+          <div className={`${WRAP} grid items-start gap-10 lg:gap-[72px] ${(detail || about.length) && facts.length ? 'lg:grid-cols-[1.5fr_1fr]' : ''}`}>
+            {(detail || about.length > 0) && (
               <div>
                 <Cap />
-                <h2 className={H2_LG}>
+                <h2 className={H2}>
                   {U.about} <E p={`services.items.${n}.t`}>{s.t}</E>
                 </h2>
+                {detail && (
+                  <p className="mt-[22px] max-w-[58ch] text-[clamp(17.5px,1.6vw,20px)] font-semibold leading-[1.6] text-ink">
+                    <E p={detail.path}>{detail.text}</E>
+                  </p>
+                )}
                 {about.map((p) => (
-                  <p key={p.path} className="mt-5 max-w-[62ch] text-[17px] leading-[1.7] text-ink">
+                  <p key={p.path} className="mt-4 max-w-[62ch] text-[16.5px] leading-[1.7] text-inkSoft">
                     <E p={p.path}>{p.text}</E>
                   </p>
                 ))}
               </div>
             )}
             {facts.length > 0 && (
-              <aside className="relative rounded-[6px] bg-bgSoft px-[22px] pb-[22px] pt-[26px] shadow-[inset_0_0_0_1px_var(--rule)] lg:mt-[22px] lg:px-8 lg:pb-7 lg:pt-8">
-                <span className="absolute bottom-8 left-0 top-8 w-1 bg-[color:var(--accent-2)]" aria-hidden="true" />
-                <h2 className="font-heading text-[21px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">{U.facts}</h2>
+              <aside className="relative rounded-[0_4px_6px_0] bg-bgSoft px-[26px] pb-7 pt-[26px] lg:mt-[22px] lg:px-8">
+                <span className="absolute inset-y-0 left-0 w-1 bg-[color:var(--accent-2)]" aria-hidden="true" />
+                <h2 className="font-heading text-[22px] font-extrabold leading-[1.1] tracking-[-0.02em] text-ink">{U.facts}</h2>
                 <dl className="mt-1">
-                  {facts.map((f, k) => (
-                    <div key={f.label} className={k ? 'mt-3.5 border-t border-rule pt-3.5' : 'mt-3.5'}>
-                      <dt className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-inkSoft">{f.label}</dt>
-                      <dd className="mt-1 font-heading text-[18px] font-extrabold leading-[1.3] tracking-[-0.01em] text-ink">
+                  {facts.map((f) => (
+                    <div key={f.label} className="mt-4 border-t border-rule pt-4">
+                      <dt className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-inkSoft">{f.label}</dt>
+                      <dd className="mt-1.5 font-heading text-[18px] font-extrabold leading-[1.3] tracking-[-0.01em] text-ink">
                         {f.values.map((v, j) => (
                           <span key={v.path}>{j > 0 && ', '}<E p={v.path}>{v.text}</E></span>
                         ))}
@@ -173,20 +220,18 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
       )}
 
       {included.length > 0 && (
-        <section className="rv bg-bgSoft py-14 lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        <section className="rv bg-bgSoft py-16 lg:py-[104px]">
+          <div className={WRAP}>
             <Cap />
-            <h2 className={H2_MD}>{W.included}</h2>
-            <ul className="rv-stagger mt-8 grid gap-3.5 sm:grid-cols-2">
+            <h2 className={H2}>{W.included}</h2>
+            <ul className="rv-stagger mt-10 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
               {included.map((x) => (
-                <li key={x.path} className="shadow-brand-1 flex items-start gap-3.5 rounded-[6px] border border-rule bg-bg p-5">
-                  <span className="grid h-[26px] w-[26px] shrink-0 place-items-center bg-accent text-accentFg" aria-hidden="true">
-                    <Check size={15} weight="bold" />
+                <li key={x.path} className="border-t-2 border-ink pb-7 pt-6">
+                  <span className="grid h-[30px] w-[30px] place-items-center rounded-[3px] bg-accent text-accentFg" aria-hidden="true">
+                    <Check size={16} weight="bold" />
                   </span>
-                  <span className="min-w-0">
-                    <b className="block text-[16px] font-semibold leading-[1.45] text-ink"><E p={x.path}>{x.text}</E></b>
-                    {x.note && <span className="mt-1 block text-[14.5px] leading-[1.55] text-inkSoft"><E p={x.notePath}>{x.note}</E></span>}
-                  </span>
+                  <b className="mt-4 block font-heading text-[21px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink"><E p={x.path}>{x.text}</E></b>
+                  {x.note && <span className="mt-2 block text-[15.5px] leading-[1.6] text-inkSoft"><E p={x.notePath}>{x.note}</E></span>}
                 </li>
               ))}
             </ul>
@@ -194,53 +239,70 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
         </section>
       )}
 
-      {/* What affects the price: the client's own answer to Q5, hidden when they gave none. */}
-      <ServicePriceFactors s={s} look={blockLook('bg-bg')} />
+      {/* What affects the price: the client's own answer to Q5, word for word; hidden when they gave none. */}
+      {prices.length > 0 && (
+        <section id="pricing" className="rv scroll-mt-20 bg-bg py-16 lg:py-[104px]">
+          <div className={`${WRAP} grid gap-9 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]`}>
+            <div>
+              <Cap />
+              <h2 className={H2}>{AREA_WORDS.priceFactors}</h2>
+            </div>
+            <ul className="border-t-2 border-ink">
+              {prices.map((x) => (
+                <li key={x.path} className="flex items-start gap-4 border-b border-rule py-[19px] text-[17px] font-bold leading-[1.5] text-ink">
+                  <span className="mt-[9px] h-[9px] w-[9px] shrink-0 bg-accent" aria-hidden="true" />
+                  <E p={x.path}>{x.text}</E>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {signs.length > 0 && (
-        <section className="rv bg-inkPanel2 py-14 text-onInk lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-            <Cap />
-            <h2 className={H2_MD_DARK}>{W.signs}</h2>
-            <ul className="mt-8 grid gap-3.5 sm:grid-cols-2">
+        <section className="rv bg-inkPanel2 py-16 text-onInk lg:py-[104px]">
+          <div className={`${WRAP} grid gap-9 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]`}>
+            <div>
+              <Cap tone="bg-[color:var(--accent-2)]" />
+              <h2 className="font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-onInk">{W.signs}</h2>
+              {brand.phoneHref && (
+                <a
+                  href={brand.phoneHref}
+                  className="mt-7 inline-flex items-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
+                  style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+                >
+                  <Phone size={20} weight="fill" aria-hidden="true" />
+                  <E p="brand.phone">{brand.phone}</E>
+                </a>
+              )}
+            </div>
+            <ul className="border-t border-ruleInk">
               {signs.map((x) => (
-                <li key={x.path} className="flex items-start gap-4 rounded-[6px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_4%,transparent)] p-5">
-                  {/* Roofing's square marker; its ring is squared to match. */}
-                  <span className="sign-ring mt-[7px] h-3 w-3 shrink-0 bg-accent text-accent after:!rounded-none" aria-hidden="true" />
+                <li key={x.path} className="flex items-start gap-[18px] border-b border-ruleInk py-[22px]">
+                  <span className="mt-2 h-2.5 w-2.5 shrink-0 bg-[color:var(--accent-2)]" aria-hidden="true" />
                   <span className="min-w-0">
-                    <b className="block text-[16px] font-semibold leading-[1.45] text-onInk"><E p={x.path}>{x.text}</E></b>
-                    {x.note && <span className="mt-1 block text-[14.5px] leading-[1.55] text-onInkSoft"><E p={x.notePath}>{x.note}</E></span>}
+                    <b className="block font-heading text-[21px] font-extrabold leading-[1.2] tracking-[-0.02em] text-onInk"><E p={x.path}>{x.text}</E></b>
+                    {x.note && <span className="mt-1.5 block text-[15.5px] leading-[1.6] text-onInkSoft"><E p={x.notePath}>{x.note}</E></span>}
                   </span>
                 </li>
               ))}
             </ul>
-            {brand.phoneHref && (
-              <a
-                href={brand.phoneHref}
-                className="mt-7 inline-flex items-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
-                style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
-              >
-                <Phone size={20} weight="fill" aria-hidden="true" />
-                <E p="brand.phone">{brand.phone}</E>
-              </a>
-            )}
           </div>
         </section>
       )}
 
       {expect.length > 0 && (
-        <section className="rv bg-bgSoft py-16 lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        <section className="rv bg-bg py-16 lg:py-[104px]">
+          <div className={WRAP}>
             <Cap />
-            <h2 className={H2_MD}>{W.expect}</h2>
-            <ol className="mt-7">
+            <h2 className={H2}>{W.expect}</h2>
+            <ol className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
               {expect.map((x, k) => (
-                <li key={x.i} className="relative pb-[26px] pl-[60px] text-[16.5px] leading-[1.55] text-ink last:pb-0">
-                  <span className="absolute left-0 top-[-6px] grid h-10 w-10 place-items-center rounded-[4px] bg-accent font-heading text-[17px] font-extrabold text-accentFg" aria-hidden="true">
+                <li key={x.path} className="flex items-start gap-[18px]">
+                  <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[4px] bg-inkPanel2 font-heading text-[24px] font-extrabold text-onInk" aria-hidden="true">
                     {k + 1}
                   </span>
-                  {k < expect.length - 1 && <span className="absolute bottom-0.5 left-[19px] top-[42px] w-0.5 bg-rule" aria-hidden="true" />}
-                  <E p={`services.items.${n}.page.expect.${x.i}`}>{x.text}</E>
+                  <span className="pt-1.5 text-[17px] font-semibold leading-[1.55] text-ink"><E p={x.path}>{x.text}</E></span>
                 </li>
               ))}
             </ol>
@@ -248,48 +310,58 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
         </section>
       )}
 
-      {areas.length > 0 && (
-        <section className="rv relative overflow-hidden border-t border-rule bg-bgSoft py-14 lg:py-[88px]">
-          {/* Pitched-roof watermark, bottom-right (the home coverage section's mark). */}
-          <svg viewBox="0 0 200 140" fill="currentColor" className="pointer-events-none absolute bottom-[-30px] right-[-60px] w-[520px] max-w-[48%] text-inkPanel2 opacity-[0.07]" aria-hidden="true">
-            <path d="M0 90L60 30l60 60V140H0zM110 90l45-42 45 42v50h-90z" />
-          </svg>
-          <div className="relative mx-auto max-w-[1120px] px-5 sm:px-6">
-            <div className="flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent">
-              <span className="accent-bar !h-[3px] !w-7 !rounded-[2px]" aria-hidden="true" />
-              {W.areasEyebrow}
-            </div>
-            <h2 className={`mt-4 ${H2_MD}`}>{W.areas}</h2>
-            <ul className="mt-8 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:mt-10 lg:grid-cols-4 lg:gap-x-9">
-              {areas.map((x) => (
-                <li key={x.i} className="flex min-w-0 items-center gap-2.5 border-b border-rule py-[13px] text-[15.5px] font-semibold leading-[1.2] text-ink transition-colors hover:text-accent">
-                  <span className="h-1.5 w-1.5 shrink-0 bg-accent" aria-hidden="true" />
-                  <E p={`services.items.${n}.areas.${x.i}`}>{x.text}</E>
-                </li>
-              ))}
-            </ul>
+      {(areas.length > 0 || nearby.length > 0) && (
+        <section className="rv border-t border-rule bg-bgSoft py-14 lg:py-[96px]">
+          <div className={`${WRAP} grid items-start gap-10 ${areas.length && nearby.length ? 'lg:grid-cols-[1fr_1.2fr] lg:gap-[72px]' : ''}`}>
+            {areas.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+                  <span className="h-[2px] w-[22px] bg-accent" aria-hidden="true" />
+                  {W.areasEyebrow}
+                </div>
+                <h2 className={`mt-4 ${H2}`}>{W.areas}</h2>
+                <ul className="mt-[26px] grid grid-cols-2 gap-x-6 border-t-2 border-ink">
+                  {areas.map((x) => (
+                    <li key={x.i} className="flex min-w-0 items-center gap-3 border-b border-rule py-[15px] text-[16px] font-bold leading-[1.2] text-ink">
+                      <span className="h-[7px] w-[7px] shrink-0 bg-accent" aria-hidden="true" />
+                      <E p={`services.items.${n}.areas.${x.i}`}>{x.text}</E>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {nearby.length > 0 && (
+              <div>
+                <h2 className="font-heading text-[clamp(24px,2.6vw,32px)] font-extrabold leading-[1.05] tracking-[-0.024em] text-ink">{AREA_WORDS.nearbyTowns(s.t)}</h2>
+                <ul className="mt-[26px] border-t-2 border-ink">
+                  {nearby.map((t) => (
+                    <li key={t.href}>
+                      <a href={t.href} className="group flex items-center justify-between gap-4 border-b border-rule px-0.5 py-[18px] font-heading text-[19px] font-extrabold leading-[1.25] tracking-[-0.01em] text-ink transition-colors hover:text-accent">
+                        {AREA_WORDS.inTown(s.t, t.town)}
+                        <ArrowRight size={18} weight="bold" className="shrink-0 text-accent transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      {/* {Service} in nearby towns: the town + service pages the site has, hidden until one exists. */}
-      <ServiceNearbyTowns content={content} s={s} look={blockLook('bg-bgSoft')} />
-
       {questions.length > 0 && (
-        <section id="questions" className="rv scroll-mt-20 bg-bg py-14 lg:py-[88px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-            <div className="max-w-[52ch]">
-              <Cap />
-              <h2 className={H2_MD}>{W.questions}</h2>
-            </div>
-            <div className="mt-10 grid gap-x-12 md:grid-cols-2">
+        <section id="questions" className="rv scroll-mt-20 bg-bg py-16 lg:py-[104px]">
+          <div className={WRAP}>
+            <Cap />
+            <h2 className={H2}>{W.questions}</h2>
+            <div className="mt-10 grid gap-x-14 border-t-2 border-ink md:grid-cols-2">
               {questions.map((f, k) => (
                 <details key={f.path} open={k === 0} className="group border-b border-rule">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-bold leading-[1.3] tracking-[-0.01em] text-ink transition-colors hover:text-accent group-open:text-accent [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-[22px] text-[17px] font-bold leading-[1.3] tracking-[-0.01em] text-ink transition-colors hover:text-accent group-open:text-accent [&::-webkit-details-marker]:hidden">
                     <E p={`${f.path}.q`}>{f.q}</E>
-                    <Plus size={17} weight="bold" className="shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
+                    <Plus size={18} weight="bold" className="shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
                   </summary>
-                  <p className="max-w-[46ch] pb-[22px] text-[15px] leading-[1.7] text-inkSoft">
+                  <p className="max-w-[50ch] pb-6 text-[15.5px] leading-[1.7] text-inkSoft">
                     <E p={`${f.path}.a`}>{f.a}</E>
                   </p>
                 </details>
@@ -299,23 +371,16 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
         </section>
       )}
 
-      {review && (
-        <section className="rv bg-bgSoft py-16 lg:py-[88px]">
-          <div className="mx-auto grid max-w-[1120px] items-stretch gap-[22px] px-5 sm:px-6">
-            {review && (
-              <figure className="max-w-[60ch] self-center border-l-[3px] border-accent py-1 pl-[26px]">
-                {review.stars && <div className="text-[14px] tracking-[2px] text-[color:var(--accent-2)] mb-3" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
-                <blockquote className="font-heading text-[clamp(19px,1.8vw,22px)] font-medium leading-[1.5] tracking-[-0.012em] text-ink">
-                  <E p={`${review.path}.q`}>{review.q}</E>
-                </blockquote>
-                {(review.a || review.r) && (
-                  <figcaption className="mt-3.5 text-[13.5px] font-semibold leading-[1.4] text-inkSoft">
-                    {review.a && <b className="text-ink"><E p={`${review.path}.a`}>{review.a}</E></b>}
-                    {review.a && review.r && ' · '}
-                    {review.r}
-                  </figcaption>
-                )}
-              </figure>
+      {lead && (
+        <section className="rv bg-bgSoft py-16 lg:py-[104px]">
+          <div className={WRAP}>
+            <Cap />
+            <h2 className={H2}>{W.reviews}</h2>
+            <div className="mt-10"><Quote r={lead} lead /></div>
+            {rest.length > 0 && (
+              <div className="mt-11 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+                {rest.map((r) => <Quote key={r.path} r={r} lead={false} />)}
+              </div>
             )}
           </div>
         </section>
@@ -323,47 +388,41 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
 
       {related.length > 0 && (
         <section className="rv bg-bg py-16 lg:py-[96px]">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+          <div className={WRAP}>
             <Cap />
-            <h2 className={H2_MD}>{W.related}</h2>
-            <ul className="rv-stagger mt-8 border-t border-rule">
+            <h2 className={H2}>{W.related}</h2>
+            <ul className="rv-stagger mt-8 border-t-2 border-ink">
               {related.map((r) => {
-                const d = typeof r.item.d === 'string' ? r.item.d.trim() : '';
+                const img = (r.item.image as { url?: string } | undefined)?.url;
                 return (
                   <li key={r.slug}>
                     <a
                       href={r.href!}
-                      className="group grid grid-cols-[56px_1fr] items-start gap-x-4 border-b border-rule px-1 py-[22px] transition-[background-color,padding] duration-300 [--rf-stroke:color-mix(in_srgb,var(--ink-soft)_70%,var(--bg))] hover:bg-bgSoft hover:[--rf-stroke:var(--accent)] md:grid-cols-[96px_1fr_1.25fr_40px] md:gap-6 md:px-3 md:py-[30px] md:hover:pl-5"
+                      className="group flex items-center gap-4 border-b border-rule py-[18px] transition-[background-color,padding] duration-300 [--rf-stroke:color-mix(in_srgb,var(--ink-soft)_70%,var(--bg))] hover:bg-bgSoft hover:[--rf-stroke:var(--accent)] sm:gap-6 md:hover:pl-3"
                     >
                       <span
-                        className="font-heading text-[32px] font-extrabold leading-[0.9] tracking-[-0.04em] text-transparent md:text-[44px]"
+                        className="w-12 shrink-0 font-heading text-[32px] font-extrabold leading-[0.9] tracking-[-0.04em] text-transparent sm:w-16 md:text-[44px]"
                         style={{ WebkitTextStrokeWidth: '1.5px', WebkitTextStrokeColor: 'var(--rf-stroke)', transition: '-webkit-text-stroke-color .3s' }}
                         aria-hidden="true"
                       >
                         {numeral(r.index, r.item)}
                       </span>
-                      <span className="min-w-0">
-                        <b className="block font-heading text-[21px] font-extrabold leading-[1.1] tracking-[-0.024em] text-ink md:text-[24px]">
+                      {img && (
+                        <span className="relative isolate hidden aspect-[4/3] w-[132px] shrink-0 overflow-hidden rounded-[4px] bg-bgSoft sm:block" aria-hidden="true">
+                          <CoverImage url={img} alt="" sizes="132px" />
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <b className="block font-heading text-[21px] font-extrabold leading-[1.1] tracking-[-0.024em] text-ink md:text-[22px]">
                           <E p={`services.items.${r.index}.t`}>{r.t}</E>
                         </b>
                         {r.tag && (
-                          <span className="mt-2 block text-[11.5px] font-bold uppercase tracking-[0.12em] text-accent">
+                          <span className="mt-2 block text-[11.5px] font-bold uppercase tracking-[0.14em] text-accent">
                             <E p={`services.items.${r.index}.tag`}>{r.tag}</E>
                           </span>
                         )}
                       </span>
-                      {d && (
-                        <span className="col-start-2 mt-2.5 block text-[15px] leading-[1.62] text-inkSoft md:col-start-auto md:mt-0 md:pt-1 md:text-[15.5px]">
-                          <E p={`services.items.${r.index}.d`}>{d}</E>
-                        </span>
-                      )}
-                      <svg
-                        className="hidden shrink-0 md:col-start-4 justify-self-end pt-2 text-[color:var(--rf-stroke)] transition-[color,transform] duration-300 group-hover:translate-x-1.5 md:block"
-                        width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
-                        aria-hidden="true"
-                      >
-                        <path d="M9 6l6 6-6 6" />
-                      </svg>
+                      <ArrowRight size={20} weight="bold" className="shrink-0 text-[color:var(--rf-stroke)] transition-[color,transform] duration-300 group-hover:translate-x-1.5" aria-hidden="true" />
                     </a>
                   </li>
                 );

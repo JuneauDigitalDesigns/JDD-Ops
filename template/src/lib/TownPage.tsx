@@ -74,6 +74,8 @@ export type TownBodyLook = {
   featuredReview?: boolean;
   /** "Working in {Town}" with its heading on the left and the notes on the right (HVAC, 2026-11-20). */
   splitNotes?: boolean;
+  /** Reviews as pull quotes ruled on the left, the first featured large (Roofing, 2026-11-21). */
+  quoteReviews?: boolean;
 };
 
 const WRAP = 'mx-auto max-w-[1120px] px-5 sm:px-6';
@@ -286,7 +288,32 @@ export function TownBody({
     </section>
   ) });
   const featured = Boolean(look.featuredReview) && reviews.length >= 3;
-  if (reviews.length) blocks.push({ key: 'reviews', node: (band) => (
+  /** A review as a pull quote: the words, then the name and its details. The first one leads. */
+  const quote = (r: (typeof reviews)[number], lead: boolean) => (
+    <figure key={r.path} className={`m-0 border-l-[3px] py-1 ${lead ? 'max-w-[860px] border-accent pl-[30px]' : 'border-rule pl-[26px]'}`}>
+      {r.stars && <div className={`tracking-[2px] text-[color:var(--star)] ${lead ? 'text-[15px]' : 'text-[14px]'}`} aria-hidden="true">{'★'.repeat(r.stars)}</div>}
+      <blockquote className={`mt-3 font-semibold text-ink ${lead ? 'text-[clamp(20px,2.2vw,28px)] leading-[1.42] tracking-[-0.01em]' : 'text-[18px] leading-[1.5]'}`}>
+        <E p={`${r.path}.q`}>{r.q}</E>
+      </blockquote>
+      <figcaption data-attribution className={`mt-4 text-[14px] ${look.muted}`}>
+        {r.a && <span className="block font-bold text-ink"><E p={`${r.path}.a`}>{r.a}</E></span>}
+        <ReviewDetails meta={r.meta} service={r.service} className={r.a ? 'mt-1 text-[13.5px]' : 'text-[13.5px]'} link={look.link} />
+      </figcaption>
+    </figure>
+  );
+  if (reviews.length && look.quoteReviews) blocks.push({ key: 'reviews', node: (band) => (
+    <section key="reviews" data-src="review" className={`rv ${band} py-14 lg:py-20`}>
+      <div className={WRAP}>
+        {look.cap}
+        <h2 className={look.h2}>{W.customersSay(town)}</h2>
+        <div className="mt-9">{quote(reviews[0], true)}</div>
+        {reviews.length > 1 && (
+          <div className="mt-11 grid gap-x-12 gap-y-8 sm:grid-cols-2">{reviews.slice(1).map((r) => quote(r, false))}</div>
+        )}
+      </div>
+    </section>
+  ) });
+  else if (reviews.length) blocks.push({ key: 'reviews', node: (band) => (
     <section key="reviews" data-src="review" className={`rv ${band} py-14 lg:py-20`}>
       <div className={WRAP}>
         {look.cap}

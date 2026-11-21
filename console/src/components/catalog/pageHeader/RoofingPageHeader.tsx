@@ -8,15 +8,16 @@
 // Copy is per-route: SiteContent.subpages[route].header, passed as `data` by wirePages.
 // Colours are palette tokens (bgSoft, rule, ink, ink-soft, accent, ink-panel-2).
 // ─────────────────────────────────────────────────────────────────────────────
-import type { PageHeaderContent } from '@/data/site';
+import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
+import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 
 export const meta = {
   id: 'roofing-page-header',
   category: 'pageHeader',
   label: 'Roofing / Page header',
-  consumes: ['subpages.*.header'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['subpages.*.header', 'images.hero.slides'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -24,50 +25,57 @@ export const meta = {
 export default function RoofingPageHeader({
   data,
   editPrefix,
+  content = CONTENT,
 }: {
   data: PageHeaderContent;
   editPrefix?: string;
+  content?: SiteContent;
 }) {
   const field = (name: string, value: string) =>
     editPrefix ? <E p={`${editPrefix}.${name}`}>{value}</E> : value;
+  // The photo is the second hero slide, as HvacPageHeader's (visual upgrade, 2026-11-21).
+  const slides = content.images?.hero?.slides ?? [];
+  const photo = slides[1] ?? slides[0];
 
   return (
-    <section id="page-header" className="relative overflow-hidden border-b border-rule bg-bgSoft">
-      {/* Pitched-roof watermark, bottom-right (same mark as the coverage section) */}
-      <svg
-        viewBox="0 0 200 140"
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-40px] right-[-60px] w-[440px] max-w-[46%] text-inkPanel2 opacity-[0.06]"
-        fill="currentColor"
-      >
-        <path d="M0 90L60 30l60 60V140H0zM110 90l45-42 45 42v50h-90z" />
-      </svg>
-
-      <div className="relative mx-auto max-w-[1120px] px-5 py-12 sm:px-6 lg:py-[72px]">
-        {data.eyebrow ? (
-          <p className="flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent">
-            <span className="accent-bar !h-[3px] !w-7 !rounded-[2px]" aria-hidden="true" />
-            {field('eyebrow', data.eyebrow)}
-          </p>
-        ) : null}
-        <h1 className="mt-4 max-w-[18ch] text-balance font-heading text-[clamp(36px,4.8vw,56px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
-          {field('title', data.title)}
-        </h1>
-        {data.sub ? (
-          <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.65] text-inkSoft">
-            {field('sub', data.sub)}
-          </p>
-        ) : null}
-        {data.cta ? (
-          <a
-            href={data.cta.href}
-            className="mt-7 inline-flex items-center rounded-[4px] bg-accent px-[22px] py-[14px] text-[16px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
-            style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
-          >
-            {data.cta.label}
-          </a>
-        ) : null}
+    <section id="page-header" className="relative isolate overflow-hidden border-b border-rule bg-bgSoft">
+      <div className="relative z-[1] mx-auto max-w-[1120px] px-5 py-14 sm:px-6 lg:py-[112px]">
+        <div className={photo ? 'lg:max-w-[50%] lg:pr-10' : ''}>
+          {data.eyebrow ? (
+            <p className="mb-5 flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+              <span className="h-[2px] w-[22px] bg-accent" aria-hidden="true" />
+              {field('eyebrow', data.eyebrow)}
+            </p>
+          ) : null}
+          <h1 className="max-w-[18ch] text-balance font-heading text-[clamp(52px,8vw,116px)] font-extrabold leading-[0.94] tracking-[-0.03em] text-ink">
+            {field('title', data.title)}
+          </h1>
+          {data.sub ? (
+            <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.65] text-inkSoft sm:text-[18px]">
+              {field('sub', data.sub)}
+            </p>
+          ) : null}
+          {data.cta ? (
+            <a
+              href={data.cta.href}
+              className="mt-7 inline-flex items-center rounded-[4px] bg-accent px-[22px] py-[14px] text-[16px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
+              style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+            >
+              {data.cta.label}
+            </a>
+          ) : null}
+        </div>
       </div>
+      {photo?.url && (
+        <div className="relative isolate h-[220px] overflow-hidden sm:h-[280px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[46%]">
+          <CoverImage url={photo.url} alt={photo.alt} sizes="(min-width: 1024px) 46vw, 100vw" priority />
+          <div
+            className="absolute inset-0 hidden lg:block"
+            aria-hidden="true"
+            style={{ background: 'linear-gradient(90deg, var(--bg-soft) 0%, color-mix(in srgb, var(--bg-soft) 35%, transparent) 22%, transparent 45%)' }}
+          />
+        </div>
+      )}
     </section>
   );
 }

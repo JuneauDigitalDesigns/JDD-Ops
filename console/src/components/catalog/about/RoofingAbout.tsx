@@ -9,13 +9,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
   id: 'roofing-about',
   category: 'about',
   label: 'Roofing / About',
-  consumes: ['about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -23,41 +24,51 @@ export const meta = {
 export default function RoofingAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions } = content;
   const ownerName = extensions.ownerName?.trim();
+  // The client's About photo (visual upgrade, 2026-11-21): Roofing never drew the slot before.
+  const feature = (content.images?.about?.feature ?? '').trim();
 
   return (
-    <section id="about" className="bg-bg py-16 lg:py-[88px]">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+    <section id="about" className="bg-bg py-16 lg:py-[120px]">
+      <div className={`mx-auto grid max-w-[1120px] items-start gap-12 px-5 sm:px-6 ${feature ? 'lg:grid-cols-[1.15fr_1fr] lg:gap-[72px]' : ''}`}>
         <div>
-          <h2 className="font-heading text-[clamp(32px,3.6vw,42px)] font-extrabold leading-[1.0] tracking-[-0.024em] text-ink">
+          <h2 className="max-w-[14ch] font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
             <E p="about.title">{about.title}</E>
           </h2>
-          <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.65] text-inkSoft">
+          <p className="mt-[22px] max-w-[54ch] text-[17px] leading-[1.65] text-inkSoft lg:text-[19px]">
             <E p="about.body">{about.body}</E>
           </p>
           {ownerName ? (
-            <p className="mt-5 text-[15px] font-semibold text-ink">
+            <p className="mt-5 text-[15.5px] font-bold text-ink">
               <E p="extensions.ownerName">{ownerName}</E>
-              <span className="font-normal text-inkSoft"> · Owner</span>
+              <span className="font-medium text-inkSoft"> · Owner</span>
             </p>
           ) : null}
+
+          {about.pillars.length > 0 && (
+            <ul className="rv-stagger mt-11 border-t-2 border-ink">
+              {about.pillars.map((p, i) => (
+                <li key={p.k} className="flex gap-[18px] border-b border-rule py-[22px]">
+                  <span className="mt-[9px] h-[9px] w-[9px] shrink-0 bg-accent" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h3 className="font-heading text-[21px] font-extrabold leading-[1.15] tracking-[-0.024em] text-ink lg:text-[22px]">
+                      <E p={`about.pillars.${i}.t`}>{p.t}</E>
+                    </h3>
+                    {p.d ? (
+                      <p className="mt-1.5 text-[15.5px] leading-[1.6] text-inkSoft">
+                        <E p={`about.pillars.${i}.d`}>{p.d}</E>
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
-        {about.pillars.length > 0 && (
-          <ul className="rv-stagger grid">
-            {about.pillars.map((p, i) => (
-              <li key={p.k} className="border-b border-rule py-5 first:pt-0">
-                <h3 className="flex items-center gap-3 font-heading text-[20px] font-extrabold tracking-[-0.024em] text-ink">
-                  <span className="h-[7px] w-[7px] shrink-0 bg-accent" aria-hidden="true" />
-                  <E p={`about.pillars.${i}.t`}>{p.t}</E>
-                </h3>
-                {p.d ? (
-                  <p className="mt-1.5 pl-[19px] text-[15px] leading-[1.6] text-inkSoft">
-                    <E p={`about.pillars.${i}.d`}>{p.d}</E>
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+        {feature && (
+          <div className="shadow-brand-3 relative isolate aspect-[4/5] w-full max-w-[480px] overflow-hidden rounded-[4px_4px_6px_6px] lg:justify-self-end">
+            <CoverImage url={feature} alt={`${content.brand.name} team`} sizes="(min-width: 1024px) 480px, 100vw" />
+          </div>
         )}
       </div>
     </section>
