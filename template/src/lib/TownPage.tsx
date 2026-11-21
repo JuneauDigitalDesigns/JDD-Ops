@@ -53,6 +53,9 @@ export type TownHeaderLook = {
   intro: string;
   phone: string;
   phoneStyle?: CSSProperties;
+  /** The town name's colour in the heading; the readable accent unless the trade's panel needs a
+   *  lighter one (Plumbing's light blue on navy, 2026-11-21). */
+  townTint?: string;
 };
 
 /** A trade's body look: the classes of its service page body. */
@@ -177,7 +180,7 @@ export function TownHeader({
           {page && (
             <>
               {page.service ? <E p={`services.items.${page.service.index}.t`}>{page.service.t}</E> : look.trade}
-              {' '}{W.in} <span className="text-accent">{town}</span>
+              {' '}{W.in} <span className={look.townTint ?? 'text-accent'}>{town}</span>
             </>
           )}
         </h1>

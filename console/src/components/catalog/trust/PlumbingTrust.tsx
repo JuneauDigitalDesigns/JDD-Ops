@@ -7,8 +7,11 @@
 // a phone). Ground is accent2's soft tint. Reads extensions.serviceArea; hidden when empty.
 // The headline and "24/7" show only when the client's own hours say 24/7 (lib/openAllHours.ts);
 // otherwise the heading is "Areas we serve" over the same lede and towns (Xander, 2026-11-14).
+// Visual upgrade (Xander, 2026-11-21): the heading at the site's section size, the chips in one
+// wrapping row on every width, and the phone under them as the way to ask about a town not listed.
 // Every colour is a palette token. Fixed design, no skin.
 // ─────────────────────────────────────────────────────────────────────────────
+import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { openAllHours } from '@/lib/openAllHours';
@@ -17,25 +20,26 @@ export const meta = {
   id: 'plumbing-trust',
   category: 'trust',
   label: 'Plumbing / Centred coverage',
-  consumes: ['extensions.serviceArea', 'extensions.hours'],
-  sharedDeps: ['@/lib/editable', '@/lib/openAllHours'],
+  consumes: ['extensions.serviceArea', 'extensions.hours', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/openAllHours'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-const HEADING = 'mt-3.5 font-heading text-[clamp(30px,3.4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink';
+const HEADING = 'mt-[18px] font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink';
 
 export default function PlumbingTrust({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
   if (!towns.length) return null;
   // Every plumbing site used to promise 24/7 here, whatever its hours.
   const allHours = openAllHours(content.extensions.hours);
+  const { brand } = content;
 
   return (
-    <section className="bg-[color:var(--accent-2-soft)] py-14 text-center lg:py-[88px]">
-      <div className="mx-auto max-w-[800px] px-5 sm:px-6">
-        <div className="flex items-center justify-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
+    <section className="bg-[color:var(--accent-2-soft)] py-16 text-center lg:py-[108px]">
+      <div className="mx-auto max-w-[920px] px-5 sm:px-6">
+        <div className="flex items-center justify-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+          <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
           Coverage
         </div>
         {allHours ? (
@@ -54,16 +58,22 @@ export default function PlumbingTrust({ content = CONTENT }: { content?: SiteCon
         <p className="mx-auto mt-[18px] max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
           Not on the list? Call. We&apos;ll tell you straight whether we can get to you.
         </p>
-        <div className="mt-[34px] grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-[10px]">
+        <div className="mt-9 flex flex-wrap justify-center gap-2.5">
           {towns.map((town, i) => (
             <span
               key={town}
-              className="shadow-brand-1 flex items-center justify-center rounded-full border border-rule bg-bg px-3 py-[10px] text-[14px] font-bold text-ink transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-[color:var(--accent-2)] hover:bg-[color:color-mix(in_srgb,var(--accent-2)_10%,var(--bg))] sm:px-[15px] sm:text-[15px]"
+              className="flex items-center justify-center rounded-full border border-rule bg-bg px-[18px] py-2.5 text-[15px] font-bold text-ink transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-[color:var(--accent-2)] hover:bg-[color:color-mix(in_srgb,var(--accent-2)_10%,var(--bg))]"
             >
               <E p={`extensions.serviceArea.${i}`}>{town}</E>
             </span>
           ))}
         </div>
+        {brand.phoneHref && brand.phone && (
+          <a href={brand.phoneHref} className="mt-[30px] inline-flex items-center gap-[9px] font-heading text-[24px] font-extrabold tracking-[-0.02em] text-accent transition-opacity hover:opacity-80">
+            <Phone size={20} weight="fill" aria-hidden="true" />
+            <E p="brand.phone">{brand.phone}</E>
+          </a>
+        )}
       </div>
     </section>
   );

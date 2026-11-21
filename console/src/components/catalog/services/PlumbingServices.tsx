@@ -13,9 +13,15 @@
 // with "Details" and an arrow at the card's foot; a section-only service is a plain card, linked
 // from nowhere. Every card carries id="<slug>". Edit paths use the ORIGINAL services.items index,
 // so a blank item ahead of a filled one can't send an edit to the wrong service.
+//
+// Visual upgrade (Xander, 2026-11-21, his answer Q1): a card whose service has its own photo
+// (services.items[i].image) leads with it, the tag as a pill on the photo and the round badge on the
+// photo's lower edge. A service with no photo keeps the badge in the card body and the tag in the
+// corner, as before: no empty frame and no stand-in picture.
 // ─────────────────────────────────────────────────────────────────────────────
 import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { CoverImage } from '@/lib/CoverImage';
 import { E, Ico } from '@/lib/editable';
 import { serviceIcon } from '@/lib/icons';
 import { serviceRefs } from '@/lib/serviceLinks';
@@ -25,7 +31,7 @@ export const meta = {
   category: 'services',
   label: 'Plumbing / Circular-badge services',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -36,16 +42,16 @@ export default function PlumbingServices({ content = CONTENT }: { content?: Site
   if (!refs.length) return null;
 
   return (
-    <section className="bg-bg py-16 lg:py-[92px]">
+    <section className="bg-bg py-16 lg:py-[112px]">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="mx-auto max-w-[56ch] text-center">
           {services.eyebrow && (
-            <div className="flex items-center justify-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-              <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
+            <div className="flex items-center justify-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+              <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
               <E p="services.eyebrow">{services.eyebrow}</E>
             </div>
           )}
-          <h2 className="mt-4 font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.02em] text-ink lg:text-[46px]">
+          <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink">
             <E p="services.title">{services.title}</E>
           </h2>
           <p className="mx-auto mt-3.5 max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
@@ -53,27 +59,52 @@ export default function PlumbingServices({ content = CONTENT }: { content?: Site
           </p>
         </div>
 
-        <div className="rv-stagger mt-8 grid gap-4 sm:grid-cols-2 lg:mt-11 lg:grid-cols-3 lg:gap-[22px]">
+        <div className="rv-stagger mt-9 grid gap-5 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-6">
           {refs.map((ref) => {
             const i = ref.index;
             const item = services.items[i];
             const Card = ref.href ? 'a' : 'div';
+            const photo = (item.image as { url?: string } | undefined)?.url?.trim();
+            const badge = (
+              <Ico p={`services.items.${i}.icon`} icon={serviceIcon(item.icon, item.tag)} size={24} />
+            );
             return (
               <Card
                 key={ref.slug}
                 id={ref.slug}
                 {...(ref.href ? { href: ref.href } : {})}
-                className="group scroll-mt-24 hover-lift shadow-brand-1 relative flex flex-col rounded-[20px] border border-rule bg-bg p-6 hover:shadow-[0_4px_10px_rgba(16,33,46,0.09),0_26px_50px_-16px_rgba(16,33,46,0.3)] lg:p-7"
+                className={`group scroll-mt-24 hover-lift shadow-brand-1 relative flex flex-col overflow-hidden rounded-[20px] border border-rule bg-bg hover:shadow-[0_4px_10px_rgba(16,33,46,0.09),0_26px_50px_-16px_rgba(16,33,46,0.3)] ${photo ? '' : 'p-6 lg:px-[26px] lg:pb-6 lg:pt-7'}`}
               >
-                {item.tag && (
-                  <span className="absolute right-[22px] top-[22px] rounded-full bg-bgSoft px-[11px] py-[6px] text-[11px] font-bold uppercase leading-none tracking-[0.09em] text-accent">
-                    <E p={`services.items.${i}.tag`}>{item.tag}</E>
+                {photo ? (
+                  <span className="relative isolate block aspect-[16/10] overflow-hidden bg-bgSoft">
+                    <CoverImage url={photo} alt="" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+                    {item.tag && (
+                      <span className="absolute right-3.5 top-3.5 z-[1] rounded-full bg-[color:color-mix(in_srgb,var(--bg)_92%,transparent)] px-3 py-1.5 text-[11px] font-extrabold uppercase leading-none tracking-[0.12em] text-accent">
+                        <E p={`services.items.${i}.tag`}>{item.tag}</E>
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  item.tag && (
+                    <span className="absolute right-[22px] top-[22px] rounded-full bg-[color:var(--accent-2-soft)] px-3 py-1.5 text-[11px] font-extrabold uppercase leading-none tracking-[0.12em] text-accent">
+                      <E p={`services.items.${i}.tag`}>{item.tag}</E>
+                    </span>
+                  )
+                )}
+                <span className={photo ? 'relative flex flex-1 flex-col px-6 pb-6 pt-10 lg:px-[26px]' : 'contents'}>
+                {photo ? (
+                  <span
+                    className="absolute left-[22px] top-[-28px] grid h-14 w-14 place-items-center rounded-full bg-bg text-accent transition-[background-color,color,transform] duration-300 group-hover:scale-[1.06] group-hover:bg-accent group-hover:text-accentFg"
+                    style={{ boxShadow: '0 10px 22px -12px color-mix(in srgb, var(--ink-panel) 50%, transparent)' }}
+                  >
+                    {badge}
+                  </span>
+                ) : (
+                  <span className="mb-5 grid h-14 w-14 place-items-center rounded-full bg-[color:var(--accent-2-soft)] text-accent transition-[background-color,color,transform] duration-300 group-hover:scale-[1.06] group-hover:bg-accent group-hover:text-accentFg">
+                    {badge}
                   </span>
                 )}
-                <span className="mb-[18px] grid h-14 w-14 place-items-center rounded-full bg-[color:var(--accent-2-soft)] text-accent transition-[background-color,color,transform] duration-300 group-hover:scale-[1.06] group-hover:bg-accent group-hover:text-accentFg">
-                  <Ico p={`services.items.${i}.icon`} icon={serviceIcon(item.icon, item.tag)} size={24} />
-                </span>
-                <h3 className="pr-[10px] font-heading text-[21px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">
+                <h3 className="pr-[10px] font-heading text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">
                   <E p={`services.items.${i}.t`}>{item.t}</E>
                 </h3>
                 {item.d?.trim() && (
@@ -87,6 +118,7 @@ export default function PlumbingServices({ content = CONTENT }: { content?: Site
                     <ArrowRight size={16} weight="bold" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-[3px]" />
                   </span>
                 )}
+                </span>
               </Card>
             );
           })}

@@ -5,16 +5,21 @@
 // intake supplied one on the left; the pillars on the right as 20px cards, each with a short
 // accent-bar, that lift on hover and arrive in a scroll stagger. No invented copy.
 // Every colour is a palette token. Fixed design, no skin.
+//
+// Visual upgrade (Xander, 2026-11-21, canvas "Plumbing template visual upgrade"): the story and the
+// owner beside the client's About photo (images.about.feature), the pillars as cards in a row
+// below. No photo given: no frame, and the story and pillars sit side by side as before.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
+import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 
 export const meta = {
   id: 'plumbing-about',
   category: 'about',
   label: 'Plumbing / About',
-  consumes: ['about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -22,15 +27,16 @@ export const meta = {
 export default function PlumbingAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions } = content;
   const ownerName = extensions.ownerName?.trim();
+  const feature = (content.images?.about?.feature ?? '').trim();
 
   return (
-    <section className="bg-bg py-16 lg:py-[92px]">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+    <section className="bg-bg py-16 lg:py-[112px]">
+      <div className={`mx-auto grid max-w-[1120px] gap-10 px-5 sm:px-6 lg:gap-x-[72px] ${feature ? 'items-center lg:grid-cols-[1.15fr_1fr] lg:gap-y-14' : 'items-start lg:grid-cols-[1.05fr_0.95fr] lg:gap-y-10'}`}>
         <div>
-          <h2 className="font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.02em] text-ink lg:text-[46px]">
+          <h2 className="max-w-[15ch] font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink">
             <E p="about.title">{about.title}</E>
           </h2>
-          <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.65] text-inkSoft">
+          <p className="mt-5 max-w-[54ch] text-[clamp(17px,1.5vw,19.5px)] leading-[1.65] text-inkSoft">
             <E p="about.body">{about.body}</E>
           </p>
           {ownerName ? (
@@ -41,8 +47,14 @@ export default function PlumbingAbout({ content = CONTENT }: { content?: SiteCon
           ) : null}
         </div>
 
+        {feature && (
+          <div className="shadow-brand-3 relative isolate aspect-[4/5] w-full max-w-[460px] overflow-hidden rounded-[20px] lg:justify-self-end">
+            <CoverImage url={feature} alt={`${content.brand.name} team`} sizes="(min-width: 1024px) 460px, 100vw" />
+          </div>
+        )}
+
         {about.pillars.length > 0 && (
-          <ul className="rv-stagger grid gap-3.5">
+          <ul className={`rv-stagger grid gap-3.5 ${feature ? 'sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4 lg:gap-5' : ''}`}>
             {about.pillars.map((p, i) => (
               <li
                 key={p.k}

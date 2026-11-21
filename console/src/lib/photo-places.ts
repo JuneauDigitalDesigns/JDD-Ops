@@ -41,13 +41,13 @@ export const PLACE_PATH: Record<PhotoPlaceId, string> = {
 /** The catalog sections that show each place's photo, by component name. Kept equal to the
  *  components' own `consumes` by the test. Service photos have no entry: service pages show them. */
 export const SECTIONS_SHOWING: Record<Exclude<PhotoPlaceId, 'services'>, readonly string[]> = {
-  hero: ['DetailHero', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'PlumbingHero', 'RoofingFinalCta', 'RoofingHero', 'RoofingPageHeader', 'WashHero', 'WashPageHeader'],
+  hero: ['DetailHero', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'PlumbingHero', 'PlumbingPageHeader', 'RoofingFinalCta', 'RoofingHero', 'RoofingPageHeader', 'WashHero', 'WashPageHeader'],
   // Since 2026-11-19 the navs show the monogram (images.nav.logoImage) and the footers the wordmark
   // (images.footer.logoImage, place 'logo'). A footer with no wordmark shows the monogram beside
   // the name, so the footers read the monogram too (Xander's fallbacks).
   monogram: ['DetailFooter', 'DetailNav', 'FooterColumns', 'HvacFooter', 'HvacNav', 'LawnFooter', 'LawnNav', 'NavEmergencyBar', 'NavMinimal', 'PlumbingFooter', 'PlumbingNav', 'RoofingFooter', 'RoofingNav', 'WashFooter', 'WashNav'],
   logo: ['DetailFooter', 'FooterColumns', 'HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'WashFooter'],
-  about: ['AboutFeature', 'HvacAbout', 'RoofingAbout', 'WashAbout'],
+  about: ['AboutFeature', 'HvacAbout', 'PlumbingAbout', 'RoofingAbout', 'WashAbout'],
   reviews: ['DetailReviews', 'LawnReviews', 'TestimonialsGrid'],
 };
 

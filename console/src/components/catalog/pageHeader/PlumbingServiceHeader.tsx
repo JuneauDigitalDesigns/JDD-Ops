@@ -24,13 +24,14 @@ import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
+import { priceFactors } from '@/lib/townLinks';
 
 export const meta = {
   id: 'plumbing-service-header',
   category: 'pageHeader',
   label: 'Plumbing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -49,25 +50,27 @@ export default function PlumbingServiceHeader({ content = CONTENT, serviceSlug }
   const U = SERVICE_UPGRADE_WORDS;
   const price = servicePrice(s);
   const hasQuestions = serviceQuestions(content, s).length > 0;
+  // "Pricing" (approved 2026-11-10) only when "What affects the price" (id="pricing") is drawn below.
+  const hasPricing = priceFactors(s).length > 0;
   const jump = 'border-b pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-accent hover:text-[color:var(--accent-2)]';
 
   // Upfront pricing (Xander 2026-11-11): the price the client gave, in view from the start, as the
   // Plumbing price card (accent into the dark panel). No price given: no card, and nothing about
   // price anywhere on the page. Rendered in exactly one place, chosen by whether there is a photo.
+  // Since the 2026-11-21 upgrade it is a flat navy card (no accent-to-navy wash).
   const priceCard = price ? (
     <aside
-      className={`relative overflow-hidden rounded-[20px] p-7 text-onInk ${
+      className={`relative overflow-hidden rounded-[20px] border p-7 text-onInk backdrop-blur-[6px] ${
         photo
           ? 'z-10 mx-5 mb-10 sm:mx-6 sm:max-w-[340px] lg:col-start-2 lg:row-start-1 lg:m-10 lg:w-[280px] lg:self-end lg:justify-self-start'
           : 'mt-8 sm:max-w-[340px] lg:mt-0 lg:max-w-none'
       }`}
       style={{
-        background: 'linear-gradient(135deg, var(--accent), var(--ink-panel-2))',
-        boxShadow:
-          'inset 0 0 0 1px color-mix(in srgb, var(--on-ink) 14%, transparent), 0 10px 24px color-mix(in srgb, var(--ink-panel) 14%, transparent), 0 40px 70px -30px color-mix(in srgb, var(--ink-panel) 50%, transparent)',
+        background: 'color-mix(in srgb, var(--ink-panel) 80%, transparent)',
+        borderColor: 'color-mix(in srgb, var(--on-ink) 14%, transparent)',
+        boxShadow: '0 40px 70px -30px color-mix(in srgb, var(--ink-panel) 50%, transparent)',
       }}
     >
-      <span className="accent-bar absolute inset-x-0 top-0 !h-1 !w-auto !rounded-none" aria-hidden="true" />
       <span className="block text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">{U.startingAt}</span>
       <b className="mt-2 block font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] lg:text-[50px]">
         <E p={`services.items.${s.index}.priceFrom`}>{price}</E>
@@ -142,15 +145,22 @@ export default function PlumbingServiceHeader({ content = CONTENT, serviceSlug }
               </a>
             </div>
 
-            {hasQuestions && (
+            {(hasPricing || hasQuestions) && (
               <ul
                 aria-label="On this page"
                 className="mt-[26px] flex max-w-[50ch] flex-wrap gap-x-[22px] gap-y-2 border-t pt-5"
                 style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 16%, transparent)' }}
               >
-                <li>
-                  <a href="#questions" className={jump} style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 30%, transparent)' }}>{W.questions}</a>
-                </li>
+                {hasPricing && (
+                  <li>
+                    <a href="#pricing" className={jump} style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 30%, transparent)' }}>{W.pricing}</a>
+                  </li>
+                )}
+                {hasQuestions && (
+                  <li>
+                    <a href="#questions" className={jump} style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 30%, transparent)' }}>{W.questions}</a>
+                  </li>
+                )}
               </ul>
             )}
           </div>

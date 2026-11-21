@@ -6,7 +6,9 @@
 //      band, 2.2 to 2.9:1. Now --accent-on-ink (@jdd/ui v1.7.0).
 //   2. HVAC Northstar button label 4.15:1: the accent moved to #C84B1A (color-presets.test.mjs).
 //   3. Plumbing final CTA: the band's top stop was 92% accent plus a 16% off-white glow; the emphasis,
-//      eyebrow and body text measured 2.4 to 3.2:1.
+//      eyebrow and body text measured 2.4 to 3.2:1. Since the visual upgrade (Xander, 2026-11-21:
+//      "flat Plumbing blue") the band is the plain accent with no glow, so its text is built from
+//      --accent-fg, which the palette keeps readable on any accent.
 //   4. Lawn hero: the selected frequency's "Mar to Oct" (3.7 to 4.0:1) and the "Plan:" chip (4.3:1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,19 +37,21 @@ test('1. HVAC emphasis on the dark bands uses --accent-on-ink, which clears AA t
   }
 });
 
-test('3. Plumbing final CTA band: darker stops and a fainter glow, legible for every plumbing preset', () => {
+test('3. Plumbing final CTA band: flat accent, every line on it legible for every plumbing preset', () => {
   const s = src('finalCta/PlumbingFinalCta.tsx');
-  assert.match(s, /color-mix\(in srgb, var\(--on-ink\) 4%, transparent\)/);
-  assert.match(s, /linear-gradient\(135deg, color-mix\(in srgb, var\(--accent\) 46%, var\(--ink-panel\)\), color-mix\(in srgb, var\(--accent\) 26%, var\(--ink-panel\)\)\)/);
-  assert.doesNotMatch(s, /var\(--accent\) 92%/);
+  assert.match(s, /className="bg-accent py-16 text-accentFg/);
+  assert.doesNotMatch(s, /gradient\(/, 'no glow and no wash');
+  assert.match(s, /const SOFT = 'text-\[color:color-mix\(in_srgb,var\(--accent-fg\)_88%,var\(--accent\)\)\]'/);
+  assert.match(s, /const EMPH = 'text-\[color:color-mix\(in_srgb,var\(--accent-2\)_25%,var\(--accent-fg\)\)\]'/);
   for (const p of presetsForTemplate('plumbing')) {
     const v = varsFor(p.palette);
-    const top = cssMix(p.palette.accent, 46, v['--ink-panel']);
-    const lit = cssMix(v['--on-ink'], 4, top); // the glow at full strength over the lightest stop
-    const soft = cssMix(v['--on-ink'], 70, lit); // text-onInkSoft
-    assert.ok(contrast(v['--on-ink'], lit) >= AA, `${p.id} on-ink`);
-    assert.ok(contrast(soft, lit) >= AA, `${p.id} on-ink-soft ${contrast(soft, lit).toFixed(2)}`);
-    assert.ok(contrast(p.palette.accent2, lit) >= AA, `${p.id} accent2 eyebrow ${contrast(p.palette.accent2, lit).toFixed(2)}`);
+    const band = p.palette.accent;
+    const fg = v['--accent-fg'];
+    const soft = cssMix(fg, 88, band); // the eyebrow and the body
+    const emph = cssMix(p.palette.accent2, 25, fg); // the emphasis and the checks
+    assert.ok(contrast(fg, band) >= AA, `${p.id} headline ${contrast(fg, band).toFixed(2)}`);
+    assert.ok(contrast(soft, band) >= AA, `${p.id} body ${contrast(soft, band).toFixed(2)}`);
+    assert.ok(contrast(emph, band) >= AA, `${p.id} emphasis ${contrast(emph, band).toFixed(2)}`);
   }
 });
 

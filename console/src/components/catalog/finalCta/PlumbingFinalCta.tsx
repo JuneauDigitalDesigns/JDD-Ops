@@ -5,9 +5,14 @@
 // white LeadForm card right; stacked on a phone): eyebrow on its accent-bar, the headline with its
 // emphasis in the editable accent2 light blue, the sub, the ✓ reducers, then the capture card.
 //
-// Colours: every one is a palette token. The band is built from --accent (a lighter mix at the
-// top-left into a mix with --ink-panel at the bottom-right, under a soft white highlight), so a
-// client's own accent re-tints it; light text is on-ink, emphasis and checks are accent2.
+// Visual upgrade (Xander, 2026-11-21, his answer Q3): the band is flat Plumbing blue, the client's
+// own --accent, with no glow and no gradient wash (RULE-templates-no-forced-graphics.md). The
+// reassurances are pills.
+//
+// Colours: every one is a palette token. Text sits on the accent, so it is built from --accent-fg
+// (palette.ts keeps it readable on any accent a client picks): the headline is accent-fg, the body
+// and eyebrow a touch of accent into it, the emphasis and checks a little accent2 into it. On the
+// Plumbing blue each measures 4.5:1 or better.
 // Fixed design, no skin.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CheckCircle } from '@phosphor-icons/react';
@@ -18,7 +23,11 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
-/** Headline with an optional emphasis phrase in the editable accent2, matching `.pl-cta h2 .em`. */
+/** On the accent band: the body and eyebrow, and the emphasis (accent2 into the readable foreground). */
+const SOFT = 'text-[color:color-mix(in_srgb,var(--accent-fg)_88%,var(--accent))]';
+const EMPH = 'text-[color:color-mix(in_srgb,var(--accent-2)_25%,var(--accent-fg))]';
+
+/** Headline with an optional emphasis phrase in the light blue, matching `.pl-cta h2 .em`. */
 function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null }) {
   if (!emphasis) return <>{text}</>;
   const i = text.indexOf(emphasis);
@@ -26,7 +35,7 @@ function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null
   return (
     <>
       {text.slice(0, i)}
-      <span className="text-[color:var(--accent-2)]">{emphasis}</span>
+      <span className={EMPH}>{emphasis}</span>
       {text.slice(i + emphasis.length)}
     </>
   );
@@ -59,34 +68,31 @@ export default function PlumbingFinalCta({
     // id="cta": the target of the service page's "Ask for a quote" (PlumbingServiceDetail), as on HvacFinalCta.
     <section
       id="cta"
-      className="relative isolate overflow-hidden py-16 text-onInk lg:py-24"
-      style={{
-        background:
-          // Deeper than the approved mockup's 92%-accent top stop and 16% glow, which put the eyebrow,
-          // emphasis and body text at 2.4 to 3.2:1 (measured 2026-11-15, colour presets D6).
-          'radial-gradient(900px 340px at 12% -20%, color-mix(in srgb, var(--on-ink) 4%, transparent), transparent 62%),' +
-          'linear-gradient(135deg, color-mix(in srgb, var(--accent) 46%, var(--ink-panel)), color-mix(in srgb, var(--accent) 26%, var(--ink-panel)))',
-      }}
+      className="bg-accent py-16 text-accentFg lg:py-[112px]"
     >
-      <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
+      <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <div>
           {finalCta.eyebrow && (
-            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-              <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
+            <div className={`flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] ${SOFT}`}>
+              <span className="h-[2px] w-[22px] rounded-full bg-current" aria-hidden="true" />
               <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
             </div>
           )}
-          <h2 className="mt-3.5 font-heading text-[clamp(32px,3.8vw,48px)] font-extrabold leading-[1.02] tracking-[-0.02em] text-onInk">
+          <h2 className="mt-[18px] text-balance font-heading text-[clamp(38px,5vw,66px)] font-extrabold leading-[1.0] tracking-[-0.022em] text-accentFg">
             <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
           </h2>
-          <p className="mt-3.5 max-w-[46ch] text-[17px] leading-[1.65] text-onInkSoft">
+          <p className={`mt-5 max-w-[46ch] text-[17px] leading-[1.65] sm:text-[18px] ${SOFT}`}>
             <E p="finalCta.sub">{finalCta.sub}</E>
           </p>
           {finalCta.frictionReducers.length > 0 && (
-            <div className="mt-[22px] flex flex-wrap gap-x-5 gap-y-[10px]">
+            <div className="mt-7 flex flex-wrap gap-2.5">
               {finalCta.frictionReducers.map((f, i) => (
-                <span key={f} className="flex items-center gap-2 text-[14.5px] font-semibold text-onInk">
-                  <CheckCircle size={18} weight="fill" className="shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" />
+                <span
+                  key={f}
+                  className="flex items-center gap-2 rounded-full px-[15px] py-[9px] text-[14px] font-bold text-accentFg"
+                  style={{ background: 'color-mix(in srgb, var(--accent-fg) 12%, transparent)' }}
+                >
+                  <CheckCircle size={18} weight="fill" className={`shrink-0 ${EMPH}`} aria-hidden="true" />
                   <E p={`finalCta.frictionReducers.${i}`}>{f}</E>
                 </span>
               ))}
@@ -96,12 +102,9 @@ export default function PlumbingFinalCta({
 
         <div
           className="rounded-[20px] bg-bg p-6 text-ink sm:p-7"
-          style={{
-            boxShadow:
-              '0 4px 10px color-mix(in srgb, var(--ink-panel) 12%, transparent), 0 30px 60px -24px color-mix(in srgb, var(--ink-panel) 60%, transparent)',
-          }}
+          style={{ boxShadow: '0 40px 80px -40px color-mix(in srgb, var(--ink-panel) 70%, transparent)' }}
         >
-          <h3 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
+          <h3 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-ink">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
           <p className="mt-1.5 text-[14px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
