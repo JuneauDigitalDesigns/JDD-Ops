@@ -20,6 +20,9 @@
 // card does not fade in: a form should be usable the moment it is seen.
 // Colours: every one is a palette token (ink-panel-2, on-ink, accent, accent-2), plus the fixed
 // --live semantic for the green dot. Shadow alphas are mixes of ink-panel. Fixed design, no skin.
+//
+// Visual upgrade (Xander, 2026-11-21, canvas "Plumbing template visual upgrade"): the headline and
+// sub set larger, the reducer pills outlined. The form, its fields and its words are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -83,23 +86,23 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
             Taking calls now
           </span>
 
-          <h1 className="mt-[22px] font-heading text-[40px] font-extrabold leading-none tracking-[-0.02em] text-onInk sm:text-[clamp(42px,5.2vw,64px)]">
+          <h1 className="mt-6 text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </h1>
 
           {hero.sub && (
-            <p className="mt-[18px] max-w-[44ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]">
+            <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[clamp(17px,1.4vw,19.5px)]">
               <E p="hero.sub">{hero.sub}</E>
             </p>
           )}
 
           {hero.frictionReducers.length > 0 && (
-            <div className="hero-rise mt-6 flex flex-wrap gap-[9px]">
+            <div className="hero-rise mt-[30px] flex flex-wrap gap-2">
               {hero.frictionReducers.map((f, i) => (
                 <span
                   key={f}
-                  className="flex items-center gap-[7px] rounded-full px-[14px] py-[7px] text-[13.5px] font-semibold leading-[1.2] text-onInkSoft"
-                  style={{ background: 'color-mix(in srgb, var(--on-ink) 8%, transparent)' }}
+                  className="flex items-center gap-[7px] rounded-full border px-[14px] py-2 text-[13.5px] font-bold leading-[1.2] text-onInk"
+                  style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 18%, transparent)' }}
                 >
                   <E p={`hero.frictionReducers.${i}`}>{f}</E>
                 </span>

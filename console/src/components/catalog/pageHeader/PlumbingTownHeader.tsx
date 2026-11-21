@@ -50,6 +50,8 @@ const LOOK: TownHeaderLook = {
   intro: 'mt-[18px] max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]',
   phone: 'inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-accent px-[26px] py-[14px] font-heading text-[20px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:w-auto',
   phoneStyle: { boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' },
+  // The town in the light blue, as the service header's city: the accent reads dim on navy (2026-11-21).
+  townTint: 'text-[color:var(--accent-2)]',
 };
 
 export default function PlumbingTownHeader({

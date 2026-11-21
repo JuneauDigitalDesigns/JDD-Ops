@@ -33,10 +33,11 @@ export default function PlumbingStats({ content = CONTENT }: { content?: SiteCon
               i >= 2 ? 'border-t border-rule sm:border-t-0' : ''
             } ${i === 0 ? '' : 'sm:border-l sm:border-rule sm:pl-[30px]'}`}
           >
-            <div className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.02em] text-accent tabular-nums sm:text-[44px]">
+            {/* One line per figure (visual upgrade, 2026-11-21): "Same Day" no longer breaks. */}
+            <div className="whitespace-nowrap font-heading text-[30px] font-extrabold leading-none tracking-[-0.03em] text-accent tabular-nums sm:text-[clamp(32px,3.2vw,44px)]">
               <E p={`about.stats.${i}.n`}>{s.n}</E>
             </div>
-            <div className="mt-[7px] text-[13.5px] font-semibold leading-[1.35] text-inkSoft">
+            <div className="mt-2.5 text-[14px] font-semibold leading-[1.35] text-inkSoft sm:text-[14.5px]">
               <E p={`about.stats.${i}.l`}>{s.l}</E>
             </div>
           </div>
