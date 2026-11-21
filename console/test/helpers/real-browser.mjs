@@ -94,6 +94,36 @@ async function connect(wsUrl) {
   return { send, evaluate, close: () => ws.close() };
 }
 
+/**
+ * Ask a child process to exit and wait until it has.
+ *
+ * A process can be on its way out when this is called: its exitCode is still null, but Windows
+ * answers kill() on an exiting process with EPERM, and a gone one is ESRCH. Either means it is
+ * stopping or stopped, not an error (call-bar.test.mjs failed with `kill EPERM` under full-suite
+ * load, every assertion passed). Then wait for its exit, which may already have been reported, for
+ * at most `grace` ms. Any other kill error is still thrown. test/real-browser-stop.test.mjs.
+ */
+export async function stopProcess(proc, { grace = 5_000 } = {}) {
+  if (proc.exitCode !== null || proc.signalCode !== null) return;
+  const exited = new Promise((r) => proc.once('exit', r));
+  const kill = (signal) => {
+    try {
+      proc.kill(signal);
+      return true;
+    } catch (e) {
+      if (e?.code === 'EPERM' || e?.code === 'ESRCH') return false;
+      throw e;
+    }
+  };
+  if (!kill()) {
+    await Promise.race([exited, new Promise((r) => setTimeout(r, grace))]);
+    return;
+  }
+  const timer = setTimeout(() => kill('SIGKILL'), 5_000);
+  await exited;
+  clearTimeout(timer);
+}
+
 /** Headless Chrome on a port it picks, with its profile in `dir`. `stop` waits for it to exit. */
 export async function launchChrome(dir) {
   const chrome = chromePath();
@@ -103,14 +133,7 @@ export async function launchChrome(dir) {
     '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
     '--allow-file-access-from-files', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const stop = async () => {
-    if (proc.exitCode !== null || proc.signalCode !== null) return;
-    const exited = new Promise((r) => proc.once('exit', r));
-    proc.kill();
-    const timer = setTimeout(() => proc.kill('SIGKILL'), 5_000);
-    await exited;
-    clearTimeout(timer);
-  };
+  const stop = () => stopProcess(proc);
   try {
     const browserWs = await new Promise((res, rej) => {
       let err = '';
