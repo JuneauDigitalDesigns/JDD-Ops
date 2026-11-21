@@ -47,26 +47,38 @@ test('the call bar is one full-width "Call <number>" button, out of the way of t
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
     await cdp.send('Page.navigate', { url: pathToFileURL(page).href });
     await cdp.evaluate(`new Promise((r) => { const t = setInterval(() => { if (document.querySelector('[aria-label="Call us"]')) { clearInterval(t); r(true); } }, 50); })`);
-    const at = async (y) => {
+    // Scroll, then wait for the bar to settle where it should be: the IntersectionObserver callback
+    // and the 0.28s slide both land later on a loaded machine (the full suite runs browsers in
+    // parallel), and a fixed 400ms wait failed there while passing alone. Waiting for the expected
+    // state with a deadline is deterministic: a bar that never gets there still fails, on the
+    // assertion below, with the state it is actually in.
+    const at = async (y, expectShown) => {
       await cdp.evaluate(`window.scrollTo(0, ${y}); true`);
       await cdp.evaluate(FRAME);
-      await cdp.evaluate('new Promise((r) => setTimeout(r, 400))'); // the bar's 0.28s slide
+      const deadline = Date.now() + 8000;
+      let bar = await cdp.evaluate(BAR);
+      while (bar.shown !== expectShown && Date.now() < deadline) {
+        await cdp.evaluate('new Promise((r) => setTimeout(r, 50))');
+        bar = await cdp.evaluate(BAR);
+      }
+      // Settled: past the slide, so the width below is the bar's resting width.
+      await cdp.evaluate('new Promise((r) => setTimeout(r, 350))');
       return cdp.evaluate(BAR);
     };
 
-    const hero = await at(0);
+    const hero = await at(0, false);
     assert.equal(hero.shown, false, 'the bar shows over the hero');
 
-    const mid = await at(1100);
+    const mid = await at(1100, true);
     assert.equal(mid.shown, true, 'past the hero, the bar is not shown');
     assert.equal(mid.text, 'Call (689) 314-5306');
     assert.ok(mid.icon, 'no phone icon');
     assert.ok(mid.width >= mid.vw - 40, `the button is ${Math.round(mid.width)}px of a ${mid.vw}px bar, not full width`);
 
-    const form = await at(2050);
+    const form = await at(2050, false);
     assert.equal(form.shown, false, 'the bar covers the lead form');
 
-    const after = await at(3000);
+    const after = await at(3000, true);
     assert.equal(after.shown, true, 'past the form, the bar does not come back');
   } finally {
     await browser?.stop();
