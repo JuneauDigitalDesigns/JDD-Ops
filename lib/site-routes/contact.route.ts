@@ -33,8 +33,8 @@ function toE164(raw: string): string | null {
 //     answers, the post-call scenario logs the call and briefs the owner; that is the portal
 //     entry. If they don't answer, it's a lost lead, and nothing lands anywhere — the scenario
 //     stops at its trigger for no-answer, busy, failed and voicemail.
-//   - No callback (Starter, web-only, Retell refused it, no dialable number) → recorded, and the
-//     owner is texted at once. A refused callback is a system failure, not a lost lead.
+//   - No callback (the website plan, Starter + AI, Retell refused it, no dialable number) →
+//     recorded, and the agency texts the owner at once unless the site is web-only (D9). A refused callback is a system failure, not a lost lead.
 //
 // A callback also needs the visitor's consent to an AI call (operator decision, 2026-11-09). The
 // form's box is the first gate; this route is the real one. It dials only with a consent it can
@@ -478,7 +478,7 @@ export async function POST(req: Request) {
   // "new lead", when it was not.
   if (callbackPlaced) return NextResponse.json({ ok: true });
 
-  // No callback went out — Starter / web-only by design, or a Growth callback Retell refused, or
+  // No callback went out — website plan / Starter + AI by design, or a Growth callback Retell refused, or
   // no dialable number. Nobody else is going to reach this person, so the submission is recorded
   // and the owner is told now. A refused callback is a system failure, not a lost lead.
   const stored = await recordLead(data, false, admissionId);
@@ -489,7 +489,7 @@ export async function POST(req: Request) {
   }
 
   // A visitor on a callback site was told to expect a call that isn't coming. Saying so lets the
-  // form offer a message box instead. Starter's response stays exactly as it was.
+  // form offer a message box instead. The response for LEAD_CALLBACK=off stays exactly as it was.
   if (process.env.LEAD_CALLBACK === 'on' && phoneRaw) {
     return NextResponse.json({ ok: true, callback: 'unavailable', followUpId: stored.leadId });
   }

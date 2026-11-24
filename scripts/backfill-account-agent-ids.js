@@ -23,7 +23,7 @@
 import 'dotenv/config';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { upsertSite, zPortalAccount } from '@jdd/schema';
+import { isWebOnly, upsertSite, zPortalAccount } from '@jdd/schema';
 import {
   accountStoreConfigured,
   listAccounts,
@@ -87,9 +87,11 @@ async function main() {
     for (const site of account.sites ?? []) {
       const label = `${addr} / ${site.slug}`;
 
-      if (site.plan === 'starter') {
+      // Web-only, not `plan === 'starter'`: since the 2026-10-12 reprice a Starter has an agent,
+      // and since 2026-11-24 the website plan is the one with none by design.
+      if (isWebOnly(site)) {
         skipped++;
-        console.log(`  - ${label} — starter, no agent by design`);
+        console.log(`  - ${label} — website only, no agent by design`);
         continue;
       }
       if (site.retellAgentId) {

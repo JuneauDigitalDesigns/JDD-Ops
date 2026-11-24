@@ -32,7 +32,7 @@ function refusalOf(intake) {
 
 test('a well-formed intake is accepted', () => {
   assert.equal(refusalOf(makeIntake({ plan: 'growth' })), null);
-  assert.equal(refusalOf(makeIntake({ plan: 'starter', receptionistMode: 'declined' })), null);
+  assert.equal(refusalOf(makeIntake({ plan: 'website' })), null);
   assert.equal(refusalOf(makeIntake({ plan: 'enterprise', sites: 2 })), null);
 });
 
@@ -53,10 +53,10 @@ test('an invalid receptionistMode is refused', () => {
   assert.ok(refusalOf(makeIntake({ receptionistMode: 'maybe' })) instanceof OnboardError);
 });
 
-test('all three valid receptionist modes are accepted', () => {
+test('both receptionist modes are accepted on a plan with a receptionist', () => {
   assert.equal(refusalOf(makeIntake({ plan: 'growth', receptionistMode: 'forwarded' })), null);
   assert.equal(refusalOf(makeIntake({ plan: 'growth', receptionistMode: 'published' })), null);
-  assert.equal(refusalOf(makeIntake({ plan: 'starter', receptionistMode: 'declined' })), null);
+  assert.equal(refusalOf(makeIntake({ plan: 'starter', receptionistMode: 'forwarded' })), null);
 });
 
 test('"declined" is refused on growth and enterprise', () => {

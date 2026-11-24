@@ -28,6 +28,7 @@
 import 'dotenv/config';
 import { Redis } from '@upstash/redis';
 import { listAccounts, accountStoreConfigured } from '../lib/account-store.js';
+import { acceptedPricesByPlan, planForPriceMap } from '../lib/billing-prices.js';
 
 const json = process.argv.includes('--json');
 const includeFixtures = process.argv.includes('--include-fixtures');
@@ -162,16 +163,10 @@ async function auditPlanDrift(accounts) {
         return { drift: [], driftSkipped: 'STRIPE_SECRET_KEY is not set in jdd-ops/.env' };
     }
 
-    const priceForPlan = {
-        starter: process.env.STRIPE_PRICE_STARTER_MONTHLY,
-        growth: process.env.STRIPE_PRICE_GROWTH_MONTHLY,
-        enterprise: process.env.STRIPE_PRICE_ENTERPRISE_MONTHLY,
-    };
-    const planForPrice = Object.fromEntries(
-        Object.entries(priceForPlan)
-            .filter(([, id]) => id)
-            .map(([plan, id]) => [id, plan]),
-    );
+    // A plan accepts a LIST of price ids: a grandfathered Starter + AI client is still on the old
+    // $197 price, and the website plan has its own. See lib/billing-prices.js.
+    const pricesForPlan = acceptedPricesByPlan();
+    const planForPrice = planForPriceMap();
     if (!Object.keys(planForPrice).length) {
         return { drift: [], driftSkipped: 'no STRIPE_PRICE_*_MONTHLY ids in jdd-ops/.env' };
     }
@@ -208,8 +203,8 @@ async function auditPlanDrift(accounts) {
             if (sub.status === 'canceled' || sub.status === 'incomplete_expired') continue;
 
             const currentPriceId = sub.items?.data?.[0]?.price?.id;
-            const expected = priceForPlan[site.plan];
-            if (!currentPriceId || !expected || currentPriceId === expected) continue;
+            const accepted = pricesForPlan[site.plan] ?? [];
+            if (!currentPriceId || !accepted.length || accepted.includes(currentPriceId)) continue;
 
             drift.push({
                 email: account.email,

@@ -24,7 +24,7 @@
  *   --stripe-subscription-id <id>  --clear-stripe-subscription-id
  *   --canonical <url>              --clear-canonical
  *   --status <pending-onboarding|building|live>
- *   --plan <starter|growth|enterprise>
+ *   --plan <website|starter|growth|enterprise>
  *
  * The --clear-* forms write an explicit null ("I looked and there is nothing"), which is a
  * different statement from omitting the flag ("leave whatever is stored"). That difference
@@ -34,6 +34,7 @@
 
 import 'dotenv/config';
 import {
+  PLAN_IDS,
   upsertSite,
   siteFeatures,
   zPortalAccount,
@@ -45,7 +46,7 @@ import {
   saveAccountRecord,
 } from '../lib/account-store.js';
 
-const PLANS = ['starter', 'growth', 'enterprise'];
+const PLANS = [...PLAN_IDS];
 const STATUSES = ['pending-onboarding', 'building', 'live'];
 
 function fail(msg) {
