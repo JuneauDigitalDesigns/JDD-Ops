@@ -25,6 +25,7 @@ import { PLAN_IDS, PLAN_LABELS, PLAN_RANK, isWebOnly, planHasReceptionist } from
 import {
   OnboardError,
   a2pStatusSeed,
+  callHistoryFor,
   intakeIsWebOnly,
   isExistingClient,
   portalStatementFor,
@@ -430,4 +431,27 @@ test('plan names are read from PLAN_LABELS: the id "starter" is no longer shown 
   assert.equal(PLAN_LABELS.website.name, 'Starter');
   assert.equal(PLAN_LABELS.starter.name, 'Starter + AI Receptionist');
   assert.ok(PLAN_RANK.website < PLAN_RANK.starter && PLAN_RANK.starter < PLAN_RANK.growth && PLAN_RANK.growth < PLAN_RANK.enterprise);
+});
+
+/* ── B4: past calls survive a move to the website plan ────────────────────── */
+
+test('a site moving to web-only copies its live base and agent to callHistory before they are nulled', () => {
+  const prior = { slug: 'acme', plan: 'starter', airtableBaseId: 'appLIVE', retellAgentId: 'agent_live' };
+  assert.deepEqual(callHistoryFor(prior, true, 1000), { airtableBaseId: 'appLIVE', retellAgentId: 'agent_live', endedAt: 1000 });
+  assert.deepEqual(callHistoryFor({ ...prior, retellAgentId: null }, true, 5), { airtableBaseId: 'appLIVE', retellAgentId: null, endedAt: 5 });
+});
+
+test('callHistory is only written when there is something to keep, and never overwrites one', () => {
+  const prior = { slug: 'acme', airtableBaseId: 'appLIVE', retellAgentId: 'agent_live' };
+  assert.equal(callHistoryFor(prior, false), null, 'a site with a receptionist keeps its live ids');
+  assert.equal(callHistoryFor(undefined, true), null, 'a new site has no past');
+  assert.equal(callHistoryFor({ ...prior, airtableBaseId: null }, true), null, 'no base, nothing to view');
+  const earlier = { airtableBaseId: 'appOLD', retellAgentId: null, endedAt: 1 };
+  assert.equal(callHistoryFor({ ...prior, callHistory: earlier }, true), null, 'the console downgrade may have written it first');
+});
+
+test('the portal write carries callHistory, and the Airtable base is never deleted by a run', () => {
+  const src = read('onboard.js');
+  assert.match(src, /entry\.callHistory = history;[\s\S]*attachSiteToAccount\(email, entry\)/);
+  assert.doesNotMatch(code('onboard.js'), /bases\([^)]*\)\.(delete|destroy)/);
 });

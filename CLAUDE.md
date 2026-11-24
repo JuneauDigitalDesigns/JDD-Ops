@@ -93,8 +93,10 @@ new plan in the intake (`plan` and `_meta.selectedPlan` both).
   resource. The release belongs to the downgrade (the number after its 30-day port-out window, the
   clone, the agent), which clears those keys when it is done. The re-run then writes the website
   `.env.local` (no voice keys), the website privacy page, the portal record as web-only, and
-  retires the call profile. The Airtable base id is not a resource the downgrade releases: the
-  call history keeps it. The re-run does not touch the Vercel voice keys either; they come off
+  retires the call profile. **Past calls stay viewable (B4):** before the portal record's live
+  `airtableBaseId` and `retellAgentId` are nulled, the same write copies them to
+  `PortalSite.callHistory` (`callHistoryFor`; an existing history is never overwritten, and a run
+  never deletes the Airtable base). The base id is not a resource the downgrade releases. The re-run does not touch the Vercel voice keys either; they come off
   the project with the downgrade.
 
 **The receptionist mode must be stated, never inferred** on every plan that has a receptionist.

@@ -2725,13 +2725,27 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
   // `entry` is rebuilt from scratch every run, so an unconditional write here would reset a
   // client whose campaign has since VERIFIED back to 'none' — re-locking a working feature with
   // no error anywhere. Carry the existing value forward; only seed it when there isn't one.
-  const priorA2p = (await getAccountRecord(email))?.sites?.find((s) => s.slug === siteSlug)?.a2pStatus;
+  const priorSite = (await getAccountRecord(email))?.sites?.find((s) => s.slug === siteSlug);
+  const priorA2p = priorSite?.a2pStatus;
   if (priorA2p) {
     entry.a2pStatus = priorA2p;
   } else {
     // Only the plans that register (REGISTERING_PLANS: Growth and Enterprise) start at 'none'.
     // Starter + AI and the website plan never send customer-facing messages, so they never register.
     entry.a2pStatus = a2pStatusSeed(plan, webOnly);
+  }
+
+  // B4: a site moving down to web-only keeps its past calls viewable. The entry above nulls the
+  // live base and agent (no new call can arrive), and the portal's call log, recording and
+  // transcript routes need those ids for the calls already answered. So they are copied to
+  // `callHistory` in the SAME write, from what the portal record holds right now. upsertSite never
+  // clears it, and the Airtable base is never deleted.
+  const history = callHistoryFor(priorSite, webOnly);
+  if (history) {
+    entry.callHistory = history;
+    console.log(`  Kept past calls viewable: callHistory → base ${history.airtableBaseId}${history.retellAgentId ? `, agent ${history.retellAgentId}` : ''}`);
+  } else if (webOnly && priorSite && !priorSite.callHistory && (priorSite.plan !== 'website' || priorSite.receptionistMode)) {
+    console.warn(`  ⚠ "${siteSlug}" moved to web-only but the portal record holds no Airtable base to keep as call history.`);
   }
 
   const account = await attachSiteToAccount(email, entry);
@@ -2781,6 +2795,23 @@ function portalStatementFor(intake) {
   return {
     webOnly: intakeIsWebOnly(intake),
     receptionistMode: intake.plan === 'website' ? undefined : intake.receptionistMode,
+  };
+}
+
+/**
+ * The `callHistory` to write when a site moves to web-only (B4), or null when there is nothing to
+ * add: the site is not web-only, it has no live Airtable base to keep, or it already carries a
+ * history (the downgrade in the console may have written it first, and that one is the truth).
+ * `endedAt` is when the run happened, the downgrade's effective moment as far as this run knows.
+ */
+function callHistoryFor(priorSite, webOnly, now = Date.now()) {
+  if (!webOnly || !priorSite || priorSite.callHistory) return null;
+  const airtableBaseId = typeof priorSite.airtableBaseId === 'string' ? priorSite.airtableBaseId.trim() : '';
+  if (!airtableBaseId) return null;
+  return {
+    airtableBaseId,
+    retellAgentId: typeof priorSite.retellAgentId === 'string' && priorSite.retellAgentId ? priorSite.retellAgentId : null,
+    endedAt: now,
   };
 }
 
@@ -3693,6 +3724,7 @@ export {
   isExistingClient,
   portalStatementFor,
   a2pStatusSeed,
+  callHistoryFor,
   // Prompt regeneration for existing clients (scripts/regenerate-prompt.js)
   loadIntake,
   generateRetellPrompt,
