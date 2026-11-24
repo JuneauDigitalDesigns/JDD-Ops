@@ -130,16 +130,18 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
                 background: 'color-mix(in srgb, var(--accent-2) 18%, transparent)',
               }}
             >
-              ★ {review.rating} from {review.count}+ neighbours
+              {/* American spelling, as every other client-facing word (Xander's Q3, 2026-11-21). */}
+              ★ {review.rating} from {review.count}+ neighbors
             </span>
           )}
 
-          <h1 className="mt-5 font-heading text-[42px] font-extrabold leading-none tracking-[-0.02em] text-onInk sm:text-[clamp(44px,5.6vw,68px)]">
+          {/* Visual upgrade (2026-11-21): the headline set much larger, as the canvas. */}
+          <h1 className="mt-6 text-balance font-heading text-[46px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(52px,6.4vw,92px)]">
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </h1>
 
           {hero.sub && (
-            <p className="mt-[18px] max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18.5px]">
+            <p className="mt-6 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[clamp(17px,1.4vw,19.5px)]">
               <E p="hero.sub">{hero.sub}</E>
             </p>
           )}

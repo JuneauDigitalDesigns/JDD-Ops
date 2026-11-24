@@ -30,15 +30,19 @@ export const TRADE = 'Lawn Care';
 
 const LOOK: TownBodyLook = {
   trade: TRADE,
-  cap: <span className="accent-bar mb-[18px] block !h-1 !w-11 !rounded-full" aria-hidden="true" />,
-  h2: 'font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.02em] text-ink lg:text-[36px]',
+  cap: <span className="mb-4 block h-1 w-10 rounded-full bg-accent" aria-hidden="true" />,
+  h2: 'font-heading text-[clamp(32px,4.2vw,52px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink',
   bands: ['bg-bg', 'bg-bgSoft'],
   card: 'shadow-brand-1 rounded-[22px] border border-rule bg-bg',
   photo: 'shadow-brand-1 rounded-[22px] border border-rule bg-bg',
   muted: 'text-inkSoft',
-  link: 'text-[color:var(--accent-2)]',
+  // The readable green on a light card (sun gold was too pale to read as text there).
+  link: 'text-accent',
   chip: 'shadow-brand-1 rounded-full border border-rule bg-bg',
   chipLink: 'shadow-brand-1 rounded-full border border-[color:var(--accent-2)] bg-bg text-ink transition-colors hover:bg-[color:var(--accent-2-soft)]',
+  // Visual upgrade (Xander, 2026-11-21): one review featured beside the others; the notes beside their heading.
+  featuredReview: true,
+  splitNotes: true,
 };
 
 export default function LawnTownBody({

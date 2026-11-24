@@ -1,22 +1,26 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
-// LawnPageHeader — opens Services, About, and Contact, premium pass (2026-11-09, approved
-// mockup). The thin soft band became a FOREST band (ink-panel-2 → ink-panel) with a faint sun
-// glow: sun eyebrow with a short accent-bar, a display H1 up to 60px, the sub, and the accent
-// CTA — the inner pages open on the same forest the home hero and final CTA use. Copy is
-// per-route: SiteContent.subpages[route].header, passed as `data` by wirePages; Studio sets
-// editPrefix so the fields stay inline-editable. Every colour is a palette token (the sun is the
-// editable accent2 slot). Fixed design, no skin.
+// LawnPageHeader — opens Services, About, and Contact. Copy is per-route:
+// SiteContent.subpages[route].header, passed as `data` by wirePages; Studio sets editPrefix so the
+// fields stay inline-editable. Every colour is a palette token (the sun is the editable accent2
+// slot). Fixed design, no skin.
+//
+// Visual upgrade (Xander, 2026-11-21, canvas "Lawn care template visual upgrade", his answer Q1):
+// the second hero photo full-bleed under the same forest wash and scrim as Lawn's hero, service and
+// town headers, the sun eyebrow, a display H1 up to 116px, the sub and the accent CTA. The sun glow
+// and the forest-to-forest wash are gone. With no photo the band is flat forest; nothing is drawn
+// in a photo's place.
 // ─────────────────────────────────────────────────────────────────────────────
-import type { PageHeaderContent } from '@/data/site';
+import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
+import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 
 export const meta = {
   id: 'lawn-page-header',
   category: 'pageHeader',
   label: 'Lawn / Page header',
-  consumes: ['subpages.*.header'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['subpages.*.header', 'images.hero.slides'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -24,35 +28,52 @@ export const meta = {
 export default function LawnPageHeader({
   data,
   editPrefix,
+  content = CONTENT,
 }: {
   data: PageHeaderContent;
   editPrefix?: string;
+  content?: SiteContent;
 }) {
   const field = (name: string, value: string) =>
     editPrefix ? <E p={`${editPrefix}.${name}`}>{value}</E> : value;
+  // The photo is the second hero slide, as the HVAC, Roofing and Plumbing page headers'.
+  const slides = content.images?.hero?.slides ?? [];
+  const photo = slides[1] ?? slides[0];
 
   return (
-    <section
-      id="page-header"
-      className="relative isolate overflow-hidden bg-inkPanel text-onInk"
-      style={{
-        background:
-          'radial-gradient(900px 300px at 85% -10%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 60%),' +
-          'linear-gradient(180deg, var(--ink-panel-2), var(--ink-panel))',
-      }}
-    >
-      <div className="mx-auto max-w-[1120px] px-5 py-12 sm:px-6 lg:py-[72px]">
+    <section id="page-header" className="relative isolate overflow-hidden bg-inkPanel2 text-onInk">
+      {photo?.url && (
+        <>
+          <div className="absolute inset-0 isolate overflow-hidden">
+            <CoverImage url={photo.url} alt={photo.alt} sizes="100vw" priority />
+          </div>
+          {/* Forest wash: one grade for any client photo, as the hero's. */}
+          <div className="absolute inset-0 bg-inkPanel2 opacity-35 mix-blend-color" aria-hidden="true" />
+          {/* Scrim: on a phone it climbs from the bottom; on desktop heavy over the copy, light over the photo. */}
+          <div
+            className="absolute inset-0 lg:hidden"
+            aria-hidden="true"
+            style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--ink-panel-2) 70%, transparent), color-mix(in srgb, var(--ink-panel-2) 92%, transparent) 70%)' }}
+          />
+          <div
+            className="absolute inset-0 hidden lg:block"
+            aria-hidden="true"
+            style={{ background: 'linear-gradient(95deg, color-mix(in srgb, var(--ink-panel-2) 92%, transparent) 0%, color-mix(in srgb, var(--ink-panel-2) 70%, transparent) 46%, color-mix(in srgb, var(--ink-panel-2) 24%, transparent) 100%)' }}
+          />
+        </>
+      )}
+      <div className="relative mx-auto max-w-[1120px] px-5 py-16 sm:px-6 lg:py-[120px]">
         {data.eyebrow ? (
-          <p className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-            <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
+          <p className="mb-5 flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
+            <span className="h-[2px] w-[22px] rounded-full bg-current" aria-hidden="true" />
             {field('eyebrow', data.eyebrow)}
           </p>
         ) : null}
-        <h1 className="mt-4 max-w-[18ch] font-heading text-[clamp(38px,4.8vw,60px)] font-extrabold leading-[1.02] tracking-[-0.02em] text-onInk">
+        <h1 className="max-w-[18ch] text-balance font-heading text-[clamp(52px,8vw,116px)] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk">
           {field('title', data.title)}
         </h1>
         {data.sub ? (
-          <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft">
+          <p className="mt-5 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]">
             {field('sub', data.sub)}
           </p>
         ) : null}

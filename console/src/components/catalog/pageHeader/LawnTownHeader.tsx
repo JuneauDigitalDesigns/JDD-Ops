@@ -51,10 +51,13 @@ const LOOK: TownHeaderLook = {
   ),
   inner: 'relative mx-auto w-full max-w-[1120px] px-5 pb-12 pt-8 sm:px-6 lg:py-[88px]',
   crumbs: 'flex flex-wrap items-center gap-2 text-[13px] font-semibold text-onInkSoft',
-  h1: 'mt-5 max-w-[18ch] font-heading text-[42px] font-extrabold leading-none tracking-[-0.02em] text-onInk sm:text-[clamp(44px,5.6vw,68px)]',
+  h1: 'mt-5 max-w-[18ch] text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(54px,7vw,100px)]',
   intro: 'mt-[18px] max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18.5px]',
   phone: 'inline-flex w-full items-center justify-center gap-2.5 rounded-[14px] bg-accent px-[22px] py-[14px] font-heading text-[21px] font-bold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:w-auto',
   phoneStyle: { boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' },
+  // The town in sun gold, as the service header's city: the green accent reads dim on the dark
+  // photo (visual upgrade, 2026-11-21).
+  townTint: 'text-[color:var(--accent-2)]',
 };
 
 export default function LawnTownHeader({
