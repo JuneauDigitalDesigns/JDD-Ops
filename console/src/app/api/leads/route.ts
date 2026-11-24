@@ -250,7 +250,7 @@ export async function PATCH(req: Request) {
       phone: body.phone,
       email: body.email,
       trade: body.trade,
-      planInterest: body.planInterest as 'starter' | 'growth' | 'enterprise' | null | undefined,
+      planInterest: body.planInterest as 'website' | 'starter' | 'growth' | 'enterprise' | null | undefined,
       ...sales.patch,
       activity: activities.length > 0 ? activities : undefined,
     });

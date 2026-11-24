@@ -1,3 +1,4 @@
+import { leadModeFor } from '@/lib/leadMode';
 import type { ReactNode } from 'react';
 import NavMinimal, { meta as navMinimalMeta } from '@/components/catalog/nav/NavMinimal';
 import PageHeaderSimple, { meta as pageHeaderSimpleMeta } from '@/components/catalog/pageHeader/PageHeaderSimple';
@@ -198,9 +199,8 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
   // `*Starter` duplicates being the only email-mode variants — and none of them appearing in
   // the export allowlist — a starter client could not be built at all. Both halves of that
   // are now fixed; see the note in lib/export.ts CATALOG.
-  const isStarter = effective._meta?.selectedPlan === 'starter';
-  const forPlan = (v: VariantEntry) =>
-    v.leadMode === undefined || v.leadMode === (isStarter ? 'email' : 'phone');
+  const planMode = leadModeFor(effective._meta?.selectedPlan);
+  const forPlan = (v: VariantEntry) => v.leadMode === undefined || v.leadMode === planMode;
 
   return [
     {

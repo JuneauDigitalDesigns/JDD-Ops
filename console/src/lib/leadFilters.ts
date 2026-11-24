@@ -13,6 +13,7 @@
  * Pure and client-safe. Never imports the preview builder (test/preview-spoke-pages.test.mjs keeps
  * that list exact), which is why a lead's verticals are read here from its own trade fields.
  */
+import { PLAN_LABELS } from '@jdd/schema';
 import { VERTICALS } from '@/lib/verticals';
 import { leadFacts } from '@/lib/leadFacts';
 import { LEAD_TRADE_VERTICALS, type LeadStage, type PlanInterest, type QueuedLead } from '@/lib/leadTypes';
@@ -67,8 +68,14 @@ export type BoardView = 'kanban' | 'grid';
 export const VIEWS: BoardView[] = ['kanban', 'grid'];
 
 export type PlanFilter = PlanInterest | 'none';
-export const PLAN_FILTERS: PlanFilter[] = ['starter', 'growth', 'enterprise', 'none'];
-const PLAN_NAME: Record<PlanInterest, string> = { starter: 'Starter', growth: 'Growth', enterprise: 'Enterprise' };
+export const PLAN_FILTERS: PlanFilter[] = ['website', 'starter', 'growth', 'enterprise', 'none'];
+// Filter chips, so the short form (D7).
+const PLAN_NAME: Record<PlanInterest, string> = {
+  website: PLAN_LABELS.website.short,
+  starter: PLAN_LABELS.starter.short,
+  growth: PLAN_LABELS.growth.short,
+  enterprise: PLAN_LABELS.enterprise.short,
+};
 
 /**
  * Call, Website or Added by hand: the lead's `source`, where the site's interest form is `form`.

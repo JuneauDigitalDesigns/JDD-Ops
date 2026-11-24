@@ -45,7 +45,7 @@ const POINTS = {
     'At launch', 'the towns you give us during onboarding get their own pages', 'real details from each one',
     "jobs you've done", 'reviews from customers there', 'Search Growth add-on', 'about three months of search data',
     "We don't promise rankings",
-    'lead forms', 'your own custom portal', 'On Starter they go straight in',
+    'lead forms', 'your own custom portal', 'On Starter and Starter + AI Receptionist they go straight in',
     'On Growth and Enterprise, the AI receptionist calls them back first', 'within a minute', 'the call lands in your portal',
     'hosting', 'SSL certificate', 'daily backups', 'uptime monitoring', 'two content edits a month', 'text and colors',
     'We write it', 'You answer some questions about your business', 'Most people are done in one sitting',

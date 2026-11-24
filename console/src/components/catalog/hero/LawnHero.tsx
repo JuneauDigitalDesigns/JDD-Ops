@@ -29,6 +29,7 @@ import { useState } from 'react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
@@ -76,7 +77,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
   // The hero lead form (operator decision 2026-11-09): the shared <LeadForm> beside the picker.
   // The picked plan travels with the submission as the editable message, the same contract
   // LawnContact honours from ?frequency=. An empty hero.formLabel switches the card off.
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   const plan = FREQUENCIES.find((f) => f.key === selected) ?? FREQUENCIES[0];

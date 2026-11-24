@@ -9,6 +9,6 @@
  */
 export const SIGNUP_BASE = 'https://www.juneaudigitaldesigns.com';
 
-export function welcomeSignupUrl(plan: 'starter' | 'growth' | 'enterprise'): string {
+export function welcomeSignupUrl(plan: 'website' | 'starter' | 'growth' | 'enterprise'): string {
   return `${SIGNUP_BASE}/portal/sign-up?redirect_url=%2Fstart%3Fplan%3D${plan}`;
 }

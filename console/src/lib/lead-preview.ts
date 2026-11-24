@@ -187,9 +187,9 @@ export function previewProfiles(lead: Pick<QueuedLead, 'socialPages'>): { kind: 
  * AI-call consent), phone mode otherwise. Until 2026-11-21 the preview never stamped it, so a lead
  * with Starter picked previewed Growth's forms.
  */
-export function previewPlan(lead: Pick<QueuedLead, 'planInterest'>): 'starter' | 'growth' | 'enterprise' {
+export function previewPlan(lead: Pick<QueuedLead, 'planInterest'>): 'website' | 'starter' | 'growth' | 'enterprise' {
   const p = lead.planInterest;
-  return p === 'starter' || p === 'growth' || p === 'enterprise' ? p : 'growth';
+  return p === 'website' || p === 'starter' || p === 'growth' || p === 'enterprise' ? p : 'growth';
 }
 
 export function buildLeadPreview(lead: QueuedLead): LeadPreview {

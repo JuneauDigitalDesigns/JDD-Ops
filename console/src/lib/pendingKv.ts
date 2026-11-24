@@ -2,6 +2,8 @@ import 'server-only';
 import { cache } from 'react';
 import { Redis } from '@upstash/redis';
 import { loadKvCredentials } from './opsSecrets';
+import { isWebOnly, type PortalSite } from '@jdd/schema';
+import { pendingPlanOrThrow } from './pendingPlan';
 import type { ClientContext, Plan } from './types';
 
 /**
@@ -85,9 +87,7 @@ export async function listPendingOnboardRecords(): Promise<PendingOnboardRecord[
 
 /** Build a synthetic ClientContext from a pending KV record for the manage layout. */
 export function buildPendingClientContext(rec: PendingOnboardRecord): ClientContext {
-  const plan = (['starter', 'growth', 'enterprise'] as Plan[]).includes(rec.plan as Plan)
-    ? (rec.plan as Plan)
-    : ('starter' as Plan);
+  const plan = pendingPlanOrThrow(rec.slug, rec.plan);
 
   return {
     slug: rec.slug,
@@ -98,8 +98,9 @@ export function buildPendingClientContext(rec: PendingOnboardRecord): ClientCont
     detectedStatus: 'needs-build',
     schemaPath: `clients/${rec.slug}/site.ts`,
     hasIntake: false,
-    // A paid-but-not-onboarded client has no schema yet, so no stated receptionist mode.
-    isWebOnly: false,
+    // A paid-but-not-onboarded client has no schema yet, so no stated receptionist mode. The website
+    // plan states it by itself being the plan.
+    isWebOnly: isWebOnly({ plan } as PortalSite),
     receptionistModeVerified: false,
     sites: [
       {

@@ -44,6 +44,13 @@ export interface EnvField {
   help: string;
   kind: FieldKind;
   plans: Plan[];
+  /**
+   * Only for a site that has the receptionist: every plan except `website` and the legacy web-only
+   * shape. Keyed on the site, not the plan, because since the 2026-10-12 reprice a Starter site has
+   * a receptionist too (this used to be `plans: ['growth','enterprise']`, which hid the call-routing
+   * fields from every Starter + AI client).
+   */
+  receptionist?: boolean;
   /** Panel this field renders under. Optional so existing literals stay valid. */
   group?: EnvGroupId;
   options?: string[];
@@ -56,8 +63,7 @@ export interface EnvField {
   max?: number;
 }
 
-const VOICE: Plan[] = ['growth', 'enterprise'];
-const ALL: Plan[] = ['starter', 'growth', 'enterprise'];
+const ALL: Plan[] = ['website', 'starter', 'growth', 'enterprise'];
 
 export const ENV_FIELDS: EnvField[] = [
   {
@@ -66,7 +72,8 @@ export const ENV_FIELDS: EnvField[] = [
     label: 'Forward phone',
     help: "Owner's real number. Inbound Twilio calls ring here first, before the AI picks up.",
     kind: 'phone',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
     required: true,
     placeholder: '(207) 318-1838',
   },
@@ -79,7 +86,8 @@ export const ENV_FIELDS: EnvField[] = [
       'Capped at 20s — any longer and the owner’s carrier voicemail answers first, Twilio scores ' +
       'the call as answered, and the caller lands in voicemail instead of the agent.',
     kind: 'int',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
     // Mirrors RING_SECONDS_MIN/MAX/DEFAULT in jdd-ops/lib/client-env.js. This file is bundled
     // by Next and imported by client components, so it cannot dynamic-import from the ops root
     // the way reconcileProbes.ts does — hence the copy, which ring-window.test.mjs pins equal.
@@ -94,7 +102,8 @@ export const ENV_FIELDS: EnvField[] = [
     label: 'Airtable base ID',
     help: 'Base holding the Call Log table. Also mirrored onto the portal account record.',
     kind: 'text',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
     placeholder: 'appXXXXXXXXXXXXXX',
   },
   {
@@ -103,7 +112,8 @@ export const ENV_FIELDS: EnvField[] = [
     label: 'Twilio number',
     help: 'JDD-owned number for this site. Used as the forward leg caller ID and callback origin.',
     kind: 'phone',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
     placeholder: '+12073181838',
   },
   {
@@ -112,7 +122,8 @@ export const ENV_FIELDS: EnvField[] = [
     label: 'Retell agent ID',
     help: 'The per-client voice agent dialed on no-answer and for lead callbacks.',
     kind: 'text',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
     placeholder: 'agent_…',
   },
   {
@@ -121,7 +132,8 @@ export const ENV_FIELDS: EnvField[] = [
     label: 'Retell SIP domain',
     help: 'Where /api/voice/no-answer hands the call off. Leave as sip.retellai.com unless told otherwise.',
     kind: 'text',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
     placeholder: 'sip.retellai.com',
   },
   {
@@ -191,8 +203,8 @@ export function maskSecret(value: string): string {
   return value.length <= 4 ? SECRET_MASK : `${SECRET_MASK}${value.slice(-4)}`;
 }
 
-export function fieldsForPlan(plan: Plan): EnvField[] {
-  return ENV_FIELDS.filter((f) => f.plans.includes(plan));
+export function fieldsForPlan(plan: Plan, webOnly: boolean): EnvField[] {
+  return ENV_FIELDS.filter((f) => f.plans.includes(plan) && !(f.receptionist && webOnly));
 }
 
 /**
@@ -203,8 +215,9 @@ export function fieldsForPlan(plan: Plan): EnvField[] {
  */
 export function groupedFieldsForPlan(
   plan: Plan,
+  webOnly: boolean,
 ): Array<{ group: (typeof ENV_GROUPS)[number]; fields: EnvField[] }> {
-  const forPlan = fieldsForPlan(plan);
+  const forPlan = fieldsForPlan(plan, webOnly);
   return ENV_GROUPS.map((group) => ({
     group,
     fields: forPlan.filter((f) => (f.group ?? 'advanced') === group.id),

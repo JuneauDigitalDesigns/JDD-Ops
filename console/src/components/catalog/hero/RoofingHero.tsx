@@ -21,6 +21,7 @@ import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
@@ -69,7 +70,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
     .map((k) => k?.trim() ?? '')
     .filter(Boolean)
     .slice(0, 3);
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
 
   return (
     <section className="relative isolate flex items-end overflow-hidden bg-inkPanel2 text-onInk lg:min-h-[660px]">

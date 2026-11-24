@@ -10,6 +10,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
@@ -27,7 +28,7 @@ export const meta = {
 
 export default function WashContact({ content = CONTENT }: { content?: SiteContent }) {
   const { brand, finalCta, extensions } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   const mapsUrl = extensions.contactDetails?.mapsUrl;
   const row = 'flex items-start gap-3 border-b border-rule py-4';
 

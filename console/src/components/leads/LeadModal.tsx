@@ -41,13 +41,13 @@ import LeadFiles from './LeadFiles';
 import TodoTab from './TodoTab';
 import CopyButton from './CopyButton';
 import { COPY_UI } from '@/lib/leadCopy';
+import { PLAN_LABELS } from '@jdd/schema';
 import { TODO_UI, openTaskCount, type TaskOp } from '@/lib/leadTasks';
 
-const PLAN_LABEL: Record<string, string> = {
-  starter: 'Starter',
-  growth: 'Growth',
-  enterprise: 'Enterprise',
-};
+// Chips, so the short form (D7).
+const PLAN_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(PLAN_LABELS).map(([id, l]) => [id, l.short]),
+);
 
 /** The formatted Notes editor (Tiptap) loads with the card, not with the board. */
 const NotesEditor = dynamic(() => import('./NotesEditor'), {
@@ -223,7 +223,7 @@ function EditField({
  */
 const SIDE_BY_SIDE_MIN_PX = 1210;
 
-/** Three pill buttons for plan interest. Clicking the active pill clears it. */
+/** Four pill buttons for plan interest. Clicking the active pill clears it. */
 function PlanPills({
   value, onChange,
 }: {
@@ -232,7 +232,7 @@ function PlanPills({
 }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {(['starter', 'growth', 'enterprise'] as const).map((p) => (
+      {(['website', 'starter', 'growth', 'enterprise'] as const).map((p) => (
         <button
           key={p}
           type="button"

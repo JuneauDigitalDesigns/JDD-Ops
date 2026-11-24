@@ -21,6 +21,7 @@ import { CheckCircle, PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
@@ -65,7 +66,7 @@ export default function HeroFormFocus({
   const s = skinClasses(skin);
   const dark = skin === 'inverted' || skin === 'contrast';
   const { hero, brand } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel;
 

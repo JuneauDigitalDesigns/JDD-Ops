@@ -1,3 +1,4 @@
+import { PLAN_LABELS } from '@jdd/schema';
 /** JDD-branded HTML email sent when a client hasn't completed their onboarding wizard. */
 
 export interface OnboardingReminderParams {
@@ -20,7 +21,8 @@ export function buildOnboardingReminderEmail(p: OnboardingReminderParams): {
   const firstName = p.signerName.split(' ')[0] || p.signerName;
   const portalBase = p.siteUrl || 'https://juneaudigitaldesigns.com';
   const ctaUrl = `${portalBase}/portal/sign-in`;
-  const planLabel = p.plan.charAt(0).toUpperCase() + p.plan.slice(1);
+  // From the schema's one map; a plan this console does not know shows as written, never as another.
+  const planLabel = PLAN_LABELS[p.plan as keyof typeof PLAN_LABELS]?.name ?? p.plan;
 
   const subject = `Don't forget — complete your website setup, ${firstName}`;
 

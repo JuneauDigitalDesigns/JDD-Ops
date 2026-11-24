@@ -48,7 +48,7 @@ const TEXT_FIELDS = [
 
 type TextField = (typeof TEXT_FIELDS)[number]['key'];
 
-const PLANS = ['starter', 'growth', 'enterprise'];
+const PLANS = ['website', 'starter', 'growth', 'enterprise'];
 const STATUSES = ['pending-onboarding', 'building', 'live'];
 
 interface Change {

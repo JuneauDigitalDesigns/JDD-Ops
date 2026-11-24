@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { CaretDown, SpinnerGap, Warning } from '@phosphor-icons/react';
 import PlanChip from '@/components/PlanChip';
+import { PLAN_LABELS, PLAN_RANK } from '@jdd/schema';
+import { effectivePlan } from '@/lib/planChangeShared';
 import PlanDowngradePanel from './PlanDowngradePanel';
 import { useManage } from './ManageContext';
 import type { ClientContext } from '@/lib/types';
@@ -34,7 +36,14 @@ interface UpgradeResponse {
 export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; onChanged: () => void }) {
   const { confirmWrite } = useManage();
   const editable = ctx.hasIntake && !ctx.isEnterprise && ctx.plan !== 'enterprise' && ctx.sites.length === 1;
-  const target = ctx.plan === 'starter' ? 'growth' : 'starter';
+  // Up from website: Starter + AI or Growth (D8). Up from Starter + AI: Growth. Down from Growth: Starter + AI.
+  // Down to the website plan is not offered: it must keep past calls readable first (planEditError).
+  const from = effectivePlan(ctx);
+  const targets: Array<'starter' | 'growth'> =
+    from === 'website' ? ['starter', 'growth'] : from === 'starter' ? ['growth'] : ['starter'];
+  const [target, setTarget] = useState<'starter' | 'growth'>(targets[0]);
+  const [mode, setMode] = useState<'forwarded' | 'published'>('forwarded');
+  const isUp = PLAN_RANK[target] > PLAN_RANK[from];
 
   const [open, setOpen] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
@@ -64,8 +73,8 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
   async function runUpgrade() {
     if (
       !(await confirmWrite({
-        title: 'Upgrade plan to growth',
-        effect: `Changes ${ctx.slug} to the growth plan: turns the web-form callback on, updates the live portal account, and moves Stripe billing to Growth now (prorated, through the portal app). This moves real money.`,
+        title: `Upgrade plan to ${PLAN_LABELS[target].name}`,
+        effect: `Changes ${ctx.slug} to ${PLAN_LABELS[target].name}${target === 'growth' ? ': turns the web-form callback on' : ''}, updates the live portal account, and moves Stripe billing there now (prorated, through the portal app). This moves real money.`,
       }))
     ) {
       return;
@@ -76,7 +85,7 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
       const res = await fetch('/api/manage/plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug: ctx.slug, targetPlan: 'growth' }),
+        body: JSON.stringify({ slug: ctx.slug, targetPlan: target, ...(from === 'website' ? { receptionistMode: mode } : {}) }),
       });
       const body = (await res.json()) as UpgradeResponse;
       if (!body.ok) {
@@ -111,24 +120,33 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
           role="menu"
           className="panel absolute left-0 top-[calc(100%+6px)] z-50 w-[220px] p-1"
         >
-          <button
-            type="button"
-            role="menuitem"
-            className="flex w-full flex-col gap-0.5 rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--surface)]"
-            onClick={() => {
-              setOpen(false);
-              setError(null);
-              if (target === 'growth') setUpgrading(true);
-              else setDowngrading(true);
-            }}
-          >
-            <span className="text-xs text-fg">Switch to {target}</span>
-            <span className="text-2xs text-fg3">
-              {target === 'growth'
-                ? 'Turns the callback on; bills Growth now'
-                : 'Client accepts Starter terms; takes effect at period end'}
-            </span>
-          </button>
+          {targets.map((t) => {
+            const up = PLAN_RANK[t] > PLAN_RANK[from];
+            return (
+              <button
+                key={t}
+                type="button"
+                role="menuitem"
+                className="flex w-full flex-col gap-0.5 rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--surface)]"
+                onClick={() => {
+                  setOpen(false);
+                  setError(null);
+                  setTarget(t);
+                  if (up) setUpgrading(true);
+                  else setDowngrading(true);
+                }}
+              >
+                <span className="text-xs text-fg">Switch to {PLAN_LABELS[t].name}</span>
+                <span className="text-2xs text-fg3">
+                  {up
+                    ? t === 'growth'
+                      ? 'Turns the callback on; bills Growth now'
+                      : 'Adds the receptionist; bills Starter + AI now'
+                    : 'Client accepts the lower plan’s terms; takes effect at period end'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -146,12 +164,21 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
           onClick={() => !busy && setUpgrading(false)}
         >
           <div className="panel w-full max-w-[520px] p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-3 font-display text-lg font-medium">Upgrade {ctx.brandName} to growth?</h3>
+            <h3 className="mb-3 font-display text-lg font-medium">Upgrade {ctx.brandName} to {PLAN_LABELS[target].name}?</h3>
             <p className="mb-3 text-xs leading-[1.6] text-fg2">
               This changes the plan in site.ts and sets{' '}
-              <code className="codechip">LEAD_DELIVERY_MODE=callback</code>, then syncs and
-              redeploys.
+              <code className="codechip">LEAD_CALLBACK={target === 'growth' ? 'on' : 'off'}</code>, then
+              syncs and redeploys.
             </p>
+            {from === 'website' && (
+              <label className="mb-3 flex flex-col gap-1 text-xs text-fg2">
+                <span className="field-label">Phone setup</span>
+                <select className="input" value={mode} onChange={(e) => setMode(e.target.value as 'forwarded' | 'published')}>
+                  <option value="forwarded">Keep their current number (calls forward)</option>
+                  <option value="published">A new number from us</option>
+                </select>
+              </label>
+            )}
             <p className="mb-3 text-xs leading-[1.6]" style={{ color: 'var(--warn)' }}>
               It does <strong>not</strong> provision anything. The Retell agent, Twilio number, and
               Airtable base are real purchases that onboard.js owns — until you re-run onboarding
@@ -165,8 +192,8 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
               only onboard.js creates.
             </p>
             <p className="mb-4 text-xs leading-[1.6]" style={{ color: 'var(--warn)' }}>
-              And it does <strong>not</strong> change what Stripe charges. They will use growth on a
-              starter invoice until you sync billing under <strong>Portal → Billing vs plan</strong>.
+              And it does <strong>not</strong> change what Stripe charges. They will use {PLAN_LABELS[target].name} on a
+              {PLAN_LABELS[from].name} invoice until you sync billing under <strong>Portal → Billing vs plan</strong>.
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setUpgrading(false)}>
@@ -174,7 +201,7 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
               </button>
               <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void runUpgrade()}>
                 {busy ? <SpinnerGap size={13} className="animate-spin" /> : null}
-                {busy ? 'Switching…' : 'Switch to growth'}
+                {busy ? 'Switching…' : `Switch to ${PLAN_LABELS[target].name}`}
               </button>
             </div>
           </div>

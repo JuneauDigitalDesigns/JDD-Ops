@@ -113,7 +113,7 @@ export async function loadIntake(schemaPath: string): Promise<RawIntake | null> 
  */
 export function withPlan(seed: RawSite | null, plan: unknown): RawSite | null {
   if (!seed) return seed;
-  if (plan !== 'starter' && plan !== 'growth' && plan !== 'enterprise') return seed;
+  if (plan !== 'website' && plan !== 'starter' && plan !== 'growth' && plan !== 'enterprise') return seed;
   return { ...seed, _meta: { ...seed._meta, selectedPlan: plan } };
 }
 

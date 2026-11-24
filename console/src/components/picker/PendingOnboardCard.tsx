@@ -15,7 +15,7 @@ export interface PendingOnboardSummary {
 }
 
 export default function PendingOnboardCard({ item }: { item: PendingOnboardSummary }) {
-  const planLabel = (['starter', 'growth', 'enterprise'] as Plan[]).includes(item.plan as Plan)
+  const planLabel = Object.prototype.hasOwnProperty.call(PLAN_LABEL, item.plan)
     ? PLAN_LABEL[item.plan as Plan]
     : item.plan;
 

@@ -15,6 +15,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
@@ -32,7 +33,7 @@ export const meta = {
 
 export default function PlumbingContact({ content = CONTENT }: { content?: SiteContent }) {
   const { brand, finalCta, extensions } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   const mapsUrl = extensions.contactDetails?.mapsUrl;
   const row = 'flex items-center gap-5 rounded-[20px] bg-bgSoft px-[22px] py-[18px]';
   const badge = 'grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[color:var(--accent-2-soft)] text-accent';

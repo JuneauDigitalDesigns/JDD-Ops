@@ -11,7 +11,8 @@
 import type { OperatorOrder } from '@jdd/schema';
 import { slugify } from './slugify';
 
-export type OrderPlan = 'starter' | 'growth';
+export type OrderPlan = 'website' | 'starter' | 'growth';
+/** `declined` is only ever read, from an order saved before the website plan existed. */
 export type OrderMode = 'forwarded' | 'published' | 'declined';
 
 export interface OrderFormLead {
@@ -20,7 +21,7 @@ export interface OrderFormLead {
   businessName: string;
   phone: string;
   email: string;
-  planInterest: 'starter' | 'growth' | 'enterprise' | null;
+  planInterest: 'website' | 'starter' | 'growth' | 'enterprise' | null;
   trade: string | null;
 }
 
@@ -47,7 +48,7 @@ export function orderFormValues(
 ): OrderFormValues {
   const c = order?.client;
   return {
-    plan: (order?.plan as OrderPlan | undefined) ?? (lead.planInterest === 'starter' ? 'starter' : 'growth'),
+    plan: planOfOrder(order) ?? planOfInterest(lead.planInterest),
     legalName: c?.legalName ?? lead.businessName,
     // A saved order with no DBA was saved with the field empty: keep it empty.
     dba: c ? (c.dba ?? '') : lead.businessName,
@@ -63,9 +64,26 @@ export function orderFormValues(
     email: c?.email ?? lead.email,
     phone: c?.phone ?? lead.phone,
     siteSlug: order?.siteSlug ?? slugify(lead.businessName),
-    mode: (order?.receptionistMode as OrderMode | undefined) ?? 'forwarded',
+    // A legacy `declined` is the website plan now (D14), so it never reaches the form as a mode.
+    mode: order?.receptionistMode && order.receptionistMode !== 'declined' ? order.receptionistMode : 'forwarded',
     forwardingNumber: order?.forwardingNumber ?? '',
   };
+}
+
+/**
+ * The plan a saved order is for. An order from before the website plan existed (Starter +
+ * `declined`) reads as `website` (D14): it was always the site alone, and a new save writes it so.
+ * Orders for plans the form cannot pick (Enterprise) read as null and fall back to the lead.
+ */
+export function planOfOrder(order: OperatorOrder | null): OrderPlan | null {
+  if (!order) return null;
+  if (order.plan === 'starter' && order.receptionistMode === 'declined') return 'website';
+  return order.plan === 'website' || order.plan === 'starter' || order.plan === 'growth' ? order.plan : null;
+}
+
+/** The plan a lead's interest starts the form on. */
+export function planOfInterest(interest: OrderFormLead['planInterest']): OrderPlan {
+  return interest === 'website' || interest === 'starter' ? interest : 'growth';
 }
 
 /** The body the Order step POSTs to `/api/sales/orders`. */
@@ -75,8 +93,8 @@ export function orderSaveBody(leadId: string, v: OrderFormValues) {
     siteSlug: v.siteSlug,
     plan: v.plan,
     vertical: v.vertical,
-    receptionistMode: v.mode,
-    forwardingNumber: v.forwardingNumber,
+    // A website order carries no receptionistMode and no forwarding number: the plan decides.
+    ...(v.plan === 'website' ? {} : { receptionistMode: v.mode, forwardingNumber: v.forwardingNumber }),
     client: {
       legalName: v.legalName,
       dba: v.dba,

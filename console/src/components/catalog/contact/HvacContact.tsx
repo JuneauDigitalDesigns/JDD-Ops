@@ -11,6 +11,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
@@ -28,7 +29,7 @@ export const meta = {
 
 export default function HvacContact({ content = CONTENT }: { content?: SiteContent }) {
   const { brand, finalCta, extensions } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   const mapsUrl = extensions.contactDetails?.mapsUrl;
   const row = 'flex items-center gap-5 border-b border-rule py-[22px]';
   const ico = 'grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-[color:var(--accent-2-soft)] text-accent';

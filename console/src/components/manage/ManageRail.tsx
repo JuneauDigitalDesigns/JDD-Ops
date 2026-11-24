@@ -79,7 +79,7 @@ export default function ManageRail({
   // Both kinds of not-yet-onboarded client get the same rail: Overview open, the rest locked,
   // no Danger row (there is no infrastructure to tear down).
   const isPending = Boolean(ctx.pendingOnboarding || ctx.awaitingOnboarding);
-  const allSections = sectionsForPlan(ctx.plan);
+  const allSections = sectionsForPlan(ctx.plan, ctx.isWebOnly);
   const sections = allSections.filter((s) => !s.danger);
   const dangerSection = allSections.find((s) => s.danger);
   // Carry ?site= across section links so the enterprise selection survives navigation.

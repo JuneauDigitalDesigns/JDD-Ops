@@ -167,7 +167,7 @@ test('every lead form takes its mode from the plan', () => {
       .split(/(?=<LeadForm\b)/)
       .slice(1)
       .every((form) => /\bmode=\{mode\}/.test(form.slice(0, 400)));
-    return !everyFormPassesMode || !/selectedPlan\s*===\s*'starter'\s*\?\s*'email'\s*:\s*'phone'/.test(src);
+    return !everyFormPassesMode || !/\bmode\s*=\s*leadModeFor\(/.test(src) || /selectedPlan\s*===\s*'starter'/.test(src);
   });
   assert.deepEqual(bad.map((c) => c.rel), []);
 });

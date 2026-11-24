@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PLAN_LABELS } from '@jdd/schema';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowSquareOut,
@@ -260,7 +261,7 @@ export default function OverviewSection() {
   // The three ids a growth client can only get from a real onboard.js run. A plan upgrade
   // made here writes everything else, so this list is exactly what's still missing.
   const unprovisionedVoice =
-    ctx.plan === 'growth' && !pending
+    !ctx.isWebOnly && !pending
       ? ['RETELL_AGENT_ID', 'TWILIO_NUMBER', 'AIRTABLE_BASE_ID'].filter((k) => !site.env[k])
       : [];
 
@@ -323,7 +324,7 @@ export default function OverviewSection() {
           <div className="flex flex-col gap-1">
             <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
               <Warning size={15} weight="fill" style={{ color: 'var(--warn)', flexShrink: 0 }} />
-              Growth plan, voice not provisioned
+              {PLAN_LABELS[ctx.plan].name} plan, voice not provisioned
             </span>
             <p className="text-xs text-fg2">
               {unprovisionedVoice.join(', ')} {unprovisionedVoice.length === 1 ? 'is' : 'are'} unset,

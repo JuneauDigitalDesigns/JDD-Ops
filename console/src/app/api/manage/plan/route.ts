@@ -5,9 +5,11 @@ import { applyEnvUpdates } from '@/lib/envFile';
 import { loadClientEnv, envLinesToObject } from '@/lib/clientEnv';
 import { loadRetellApiKey } from '@/lib/opsSecrets';
 import { appendAudit } from '@/lib/audit';
+import { PLAN_RANK, type ReceptionistMode } from '@jdd/schema';
 import { callPortalOps } from '@/lib/portalPlanChange';
 import {
   brandContact,
+  effectivePlan,
   mirrorPlanToPortal,
   planEditError,
   pushEnvAndRedeploy,
@@ -16,7 +18,7 @@ import {
 } from '@/lib/planChange';
 
 /**
- * Upgrade a client starter → growth.
+ * Upgrade a client: website → starter, website → growth, or starter → growth.
  *
  * This flips the flag and writes every growth env key we can know without calling a paid
  * API. It deliberately does NOT provision anything: the Retell agent, the Twilio number,
@@ -40,7 +42,7 @@ export const dynamic = 'force-dynamic';
 
 const SLUG_RE = /^[A-Za-z0-9_-]+$/;
 
-type Body = { slug?: string; targetPlan?: string };
+type Body = { slug?: string; targetPlan?: string; receptionistMode?: string };
 
 export async function POST(req: Request) {
   let body: Body;
@@ -54,21 +56,33 @@ export async function POST(req: Request) {
   if (!SLUG_RE.test(slug)) {
     return NextResponse.json({ error: 'Invalid client slug.' }, { status: 400 });
   }
-  if (body.targetPlan !== 'growth') {
+  // Upgrades only: website → starter, website → growth, starter → growth. Down goes through ./downgrade.
+  if (body.targetPlan !== 'growth' && body.targetPlan !== 'starter') {
     return NextResponse.json(
-      { error: 'This route only upgrades starter → growth. Use ./downgrade to go the other way.' },
+      { error: 'This route only upgrades (website → starter or growth, starter → growth). Use ./downgrade to go the other way.' },
       { status: 400 },
     );
   }
+  const target: 'starter' | 'growth' = body.targetPlan;
 
   const ctx = await getClientContext(slug);
   if (!ctx) return NextResponse.json({ error: `No client at clients/${slug}.` }, { status: 404 });
 
-  const blocked = planEditError(ctx, 'growth');
+  const blocked = planEditError(ctx, target);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
-  if (ctx.plan !== 'starter') {
+  if (ctx.plan === 'growth' || PLAN_RANK[target] <= PLAN_RANK[effectivePlan(ctx)]) {
     return NextResponse.json(
-      { error: `Only a starter client can be upgraded here (${slug} is ${ctx.plan}).` },
+      { error: `${slug} is on ${effectivePlan(ctx)}; that is not an upgrade to ${target}.` },
+      { status: 400 },
+    );
+  }
+  // Moving off the website plan adds a receptionist, and the receptionist is stated, never inferred
+  // (onboard.js refuses to guess). A site that already has one keeps its own stated mode.
+  const comingFromWebOnly = ctx.isWebOnly;
+  const statedMode = body.receptionistMode;
+  if (comingFromWebOnly && statedMode !== 'forwarded' && statedMode !== 'published') {
+    return NextResponse.json(
+      { error: 'Say how the receptionist is reached: forwarded (keep the client’s number) or published (a new number).' },
       { status: 400 },
     );
   }
@@ -83,7 +97,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Could not parse site.ts.' }, { status: 422 });
   }
 
-  const shape = writePlanToSchema(repoRoot, file, slug, intake, 'growth');
+  const shape = writePlanToSchema(
+    repoRoot,
+    file,
+    slug,
+    intake,
+    target,
+    comingFromWebOnly ? (statedMode as ReceptionistMode) : undefined,
+  );
   if (!shape) {
     return NextResponse.json({ error: 'Unrecognized site.ts shape.' }, { status: 422 });
   }
@@ -109,7 +130,7 @@ export async function POST(req: Request) {
   const template = envLinesToObject(
     buildClientEnvLines({
       siteSlug: site.slug,
-      plan: 'growth',
+      plan: target,
       content: { brand: { ...intake.sites[0].brand, phone: brand.phone ?? '' } },
       webOnly: false,
       // The existing file wins for anything already provisioned, exactly as a re-run would.
@@ -130,7 +151,7 @@ export async function POST(req: Request) {
   const written = applyEnvUpdates(dir, updates);
 
   // ── 3. The portal account record ──────────────────────────────────────────
-  const kv = await mirrorPlanToPortal(site.slug, site.env.CLERK_USER_ID, 'growth');
+  const kv = await mirrorPlanToPortal(site.slug, site.env.CLERK_USER_ID, target);
 
   // ── 3b. Billing, in the same action ───────────────────────────────────────
   // The agency's webhook takes a site's plan from the price Stripe bills, so a KV-only upgrade
@@ -141,7 +162,7 @@ export async function POST(req: Request) {
   if (kv.ok && kv.email) {
     const out = await callPortalOps<{ ok?: boolean; changed?: boolean }>('/api/ops/plan-sync', {
       method: 'POST',
-      body: { email: kv.email, slug: site.slug, plan: 'growth' },
+      body: { email: kv.email, slug: site.slug, plan: target },
     });
     billing = out.ok ? { ok: true, changed: Boolean(out.body.changed) } : { ok: false, error: out.error };
     appendAudit({
@@ -151,10 +172,10 @@ export async function POST(req: Request) {
       ok: billing.ok,
       summary: billing.ok
         ? billing.changed
-          ? 'Billing synced to growth in Stripe'
-          : 'Billing already on growth — no change'
-        : `Billing sync to growth failed: ${billing.error}`,
-      detail: { plan: 'growth', changed: Boolean(billing.changed) },
+          ? `Billing synced to ${target} in Stripe`
+          : `Billing already on ${target} — no change`
+        : `Billing sync to ${target} failed: ${billing.error}`,
+      detail: { plan: target, changed: Boolean(billing.changed) },
     });
   }
 
@@ -170,14 +191,14 @@ export async function POST(req: Request) {
     siteSlug: site.slug,
     action: 'plan.upgrade',
     ok: true,
-    summary: `Plan starter → growth for ${ctx.brandName}${missing.length ? ` — not provisioned: ${missing.join(', ')}` : ''}`,
+    summary: `Plan ${ctx.plan} → ${target} for ${ctx.brandName}${missing.length ? ` — not provisioned: ${missing.join(', ')}` : ''}`,
     // Key names only, never values — this file is plaintext on disk.
-    detail: { from: 'starter', to: 'growth', shape, wrote: [...written.updated, ...written.added], missing },
+    detail: { from: ctx.plan, to: target, shape, wrote: [...written.updated, ...written.added], missing },
   });
 
   return NextResponse.json({
     ok: true,
-    plan: 'growth',
+    plan: target,
     written,
     kv,
     billing,
@@ -185,9 +206,9 @@ export async function POST(req: Request) {
     needsOnboarding: missing.length > 0,
     missing,
     note: billing && !billing.ok
-      ? `Plan set to growth, but billing did not move: ${billing.error} Stripe is still billing starter; sync billing from the Billing panel once that is fixed.`
+      ? `Plan set to ${target}, but billing did not move: ${billing.error} Stripe is still billing ${ctx.plan}; sync billing from the Billing panel once that is fixed.`
       : missing.length
       ? `Nothing was provisioned. ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} still unset, so the live site's /api/contact cannot place a callback — lead capture is broken until you re-run onboarding for this client (npm run onboard -- --schema clients/${slug}/site.ts).`
-      : 'Plan flipped to growth; the voice infrastructure was already provisioned.',
+      : `Plan flipped to ${target}; the voice infrastructure was already provisioned.`,
   });
 }

@@ -122,7 +122,8 @@ export async function getClientContext(baseSlug: string): Promise<ClientContext 
     sites,
     receptionistMode: mode,
     isWebOnly: webOnly,
-    receptionistModeVerified: mode != null,
+    // The website plan states the receptionist by being the plan, so it is never "unverified".
+    receptionistModeVerified: mode != null || plan === 'website',
     externalManaged,
   };
 }

@@ -6,6 +6,7 @@ import type { SiteContent } from '@/data/site';
 import { E, useEditing } from '@/lib/editable';
 import { responsiveImage, responsivePicture } from '@/lib/img';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
@@ -46,7 +47,7 @@ export default function HeroOverlap({ content = CONTENT }: { content?: SiteConte
   const slide = images.hero.slides?.[0];
   // The hero lead form (operator decision 2026-11-09): the shared <LeadForm> inside the solid
   // card, under the CTAs, so the overlap card becomes the lead card. Empty hero.formLabel = off.
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   // Full-bleed hero = the LCP image and the only AVIF slot (decision 44). Localized only after
