@@ -39,24 +39,28 @@ export default function LawnServices({ content = CONTENT }: { content?: SiteCont
   if (!refs.length) return null;
 
   return (
-    <section className="bg-bg py-16 lg:py-24">
+    // Visual upgrade (Xander, 2026-11-21): the head at the site's section size with the lede beside
+    // it, a round badge on the photo's edge, and the photos ungraded as the canvas shows them.
+    <section className="bg-bg py-16 lg:py-[112px]">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
-        <div className="max-w-[52ch]">
-          {services.eyebrow && (
-            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-              <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
-              <E p="services.eyebrow">{services.eyebrow}</E>
-            </div>
-          )}
-          <h2 className="mt-4 font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.02em] text-ink lg:text-[46px]">
-            <E p="services.title">{services.title}</E>
-          </h2>
-          <p className="mt-3.5 max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+          <div>
+            {services.eyebrow && (
+              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+                <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
+                <E p="services.eyebrow">{services.eyebrow}</E>
+              </div>
+            )}
+            <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
+              <E p="services.title">{services.title}</E>
+            </h2>
+          </div>
+          <p className="max-w-[42ch] text-[17px] leading-[1.65] text-inkSoft">
             <E p="services.sub">{services.sub}</E>
           </p>
         </div>
 
-        <div className="rv-stagger mt-8 grid gap-4 sm:grid-cols-2 lg:mt-11 lg:grid-cols-3 lg:gap-[22px]">
+        <div className="rv-stagger mt-9 grid gap-5 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-6">
           {refs.map((ref) => {
             const i = ref.index;
             const item = services.items[i];
@@ -64,8 +68,8 @@ export default function LawnServices({ content = CONTENT }: { content?: SiteCont
             const Card = ref.href ? 'a' : 'div';
             const tile = (
               <span
-                className={`grid h-14 w-14 place-items-center rounded-[15px] border border-rule text-accent transition-colors duration-300 group-hover:border-accent group-hover:bg-accent group-hover:text-accentFg ${
-                  photo ? 'shadow-brand-1 absolute bottom-[-24px] left-[22px] z-[1] bg-bg' : 'mb-[18px]'
+                className={`grid h-14 w-14 place-items-center rounded-full text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-accentFg ${
+                  photo ? 'shadow-brand-2 absolute bottom-[-28px] left-[22px] z-[1] bg-bg' : 'mb-5'
                 }`}
                 style={photo ? undefined : { background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))' }}
               >
@@ -81,10 +85,11 @@ export default function LawnServices({ content = CONTENT }: { content?: SiteCont
               >
                 {photo && (
                   <div
-                    className="relative aspect-[16/9] isolate overflow-hidden"
+                    className="relative aspect-[16/10] bg-bgSoft"
                   >
-                    <CoverImage url={photo} alt={item.image?.alt ?? item.t} sizes="(min-width: 1024px) 50vw, 100vw" />
-                    <div className="absolute inset-0 bg-inkPanel2 opacity-35 mix-blend-color" aria-hidden="true" />
+                    <div className="absolute inset-0 isolate overflow-hidden">
+                      <CoverImage url={photo} alt={item.image?.alt ?? item.t} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+                    </div>
                     {tile}
                   </div>
                 )}

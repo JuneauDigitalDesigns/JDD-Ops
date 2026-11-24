@@ -56,22 +56,23 @@ export default function LawnContact({ content = CONTENT }: { content?: SiteConte
   const { brand, finalCta, extensions } = content;
   const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
   const mapsUrl = extensions.contactDetails?.mapsUrl;
-  // Each contact row's icon sits in the same soft green tile the stat ledger uses.
-  const tile = 'grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-accent';
+  // Each contact row's icon sits in a soft green tile. Visual upgrade (2026-11-21): larger tiles and
+  // rows, the phone set large; the form, its message box and the hero's prefill are unchanged.
+  const tile = 'grid h-12 w-12 shrink-0 place-items-center rounded-[14px] text-accent';
   const tileBg = { background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))' };
 
   return (
-    <section id="contact" className="bg-bg py-16 lg:py-24">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-        <div className="border-t border-rule text-[16px] text-ink">
-          <a href={brand.phoneHref} className="flex items-center gap-3.5 border-b border-rule py-[18px] font-heading text-[21px] font-extrabold tracking-[-0.02em]">
+    <section id="contact" className="bg-bg py-16 lg:py-[112px]">
+      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1fr_1fr] lg:gap-[72px]">
+        <div className="border-t border-rule text-[17px] text-ink sm:text-[18px]">
+          <a href={brand.phoneHref} className="flex items-center gap-[18px] border-b border-rule py-[22px] font-heading text-[clamp(28px,3.4vw,44px)] font-extrabold leading-none tracking-[-0.03em] transition-colors hover:text-accent">
             <span className={tile} style={tileBg} aria-hidden="true">
-              <Phone size={20} weight="fill" />
+              <Phone size={22} weight="fill" />
             </span>
             <E p="brand.phone">{brand.phone}</E>
           </a>
           {brand.email && (
-            <a href={`mailto:${brand.email}`} className="flex min-w-0 items-center gap-3.5 break-all border-b border-rule py-[18px] font-semibold text-inkSoft transition-colors hover:text-ink">
+            <a href={`mailto:${brand.email}`} className="flex min-w-0 items-center gap-[18px] break-all border-b border-rule py-[22px] font-bold text-ink transition-colors hover:text-accent">
               <span className={tile} style={tileBg} aria-hidden="true">
                 <Envelope size={18} weight="bold" />
               </span>
@@ -79,14 +80,14 @@ export default function LawnContact({ content = CONTENT }: { content?: SiteConte
             </a>
           )}
           {mapsUrl ? (
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3.5 border-b border-rule py-[18px] text-inkSoft transition-colors hover:text-ink">
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-[18px] border-b border-rule py-[22px] font-bold text-ink transition-colors hover:text-accent">
               <span className={tile} style={tileBg} aria-hidden="true">
                 <MapPin size={18} weight="fill" />
               </span>
               <E p="brand.address">{brand.address}</E>
             </a>
           ) : (
-            <div className="flex items-center gap-3.5 border-b border-rule py-[18px] text-inkSoft">
+            <div className="flex items-center gap-[18px] border-b border-rule py-[22px] font-bold text-ink">
               <span className={tile} style={tileBg} aria-hidden="true">
                 <MapPin size={18} weight="fill" />
               </span>
@@ -95,8 +96,8 @@ export default function LawnContact({ content = CONTENT }: { content?: SiteConte
           )}
         </div>
 
-        <div className="shadow-brand-2 rounded-[22px] border border-rule bg-bg p-6 sm:p-7">
-          <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
+        <div className="shadow-brand-2 w-full max-w-[560px] rounded-[22px] border border-rule bg-bg p-6 sm:px-8 sm:pb-8 sm:pt-[30px] lg:justify-self-end">
+          <h2 className="font-heading text-[28px] font-extrabold tracking-[-0.02em] text-ink">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h2>
           <Suspense fallback={<LeadForm mode={mode} withMessage surface="light" className="mt-3.5" submitLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />}>

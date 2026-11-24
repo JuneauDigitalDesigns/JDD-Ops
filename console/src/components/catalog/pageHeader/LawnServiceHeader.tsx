@@ -23,13 +23,14 @@ import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
+import { priceFactors } from '@/lib/townLinks';
 
 export const meta = {
   id: 'lawn-service-header',
   category: 'pageHeader',
   label: 'Lawn / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -48,6 +49,8 @@ export default function LawnServiceHeader({ content = CONTENT, serviceSlug }: { 
   const U = SERVICE_UPGRADE_WORDS;
   const price = servicePrice(s);
   const hasQuestions = serviceQuestions(content, s).length > 0;
+  // "Pricing" (approved 2026-11-10) only when "What affects the price" (id="pricing") is drawn below.
+  const hasPricing = priceFactors(s).length > 0;
   const jumpCls =
     'inline-flex border-b border-[color:color-mix(in_srgb,var(--on-ink)_30%,transparent)] pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-accent hover:text-accent';
 
@@ -105,7 +108,7 @@ export default function LawnServiceHeader({ content = CONTENT, serviceSlug }: { 
             </span>
           )}
 
-          <h1 className="mt-5 max-w-[18ch] font-heading text-[42px] font-extrabold leading-none tracking-[-0.02em] text-onInk sm:text-[clamp(44px,5.6vw,68px)]">
+          <h1 className="mt-5 max-w-[18ch] text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.2vw,86px)]">
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && (
               <>
@@ -131,12 +134,13 @@ export default function LawnServiceHeader({ content = CONTENT, serviceSlug }: { 
             </a>
           </div>
 
-          {hasQuestions && (
+          {(hasPricing || hasQuestions) && (
             <ul
               aria-label="On this page"
               className="mt-[26px] flex max-w-[50ch] flex-wrap gap-x-[22px] gap-y-2 border-t border-[color:color-mix(in_srgb,var(--on-ink)_16%,transparent)] pt-5"
             >
-              <li><a href="#questions" className={jumpCls}>{W.questions}</a></li>
+              {hasPricing && <li><a href="#pricing" className={jumpCls}>{W.pricing}</a></li>}
+              {hasQuestions && <li><a href="#questions" className={jumpCls}>{W.questions}</a></li>}
             </ul>
           )}
         </div>
@@ -147,7 +151,6 @@ export default function LawnServiceHeader({ content = CONTENT, serviceSlug }: { 
           <aside
             className="shadow-brand-3 relative mt-8 overflow-hidden rounded-[22px] border border-[color:color-mix(in_srgb,var(--on-ink)_16%,transparent)] bg-[color:color-mix(in_srgb,var(--ink-panel-2)_84%,transparent)] p-6 backdrop-blur-sm lg:mt-0 lg:p-7"
           >
-            <span className="accent-bar absolute inset-x-0 top-0 !h-1 !w-auto !rounded-none" aria-hidden="true" />
             <span className="block text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">{U.startingAt}</span>
             <b className="mt-2.5 flex flex-wrap items-baseline gap-2 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] text-onInk lg:text-[52px]">
               <E p={`services.items.${s.index}.priceFrom`}>{price}</E>

@@ -26,18 +26,9 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/**
- * The mockup's own four hand-picked stat icons (truck/clock/star/pin), indexed positionally.
- * Purely decorative chrome: Stat has no `icon` field (HvacStatBand has no icons at all either),
- * so there is nothing schema-driven to pick from — these are NOT wrapped in <Ico>, which exists
- * to let the studio override a schema-driven icon choice that doesn't exist here.
- */
-const STAT_ICONS = [
-  <svg key="0" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1"><path d="M3 18h12a4 4 0 004-4V8" /><circle cx="6" cy="18" r="3" /></svg>,
-  <svg key="1" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></svg>,
-  <svg key="2" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5 4.7 1.3 6.8L12 17.4 5.9 20.6 7.2 13.8l-5-4.7 6.9-.8z" /></svg>,
-  <svg key="3" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1"><path d="M12 21s-7-4.5-7-9.5A7 7 0 0119 11.5c0 5-7 9.5-7 9.5z" /><circle cx="12" cy="11" r="2.4" /></svg>,
-];
+// Visual upgrade (Xander, 2026-11-21, Q2): the four positional stat icons are gone. They were the
+// same truck, clock, star and pin whatever the figure beside them said ("Eco" got a clock), so the
+// figures carry the ledger alone, each on one line.
 
 export default function LawnStats({ content = CONTENT }: { content?: SiteContent }) {
   const stats = (content.about.stats ?? []).filter((s) => s.n?.trim());
@@ -52,24 +43,15 @@ export default function LawnStats({ content = CONTENT }: { content?: SiteContent
             {stats.map((s, i) => (
               <div
                 key={s.l || i}
-                className={`flex min-w-0 flex-col gap-2.5 px-4 py-[18px] lg:flex-row lg:items-start lg:gap-4 lg:px-7 lg:py-[26px] ${
+                className={`min-w-0 px-4 py-[18px] lg:px-7 lg:py-[26px] ${
                   i % 2 === 0 ? 'pl-0' : 'border-l border-rule'
                 } ${i >= 2 ? 'border-t border-rule' : ''} lg:border-t-0 ${i > 0 ? 'lg:border-l lg:border-rule lg:pl-7' : 'lg:pl-0'}`}
               >
-                <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-accent"
-                  style={{ background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))' }}
-                  aria-hidden="true"
-                >
-                  {STAT_ICONS[i % STAT_ICONS.length]}
-                </span>
-                <div className="min-w-0">
-                  <div className="font-heading text-[38px] font-extrabold leading-none tracking-[-0.02em] text-ink lg:text-[44px]">
-                    <E p={`about.stats.${i}.n`}>{s.n}</E>
-                  </div>
-                  <div className="mt-1.5 text-[13.5px] font-semibold leading-[1.35] text-inkSoft">
-                    <E p={`about.stats.${i}.l`}>{s.l}</E>
-                  </div>
+                <div className="whitespace-nowrap font-heading text-[32px] font-extrabold leading-none tracking-[-0.03em] text-accent sm:text-[clamp(34px,3.4vw,46px)]">
+                  <E p={`about.stats.${i}.n`}>{s.n}</E>
+                </div>
+                <div className="mt-2.5 text-[14px] font-semibold leading-[1.35] text-inkSoft sm:text-[14.5px]">
+                  <E p={`about.stats.${i}.l`}>{s.l}</E>
                 </div>
               </div>
             ))}

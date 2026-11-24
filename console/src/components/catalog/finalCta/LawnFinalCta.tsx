@@ -67,31 +67,31 @@ export default function LawnFinalCta({
   return (
     <section
       id="cta"
-      className="relative isolate overflow-hidden bg-inkPanel py-16 text-onInk lg:py-24"
-      style={{
-        background:
-          'radial-gradient(900px 340px at 88% -16%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 62%),' +
-          'linear-gradient(180deg, var(--ink-panel-2), var(--ink-panel))',
-      }}
+      // Visual upgrade (Xander, 2026-11-21): flat forest, no sun glow and no forest-to-forest wash.
+      className="bg-inkPanel2 py-16 text-onInk lg:py-[112px]"
     >
-      <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
+      <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <div>
           {finalCta.eyebrow && (
-            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-              <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
+              <span className="h-[2px] w-[22px] rounded-full bg-current" aria-hidden="true" />
               <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
             </div>
           )}
-          <h2 className="mt-3.5 font-heading text-[clamp(32px,3.8vw,48px)] font-extrabold leading-[1.04] tracking-[-0.02em] text-onInk">
+          <h2 className="mt-[18px] text-balance font-heading text-[clamp(38px,5vw,66px)] font-extrabold leading-[1.0] tracking-[-0.025em] text-onInk">
             <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
           </h2>
-          <p className="mt-3.5 max-w-[48ch] text-[17px] leading-[1.65] text-onInkSoft">
+          <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.65] text-onInkSoft sm:text-[18px]">
             <E p="finalCta.sub">{finalCta.sub}</E>
           </p>
           {finalCta.frictionReducers.length > 0 && (
-            <div className="mt-[22px] flex flex-wrap gap-x-5 gap-y-2">
+            <div className="mt-7 flex flex-wrap gap-2.5">
               {finalCta.frictionReducers.map((f, i) => (
-                <span key={f} className="flex items-center gap-2 text-[14.5px] font-semibold text-onInk">
+                <span
+                  key={f}
+                  className="flex items-center gap-2 rounded-full px-[15px] py-[9px] text-[14px] font-bold text-onInk"
+                  style={{ background: 'color-mix(in srgb, var(--on-ink) 8%, transparent)' }}
+                >
                   <CheckCircle size={18} weight="fill" className="shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" />
                   <E p={`finalCta.frictionReducers.${i}`}>{f}</E>
                 </span>
@@ -108,7 +108,7 @@ export default function LawnFinalCta({
               <E p="extensions.offerBadge">{offerBadge}</E>
             </span>
           )}
-          <h3 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
+          <h3 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-ink">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
           </h3>
           <p className="mt-1.5 text-[14px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>

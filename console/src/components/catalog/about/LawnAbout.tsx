@@ -1,20 +1,24 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
-// LawnAbout — about subpage, premium pass (2026-11-09, approved mockup). Story + owner line on
-// the left; on the right the pillars as a two-column HAIRLINE list (accent-bar caps over each
-// title) instead of a stack of cards, arriving one after another (rv-stagger). Reads
-// about.title/body/pillars + the owner's name when intake supplied one. No invented copy. Every
-// colour is a palette token. Fixed design, no skin.
+// LawnAbout — about subpage, premium pass (2026-11-09, approved mockup). Story + owner line, and
+// the pillars as a HAIRLINE list (short caps over each title) instead of a stack of cards, arriving
+// one after another (rv-stagger). Reads about.title/body/pillars + the owner's name when intake
+// supplied one. No invented copy. Every colour is a palette token. Fixed design, no skin.
+//
+// Visual upgrade (Xander, 2026-11-21, canvas "Lawn care template visual upgrade"): the client's
+// About photo (images.about.feature) beside the story, the pillars as the hairline ledger in a row
+// below. No photo given: no frame, and the story and pillars sit side by side as before.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
+import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 
 export const meta = {
   id: 'lawn-about',
   category: 'about',
   label: 'Lawn / About',
-  consumes: ['about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -22,35 +26,42 @@ export const meta = {
 export default function LawnAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions } = content;
   const ownerName = extensions.ownerName?.trim();
+  const feature = (content.images?.about?.feature ?? '').trim();
 
   return (
-    <section id="about" className="bg-bg py-16 lg:py-24">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+    <section id="about" className="bg-bg py-16 lg:py-[112px]">
+      <div className={`mx-auto grid max-w-[1120px] gap-10 px-5 sm:px-6 lg:gap-x-[72px] ${feature ? 'items-center lg:grid-cols-[1.15fr_1fr] lg:gap-y-16' : 'items-start lg:grid-cols-[1.05fr_0.95fr]'}`}>
         <div>
-          <h2 className="font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.02em] text-ink lg:text-[46px]">
+          <h2 className="max-w-[15ch] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
             <E p="about.title">{about.title}</E>
           </h2>
-          <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.65] text-inkSoft">
+          <p className="mt-5 max-w-[54ch] text-[clamp(17px,1.5vw,19.5px)] leading-[1.65] text-inkSoft">
             <E p="about.body">{about.body}</E>
           </p>
           {ownerName ? (
-            <p className="mt-5 text-[15px] font-semibold text-ink">
+            <p className="mt-5 text-[15.5px] font-bold text-ink">
               <E p="extensions.ownerName">{ownerName}</E>
               <span className="font-normal text-inkSoft"> · Owner</span>
             </p>
           ) : null}
         </div>
 
+        {feature && (
+          <div className="shadow-brand-3 relative isolate aspect-[4/5] w-full max-w-[460px] overflow-hidden rounded-[22px] lg:justify-self-end">
+            <CoverImage url={feature} alt={`${content.brand.name} team`} sizes="(min-width: 1024px) 460px, 100vw" />
+          </div>
+        )}
+
         {about.pillars.length > 0 && (
-          <ul className="rv-stagger grid gap-x-8 border-t border-rule sm:grid-cols-2">
+          <ul className={`rv-stagger grid gap-x-8 sm:grid-cols-2 ${feature ? 'lg:col-span-2 lg:grid-cols-4' : 'border-t border-rule'}`}>
             {about.pillars.map((p, i) => (
-              <li key={p.k} className="border-b border-rule py-5">
-                <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
-                <h3 className="mt-3 font-heading text-[19px] font-extrabold tracking-[-0.015em] text-ink">
+              <li key={p.k} className={`py-5 ${feature ? 'border-t border-rule' : 'border-b border-rule'}`}>
+                <span className="block h-[3px] w-7 rounded-full bg-[color:var(--accent-2)]" aria-hidden="true" />
+                <h3 className="mt-3.5 font-heading text-[20px] font-extrabold tracking-[-0.015em] text-ink">
                   <E p={`about.pillars.${i}.t`}>{p.t}</E>
                 </h3>
                 {p.d ? (
-                  <p className="mt-1.5 text-[14.5px] leading-[1.55] text-inkSoft">
+                  <p className="mt-2 text-[15px] leading-[1.55] text-inkSoft">
                     <E p={`about.pillars.${i}.d`}>{p.d}</E>
                   </p>
                 ) : null}
