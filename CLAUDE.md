@@ -30,7 +30,7 @@ never from the id: the id `starter` is **no longer shown as "Starter"**.
 |--------------|---------------------------|------------------------------|---------|-------------|---------------|---------------|---------------|
 | `website`    | Starter                   | $97/mo + $297 setup          | 1       | —           | —             | —             | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
 | `starter`    | Starter + AI Receptionist | $297/mo (was $197; no grandfathering — no clients on it) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
-| `growth`     | Growth                    | $497/mo                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) + CRM |
+| `growth`     | Growth                    | $497/mo                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) |
 | `enterprise` | Enterprise                | $1,097/mo                    | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
 
 The prices are the agency's (`app/lib/legal/schedules.ts`); they are here so nobody has to ask.
@@ -71,12 +71,27 @@ that a lead is waiting (if they have opted in). Three things differ, and only th
 1. **Web-form behaviour.** Starter + AI drops the submission straight into the portal inbox.
    Growth has the agent call the submitter back, collect details, and put *that* in the
    inbox. This is `LEAD_CALLBACK=on|off`, the one provisioning difference in `.env.local`.
-2. **CRM access.** Growth and Enterprise only; gated portal-side on `PortalSite.plan`.
+2. **Calendar, customer texting and review requests.** Growth and Enterprise only, gated
+   portal-side by `siteFeature` (`calendar`, `messaging`; texting also waits on the client's own
+   A2P campaign). The **Customers board is NOT a difference** since 2026-11-25 (@jdd/schema
+   v1.47.0): `crm` (pipeline, notes, jobs, job values, tags, follow-up reminders, the Home
+   pipeline card with dollars) comes with Starter + AI too. It is asked through `!isWebOnly`, not
+   the plan alone, so the website plan and the legacy starter + declined shape never get it.
 3. **Included minutes.** `MinuteCaps` is keyed by plan.
 
+| Portal feature | `website` | `starter` | `growth` / `enterprise` |
+|---|---|---|---|
+| Inbox (`leads`) | ✓ | ✓ | ✓ |
+| Customers board (`crm`) | — | ✓ | ✓ |
+| Calendar (`calendar`) | — | — | ✓ |
+| Customer texting, review requests, Review-message setting (`messaging`) | — | — | ✓ (texting once A2P verifies) |
+
+The Terms v7 schedule says the same (the CRM line is under Starter + AI; Growth lists the
+calendar), edited in place on 2026-11-25 because no client had accepted v7.
+
 A growth → starter downgrade is therefore **non-destructive**: it keeps the number, the
-agent and the LLM, flips `LEAD_CALLBACK` to `off`, and lets the plan field carry the CRM gate
-and the allowance. It used to release the number and delete the agent, which was correct
+agent and the LLM, flips `LEAD_CALLBACK` to `off`, and lets the plan field carry the calendar
+and texting gates and the allowance. The Customers board stays. It used to release the number and delete the agent, which was correct
 before the 2026-10-12 reprice and silently became a way to strip a paying client afterwards.
 
 **Moving between `website` and the plans with a receptionist is a re-run of onboard.js** with the
