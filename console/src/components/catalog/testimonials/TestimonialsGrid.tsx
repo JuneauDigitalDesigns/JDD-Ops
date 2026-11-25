@@ -12,13 +12,14 @@ import { reviewStars } from '@/lib/reviewStars';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, viewportOnce, stillFor } from '@/lib/motion';
 import { imageAt } from '@/lib/localImage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'testimonials-grid',
   category: 'testimonials',
   label: 'Testimonials / Grid',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'images.testimonials.avatars'],
-  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/skins', '@/lib/motion'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'images.testimonials.avatars', 'extensions.reviewBadge', 'extensions.profiles'],
+  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/skins', '@/lib/motion', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'dense-mosaic',
@@ -49,7 +50,7 @@ export default function TestimonialsGrid({
   const reduce = useReducedMotion() ?? false;
   const still = stillFor(skin, reduce);
   const s = skinClasses(skin);
-  const { testimonials, images } = content;
+  const { testimonials, images, extensions } = content;
   if (!testimonials?.items?.length) return null;
   const avatars = images.testimonials.avatars;
   const muted = skin === 'contrast' ? 'text-ruleInk' : 'text-rule';
@@ -64,6 +65,7 @@ export default function TestimonialsGrid({
           transition={{ duration: 0.5, ease: EASE }}
         >
           <h2 className={`mt-4 font-heading text-4xl font-bold leading-[0.95] tracking-[-0.03em] ${s.heading} md:text-5xl`}><E p="testimonials.title">{testimonials.title}</E></h2>
+          <ProfileReviewsLink extensions={extensions} className="mt-4 text-sm text-accent" />
         </motion.div>
 
         <ul className="mt-11 grid grid-flow-dense gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -74,7 +76,7 @@ export default function TestimonialsGrid({
             return (
               <motion.li
                 key={i}
-                className={`flex flex-col justify-between rounded-2xl border ${s.cardRule} ${s.card} p-7 transition-shadow hover:shadow-md ${featured ? 'sm:col-span-2' : ''}`}
+                className={`flex flex-col justify-between rounded-2xl border ${s.cardRule} ${s.card} p-7 transition-shadow hover:shadow-md ${featured ? 'sm:col-span-2' : ''} ${linkedCard(t)}`}
                 initial={still ? false : { opacity: 0, y: 16 }}
                 whileInView={still ? undefined : { opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
@@ -85,6 +87,8 @@ export default function TestimonialsGrid({
                   {/* Its own rating, or no stars row: never an invented five. */}
                   {reviewStars(t) && <div className="mt-3"><StarRow count={reviewStars(t)!} muted={muted} /></div>}
                   <p className={`mt-3 leading-relaxed ${s.heading} ${featured ? 'font-heading text-2xl font-medium leading-snug tracking-[-0.01em] md:text-3xl' : ''}`}>&ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;</p>
+                  {/* The whole card links to the review when it has a link (lib/ReviewCardLink.tsx). */}
+                  <ReviewCardLink review={t} className="mt-3 text-sm text-accent" />
                 </div>
                 <div className="mt-6 flex items-center gap-3">
                   {avatar ? (

@@ -31,6 +31,7 @@
 import { ArrowRight, MapPin, Phone, Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { BeforeAfter, ReviewDetails } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink } from '@/lib/ReviewCardLink';
 import { AREA_WORDS, nearbyTownLinks, priceFactors } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
@@ -46,8 +47,8 @@ export const meta = {
   id: 'hvac-service-detail',
   category: 'services',
   label: 'HVAC / Service page body',
-  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/TownPage', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -117,6 +118,8 @@ function Review({ r, featured }: { r: ServiceReview; featured: boolean }) {
           <ReviewDetails meta={r.meta} className={r.a || r.r ? 'mt-1' : ''} link="text-[color:var(--accent-2)]" />
         </span>
       </figcaption>
+      {/* The card is already `relative`, so its link fills it. */}
+      <ReviewCardLink review={r} className={`text-[color:var(--accent-2)] ${featured ? 'mt-5 text-[14px]' : 'mt-3 text-[13.5px]'}`} />
     </figure>
   );
 }
@@ -402,6 +405,7 @@ export default function HvacServiceDetail({ content = CONTENT, serviceSlug }: { 
           <div className={WRAP}>
             <Cap />
             <h2 className={H2}>{W.reviews}</h2>
+            <ProfileReviewsLink extensions={content.extensions} className="mt-3 text-[14px] text-[color:var(--accent-2)]" />
             {/* One review: one wide card. Two: side by side. More: the first featured, the rest beside it. */}
             <div
               className={`mt-8 grid gap-6 ${

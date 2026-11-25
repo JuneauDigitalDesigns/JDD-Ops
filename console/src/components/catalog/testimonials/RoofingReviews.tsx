@@ -10,6 +10,9 @@
 // inventing one would be exactly the kind of fabricated number this programme forbids (PLAN
 // D4) — only score/count/url are real, client-supplied data. reviewBadge null -> the whole
 // aggregate panel is omitted and quotes run full width; quotes still render regardless.
+// A quote with a link to its review links there as a whole; the panel (or, without it, the end of
+// the quotes) carries the link to all of the business's reviews; each only when there is one
+// (lib/ReviewCardLink.tsx, 2026-11-25).
 //
 // Colours are palette tokens: the band is a bgSoft/rule mix, the panel ink-panel-2, the label
 // and rating var(--accent-2) (the editable accent2 slot that replaced the hardcoded amber),
@@ -20,13 +23,14 @@ import { E } from '@/lib/editable';
 import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { reviewMeta } from '@/lib/serviceLinks';
 import { ReviewDetails } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'roofing-reviews',
   category: 'testimonials',
   label: 'Roofing / Dark aggregate + pull-quotes',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge'],
-  sharedDeps: ['@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  sharedDeps: ['@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -59,13 +63,14 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
                   )}
                 </div>
                 <div className="mt-2 text-[14px] font-semibold text-onInkSoft">Based on {review.count}+ verified reviews</div>
+                <ProfileReviewsLink extensions={extensions} className="mt-4 text-[14px] text-[color:var(--accent-2)]" />
               </div>
             </div>
           )}
 
           <div className="rv-stagger flex flex-col justify-center gap-10">
             {items.map((t, i) => (
-              <figure key={t.a || i} className={`m-0 border-l-[3px] py-1 pl-5 sm:pl-7 ${i === 0 ? 'border-accent' : 'border-rule'}`}>
+              <figure key={t.a || i} className={`m-0 border-l-[3px] py-1 pl-5 sm:pl-7 ${i === 0 ? 'border-accent' : 'border-rule'} ${linkedCard(t)}`}>
                 {reviewStars(t) && (
                   <div className="mb-3 text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
                     {'★'.repeat(reviewStars(t)!)}
@@ -80,10 +85,13 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
                   {t.r?.trim() && <> · <E p={`testimonials.items.${i}.r`}>{t.r}</E></>}
                   <ReviewDetails meta={reviewMeta(t)} className="mt-1" link="text-accent" />
                 </figcaption>
+                <ReviewCardLink review={t} className="mt-3 text-[13.5px] text-accent" />
               </figure>
             ))}
           </div>
         </div>
+        {/* Without the panel there is no heading: the link to all reviews follows the quotes. */}
+        {!review && <ProfileReviewsLink extensions={extensions} className="text-[14px] text-accent" wrap="mt-8" />}
       </div>
     </section>
   );

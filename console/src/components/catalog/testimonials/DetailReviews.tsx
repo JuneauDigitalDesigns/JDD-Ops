@@ -5,7 +5,9 @@
 // count line centred above a 2-up grid of glass quote cards (one column on a phone); a card lifts
 // and its border turns the accent on hover. The stars stay the accent: gold IS this template's
 // accent, by design. reviewBadge null -> aggregate omitted, quote cards still render (D5).
-// Avatar photo when one is supplied, else the initial on the gold mark.
+// Avatar photo when one is supplied, else the initial on the gold mark. A card with a link to its
+// review links there as a whole, and the aggregate (or the eyebrow) is followed by the link to all
+// of the business's reviews, each only when there is one (lib/ReviewCardLink.tsx, 2026-11-25).
 //
 // Every colour is a palette token: glass is ink at 4% / 9%, the quote is ink, the count line is
 // ink-soft pulled toward bg, the initial's gold is the accent pulled toward black.
@@ -15,13 +17,14 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'detail-reviews',
   category: 'testimonials',
   label: 'Car Detailing / Two large quotes',
-  consumes: ['testimonials.eyebrow', 'testimonials.items', 'extensions.reviewBadge', 'images.testimonials.avatars'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable'],
+  consumes: ['testimonials.eyebrow', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -62,15 +65,17 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
               >
                 {review.count}+ verified reviews
               </div>
+              <ProfileReviewsLink extensions={extensions} className="mt-4 text-[13px] text-accent" />
             </>
           )}
+          {!review && <ProfileReviewsLink extensions={extensions} className="mt-4 text-[13px] text-accent" />}
         </div>
 
         <div className="rv-stagger mt-10 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
           {items.slice(0, 2).map((t, i) => (
             <figure
               key={t.a || i}
-              className="flex flex-col rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7"
+              className={`flex flex-col rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7 ${linkedCard(t)}`}
             >
               {reviewStars(t) && (
                 <div className="mb-4 flex gap-0.5 text-accent" aria-hidden="true">
@@ -100,6 +105,7 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
                   <small className="text-[12.5px] text-inkSoft"><E p={`testimonials.items.${i}.r`}>{t.r}</E></small>
                 </span>
               </figcaption>
+              <ReviewCardLink review={t} className="mt-4 text-[13px] text-accent" />
             </figure>
           ))}
         </div>

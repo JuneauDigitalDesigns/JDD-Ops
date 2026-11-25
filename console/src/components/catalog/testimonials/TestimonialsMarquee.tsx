@@ -13,13 +13,14 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { reviewStars } from '@/lib/reviewStars';
 import { skinClasses, type SkinId } from '@/lib/skins';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'testimonials-marquee',
   category: 'testimonials',
   label: 'Testimonials / Marquee',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items'],
-  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/skins'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/skins', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   skins: ['soft', 'default'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'marquee',
@@ -45,7 +46,7 @@ export default function TestimonialsMarquee({
 }) {
   const reduce = useReducedMotion() ?? false;
   const s = skinClasses(skin);
-  const { testimonials } = content;
+  const { testimonials, extensions } = content;
   const items = testimonials.items;
   const trackRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
@@ -70,6 +71,7 @@ export default function TestimonialsMarquee({
         >
           <E p="testimonials.title">{testimonials.title}</E>
         </motion.h2>
+        <ProfileReviewsLink extensions={extensions} className="mt-4 text-sm text-accent" />
       </div>
 
       <div
@@ -82,13 +84,16 @@ export default function TestimonialsMarquee({
           return (
             <article
               key={i}
-              className={`flex w-[82vw] shrink-0 snap-start flex-col justify-between rounded-2xl border p-7 sm:w-[48vw] lg:w-[31%] ${s.card} ${s.cardRule}`}
+              className={`flex w-[82vw] shrink-0 snap-start flex-col justify-between rounded-2xl border p-7 sm:w-[48vw] lg:w-[31%] ${s.card} ${s.cardRule} ${linkedCard(t)}`}
             >
               <div>
                 <Quotes size={30} weight="fill" className="text-accent/30" aria-hidden="true" />
                 {/* Its own rating, or no stars row: never an invented five. */}
                 {reviewStars(t) && <div className="mt-3"><StarRow count={reviewStars(t)!} /></div>}
                 <p className={`mt-3 leading-relaxed ${s.heading}`}>&ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;</p>
+                {/* The whole card links to the review when it has a link (lib/ReviewCardLink.tsx). The
+                    rail draws each review once (no aria-hidden copies), so every link is a real one. */}
+                <ReviewCardLink review={t} className="mt-3 text-sm text-accent" />
               </div>
               <div className="mt-6">
                 <p className={`font-semibold ${s.heading}`}><E p={`testimonials.items.${i}.a`}>{t.a}</E></p>

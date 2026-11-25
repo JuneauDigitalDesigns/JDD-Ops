@@ -6,20 +6,23 @@
 // rating + count (extensions.reviewBadge). When they didn't, this does not invent a
 // score (the old code defaulted to 4.9 / testimonials.length — a false claim on a
 // live site). Instead it falls back to the client's real certifications, and if
-// there are none of those either, it omits the whole band.
+// there are none of those either, it omits the whole band. Under the rating (or the certifications
+// heading) it links to all of the business's reviews when there is a link (lib/ReviewCardLink.tsx);
+// a link alone never draws the band.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Star, SealCheck } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { ratingStars } from '@/lib/reviewStars';
 import { skinClasses, type SkinId } from '@/lib/skins';
+import { ProfileReviewsLink } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'trust-reviews-aggregate',
   category: 'trust',
   label: 'Trust / Reviews Aggregate',
-  consumes: ['extensions.reviewBadge', 'extensions.trustBadges', 'trust.label', 'trust.logos'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/skins'],
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'extensions.trustBadges', 'trust.label', 'trust.logos'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'aggregate-badge',
@@ -68,6 +71,7 @@ export default function TrustReviewsAggregate({
             <p className={s.body}>
               Rated by <span className={`font-semibold ${s.heading}`}>{review.count}+</span> customers
             </p>
+            <ProfileReviewsLink extensions={extensions} className="text-sm text-accent" />
           </>
         ) : (
           <>
@@ -78,6 +82,8 @@ export default function TrustReviewsAggregate({
                 <E p="trust.label">{certLabel}</E>
               </p>
             )}
+            {/* No rating: the link to the business's reviews sits under the heading, when there is one. */}
+            <ProfileReviewsLink extensions={extensions} className="text-sm text-accent" />
             {/* Cert chips render as plain mirrors — they're edited in their canonical component
                 (TrustBadges / brand drawer), so wrapping them again here would double the <E> path. */}
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5">

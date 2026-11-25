@@ -25,6 +25,7 @@
 import { Check, MapPin, Plus, ArrowRight, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { ServiceNearbyTowns, ServicePriceFactors, type ServiceBlockLook } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink } from '@/lib/ReviewCardLink';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { WorkCarousel } from '@/lib/PhotoCarousel';
@@ -39,8 +40,8 @@ export const meta = {
   id: 'wash-service-detail',
   category: 'services',
   label: 'Pressure Washing / Service page body',
-  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/TownPage', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -303,7 +304,11 @@ export default function WashServiceDetail({ content = CONTENT, serviceSlug }: { 
                   {review.r && <small className="text-[13px] text-inkSoft">{review.r}</small>}
                 </span>
               </figcaption>
+              {/* The card is already `relative`, so its link fills it. */}
+              <ReviewCardLink review={review} className="mt-5 text-[14px] text-accent" />
             </figure>
+            {/* The section has no heading: the link to all reviews follows the review. */}
+            <ProfileReviewsLink extensions={content.extensions} className="text-[14px] text-accent" wrap="mt-6" />
           </div>
         </section>
       )}

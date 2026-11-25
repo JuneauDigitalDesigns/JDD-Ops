@@ -21,6 +21,7 @@
  */
 import { primaryCity, reviewMeta, serviceBySlug, servicePhoto, serviceRefs, type ReviewMeta, type ServiceRef } from '@/lib/serviceLinks';
 import { reviewStars } from '@/lib/reviewStars';
+import { reviewLinkFor } from '@/lib/reviewLinks';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
@@ -150,14 +151,15 @@ export function townJobs(content: unknown, town: string, serviceSlug?: string): 
     }));
 }
 
-/** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. */
-export type TownReview = { q: string; a: string; path: string; stars: number | null; service: TaggedService | null; meta: ReviewMeta };
+/** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. `source` and
+ *  `sourceUrl` are the review's own source id and link (lib/reviewLinks.ts), or '', as on ServiceReview. */
+export type TownReview = { q: string; a: string; path: string; stars: number | null; source: string; sourceUrl: string; service: TaggedService | null; meta: ReviewMeta };
 /** The town's reviews (a spoke's: of that service too). A review counts only with words. */
 export function townReviews(content: unknown, town: string, serviceSlug?: string): TownReview[] {
   return arr(obj(obj(content).testimonials).items)
     .map((raw, i) => ({ r: obj(raw), i }))
     .filter(({ r }) => tagged(content, town, r) && str(r.q) !== '' && ofService(serviceSlug, r))
-    .map(({ r, i }) => ({ q: str(r.q), a: str(r.a), path: `testimonials.items.${i}`, stars: reviewStars(r), service: taggedService(content, r), meta: { ...reviewMeta(r), town } }));
+    .map(({ r, i }) => ({ q: str(r.q), a: str(r.a), path: `testimonials.items.${i}`, stars: reviewStars(r), source: str(r.source).toLowerCase(), sourceUrl: reviewLinkFor(r) ?? '', service: taggedService(content, r), meta: { ...reviewMeta(r), town } }));
 }
 
 export type TownNote = { text: string; url: string; path: string };

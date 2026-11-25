@@ -4,20 +4,23 @@
 // Reviews" / "What Our Customers Say". Real reviews only, the customer's own words from the
 // client; hidden until there are some. The aggregate (score, stars, count) shows only from
 // extensions.reviewBadge and drops alone when that is null (d5-degradation). Up to three quotes:
-// one featured beside two compact cards. A review draws its own stars, or none.
+// one featured beside two compact cards. A review draws its own stars, or none. A card with a link
+// to its review links there as a whole; the aggregate (or the heading) is followed by the link to
+// all of the business's reviews; each only when there is one (lib/ReviewCardLink.tsx, 2026-11-25).
 // Every colour is a palette token; the stars are the fixed --star semantic.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { ratingStars, reviewStars } from '@/lib/reviewStars';
+import { ProfileReviewsLink, ReviewCardLink } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'wash-reviews',
   category: 'testimonials',
   label: 'Pressure Washing / Reviews',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -68,6 +71,8 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
           <small className="text-[13px] text-inkSoft"><E p={`testimonials.items.${i}.r`}>{t.r}</E></small>
         </span>
       </figcaption>
+      {/* The card is already `relative`, so its link fills it. */}
+      <ReviewCardLink review={t} className={`text-accent ${featured ? 'mt-5 text-[14px]' : 'mt-3 text-[13.5px]'}`} />
     </figure>
   );
 }
@@ -103,6 +108,8 @@ export default function WashReviews({ content = CONTENT }: { content?: SiteConte
               </span>
             </div>
           )}
+          {/* Under the rating, or under the heading when there is none. */}
+          <ProfileReviewsLink extensions={extensions} className="text-[14px] text-accent" wrap="mt-4" />
         </div>
 
         <div className={`mt-8 grid gap-4 lg:mt-11 lg:gap-5 ${rest.length ? 'lg:grid-cols-[1.5fr_1fr]' : 'max-w-[720px]'}`}>
