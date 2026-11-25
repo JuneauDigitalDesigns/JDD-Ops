@@ -28,18 +28,18 @@ test('none of the stale figures the old script quoted come back', () => {
   for (const stale of ['$117', '$100 setup', 'no onboarding fee', 'thirty days notice', '60 days', 'six hundred']) {
     assert.ok(!all.includes(stale), `stale figure "${stale}" is back in the sales tool`);
   }
-  // $297 is still a real number (the setup fee), but never a monthly price any more.
-  assert.ok(TIERS.every((t) => t.monthly !== '$297'), 'a plan is quoted at the old $297 a month');
+  // $297 is the setup fee, and from 2026-11-24 the monthly price of Starter + AI Receptionist only.
+  assert.deepEqual(TIERS.filter((t) => t.monthly === '$297').map((t) => t.id), ['starter']);
 });
 
-test('prices are Schedule A: $197 / $497 / $1,097 a month, and nothing is quoted yearly', () => {
+test('prices are Schedule A: $97 / $297 / $497 / $1,097 a month, and nothing is quoted yearly', () => {
   assert.deepEqual(
     TIERS.map((t) => [t.id, dollars(t.monthly)]),
-    [['starter', 197], ['growth', 497], ['enterprise', 1097]],
+    [['website', 97], ['starter', 297], ['growth', 497], ['enterprise', 1097]],
   );
   // Annual prepay was withdrawn on 2026-11-16: no tier carries a yearly price.
   for (const t of TIERS) assert.equal('annual' in t, false, `${t.id} still has an annual price`);
-  assert.deepEqual(TIERS.map((t) => dollars(t.setup)), [297, 297, 697]);
+  assert.deepEqual(TIERS.map((t) => dollars(t.setup)), [297, 297, 297, 697]);
 });
 
 test('every "Answered by" link points at a key point that exists', () => {

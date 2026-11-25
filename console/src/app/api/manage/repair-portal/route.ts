@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
 const SLUG_RE = /^[A-Za-z0-9_-]+$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const PLANS: PortalPlan[] = ['starter', 'growth', 'enterprise'];
+const PLANS: PortalPlan[] = ['website', 'starter', 'growth', 'enterprise'];
 const STATUSES: PortalSiteStatus[] = ['pending-onboarding', 'building', 'live'];
 
 /** Fields this route will write, and nothing else. */

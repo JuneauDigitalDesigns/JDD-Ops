@@ -23,6 +23,7 @@ import { CONTENT } from '@/data/site';
 import type { SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 
 export const meta = {
   id: 'finalcta-banner',
@@ -43,7 +44,7 @@ export const meta = {
 
 export default function FinalCtaBanner({ content = CONTENT }: { content?: SiteContent }) {
   const { finalCta, brand } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
 
   return (
     <section id="cta" className="bg-inkPanel text-onInk">

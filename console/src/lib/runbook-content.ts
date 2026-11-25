@@ -2,6 +2,7 @@
 // interpolates each client's real values (slug, plan, env IDs, canonical). Pure function
 // of ClientContext so it is safe to run on the client. One source of truth for the guide.
 
+import { PLAN_LABELS } from '@jdd/schema';
 import { ENV_FIELDS } from './envFields';
 import type { ClientContext, OpsConfig, Plan, SiteInfo } from './types';
 import { gbpPhase } from '@/lib/runbook-gbp';
@@ -329,7 +330,7 @@ function siteReviewPhase(ctx: ClientContext): Phase {
                 {
                   t: 'callout',
                   tone: 'info',
-                  body: `This is a web-only client (receptionist declined) — no voice agent or Make scenario. Submit the contact form with a test message and confirm the lead appears in ${primary?.brandName ?? 'the client'}’s portal inbox. If the owner has text alerts on, they also get “New lead from … — open your portal.” from JDD’s notification number. There is no lead email on any tier: LEAD_DELIVERY_MODE is always “portal”.`,
+                  body: `This is a website-plan client (no receptionist) — no voice agent or Make scenario. Submit the contact form with a test message and confirm the lead appears in ${primary?.brandName ?? 'the client'}’s portal inbox. A website-plan owner gets no new-lead text: the lead lives in the portal only. There is no lead email on any tier: LEAD_DELIVERY_MODE is always “portal”.`,
                 } as Block,
               ])
             : []),
@@ -428,7 +429,7 @@ function callLoggingReviewStepsForSite(ctx: ClientContext, s: SiteInfo, config: 
         {
           t: 'substeps',
           items: [
-            ctx.plan === 'starter'
+            ctx.plan === 'starter' || ctx.plan === 'website'
               ? { text: `Trigger an AI-handled call: call ${twilio.value} and let it ring past ${ring}s so the AI answers.`, detail: 'Not the web form — Starter runs with LEAD_CALLBACK=off, so a submission lands in the portal inbox and no call is placed.' }
               : { text: `Trigger an AI-handled call: submit the form with your number (the agent calls you back), or call ${twilio.value} and let it ring past ${ring}s so the AI answers.`, detail: 'A form lead may also send the owner a “New lead from …” text at submit. Agency PR #30 drops that for callback leads, leaving the end-of-call brief as their only text; until it merges, two texts is expected.' },
             { text: 'Finish the call and hang up.' },
@@ -716,8 +717,10 @@ export function buildPartA(config: OpsConfig = {}): Phase[] {
   ];
 }
 
+/** The plan's name, from the schema's one map. Never build a plan name from the id. */
 export const PLAN_LABEL: Record<Plan, string> = {
-  starter: 'Starter',
-  growth: 'Growth',
-  enterprise: 'Enterprise',
+  website: PLAN_LABELS.website.name,
+  starter: PLAN_LABELS.starter.name,
+  growth: PLAN_LABELS.growth.name,
+  enterprise: PLAN_LABELS.enterprise.name,
 };

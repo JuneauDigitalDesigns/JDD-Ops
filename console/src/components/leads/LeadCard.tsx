@@ -25,12 +25,12 @@ import { BOARD } from '@/lib/lead-board-copy';
 import type { CloseChip } from '@/lib/closeSteps';
 import type { LeadSource, LeadTask, QueuedLead } from '@/lib/leadTypes';
 import { absoluteTime, relativeTime } from '@/lib/relativeTime';
+import { PLAN_LABELS } from '@jdd/schema';
 
-const PLAN_LABEL: Record<string, string> = {
-  starter: 'Starter',
-  growth: 'Growth',
-  enterprise: 'Enterprise',
-};
+// Chips, so the short form (D7).
+const PLAN_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(PLAN_LABELS).map(([id, l]) => [id, l.short]),
+);
 
 export const SOURCE_ICON: Record<LeadSource, typeof Phone> = {
   form: EnvelopeSimple,

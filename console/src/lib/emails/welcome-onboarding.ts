@@ -5,12 +5,13 @@
  *
  * No em-dashes anywhere in the copy.
  */
+import { PLAN_LABELS } from '@jdd/schema';
 import { welcomeSignupUrl } from '../welcomeLink';
 
 export interface WelcomeEmailParams {
   /** Business name, for the greeting. */
   clientName: string;
-  plan: 'starter' | 'growth' | 'enterprise';
+  plan: 'website' | 'starter' | 'growth' | 'enterprise';
 }
 
 const BRAND_COLOR = '#1a56db';
@@ -22,7 +23,8 @@ export function buildWelcomeEmail(p: WelcomeEmailParams): {
   text: string;
 } {
   const ctaUrl = welcomeSignupUrl(p.plan);
-  const planLabel = p.plan.charAt(0).toUpperCase() + p.plan.slice(1);
+  // From the schema's one map: the id `starter` is Starter + AI Receptionist now, never "Starter".
+  const planLabel = PLAN_LABELS[p.plan].name;
   const name = p.clientName.trim();
 
   const subject = `Welcome to Juneau Digital Designs${name ? `, ${name}` : ''}`;

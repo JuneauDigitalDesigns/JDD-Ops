@@ -60,7 +60,7 @@ export default async function ManageSectionPage({
     }
   }
 
-  const section = findSection(ctx.plan, params.section);
+  const section = findSection(ctx.plan, ctx.isWebOnly, params.section);
   if (!section) {
     const known = MANAGE_SECTIONS.some((s) => s.id === params.section);
     if (known) redirect(`/c/${params.slug}/manage/${DEFAULT_SECTION}`);

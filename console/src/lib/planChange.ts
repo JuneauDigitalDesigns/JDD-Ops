@@ -3,9 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { resolveRepoRoot, rewriteClientSchema } from './export';
 import { withPlan, type RawIntake, type RawSite } from './intake';
-import { accountStoreConfigured, attachSiteToAccount, getAccountEmailByUserId } from './accountStore';
+import { accountStoreConfigured, attachSiteToAccount, getAccountEmailByUserId, patchSite } from './accountStore';
 import { loadVercelCredentials } from './opsSecrets';
 import { loadVercelSync, type Deployment, type SyncResult } from './vercelSync';
+import type { CallHistory, ReceptionistMode } from '@jdd/schema';
+import { effectivePlan, planEditError } from './planChangeShared';
 import type { ClientContext, Plan } from './types';
 
 /**
@@ -49,12 +51,22 @@ export function writePlanToSchema(
   slug: string,
   intake: RawIntake,
   plan: Plan,
+  /**
+   * The receptionist choice to state alongside the plan. Moving off `website` must state it (onboard.js
+   * refuses to guess); `website` itself carries none, so a move to it drops the field. INTAKE shape only:
+   * a CONTENT file has nowhere to hold it, and onboard.js is then given `--receptionist`.
+   */
+  receptionistMode?: ReceptionistMode | null,
 ): 'INTAKE' | 'CONTENT' | null {
   // withPlan() stamps _meta.selectedPlan; it's the same helper the Build load route uses,
   // so the value lands in exactly the field the studio reads.
   const sites = intake.sites.map((s) => withPlan(s, plan) as RawSite);
   const isIntakeShape = /^export\s+const\s+INTAKE\b/m.test(readFileSync(file, 'utf8'));
-  const payload = isIntakeShape ? { ...intake, plan, siteCount: sites.length, sites } : sites[0];
+  const { receptionistMode: _old, ...rest } = intake;
+  const stated = plan === 'website' ? null : receptionistMode === undefined ? (_old ?? null) : receptionistMode;
+  const payload = isIntakeShape
+    ? { ...rest, ...(stated ? { receptionistMode: stated } : {}), plan, siteCount: sites.length, sites }
+    : sites[0];
   if (!rewriteClientSchema(repoRoot, slug, payload)) return null;
   return isIntakeShape ? 'INTAKE' : 'CONTENT';
 }
@@ -85,6 +97,29 @@ export async function mirrorPlanToPortal(
     if (!email) return { ok: false, note: 'No portal account linked to this client yet.' };
     await attachSiteToAccount(email, { slug: siteSlug, plan });
     return { ok: true, email };
+  } catch (err) {
+    return { ok: false, note: err instanceof Error ? err.message : 'Portal record update failed.' };
+  }
+}
+
+/**
+ * Record the call history on the portal site BEFORE any live id is nulled (B4). patchSite only
+ * sets the fields it is given, and the schema never clears `callHistory`, so a later onboard re-run
+ * (which nulls the live ids for a website site) cannot lose it. A client with no call log has none.
+ */
+export async function writeCallHistoryToPortal(
+  siteSlug: string,
+  clerkUserId: string | undefined,
+  history: CallHistory | null,
+): Promise<{ ok: boolean; note?: string }> {
+  if (!history) return { ok: true, note: 'This site never had a call log, so there is no history to keep.' };
+  if (!accountStoreConfigured()) return { ok: false, note: 'KV not configured — past calls not recorded.' };
+  if (!clerkUserId) return { ok: false, note: 'No CLERK_USER_ID on this site — past calls not recorded.' };
+  try {
+    const email = await getAccountEmailByUserId(clerkUserId);
+    if (!email) return { ok: false, note: 'No portal account linked to this client yet.' };
+    const res = await patchSite(email, siteSlug, { callHistory: history });
+    return res.ok ? { ok: true } : { ok: false, note: res.error };
   } catch (err) {
     return { ok: false, note: err instanceof Error ? err.message : 'Portal record update failed.' };
   }
@@ -168,26 +203,4 @@ export function brandContact(site: RawSite | undefined): { name?: string; email?
   };
 }
 
-/**
- * Shared guard: is this client's plan editable from the console at all?
- *
- * Only starter ↔ growth. onboard.js enforces `plan === 'enterprise'` ⟺ 2–3 sites, so
- * crossing into or out of enterprise means adding or removing whole client sites — a
- * provisioning operation, not a field edit. The stub context getClientContext returns for
- * a folder with no readable site.ts also reports `plan: 'growth'`, which must not be
- * mistaken for a real growth client.
- */
-export function planEditError(ctx: ClientContext, target: Plan): string | null {
-  if (!ctx.hasIntake) return `No readable site.ts at clients/${ctx.slug} — nothing to edit.`;
-  if (ctx.isEnterprise || ctx.plan === 'enterprise') {
-    return 'Enterprise plans are not editable here — the tier is tied to how many sites the client has.';
-  }
-  if (target === 'enterprise') {
-    return 'Upgrading to enterprise means provisioning additional sites — run onboard.js instead.';
-  }
-  if (ctx.sites.length !== 1) {
-    return `Expected exactly 1 site for a ${ctx.plan} client, found ${ctx.sites.length}.`;
-  }
-  if (ctx.plan === target) return `${ctx.slug} is already on the ${target} plan.`;
-  return null;
-}
+export { effectivePlan, planEditError };

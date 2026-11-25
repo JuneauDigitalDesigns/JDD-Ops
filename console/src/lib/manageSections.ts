@@ -32,15 +32,15 @@ export interface ManageSection {
   icon: 'gauge' | 'sliders' | 'rocket' | 'globe' | 'microphone' | 'chat' | 'portal' | 'terms' | 'warning' | 'quotes' | 'search';
   /** Which plans get this section. */
   plans: Plan[];
+  /** Hidden for a site without the receptionist (`website`, and the legacy web-only shape). */
+  receptionist?: boolean;
   /** Rendered visually apart, after a spacer and rule, with a danger-toned icon. */
   danger?: boolean;
 }
 
-const ALL: Plan[] = ['starter', 'growth', 'enterprise'];
-/** Starter clients have no voice agent, no Twilio number, and no Retell prompt. */
-const VOICE: Plan[] = ['growth', 'enterprise'];
+const ALL: Plan[] = ['website', 'starter', 'growth', 'enterprise'];
 /**
- * Plans that register a per-client A2P brand. Its own constant rather than VOICE: the two
+ * Plans that register a per-client A2P brand. Its own constant rather than the receptionist gate: the two
  * happen to match today, but the voice gate is about the receptionist and has already moved
  * once (every tier has one since the 2026-10-12 reprice), while this one is about who texts
  * their own customers — Growth and Enterprise only (lib/a2p-register.js REGISTERING_PLANS).
@@ -81,7 +81,8 @@ export const MANAGE_SECTIONS: ManageSection[] = [
     label: 'Voice agent',
     lede: 'The prompt the Retell agent answers with.',
     icon: 'microphone',
-    plans: VOICE,
+    plans: ALL,
+    receptionist: true,
   },
   {
     // L11/L12 (2026-11-13): Google Search Console setup and the weekly job's page proposals.
@@ -130,13 +131,13 @@ export const MANAGE_SECTIONS: ManageSection[] = [
   },
 ];
 
-export function sectionsForPlan(plan: Plan): ManageSection[] {
-  return MANAGE_SECTIONS.filter((s) => s.plans.includes(plan));
+export function sectionsForPlan(plan: Plan, webOnly: boolean): ManageSection[] {
+  return MANAGE_SECTIONS.filter((s) => s.plans.includes(plan) && !(s.receptionist && webOnly));
 }
 
 /** Resolve a URL segment to a section this client actually has. */
-export function findSection(plan: Plan, id: string): ManageSection | undefined {
-  return sectionsForPlan(plan).find((s) => s.id === id);
+export function findSection(plan: Plan, webOnly: boolean, id: string): ManageSection | undefined {
+  return sectionsForPlan(plan, webOnly).find((s) => s.id === id);
 }
 
 export const DEFAULT_SECTION: SectionId = 'overview';

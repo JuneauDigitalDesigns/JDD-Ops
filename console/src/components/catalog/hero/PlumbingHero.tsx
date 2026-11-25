@@ -28,6 +28,7 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
@@ -65,7 +66,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
 
   return (
     <header className="grid grid-cols-1 bg-inkPanel2 text-onInk lg:min-h-[640px] lg:grid-cols-[1.02fr_0.98fr]">

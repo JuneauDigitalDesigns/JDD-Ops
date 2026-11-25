@@ -144,12 +144,15 @@ export async function buildTeardownPlan(slug: string): Promise<TeardownPlan> {
   const githubToken = loadGithubToken();
   if (!githubToken) warnings.push('GITHUB_TOKEN not set — GitHub repos could not be verified.');
   const retellKey = loadRetellApiKey();
-  if (!retellKey) warnings.push('RETELL_API_KEY not set — Retell agents/LLMs could not be verified.');
+  // A website client has no agent, number, call log or Make clone, so a missing key for any of them
+  // is not a gap in its teardown.
+  const hasVoice = !ctx.isWebOnly;
+  if (hasVoice && !retellKey) warnings.push('RETELL_API_KEY not set — Retell agents/LLMs could not be verified.');
   const makeKey = loadMakeApiKey();
-  if (!makeKey) warnings.push('MAKE_API_KEY not set — the Make.com scenario could not be resolved.');
+  if (hasVoice && !makeKey) warnings.push('MAKE_API_KEY not set — the Make.com scenario could not be resolved.');
   const { twilioAccountSid, twilioAuthToken, airtableApiKey, clerkSecretKey } = loadTeardownCredentials();
-  if (!twilioAccountSid || !twilioAuthToken) warnings.push('Twilio credentials not set — numbers could not be verified.');
-  if (!airtableApiKey) warnings.push('AIRTABLE_API_KEY not set — the Airtable base could not be verified.');
+  if (hasVoice && (!twilioAccountSid || !twilioAuthToken)) warnings.push('Twilio credentials not set — numbers could not be verified.');
+  if (hasVoice && !airtableApiKey) warnings.push('AIRTABLE_API_KEY not set — the Airtable base could not be verified.');
   if (!clerkSecretKey) warnings.push('CLERK_SECRET_KEY not set — the portal login could not be resolved.');
   const hasKv = loadKvCredentials();
   if (!hasKv) warnings.push('KV credentials not set — leads and CRM records could not be counted, and will NOT be purged.');
@@ -183,7 +186,9 @@ export async function buildTeardownPlan(slug: string): Promise<TeardownPlan> {
       : null;
 
     const webhookUrl = env.MAKE_WEBHOOK_URL || env.RETELL_POST_CALL_WEBHOOK_URL || undefined;
-    const makeScenario = await ops.resolveMakeScenarioId({
+    // Looked up by the brand's name when nothing is recorded, which for a client that never had a
+    // clone could only find somebody else's. A website client has none.
+    const makeScenario = !hasVoice ? null : await ops.resolveMakeScenarioId({
       apiKey: makeKey ?? undefined,
       zone: MAKE_ZONE,
       envScenarioId: env.MAKE_SCENARIO_ID,

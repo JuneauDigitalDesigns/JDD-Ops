@@ -1,5 +1,6 @@
 import 'server-only';
 import { isOrderPaid, type OperatorOrder } from '@jdd/schema';
+import { planOfOrder } from '@/lib/closeOrderForm';
 import { getLead, markLeadClient, type QueuedLead } from './leadQueue';
 import { clientRecordsConfigured, ensureClientRecord } from './clientRecord';
 import { carryLeadIntoClient } from './leadCarryoverIo';
@@ -35,7 +36,17 @@ export async function convertPaidOrder(order: OperatorOrder): Promise<{ ok: bool
   const name = order.client.dba || order.client.legalName;
 
   try {
-    seedClientFolder({ repoRoot: resolveRepoRoot(), slug, name, plan: order.plan, vertical: order.vertical });
+    // A legacy web-only order (Starter + declined) becomes the website plan (D14); a website order
+    // carries no mode. Every other plan carries the order's, which this call used to drop.
+    const plan = planOfOrder(order) ?? order.plan;
+    seedClientFolder({
+      repoRoot: resolveRepoRoot(),
+      slug,
+      name,
+      plan,
+      receptionistMode: plan === 'website' ? undefined : order.receptionistMode,
+      vertical: order.vertical,
+    });
     steps.push({ id: 'folder', ok: true, detail: `Site ID ${slug}` });
   } catch (e) {
     const code = (e as { code?: string }).code;

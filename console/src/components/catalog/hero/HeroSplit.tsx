@@ -26,6 +26,7 @@ import { E, useEditing } from '@/lib/editable';
 import { ratingStars } from '@/lib/reviewStars';
 import { responsiveImage, responsivePicture } from '@/lib/img';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
@@ -76,7 +77,7 @@ export default function HeroSplit({
   const slide = images.hero.slides?.[0];
   // The hero lead form (operator decision 2026-11-09): the shared <LeadForm>, same props as the
   // final CTA, in a light card beside the copy. An empty hero.formLabel switches it off.
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   // The hero is the LCP image and the one slot the export pipeline emits AVIF for (decision 44).

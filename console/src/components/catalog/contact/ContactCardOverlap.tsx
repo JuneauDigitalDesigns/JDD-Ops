@@ -4,6 +4,7 @@ import { PhoneCall, Envelope, MapPin } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, viewportOnce, stillFor } from '@/lib/motion';
@@ -37,7 +38,7 @@ export default function ContactCardOverlap({
   const s = skinClasses(skin);
   const { finalCta, brand, extensions } = content;
   const mapsUrl = extensions.contactDetails?.mapsUrl;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
 
   return (
     <section id="contact" className={`py-24 ${s.section}`}>

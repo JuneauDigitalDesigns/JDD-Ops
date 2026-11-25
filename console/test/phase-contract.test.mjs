@@ -38,7 +38,7 @@ const FIXTURES = resolve(HERE, '..', '..', 'test', 'fixtures', 'dry-run');
 const SHAPES = [
   { file: 'growth.log', plan: 'growth', isEnterprise: false, isWebOnly: false, sites: 1 },
   { file: 'starter.log', plan: 'starter', isEnterprise: false, isWebOnly: false, sites: 1 },
-  { file: 'web-only.log', plan: 'starter', isEnterprise: false, isWebOnly: true, sites: 1 },
+  { file: 'website.log', plan: 'website', isEnterprise: false, isWebOnly: true, sites: 1 },
   { file: 'enterprise.log', plan: 'enterprise', isEnterprise: true, isWebOnly: false, sites: 2 },
 ];
 

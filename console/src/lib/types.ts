@@ -2,7 +2,10 @@
 
 import type { ReceptionistMode } from '@jdd/schema';
 
-export type Plan = 'starter' | 'growth' | 'enterprise';
+import type { PortalPlan } from '@jdd/schema';
+
+/** Every plan id, `website` included (schema v1.45.0). Labels come from PLAN_LABELS, never the id. */
+export type Plan = PortalPlan;
 
 export type { ReceptionistMode };
 
@@ -101,7 +104,7 @@ export interface ClientContext {
   /**
    * Whether this client gets the site and nothing else. Mirrors onboard.js: it is the single
    * gate for the voice stack (agent, number, Airtable, call logging), replacing the stale
-   * `plan === 'starter'` check. True only for Starter + receptionistMode 'declined'. Computed via
+   * `plan === 'starter'` check. True for the `website` plan, and for the legacy shape Starter + receptionistMode 'declined'. Computed via
    * `@jdd/schema`'s `isWebOnly`, so there is one definition of the rule across the stack.
    */
   isWebOnly: boolean;

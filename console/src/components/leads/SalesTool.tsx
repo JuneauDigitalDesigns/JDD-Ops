@@ -514,7 +514,8 @@ function PlansView({
     <>
       <table className="w-full table-fixed border-separate border-spacing-0 text-[12.5px]">
         <colgroup>
-          <col style={{ width: '34%' }} />
+          <col style={{ width: '28%' }} />
+          <col />
           <col />
           <col />
           <col />
@@ -540,8 +541,8 @@ function PlansView({
                         {PLAN_UI.theirPick}
                       </span>
                     )}
-                    <span className="text-xs font-semibold uppercase tracking-[0.08em] text-fg2">{t.name}</span>
-                    <span className="font-display text-[26px] font-bold leading-none tabular-nums text-fg">
+                    <span className="text-xs font-semibold uppercase tracking-[0.08em] text-fg2">{t.short}</span>
+                    <span className="font-display text-[22px] sm:text-[26px] font-bold leading-none tabular-nums text-fg">
                       {t.monthly}
                       <small className="ml-px font-body text-[11px] font-medium text-fg3">{PLAN_UI.perMonth}</small>
                     </span>

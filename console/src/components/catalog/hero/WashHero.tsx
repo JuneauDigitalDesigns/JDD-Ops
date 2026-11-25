@@ -20,6 +20,7 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
@@ -59,7 +60,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   const license = brand.license?.trim();

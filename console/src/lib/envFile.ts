@@ -1,6 +1,7 @@
 import 'server-only';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { stripEnvKeys } from './websiteDowngrade';
 
 /**
  * In-place editor for clients/{slug}/.env.local.
@@ -16,6 +17,19 @@ import { resolve } from 'node:path';
 
 export function envLocalPath(dir: string): string {
   return resolve(dir, '.env.local');
+}
+
+/**
+ * Remove keys from a client's .env.local entirely (the line goes, not just the value). Needed
+ * because onboard.js tests for the key's presence, so an empty assignment is not "gone".
+ * Returns the keys that were present.
+ */
+export function removeEnvKeys(dir: string, keys: readonly string[]): string[] {
+  const path = envLocalPath(dir);
+  if (!existsSync(path)) return [];
+  const { text, removed } = stripEnvKeys(readFileSync(path, 'utf8'), keys);
+  if (removed.length) writeFileSync(path, text, 'utf8');
+  return removed;
 }
 
 export interface EnvWriteResult {

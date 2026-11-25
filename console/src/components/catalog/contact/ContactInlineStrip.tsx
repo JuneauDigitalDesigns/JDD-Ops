@@ -18,6 +18,7 @@ import { PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { skinClasses, type SkinId } from '@/lib/skins';
 
 export const meta = {
@@ -45,7 +46,7 @@ export default function ContactInlineStrip({
   const s = skinClasses(skin);
   const dark = skin === 'inverted' || skin === 'contrast';
   const { finalCta, brand } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
 
   return (
     <section id="contact" className={`${s.section} py-12 lg:py-14`}>

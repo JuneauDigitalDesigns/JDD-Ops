@@ -14,8 +14,11 @@ import { readFileSync } from 'node:fs';
 import { STRIPE_PRICE_KEYS, STRIPE_PRICE_SPECS } from '../src/lib/stripePriceKeys.ts';
 import { buildGoLive } from '../src/lib/go-live-content.ts';
 
-// Annual prepay was withdrawn on 2026-11-16 (every plan is month to month): six prices, not nine.
+// Annual prepay was withdrawn on 2026-11-16 (every plan is month to month): no annual prices. The website
+// plan (2026-11-24) has its own monthly and its own onboarding price, so revenue reports split by plan.
 const SIX = [
+  'STRIPE_PRICE_WEBSITE_MONTHLY',
+  'STRIPE_PRICE_WEBSITE_ONBOARDING',
   'STRIPE_PRICE_STARTER_MONTHLY',
   'STRIPE_PRICE_STARTER_ONBOARDING',
   'STRIPE_PRICE_GROWTH_MONTHLY',
@@ -31,7 +34,7 @@ test('every plan has a monthly and an onboarding price, and no annual one', () =
   }
 });
 
-test('the go-live wizard asks for all six live price ids', () => {
+test('the go-live wizard asks for every live price id', () => {
   const step = buildGoLive()
     .flatMap((p) => p.steps ?? [])
     .find((s) => s.id === 'stripe-prices');

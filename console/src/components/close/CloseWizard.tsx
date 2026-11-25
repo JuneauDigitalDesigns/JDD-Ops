@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { STEP_LABELS, closeResumeStep } from '@/lib/closeSteps';
 import {
+  PLAN_LABELS,
   closeHasSmsStep,
   isOrderPaid,
   type CloseStep,
@@ -12,7 +13,16 @@ import {
 } from '@jdd/schema';
 import type { A2pEnums } from '@/lib/a2pChain';
 import { A2pRegistrationPanel } from '@/components/manage/MessagingSection';
-import { orderFormValues, orderSaveBody, orderVersion, saveRefusal, saveRefusalText } from '@/lib/closeOrderForm';
+import {
+  orderFormValues,
+  orderSaveBody,
+  orderVersion,
+  planOfInterest,
+  planOfOrder,
+  saveRefusal,
+  saveRefusalText,
+  type OrderPlan,
+} from '@/lib/closeOrderForm';
 import { checkSiteId } from '@/lib/siteId';
 import ReadinessStrip from './ReadinessStrip';
 import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } from '@stripe/stripe-js';
@@ -26,7 +36,7 @@ import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } fro
  * an order, Stripe or Clerk directly — every action goes through `/api/sales/*` to the agency.
  */
 
-type Plan = 'starter' | 'growth';
+type Plan = OrderPlan;
 /** Every plan is month to month. */
 type Period = 'monthly';
 type Mode = 'forwarded' | 'published' | 'declined';
@@ -37,7 +47,7 @@ interface LeadInfo {
   businessName: string;
   phone: string;
   email: string;
-  planInterest: 'starter' | 'growth' | 'enterprise' | null;
+  planInterest: 'website' | 'starter' | 'growth' | 'enterprise' | null;
   trade: string | null;
 }
 
@@ -145,9 +155,9 @@ export default function CloseWizard({
   const [draftPlan, setDraftPlan] = useState<Plan | null>(null);
   const plan: Plan =
     (step === 'order' ? draftPlan : null) ??
-    (order?.plan as Plan) ??
+    planOfOrder(order ?? null) ??
     draftPlan ??
-    (lead.planInterest === 'starter' ? 'starter' : 'growth');
+    planOfInterest(lead.planInterest);
   const steps = useMemo<CloseStep[]>(
     () => ['order', 'terms', 'payment', 'setup', ...(closeHasSmsStep(plan) ? (['sms'] as CloseStep[]) : []), 'done'],
     [plan],
@@ -415,7 +425,8 @@ function OrderStep({
   }, [siteSlug, order]);
 
   useEffect(() => {
-    if (plan !== 'starter' && mode === 'declined') setMode('forwarded');
+    // `declined` is never chosen here any more (the website plan is how a client skips the phone).
+    if (mode === 'declined') setMode('forwarded');
   }, [plan, mode]);
 
 
@@ -442,7 +453,6 @@ function OrderStep({
   const modes: { id: Mode; title: string; body: string; disabled?: boolean }[] = [
     { id: 'forwarded', title: 'Keep your current number', body: 'Customers keep calling the number you use today. Calls you miss forward to your receptionist.' },
     { id: 'published', title: 'Get a new number from us', body: 'A new local number for your cards, truck and Google listing. It rings you first, and calls you miss go to your receptionist.' },
-    { id: 'declined', title: 'Website only', body: plan === 'starter' ? 'No receptionist.' : 'Starter plan only.', disabled: plan !== 'starter' },
   ];
 
   return (
@@ -451,9 +461,9 @@ function OrderStep({
         <div className="flex flex-col gap-1.5">
           <span className="field-label">Plan</span>
           <div className="flex flex-wrap gap-1.5">
-            {(['starter', 'growth'] as Plan[]).map((id) => (
+            {(['website', 'starter', 'growth'] as Plan[]).map((id) => (
               <Chip key={id} on={plan === id} onClick={() => setPlan(id)}>
-                <span className="font-bold">{prices?.[id]?.name ?? (id === 'starter' ? 'Starter' : 'Growth')}</span>
+                <span className="font-bold">{PLAN_LABELS[id].name}</span>
               </Chip>
             ))}
             <Chip on={false} onClick={() => {}} disabled>
@@ -491,8 +501,9 @@ function OrderStep({
         <Field label="Contact mobile"><input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
       </div>
 
+      {plan !== 'website' && <>
       <h2 className="text-base font-semibold text-fg">Phone setup</h2>
-      <div className="-mt-2 grid gap-2.5 sm:grid-cols-3">
+      <div className="-mt-2 grid gap-2.5 sm:grid-cols-2">
         {modes.map((m) => (
           <button
             key={m.id}
@@ -520,6 +531,7 @@ function OrderStep({
         </div>
       )}
       {mode === 'published' && <div className="text-[13px] text-fg2">Your new number is assigned during setup and emailed to you.</div>}
+      </>}
 
       <ErrorLine text={error} />
       <div className="flex justify-end gap-2.5">
@@ -722,7 +734,7 @@ function TermsStep({
 
   if (mode === 'confirm') {
     const pdf = `/api/sales/orders/${order.id}/agreement-pdf`;
-    const planName = order.plan.charAt(0).toUpperCase() + order.plan.slice(1);
+    const planName = orderPlanName(order);
     const document = summary?.version.startsWith('addendum')
       ? `Site Addendum ${summary.version.replace('addendum-', '')}, ${planName}`
       : `Terms of Service ${summary?.version ?? ''}, ${planName}`;
@@ -1107,9 +1119,14 @@ const cents = (c: number) => `$${(c / 100).toLocaleString('en-US', { minimumFrac
 const longDate = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const cardName = (brand: string) => (brand === 'amex' ? 'American Express' : brand.charAt(0).toUpperCase() + brand.slice(1));
 
+/** The plan's name from the schema's one map. A legacy web-only order is the website plan (D14). */
+function orderPlanName(order: OperatorOrder): string {
+  return PLAN_LABELS[planOfOrder(order) ?? order.plan].name;
+}
+
 /** What the plan line under the plan name says it is. */
 function planIncludes(order: OperatorOrder): string {
-  if (order.plan === 'starter' && order.receptionistMode === 'declined') return 'Website';
+  if (planOfOrder(order) === 'website') return 'Website';
   if (order.plan === 'starter') return 'Website and AI receptionist';
   return 'Website, AI receptionist and CRM';
 }
@@ -1486,7 +1503,7 @@ function OrderSummary({
 }) {
   const unit = 'month';
   const onboardingCents = amountCents - recurringCents;
-  const planName = order.plan.charAt(0).toUpperCase() + order.plan.slice(1);
+  const planName = orderPlanName(order);
   const billed = 'Billed monthly';
   return (
     <div className="moto-summary">
@@ -1668,7 +1685,7 @@ function CardPaid({
   const card = r?.card ?? preview?.card ?? null;
   const nextAt = r?.nextPaymentAt ?? preview?.nextPaymentAt ?? null;
   const nextAmount = r?.nextAmountCents ?? preview?.recurringCents ?? null;
-  const planName = order.plan.charAt(0).toUpperCase() + order.plan.slice(1);
+  const planName = orderPlanName(order);
   const firstName = order.client.contactName.split(/\s+/)[0];
 
   return (

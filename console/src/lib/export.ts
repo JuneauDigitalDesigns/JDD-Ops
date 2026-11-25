@@ -21,7 +21,7 @@ import { REVEAL_CLASS, revealsOnScroll } from '@/lib/revealPolicy';
 import { sectionSlugAttrs } from '@/lib/areaPageSections';
 import { writeRedirects } from '@/lib/redirects';
 import { isValidSlug } from './clientSlug';
-import type { SiteContent, SectionStyle, IntakeEnvelope } from '@jdd/schema';
+import type { SiteContent, SectionStyle, IntakeEnvelope, ReceptionistMode } from '@jdd/schema';
 import { SITE_TYPES_SOURCE } from '@jdd/schema';
 import { CONTENT } from '@/data/site';
 import { basename, dirname, relative, resolve, sep } from 'node:path';
@@ -800,10 +800,16 @@ export function seedClientFolder(input: {
   repoRoot: string;
   slug: string;
   name: string;
-  plan: 'starter' | 'growth' | 'enterprise';
+  plan: 'website' | 'starter' | 'growth' | 'enterprise';
+  /**
+   * The order's receptionist choice. Written into the envelope: this used to be dropped, so a paid
+   * close left site.ts with no stated mode and onboard.js refused to run until it was passed by hand.
+   * Absent for the website plan, which states it by being the plan.
+   */
+  receptionistMode?: ReceptionistMode;
   vertical: string;
 }): void {
-  const { repoRoot, slug, name, plan, vertical } = input;
+  const { repoRoot, slug, name, plan, vertical, receptionistMode } = input;
   if (!isValidSlug(slug)) throw new Error(`Invalid slug "${slug}".`);
 
   const preset = VERTICAL_PRESETS[vertical];
@@ -817,6 +823,7 @@ export function seedClientFolder(input: {
 
   const envelope: IntakeEnvelope = {
     plan,
+    ...(receptionistMode ? { receptionistMode } : {}),
     siteCount: 1,
     sites: [
       {

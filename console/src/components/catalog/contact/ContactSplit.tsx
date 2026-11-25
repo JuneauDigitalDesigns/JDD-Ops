@@ -4,6 +4,7 @@ import { PhoneCall, Envelope, MapPin, CheckCircle, ArrowRight } from '@phosphor-
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, viewportOnce, stillFor } from '@/lib/motion';
 
@@ -35,7 +36,7 @@ export default function ContactSplit({
   const s = skinClasses(skin);
   const { brand, finalCta, extensions } = content;
   const dark = skin === 'inverted' || skin === 'contrast';
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   const mapsUrl = extensions.contactDetails?.mapsUrl;
 
   return (

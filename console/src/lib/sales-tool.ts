@@ -8,7 +8,8 @@
  * words.
  *
  * EVERY LINE HERE WAS APPROVED WORD FOR WORD by Xander on 2026-11-10 (the "Sales tool mockup"
- * artifact, copy lines 1 to 108). Don't reword, add or drop a line without a fresh approval. No
+ * artifact, copy lines 1 to 108), and the website-plan lines on 2026-11-24 (copy batch rows D2 to D6
+ * and E7). Don't reword, add or drop a line without a fresh approval. No
  * em-dashes or en-dashes in any of it (house rule for copy); test/sales-tool.test.mjs holds that.
  *
  * Facts come from the agency site and the contract, never from memory:
@@ -26,6 +27,7 @@
  * settled which of those really differ from Starter.
  */
 
+import { PLAN_LABELS } from '@jdd/schema';
 import type { PlanInterest } from './leadTypes';
 
 export const TOOL_NAME = 'Sales tool';
@@ -134,7 +136,7 @@ export const KEY_POINT_GROUPS: KeyPointGroup[] = [
         id: 'k9',
         title: 'Lead forms that feed your portal',
         line:
-          'Your site has lead forms, and those leads come into your own custom portal. On Starter they go straight in. On Growth and Enterprise, the AI receptionist calls them back first, usually within a minute, and the call lands in your portal.',
+          'Your site has lead forms, and those leads come into your own custom portal. On Starter and Starter + AI Receptionist they go straight in. On Growth and Enterprise, the AI receptionist calls them back first, usually within a minute, and the call lands in your portal.',
       },
       {
         id: 'k11',
@@ -206,7 +208,10 @@ export type TierId = PlanInterest;
 
 export interface PlanTier {
   id: TierId;
+  /** The plan's name, from PLAN_LABELS. */
   name: string;
+  /** For the table's column heads, which are tight. */
+  short: string;
   line: string;
   /** Schedule A monthly price. Every plan is month to month. */
   monthly: string;
@@ -219,9 +224,10 @@ export const PLAN_UI = {
 } as const;
 
 export const TIERS: PlanTier[] = [
-  { id: 'starter', name: 'Starter', line: 'Reports every lead', monthly: '$197', setup: '+ $297 setup' },
-  { id: 'growth', name: 'Growth', line: 'Works them like a team would', monthly: '$497', setup: '+ $297 setup' },
-  { id: 'enterprise', name: 'Enterprise', line: 'For more than one shop', monthly: '$1,097', setup: '+ $697 setup' },
+  { id: 'website', name: PLAN_LABELS.website.name, short: PLAN_LABELS.website.short, line: 'Catches every web lead', monthly: '$97', setup: '+ $297 setup' },
+  { id: 'starter', name: PLAN_LABELS.starter.name, short: PLAN_LABELS.starter.short, line: 'Answers every missed call', monthly: '$297', setup: '+ $297 setup' },
+  { id: 'growth', name: PLAN_LABELS.growth.name, short: PLAN_LABELS.growth.short, line: 'Works them like a team would', monthly: '$497', setup: '+ $297 setup' },
+  { id: 'enterprise', name: PLAN_LABELS.enterprise.name, short: PLAN_LABELS.enterprise.short, line: 'For more than one shop', monthly: '$1,097', setup: '+ $697 setup' },
 ];
 
 /**
@@ -241,31 +247,33 @@ const gate: PlanCell = { kind: 'gate', text: 'After carrier approval' };
 
 export interface PlanRow {
   label: string;
-  /** Starter, Growth, Enterprise, in TIERS order. */
-  cells: [PlanCell, PlanCell, PlanCell];
+  /** Starter, Starter + AI, Growth, Enterprise, in TIERS order. */
+  cells: [PlanCell, PlanCell, PlanCell, PlanCell];
 }
 
 /** The portal row's label today (v1 campaign): opt-in, after calls. */
-export const PLAN_ROW_TEXT = 'Leads in the portal, with an opt-in text after each call';
+export const PLAN_ROW_TEXT = 'Opt-in text after each call';
 /** For when the v2 owner-text campaign is live (new-lead texts, calls and website). Shown nowhere yet. */
-export const PLAN_ROW_TEXT_V2 = 'Leads in the portal, with an opt-in text for each new lead';
+export const PLAN_ROW_TEXT_V2 = 'Opt-in text for each new lead';
 
 export const PLAN_ROWS: PlanRow[] = [
-  { label: 'Website', cells: [text('1'), text('1'), text('2 to 3')] },
-  { label: 'AI receptionist and number', cells: [yes, yes, text('One per site')] },
-  // NEW wording 2026-11-16 (awaiting Xander): texts are opt-in and only after calls the receptionist
-  // handles, under the live campaign (v1). PLAN_ROW_TEXT_V2 replaces it when the v2 campaign is live.
-  { label: PLAN_ROW_TEXT, cells: [yes, yes, yes] },
-  { label: 'Web form callback in about a minute', cells: [no, yes, yes] },
-  { label: 'Customer pipeline', cells: [no, yes, yes] },
-  { label: 'Customer texts and Google reviews', cells: [no, gate, gate] },
-  { label: 'AI minutes a month', cells: [text('100'), text('350'), text('1,050 shared')] },
-  { label: 'Priority support', cells: [no, no, yes] },
+  { label: 'Website', cells: [text('1'), text('1'), text('1'), text('2 to 3')] },
+  { label: 'AI receptionist and number', cells: [no, yes, yes, text('One per site')] },
+  // Every plan puts web leads in the portal (copy batch D3, 2026-11-24).
+  { label: 'Leads in the portal', cells: [yes, yes, yes, yes] },
+  // Texts are opt-in, only after calls the receptionist handles, under the live campaign (v1), so the
+  // website plan has none (D9). PLAN_ROW_TEXT_V2 replaces the label when the v2 campaign is live.
+  { label: PLAN_ROW_TEXT, cells: [no, yes, yes, yes] },
+  { label: 'Web form callback in about a minute', cells: [no, no, yes, yes] },
+  { label: 'Customer pipeline', cells: [no, no, yes, yes] },
+  { label: 'Customer texts and Google reviews', cells: [no, no, gate, gate] },
+  { label: 'AI minutes a month', cells: [no, text('100'), text('350'), text('1,050 shared')] },
+  { label: 'Priority support', cells: [no, no, no, yes] },
 ];
 
 export const PLAN_FOOTNOTES = [
   'Extra minutes $0.20 each.',
-  'No AI on their line? Website only, same price as Starter.',
+  'No AI on their line? Starter is the website on its own.',
 ] as const;
 
 /* ─────────────────────────────  Objections  ───────────────────────────── */
@@ -402,7 +410,7 @@ export const OBJECTIONS: Objection[] = [
     category: 'cost',
     says: "That's too expensive",
     answer: "Here's the math though. Even one missed job a week, at a few hundred bucks, is more than the plan costs.",
-    followUp: 'Starter is $197 a month and still has the receptionist.',
+    followUp: "Websites start at $97 a month. With the AI receptionist it's $297.",
     calculator: true,
     keywords: 'price expensive cost money afford budget cheap much',
   },
@@ -410,7 +418,7 @@ export const OBJECTIONS: Objection[] = [
     id: 'locked-in',
     category: 'cost',
     says: "I don't want to be locked in",
-    answer: "No minimum term, no commitment period, and no cancellation fee. It's month to month.",
+    answer: "No minimum term, no commitment period, and no cancellation fee. It's month to month, and if you cancel in your first 30 days, we refund that first month's fee.",
     answeredBy: 'k8',
     keywords: 'contract locked commitment cancel term',
   },
@@ -518,8 +526,8 @@ export const OBJECTIONS: Objection[] = [
     id: 'no-ai',
     category: 'ai',
     says: "I don't want AI on my line at all",
-    answer: "We'll build and host the same site at the same price and leave your phone alone.",
-    tag: 'Starter only',
+    answer: "That's our Starter plan. We build and host the site for $97 a month and leave your phone alone.",
+    tag: 'Starter',
     keywords: 'no ai website only without receptionist',
   },
 ];

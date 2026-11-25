@@ -72,8 +72,8 @@ interface SiteView {
 }
 
 /** Curated fields for the plan, hydrated with the value on disk (secrets masked). */
-function fieldViews(plan: Plan, env: SiteEnv): FieldView[] {
-  return fieldsForPlan(plan).map((f) => {
+function fieldViews(plan: Plan, webOnly: boolean, env: SiteEnv): FieldView[] {
+  return fieldsForPlan(plan, webOnly).map((f) => {
     const raw = env[f.key] ?? '';
     const masked = Boolean(f.secret) && raw.length > 0;
     return { ...f, value: masked ? maskSecret(raw) : raw, masked };
@@ -209,7 +209,7 @@ export async function GET(req: Request) {
       slug: site.slug,
       brandName: site.brandName,
       envExists: Object.keys(env).length > 0,
-      fields: fieldViews(ctx.plan, env),
+      fields: fieldViews(ctx.plan, ctx.isWebOnly, env),
       advanced: rawViews(env, false),
       locked: rawViews(env, true),
       vercel: {

@@ -43,6 +43,22 @@ function loadOps<T>(file: string): Promise<T> {
   return import(/* webpackIgnore: true */ url) as Promise<T>;
 }
 
+/**
+ * Take a site out of the missed-call reconcile (it has no receptionist any more). Without this the
+ * agency would keep comparing a deleted clone's calls and alert on every one. Best-effort.
+ */
+export async function removeCallProfileForSite(env: Record<string, string | undefined>, siteSlug: string): Promise<{ removed: boolean; reason?: string }> {
+  if (!loadKvCredentials()) return { removed: false, reason: 'KV not configured' };
+  const accountEmail = await accountEmailForSite(env);
+  if (!accountEmail) return { removed: false, reason: 'no portal account for this site' };
+  const [mod, account] = await Promise.all([
+    loadOps<{ removeCallProfile(scope: string, slug: string): Promise<{ removed: boolean; reason: string | null }> }>('call-profile.js'),
+    loadOps<{ accountScope(email: string): string }>('account-store.js'),
+  ]);
+  const res = await mod.removeCallProfile(account.accountScope(accountEmail), siteSlug);
+  return { removed: res.removed, reason: res.reason ?? undefined };
+}
+
 export async function refreshCallProfileAfterExport(siteSlug: string): Promise<{ written: boolean; reason?: string }> {
   if (!loadKvCredentials()) return { written: false, reason: 'KV not configured' };
   const { loadManageTarget } = await import('./manageSites');

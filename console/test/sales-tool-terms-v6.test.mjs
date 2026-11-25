@@ -34,7 +34,7 @@ test('month to month only: no annual prices, toggle or "2 months free"', () => {
     assert.ok(!all.includes(gone), `"${gone}" is still in the sales tool`);
   }
   assert.deepEqual(Object.keys(PLAN_UI).sort(), ['perMonth', 'theirPick']);
-  for (const t of TIERS) assert.deepEqual(Object.keys(t).sort(), ['id', 'line', 'monthly', 'name', 'setup']);
+  for (const t of TIERS) assert.deepEqual(Object.keys(t).sort(), ['id', 'line', 'monthly', 'name', 'setup', 'short']);
   const tool = code('components/leads/SalesTool.tsx');
   assert.ok(!/annual|setAnnual|aria-label="Billing"/i.test(tool), 'no annual state or billing toggle left');
   assert.match(tool, /\{t\.monthly\}\s*<small[^>]*>\s*\{PLAN_UI\.perMonth\}/);
@@ -43,7 +43,7 @@ test('month to month only: no annual prices, toggle or "2 months free"', () => {
 test('the texts are opt-in and after calls, like the System tab', () => {
   const row = PLAN_ROWS.find((r) => r.label === PLAN_ROW_TEXT);
   assert.ok(row, 'the portal row uses PLAN_ROW_TEXT');
-  assert.equal(PLAN_ROW_TEXT, 'Leads in the portal, with an opt-in text after each call');
+  assert.equal(PLAN_ROW_TEXT, 'Opt-in text after each call');
   const cant = OBJECTIONS.find((o) => o.id === 'cant-answer');
   assert.equal(cant.answer, CANT_ANSWER);
   for (const line of [PLAN_ROW_TEXT, CANT_ANSWER, keyPoint('k10').line]) {

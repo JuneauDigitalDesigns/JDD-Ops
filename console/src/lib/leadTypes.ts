@@ -29,7 +29,7 @@ import type { SocialPlatform } from './leadSocialPages';
  */
 export type LeadStage = 'new' | 'contacted' | 'scheduled' | 'client' | 'lost';
 export type LeadSource = 'form' | 'call' | 'manual';
-export type PlanInterest = 'starter' | 'growth' | 'enterprise';
+export type PlanInterest = 'website' | 'starter' | 'growth' | 'enterprise';
 
 export const LEAD_STAGES: LeadStage[] = ['new', 'contacted', 'scheduled', 'client', 'lost'];
 

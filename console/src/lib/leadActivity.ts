@@ -13,12 +13,15 @@ import type { LeadSocialPage, LeadTask, QueuedLead } from './leadTypes';
 import type { TaskOp } from './leadTasks';
 import { LEAD_LABEL } from './lead-meta';
 import { SOCIAL_PLATFORM_LABEL } from './leadSocialPages';
+import { PLAN_LABELS } from '@jdd/schema';
 import { colorPresetById } from '@/data/palette-presets';
 import { FACT_LABEL } from './lead-sales-ui-copy';
 
 export type ActivityEntry = { kind: string; text: string };
 
-const PLAN_LABEL: Record<string, string> = { starter: 'Starter', growth: 'Growth', enterprise: 'Enterprise' };
+const PLAN_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(PLAN_LABELS).map(([id, l]) => [id, l.name]),
+);
 
 /** NEW UI strings (2026-11-18). */
 export const ACTIVITY_TEXT = {

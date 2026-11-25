@@ -9,6 +9,7 @@ import { CheckCircle, PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { skinClasses, type SkinId } from '@/lib/skins';
 import { EASE, viewportOnce, stillFor } from '@/lib/motion';
 
@@ -40,7 +41,7 @@ export default function FinalCtaSplit({
   const s = skinClasses(skin);
   const { finalCta, brand } = content;
   const dark = skin === 'inverted' || skin === 'contrast';
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
 
 
   return (

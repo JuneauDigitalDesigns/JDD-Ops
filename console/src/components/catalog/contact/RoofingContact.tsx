@@ -11,6 +11,7 @@ import { Envelope, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 
 export const meta = {
@@ -28,7 +29,7 @@ export const meta = {
 
 export default function RoofingContact({ content = CONTENT }: { content?: SiteContent }) {
   const { brand, finalCta, extensions } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   const mapsUrl = extensions.contactDetails?.mapsUrl;
   // Visual upgrade (2026-11-21, canvas Contact board): each detail beside a square icon tile, the
   // phone set large, under a heavy rule.

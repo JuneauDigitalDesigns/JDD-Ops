@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { planEditError } from '@/lib/planChangeShared';
 import { getClientContext } from '@/lib/clients';
 import { appendAudit } from '@/lib/audit';
 import { callPortalOps, isLoopback, portalEmailFor, type PlanChangeStatus } from '@/lib/portalPlanChange';
@@ -58,18 +59,23 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!isLoopback(req)) return NextResponse.json({ error: 'Available on localhost only.' }, { status: 403 });
-  let body: { slug?: string };
+  let body: { slug?: string; targetPlan?: string };
   try {
-    body = (await req.json()) as { slug?: string };
+    body = (await req.json()) as { slug?: string; targetPlan?: string };
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
   const r = await resolve((body.slug ?? '').trim());
   if ('error' in r) return r.error;
+  // `starter` is Starter + AI Receptionist (down from Growth); `website` is the website plan (down
+  // from Starter + AI, D7). The agency schedules either at the end of the paid period.
+  const target = body.targetPlan === 'website' ? 'website' : 'starter';
+  const blocked = planEditError(r.ctx, target);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
 
   const out = await callPortalOps<PlanChangeStatus>('/api/ops/plan-change', {
     method: 'POST',
-    body: { email: r.email, slug: r.site.slug, plan: 'starter' },
+    body: { email: r.email, slug: r.site.slug, plan: target },
   });
   appendAudit({
     slug: r.ctx.slug,
@@ -77,9 +83,9 @@ export async function POST(req: Request) {
     action: 'plan.downgrade.request',
     ok: out.ok,
     summary: out.ok
-      ? `Downgrade to starter requested; client emailed the Starter terms`
+      ? `Downgrade to ${target} requested; client emailed the terms`
       : `Downgrade request failed: ${out.error}`,
-    detail: { to: 'starter' },
+    detail: { to: target },
   });
   if (!out.ok) return NextResponse.json({ error: out.error }, { status: out.status });
   return NextResponse.json({ ...out.body, email: r.email });

@@ -12,7 +12,7 @@
  * Pure, with no `server-only`, so the test can import it.
  */
 
-export const PRICE_TIERS = ['starter', 'growth', 'enterprise'] as const;
+export const PRICE_TIERS = ['website', 'starter', 'growth', 'enterprise'] as const;
 export const PRICE_KINDS = ['monthly', 'onboarding'] as const;
 
 export type PriceTier = (typeof PRICE_TIERS)[number];

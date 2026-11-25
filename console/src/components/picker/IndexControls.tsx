@@ -1,5 +1,6 @@
 'use client';
 
+import { PLAN_LABELS } from '@jdd/schema';
 import { Flask, MagnifyingGlass, Warning } from '@phosphor-icons/react';
 import type { Plan } from '@/lib/types';
 import { rosterCountLabel } from '@/lib/rosterCount';
@@ -13,7 +14,7 @@ export const SORT_LABEL: Record<SortKey, string> = {
   health: 'Health',
 };
 
-const PLANS: Plan[] = ['starter', 'growth', 'enterprise'];
+const PLANS: Plan[] = ['website', 'starter', 'growth', 'enterprise'];
 
 /**
  * Search, sort and filters for the client grid.
@@ -114,7 +115,7 @@ export default function IndexControls({
                   : { color: 'var(--fg-3)' }
               }
             >
-              {p}
+              {PLAN_LABELS[p].short}
             </button>
           );
         })}

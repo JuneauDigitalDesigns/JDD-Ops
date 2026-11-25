@@ -33,7 +33,6 @@ const PANEL = 'mx-auto w-full max-w-[920px]';
 const MODES: { value: ReceptionistMode; label: string; hint: string }[] = [
   { value: 'forwarded', label: 'Forwarded line', hint: 'Owner forwards their existing number to the JDD number.' },
   { value: 'published', label: 'Published number', hint: 'The JDD number is published as the business number.' },
-  { value: 'declined', label: 'Web-only (declined)', hint: 'No receptionist — site only. Starter only.' },
 ];
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -267,7 +266,9 @@ export default function OnboardLaunch({
       />
 
       {/* ── Receptionist mode ─────────────────────────────────────────────── */}
-      {!running && !succeeded && (
+      {/* A website client states its receptionist by being on the plan: no picker, and no way to pick
+          "declined" for a new run (web-only is sold as the website plan now). */}
+      {!running && !succeeded && !ctx.isWebOnly && (
         <div className={`flex flex-col gap-2.5 rounded-[12px] border p-4 ${PANEL}`}
           style={{ borderColor: modeRequired ? 'var(--warn)' : 'var(--rule)' }}>
           <div className="flex items-center gap-2">

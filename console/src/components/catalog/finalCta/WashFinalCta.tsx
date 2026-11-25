@@ -14,6 +14,7 @@ import { CheckCircle, ShieldCheck, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
+import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
@@ -56,7 +57,7 @@ export default function WashFinalCta({
   // Lead mode follows the plan, same as the hero/<LeadForm> pattern: starter captures by email,
   // growth/enterprise by phone callback. The provisioned /api/contact route honors the matching
   // LEAD_DELIVERY_MODE, so the posted field (email vs phone) lines up with delivery.
-  const mode = _meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(_meta?.selectedPlan);
   const badges = (extensions.trustBadges ?? []).filter((b) => b?.trim());
 
   return (

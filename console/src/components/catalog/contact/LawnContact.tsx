@@ -21,6 +21,7 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm, type LeadMode } from '@/lib/LeadForm';
 import { starterFormHeading } from '@/lib/starterForm';
+import { leadModeFor } from '@/lib/leadMode';
 
 export const meta = {
   id: 'lawn-contact',
@@ -54,7 +55,7 @@ function ContactForm({ mode, ctaLabel }: { mode: LeadMode; ctaLabel: React.React
 
 export default function LawnContact({ content = CONTENT }: { content?: SiteContent }) {
   const { brand, finalCta, extensions } = content;
-  const mode = content._meta?.selectedPlan === 'starter' ? 'email' : 'phone';
+  const mode = leadModeFor(content._meta?.selectedPlan);
   const mapsUrl = extensions.contactDetails?.mapsUrl;
   // Each contact row's icon sits in a soft green tile. Visual upgrade (2026-11-21): larger tiles and
   // rows, the phone set large; the form, its message box and the hero's prefill are unchanged.

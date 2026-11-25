@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { privacyFlagsForExport } from '@/lib/privacyPlanFlags';
 import {
   copyTemplate,
   copySiteData,
@@ -734,7 +735,12 @@ export async function POST(req: Request) {
           privacy.writeSitePrivacy(
             repoDirFor(repoRoot, slug),
             resolve(repoRoot, 'template'),
-            privacy.privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
+            // The env wins when it says anything; with none, the plan does (a new website client
+            // must never publish receptionist sections).
+            privacyFlagsForExport(
+              privacy.privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
+              content?._meta?.selectedPlan,
+            ),
           );
         }
         // 3b. Every page's title, description, canonical, OG and own JSON-LD, the business node,
