@@ -33,14 +33,18 @@ const CHECK_ONLY = process.argv.includes('--check');
  * one key rewrote the recordings and the phase contract churned for reasons unrelated to any
  * phase changing. A contract test that moves on unrelated state is one people learn to skip.
  *
- * The starter intake is recorded twice because `--receptionist` overrides the mode in the file:
- * the with-receptionist and web-only shapes differ ONLY in that flag, which is exactly the
- * distinction worth pinning.
+ * The website plan has its own intake and is recorded WITHOUT `--receptionist`: the plan states
+ * there is no receptionist, so the flag is not part of its shape.
+ *
+ * `web-only.log` (starter + `--receptionist declined`) is no longer recorded here. A new client
+ * with that shape is refused (a new web-only client is a `website` client), so the recorder
+ * cannot produce it. The committed file stays as the record of the legacy shape's phases, which
+ * are the website plan's, until the console's phase contract reads website.log instead.
  */
 const SHAPES = [
   { file: 'growth.log', schema: 'test/fixtures/intake/fixture-growth/site.ts', receptionist: 'forwarded' },
   { file: 'starter.log', schema: 'test/fixtures/intake/fixture-starter/site.ts', receptionist: 'forwarded' },
-  { file: 'web-only.log', schema: 'test/fixtures/intake/fixture-starter/site.ts', receptionist: 'declined' },
+  { file: 'website.log', schema: 'test/fixtures/intake/fixture-website/site.ts', receptionist: null },
   { file: 'enterprise.log', schema: 'test/fixtures/intake/fixture-enterprise/site.ts', receptionist: 'forwarded' },
 ];
 
@@ -84,7 +88,7 @@ for (const shape of SHAPES) {
   try {
     stdout = execFileSync(
       process.execPath,
-      ['onboard.js', '--schema', shape.schema, '--dry-run', '--receptionist', shape.receptionist],
+      ['onboard.js', '--schema', shape.schema, '--dry-run', ...(shape.receptionist ? ['--receptionist', shape.receptionist] : [])],
       { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
   } catch (err) {

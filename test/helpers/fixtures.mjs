@@ -42,8 +42,11 @@ export function masterFieldMap() {
   return { baseId, tableId: table.id, byName, byId, choices };
 }
 
-/** A minimal, valid single-site intake. Overrides are merged shallowly onto brand/_meta. */
-export function makeIntake({ plan = 'growth', receptionistMode = 'forwarded', sites = 1, brand = {}, smsAlerts = null } = {}) {
+/**
+ * A minimal, valid single-site intake. Overrides are merged shallowly onto brand/_meta.
+ * A `website` intake carries no receptionistMode by default: the plan states there is no receptionist.
+ */
+export function makeIntake({ plan = 'growth', receptionistMode = plan === 'website' ? undefined : 'forwarded', sites = 1, brand = {}, smsAlerts = null } = {}) {
   const site = (i) => ({
     brand: {
       name: `Test Co ${i + 1}`,

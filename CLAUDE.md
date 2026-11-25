@@ -23,32 +23,52 @@ Two files per client:
 
 ## Plan tiers
 
-Since the 2026-10-12 reprice, **every tier includes the AI receptionist.** Tiers differ by
-capability, not by whether a receptionist exists. What now gates the voice stack is NOT the
-plan but `intake.receptionistMode`: a Starter client who declined it is "web-only" and gets the
-site alone. Everyone else gets the full stack.
+Since 2026-11-24 there are **four plans**. Read a plan's name from `PLAN_LABELS` in `@jdd/schema`,
+never from the id: the id `starter` is **no longer shown as "Starter"**.
 
-| Plan       | Site(s) | Voice agent | Twilio number | Airtable base | Lead delivery |
-|------------|---------|-------------|---------------|---------------|---------------|
-| starter    | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
-| growth     | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) + CRM |
-| enterprise | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
-| *web-only* | 1       | —           | —             | —             | Straight into the portal inbox |
+| Plan id      | Shown as                  | Price                        | Site(s) | Voice agent | Twilio number | Airtable base | Lead delivery |
+|--------------|---------------------------|------------------------------|---------|-------------|---------------|---------------|---------------|
+| `website`    | Starter                   | $97/mo + $297 setup          | 1       | —           | —             | —             | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
+| `starter`    | Starter + AI Receptionist | $297/mo (grandfathered $197) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
+| `growth`     | Growth                    | $497/mo                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) + CRM |
+| `enterprise` | Enterprise                | $1,097/mo                    | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
 
-**Email is not a lead delivery mode.** `LEAD_DELIVERY_MODE` is `portal` on every tier,
+The prices are the agency's (`app/lib/legal/schedules.ts`); they are here so nobody has to ask.
+Rank is `website` 0 < `starter` 1 < `growth` 2 < `enterprise` 3 (`PLAN_RANK`).
+
+**What gates the voice stack is web-only, not a plan id.** `isWebOnly(site)` from `@jdd/schema` is
+true for `plan: "website"`, and for the **legacy shape** `plan: "starter"` + `receptionistMode:
+"declined"`: the way a website-only client was sold before the website plan existed. The legacy
+shape is still READ (an existing client re-runs correctly) and nothing new may write it: a new
+intake with it is refused, and a new web-only client is a `website` client. Everyone else gets the
+full stack. Every phase in onboard.js that needs a receptionist asks `isWebOnly`, never
+`plan === 'starter'`.
+
+**Email is not a lead delivery mode.** `LEAD_DELIVERY_MODE` is `portal` on every plan,
 always — every client's web-form leads land in that client's portal inbox. Resend is
 agency-side transactional mail only. Anything describing a Starter lead email is pre-portal
-and wrong.
+and wrong. Website owners get **no new-lead texts** (D9): their leads are in the portal only.
 
-**Web-only is not a plan.** It is `plan: "starter"` + `receptionistMode: "declined"`, priced
-identically to Starter, offered only when a client refuses AI on their line. onboard.js gates
-the voice stack on `isWebOnly` (from `@jdd/schema`), never on `plan === 'starter'`.
+**Callbacks are Growth and Enterprise only, as an explicit list.** `placesCallbacks(plan)`
+(`lib/client-env.js`) is `leadModeFor(plan) === 'phone'` from `@jdd/schema`, the same list every
+catalog form reads, so the form and `LEAD_CALLBACK` cannot disagree. It was `plan !== 'starter'`,
+which turned the callback on for a website site, and the tier-matrix check expected the same, so
+it blessed it. An **unknown plan throws** (`assertKnownPlan`): nothing here defaults to Starter.
 
-**Starter and Growth run the identical stack front to back** — number rings the owner, agent
+**A `website` run provisions the site and nothing else.** No Twilio number (the site shows the
+owner's own number), no Retell agent or LLM, no Airtable base, no Make clone, no call profile. Its
+`.env.local` holds `LEAD_DELIVERY_MODE=portal`, `LEAD_CALLBACK=off`, the lead token, the Turnstile
+key and `VERCEL_PROJECT_NAME` (plus the carried portal keys). The privacy page shows no receptionist
+or callback section. The plan states the receptionist, so a website intake needs no `--receptionist`
+and carries no `receptionistMode`; one that states `forwarded` or `published` is refused.
+`_meta.selectedPlan` must equal the intake's plan, because the forms read the meta and provisioning
+reads the plan; onboard.js refuses a mismatch.
+
+**Starter + AI and Growth run the identical stack front to back** — number rings the owner, agent
 picks up on no-answer, Make webhook fires, Airtable row is written, the agency texts the owner
 that a lead is waiting (if they have opted in). Three things differ, and only three:
 
-1. **Web-form behaviour.** Starter drops the submission straight into the portal inbox.
+1. **Web-form behaviour.** Starter + AI drops the submission straight into the portal inbox.
    Growth has the agent call the submitter back, collect details, and put *that* in the
    inbox. This is `LEAD_CALLBACK=on|off`, the one provisioning difference in `.env.local`.
 2. **CRM access.** Growth and Enterprise only; gated portal-side on `PortalSite.plan`.
@@ -59,16 +79,38 @@ agent and the LLM, flips `LEAD_CALLBACK` to `off`, and lets the plan field carry
 and the allowance. It used to release the number and delete the agent, which was correct
 before the 2026-10-12 reprice and silently became a way to strip a paying client afterwards.
 
-**The receptionist mode must be stated, never inferred.** onboard.js refuses to run without it
-(the intake carries it, or pass `--receptionist forwarded|published|declined`), because the
-wrong guess either buys a number for a client who declined or withholds one a client paid for.
+**Moving between `website` and the plans with a receptionist is a re-run of onboard.js** with the
+new plan in the intake (`plan` and `_meta.selectedPlan` both).
+- **Up (website → starter or growth).** The re-run ADDS the voice stack: the agent and its LLM,
+  the Twilio number and the phone swap on the site (the owner's line becomes the forward target),
+  the Airtable base, the Make clone and the call profile. It keeps the lead token (rotating it
+  would 401 every later lead). The privacy page gains the receptionist section, and the callback
+  section on growth. The operator states the mode with `--receptionist forwarded|published`.
+  Billing is the agency's: prorated now, no new onboarding fee.
+- **Down (starter or growth → website).** Operator-initiated, at period end. The re-run releases
+  NOTHING and refuses to start while `.env.local` still records a number, agent, LLM or Make
+  clone (`checkWebsiteHoldsNoVoiceResources`), because it would drop the only record of a paid
+  resource. The release belongs to the downgrade (the number after its 30-day port-out window, the
+  clone, the agent), which clears those keys when it is done. The re-run then writes the website
+  `.env.local` (no voice keys), the website privacy page, the portal record as web-only, and
+  retires the call profile. **Past calls stay viewable (B4):** before the portal record's live
+  `airtableBaseId` and `retellAgentId` are nulled, the same write copies them to
+  `PortalSite.callHistory` (`callHistoryFor`; an existing history is never overwritten, and a run
+  never deletes the Airtable base). The base id is not a resource the downgrade releases. The re-run does not touch the Vercel voice keys either; they come off
+  the project with the downgrade.
 
-Enterprise sites share the master Retell account's minute pool; Starter and Growth are metered
-per site (100 and 350 minutes). Per-site Twilio numbers route inbound calls through `/api/voice`
-(human-first) then to per-site Retell agents on no-answer.
+**The receptionist mode must be stated, never inferred** on every plan that has a receptionist.
+onboard.js refuses to run without it (the intake carries it, or pass `--receptionist
+forwarded|published`), because the wrong guess buys a number for a client who has no receptionist
+or withholds one a client paid for. `declined` is not a choice on a new intake; sell the website
+plan instead.
 
-Master env prerequisites for provisioning any client with a receptionist (every tier except
-web-only): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (in addition to `RETELL_API_KEY`,
+Enterprise sites share the master Retell account's minute pool; Starter + AI and Growth are
+metered per site (100 and 350 minutes). The website plan is never metered. Per-site Twilio numbers
+route inbound calls through `/api/voice` (human-first) then to per-site Retell agents on no-answer.
+
+Master env prerequisites for provisioning any client with a receptionist (every plan except
+`website`): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (in addition to `RETELL_API_KEY`,
 `ANTHROPIC_API_KEY`, etc.).
 
 ## Hard rules — never break these
@@ -214,8 +256,9 @@ one clone up to the current master:
 | `CLIENT_FORWARD_PHONE` in `.env.local` | the owner's real line | where `/api/voice` forwards on hop 1 |
 
 `applyTwilioNumberToSite` performs the swap after the number is purchased and before the
-commit, gated on `!isWebOnly` — **not on plan.** A Starter client with a receptionist owns a
-number and must publish it exactly like Growth. Until this existed the deployed site kept the
+commit, gated on `!isWebOnly` — **not on plan.** A Starter + AI client owns a
+number and must publish it exactly like Growth; a `website` client has none, and its site keeps
+the owner's own number. Until this existed the deployed site kept the
 intake number, so every real caller dialed the owner directly and bypassed `/api/voice`
 entirely: no human-first forward, no Retell fallback, no Airtable row. The receptionist worked
 and was simply never reached — a failure with no error anywhere to find.
@@ -504,8 +547,8 @@ Things worth knowing:
   (`listProjectEnv`), so it is an explicit button on the roster and on Overview, and is
   scoped to the viewed site via `?site=`.
 - Curated fields are grouped Call routing / Lead delivery / Integrations; web-only clients
-  (declined receptionist) only have the middle one, and empty groups hide themselves. A
-  Starter client WITH a receptionist now has all three, like Growth.
+  (the `website` plan, and the legacy starter + declined shape) only have the middle one, and
+  empty groups hide themselves. A Starter + AI client has all three, like Growth.
 - Master credentials are masked, with reveal-on-click via `/api/manage/env/reveal` (one
   named key, disk only — localhost-only assumption; delete that route first if the console
   is ever deployed). `VERCEL_PROJECT_NAME` / `CLERK_USER_ID` / `RETELL_LLM_ID` are
@@ -537,15 +580,15 @@ only tier difference here is `LEAD_CALLBACK`:
    the approved recording disclosure and identity check.
 2. **If that callback was placed, the submission is NOT recorded.** The lead reaches the portal
    only through the completed call.
-3. **Otherwise** (Starter, web-only, a callback Retell refused, no valid call consent, no dialable number), the whole
+3. **Otherwise** (the website plan, Starter + AI, a callback Retell refused, no valid call consent, no dialable number), the whole
    posted body goes to `LEAD_INGEST_URL` with the per-client bearer `LEAD_INGEST_TOKEN`, so fields
    like the form's `consent` object arrive with no further change here, and the owner is texted
    at once. The route returns 502 only when that write fails: nothing happened, so the form shows
    the phone number as a fallback.
 
 **A callback needs consent to an AI call (operator decision, 2026-11-09).** The FCC treats an AI
-voice as artificial under the TCPA, so a phone-mode `LeadForm` (`@jdd/ui` v1.4.0+, every form that
-isn't Starter or web-only) has a required, unticked box naming the business and the AI voice, and
+voice as artificial under the TCPA, so a phone-mode `LeadForm` (`@jdd/ui` v1.4.0+, every form on
+Growth and Enterprise, i.e. `leadModeFor(plan) === "phone"`) has a required, unticked box naming the business and the AI voice, and
 posts the tick as `callConsent`. `/api/contact` is the real gate:
 
 - It re-derives the hash from its own `NEXT_PUBLIC_BRAND_NAME` and its copy of the wording
@@ -600,7 +643,7 @@ limits and claims the AI callback, then returns a single-use admission that `cal
 The route answers `{ ok: true, callback: 'unavailable', followUpId: <leadId> }` on a callback site
 whose lead was recorded instead of called. The form then shows a box, and what the visitor types
 reaches `/api/ingest/lead/message`, which adds it to that lead: one inquiry, one owner text.
-Starter's response and form are unchanged.
+The response and form for `LEAD_CALLBACK=off` (the website plan and Starter + AI) are unchanged.
 
 **The route and the form move together.** `writeApiRoutes` rewrites the route on every run, and a
 client repo's package.json isn't template-owned. So `refreshUiPin` (`lib/ui-pin.js`) moves the repo

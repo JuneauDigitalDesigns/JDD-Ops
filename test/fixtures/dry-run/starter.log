@@ -130,8 +130,8 @@
          npm run update-prompt -- <dry-run-agent-id> --slug fixture-starter
     3. Checkpoint 3 — make a test call; confirm the post-call text brief arrives and
        the call logs an Airtable row.
-    4. Verify a web-form submission still emails the lead to owner@fixtureelectric.example.com
-       (Starter delivers form leads by email; the callback is a Growth feature).
+    4. Submit a test lead; confirm it lands in the client's portal inbox
+       (Starter + AI records form leads without a callback; the callback is a Growth feature).
     5. ? Couldn't check Web Analytics — verify manually:
          fixture-starter (dry run — not checked)
 

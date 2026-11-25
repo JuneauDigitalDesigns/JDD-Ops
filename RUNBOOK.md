@@ -29,8 +29,7 @@ Open `.env` and fill in:
 | Variable | Where to get it |
 |---|---|
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys. Used in step 6 to generate the Retell agent prompt. |
-| `RESEND_API_KEY` | resend.com → API Keys. Used by **Starter** sites for lead email delivery. |
-| `RESEND_FROM_EMAIL` | A verified sender on a domain you control (e.g. `leads@juneaudigitaldesigns.com`). Reused across every Starter site. |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | **Not used by client sites.** Resend was the pre-portal lead email for Starter; every plan's form leads now land in the portal inbox (`LEAD_DELIVERY_MODE=portal`). Resend is agency-side transactional mail only. |
 | `RETELL_API_KEY` | dashboard.retellai.com → API Keys. Used to create agents **and at runtime by `/api/voice/no-answer`** to register each inbound call (onboard.js copies it into every client `.env.local`). |
 | `RETELL_LLM_ID` | A Retell LLM used as the **config template** (model + tools). dashboard.retellai.com → LLM → Create → copy ID. onboard.js clones its model/tools into a **per-client LLM** carrying that client's prompt (the prompt lives on the LLM, not the agent), and stores the per-client LLM id in the client `.env.local`. |
 | `RETELL_DEFAULT_VOICE_ID` | dashboard.retellai.com → Voices → pick one → copy ID. |
@@ -228,7 +227,9 @@ cd C:\Users\Xander\Desktop\ops\jdd-ops
 npm run onboard -- --schema clients/{slug}/site.ts        # add --dry-run to preview with no side effects
 ```
 
-`onboard.js` runs 9 steps, gated by the intake's `plan` (`starter` / `growth` / `enterprise`):
+`onboard.js` runs 9 steps. The voice steps are gated on web-only (`isWebOnly`): the `website` plan
+(shown as "Starter") and the legacy starter + declined shape stop after the site; `starter` (shown as
+"Starter + AI Receptionist"), `growth` and `enterprise` get the voice stack. See CLAUDE.md, Plan tiers.
 
 1. Load + validate the intake (and pre-flight credential check).
 2. Create an **empty** GitHub repo under `{GITHUB_ORG}/{slug}` and point the local
@@ -236,7 +237,8 @@ npm run onboard -- --schema clients/{slug}/site.ts        # add --dry-run to pre
 3. Write `src/data/site.ts` into the local repo.
 4. Write `clients/{slug}/.env.local` (idempotent — preserves already-provisioned IDs).
 5. `npm install && npm run build` in the local repo.
-6. **Starter stops here for voice.** Growth/Enterprise continue:
+6. **A `website` client stops here for voice** (no number, agent, Airtable base or Make clone).
+   Every other plan continues:
    6. Claude generates the Retell agent prompt → `clients/{slug}/agent-prompt.txt`.
    7. Create a **per-client Retell LLM** (cloning `RETELL_LLM_ID`'s model + tools,
       carrying this client's prompt) and an agent bound to it. The prompt lives on
@@ -253,9 +255,13 @@ master Retell minute pool, each with its own agent + number.
 On completion `onboard.js` prints a handoff summary with repo URL, agent ID, number, and the
 checkpoint next-steps.
 
-- **Starter** → verify the lead email arrives after a test form submission; verify the
-  deployed Vercel URL. (No voice agent, no Make scenario.)
-- **Growth / Enterprise** → continue to Part D and Part E.
+- **Website** → submit a test lead and confirm it lands in the client's portal inbox; verify the
+  deployed Vercel URL. (No voice agent, no Make scenario, no owner text.)
+- **Starter + AI / Growth / Enterprise** → continue to Part D and Part E. Starter + AI records form
+  leads without a callback; Growth and Enterprise call the submitter back.
+- **Moving a client between plans** is a re-run of `onboard.js` with the new plan in the intake.
+  Up from `website` adds the voice stack; down to `website` refuses to run until the downgrade has
+  released the number, agent and Make clone and cleared their keys from `.env.local`.
 
 ### C-checkpoint. Map the cloned post-call scenario (per Growth/Enterprise site)
 
@@ -423,7 +429,7 @@ Clerk dashboard → **Users → Create user** for the client. Set **publicMetada
 }
 ```
 - `slug`, `name`, `plan`, `canonical` come from `clients/{slug}/site.ts`.
-- `airtableBaseId` comes from `clients/{slug}/.env.local` (`AIRTABLE_BASE_ID`). **Starter:**
+- `airtableBaseId` comes from `clients/{slug}/.env.local` (`AIRTABLE_BASE_ID`). **Website:**
   set `airtableBaseId` to `null` (no call data).
 - `vercelProjectId` is the project's `prj_…` id (Vercel → project → **Settings → General**).
   Leave `null` to hide the Traffic tab.

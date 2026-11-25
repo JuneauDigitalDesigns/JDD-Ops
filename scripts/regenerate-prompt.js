@@ -26,6 +26,7 @@ import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { loadIntake, generateRetellPrompt } from '../onboard.js';
+import { isWebOnly } from '@jdd/schema';
 import { placesCallbacks } from '../lib/client-env.js';
 
 const arg = (name) => {
@@ -42,6 +43,12 @@ const siteNo = arg('site') ? Number(arg('site')) : null;
 const single = resolve('clients', slug, 'site.ts');
 const schemaPath = existsSync(single) ? single : resolve('clients', slug, 'site-1', 'site.ts');
 const intake = await loadIntake(schemaPath);
+// A web-only client has no agent, so there is no prompt to regenerate. Writing one would leave a
+// file that looks like an agent exists, and a later update-prompt would go looking for it.
+if (isWebOnly({ plan: intake.plan, receptionistMode: intake.receptionistMode })) {
+  console.error(`regenerate-prompt: ${slug} is a website-only client (plan ${intake.plan}): it has no receptionist, so there is no prompt.`);
+  process.exit(2);
+}
 const index = siteNo ? siteNo - 1 : 0;
 const content = intake.sites[index];
 if (!content) {
@@ -61,7 +68,7 @@ if (before !== null) {
 // Outbound rules only if this agent places callbacks. LEAD_CALLBACK in .env.local is what the site
 // actually does (a downgrade flips it); the plan is the fallback for a client without one.
 const envPath = resolve(clientDir, '.env.local');
-const recorded = existsSync(envPath) ? /^LEAD_CALLBACK=(on|off)s*$/m.exec(readFileSync(envPath, 'utf8'))?.[1] : null;
+const recorded = existsSync(envPath) ? /^LEAD_CALLBACK=(on|off)\s*$/m.exec(readFileSync(envPath, 'utf8'))?.[1] : null;
 const callbacks = recorded ? recorded === 'on' : placesCallbacks(intake.plan);
 console.log(`Callbacks: ${callbacks ? 'yes — inbound + outbound rules' : 'no — inbound only'} (${recorded ? `LEAD_CALLBACK=${recorded}` : `plan ${intake.plan}`})`);
 

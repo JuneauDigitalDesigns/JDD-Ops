@@ -3,22 +3,26 @@
  * jdd-ops/onboard.js — provisioning orchestrator.
  *
  * Usage:
- *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published|declined]
+ *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published]
  *
- * Plan-tier behavior (since the 2026-10-12 reprice, EVERY tier includes the AI receptionist;
- * tiers differ by capability, not by whether a receptionist exists):
- *   - starter    → site + 1 Retell agent + 1 JDD-owned Twilio number + 1 Airtable base,
- *                  with web-form leads delivered by email (LEAD_DELIVERY_MODE=email). The only
- *                  provisioning difference from growth is that email vs the 60-second callback.
- *   - growth     → same stack, with outbound callback (LEAD_DELIVERY_MODE=callback).
+ * Plan behavior (since 2026-11-24 there are four plans; read the names from PLAN_LABELS, never
+ * from the id: `website` is shown as "Starter", `starter` as "Starter + AI Receptionist"):
+ *   - website    → the SITE ONLY. No Twilio number, Retell agent or LLM, Airtable base, Make
+ *                  clone or call profile. Form leads land in the portal inbox
+ *                  (LEAD_DELIVERY_MODE=portal, LEAD_CALLBACK=off). The plan decides that there
+ *                  is no receptionist, so no --receptionist flag and no receptionistMode.
+ *   - starter    → site + 1 Retell agent + 1 JDD-owned Twilio number + 1 Airtable base. Form leads
+ *                  land in the portal inbox (LEAD_CALLBACK=off). The only provisioning
+ *                  difference from growth is that the agent does not call the submitter back.
+ *   - growth     → same stack, with outbound callback (LEAD_CALLBACK=on).
  *   - enterprise → N sites (N from intake.sites.length); each with its own Retell agent +
  *                  Twilio number; shared master Retell account (= shared minute pool); shared
  *                  Airtable base with a per-site Site column.
  *
- * The one exception is WEB-ONLY: a Starter client who declined the receptionist
- * (receptionistMode === "declined"). That client gets the site and nothing else — no number,
- * no agent, no Airtable — which is exactly the old Starter path. Web-only is not a plan; it is
- * `plan: "starter"` + the declined mode, and it is gated on `isWebOnly`, never on the plan.
+ * Every phase that needs a receptionist is gated on `isWebOnly` (from @jdd/schema), never on a
+ * plan id. It is true for `plan: "website"`, and for the legacy shape `plan: "starter"` +
+ * receptionistMode "declined" that was sold before the website plan existed. The legacy shape
+ * is still READ so an old client re-runs correctly; nothing new may be created with it.
  *
  * Intake shape (clients/{slug}/site.ts):
  *   - New: `export const INTAKE: Intake = { plan, receptionistMode, siteCount, sites: [...] }`
@@ -59,10 +63,19 @@ import { privacyFlags, writeSitePrivacy, PRIVACY_PAGE } from './lib/site-privacy
 // already diverged on the E.164 regex, and nothing compared them. lib/site-routes/*.ts keep
 // their own inline copy deliberately — those files are written verbatim into client repos,
 // which have no @jdd/schema dependency.
-import { buildPortalSiteEntries, formatPhoneDisplay, isWebOnly, toE164 } from '@jdd/schema';
+import {
+  PLAN_IDS,
+  PLAN_LABELS,
+  buildPortalSiteEntries,
+  formatPhoneDisplay,
+  isWebOnly,
+  receptionistModeProblem,
+  toE164,
+} from '@jdd/schema';
 import {
   attachSiteToAccount,
   detachSiteFromAccount,
+  accountScope,
   accountStoreConfigured,
   getAccountRecord,
   registerLeadIngestToken,
@@ -83,6 +96,7 @@ import {
 // too heavy for a Next server route — so the console previously kept its own copy, and that
 // copy had already drifted to an unsafe ring window. See lib/client-env.js.
 import { buildClientEnvLines, placesCallbacks } from './lib/client-env.js';
+import { REGISTERING_PLANS } from './lib/a2p-register.js';
 import {
   extractContentObject,
   hasConsoleMarker,
@@ -92,6 +106,8 @@ import {
 // for why they are a separate module rather than inline assertions.
 import {
   checkEnvTierMatrix,
+  checkWebsiteHoldsNoVoiceResources,
+  checkSelectedPlanMatches,
   checkForwardNotSelf,
   checkSitePublishesTwilioNumber,
   checkForwardPreserved,
@@ -135,7 +151,7 @@ import { CALL_LOG_FIELDS } from './lib/call-log-fields.js';
 import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
-import { buildCallProfile, describeCallProfile, publishCallProfile } from './lib/call-profile.js';
+import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
 
 // Hard ceiling on a single AI call, in milliseconds.
 //
@@ -249,7 +265,7 @@ function parseArgs(argv) {
       i++;
     } else if (argv[i] === '--help' || argv[i] === '-h') {
       console.log('Usage:');
-      console.log('  npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published|declined]');
+      console.log('  npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published]');
       console.log('  npm run onboard -- --slug {slug} --link-portal [--email addr] [--test-portal]');
       process.exit(0);
     }
@@ -346,7 +362,7 @@ async function loadIntake(schemaPath) {
     // silent, billable wrong answer. Make the operator state the plan.
     const plan = mod.CONTENT?._meta?.selectedPlan;
     if (!plan) {
-      fail(1, `Legacy CONTENT schema has no _meta.selectedPlan — set it to "starter", "growth", or "enterprise" in ${schemaPath}. Refusing to guess: the wrong guess provisions paid Twilio/Retell resources.`);
+      fail(1, `Legacy CONTENT schema has no _meta.selectedPlan — set it to one of ${PLAN_IDS.map((p) => `"${p}"`).join(", ")} in ${schemaPath}. Refusing to guess: the wrong guess provisions paid Twilio/Retell resources, or withholds them.`);
     }
     // receptionistMode is deliberately left unset here. A legacy CONTENT file predates the
     // activation step, so the schema cannot know whether the client wanted a receptionist.
@@ -439,39 +455,61 @@ function validateSite(content, label) {
 }
 
 /**
- * Website-only client: Starter with the receptionist declined. Adapts the envelope-level
- * mode onto the PortalSite shape the canonical `isWebOnly` expects, so there is one definition
- * of the rule across the agency app, the console and here.
+ * Website-only client: `plan: "website"`, or the legacy shape `plan: "starter"` with the receptionist
+ * declined. Adapts the envelope-level mode onto the PortalSite shape the canonical `isWebOnly`
+ * expects, so there is one definition of the rule across the agency app, the console and here.
  */
 function intakeIsWebOnly(intake) {
   return isWebOnly({ plan: intake.plan, receptionistMode: intake.receptionistMode });
 }
 
-function validateIntake(intake) {
+/** Has this client been provisioned before? A re-run has a `.env.local`; a new client does not. */
+function isExistingClient(baseSlug, intake) {
+  if (!Array.isArray(intake.sites) || intake.sites.length < 1) return false;
+  return existsSync(resolve(primaryClientDirFor(baseSlug, intake), '.env.local'));
+}
+
+/**
+ * @param {object} [opts]
+ * @param {boolean} [opts.existingClient] A client that has been provisioned before. Only it may
+ *   still carry the legacy web-only shape (`starter` + declined) from before the website plan;
+ *   a new client is refused it, as every other writer of an intake refuses it.
+ */
+function validateIntake(intake, { existingClient = false } = {}) {
   const errors = [];
   const warnings = [];
-  const validPlans = new Set(['starter', 'growth', 'enterprise']);
-  if (!validPlans.has(intake.plan)) {
-    errors.push(`unknown plan "${intake.plan}" (expected starter|growth|enterprise)`);
+  // The ids come from @jdd/schema, so a fifth plan added there is known here the moment the pin
+  // moves, instead of being a plan this file silently treats as something else.
+  if (!PLAN_IDS.includes(intake.plan)) {
+    errors.push(`unknown plan "${intake.plan}" (expected ${PLAN_IDS.join('|')})`);
   }
   // The activation choice must be stated, never inferred. Same reasoning as the plan guard:
   // the wrong guess spends money. Assuming a receptionist buys a Twilio number and stands up a
-  // Retell agent for a client who declined one; assuming "declined" delivers a bare website to
-  // a client who paid for a receptionist. An intake predating the activation step carries no
-  // mode, so the operator supplies one with --receptionist (resolved before this runs).
-  const validModes = new Set(['forwarded', 'published', 'declined']);
-  if (!validModes.has(intake.receptionistMode)) {
-    errors.push(
-      `receptionistMode is "${intake.receptionistMode ?? '(unset)'}" (expected forwarded|published|declined). ` +
-      `Refusing to guess: the wrong guess provisions, or withholds, paid Twilio/Retell resources. ` +
-      `Pass --receptionist forwarded|published|declined if the intake predates this field.`,
-    );
+  // Retell agent for a client who has none; assuming none delivers a bare website to a client who
+  // paid for a receptionist. An intake predating the activation step carries no mode, so the
+  // operator supplies one with --receptionist (resolved before this runs).
+  //
+  // The website plan is the exception: the PLAN states there is no receptionist, so it needs no
+  // mode and refuses any mode that says otherwise.
+  const website = intake.plan === 'website';
+  if (!website) {
+    // `declined` is judged below by receptionistModeProblem, which knows who may still hold it.
+    if (!['forwarded', 'published', 'declined'].includes(intake.receptionistMode)) {
+      errors.push(
+        `receptionistMode is "${intake.receptionistMode ?? '(unset)'}" (expected forwarded|published). ` +
+        `Refusing to guess: the wrong guess provisions, or withholds, paid Twilio/Retell resources. ` +
+        `Pass --receptionist forwarded|published if the intake predates this field. A client with no ` +
+        `receptionist is on the website plan: set plan to "website" instead of declining it.`,
+      );
+    }
   }
-  // Web-only is a Starter-only arrangement. A declined receptionist on growth/enterprise is a
-  // contradiction (those tiers are sold on the receptionist), so catch it rather than silently
-  // skipping provisioning the client paid for.
-  if (intake.receptionistMode === 'declined' && intake.plan !== 'starter') {
-    errors.push(`receptionistMode "declined" is only valid on the starter plan, not "${intake.plan}"`);
+  // The one rule every writer of an intake shares (the agency onboarding POST, the console
+  // import): the website plan has no mode, and a new Starter, Growth or Enterprise intake never
+  // declines. An existing client may still hold the legacy starter + declined shape.
+  const modeProblem = receptionistModeProblem(intake.plan, intake.receptionistMode, { legacy: existingClient });
+  if (modeProblem) errors.push(modeProblem);
+  if (existingClient && intake.plan === 'starter' && intake.receptionistMode === 'declined') {
+    warnings.push('this client is on the legacy web-only shape (starter + declined). It still reads as web-only; move it to plan "website" (set plan and _meta.selectedPlan) when convenient.');
   }
   if (!Array.isArray(intake.sites) || intake.sites.length < 1) {
     errors.push('intake.sites must contain at least 1 site');
@@ -486,9 +524,15 @@ function validateIntake(intake) {
     errors.push(`plan "${intake.plan}" requires exactly 1 site (got ${intake.sites.length}) — only enterprise is multi-site`);
   }
   intake.sites.forEach((site, i) => {
-    const res = validateSite(site, `site[${i + 1}/${intake.sites.length}]`);
+    const label = `site[${i + 1}/${intake.sites.length}]`;
+    const res = validateSite(site, label);
     errors.push(...res.errors);
     warnings.push(...res.warnings);
+    // validateSite already reports a missing selectedPlan; this only compares a stated one.
+    if (site?._meta?.selectedPlan) {
+      const match = checkSelectedPlanMatches({ plan: intake.plan, selectedPlan: site._meta.selectedPlan, label });
+      if (match.ok === false) errors.push(match.detail);
+    }
   });
   if (intake.plan === 'enterprise') {
     const shorts = intake.sites.map((s) => s?.brand?.short);
@@ -2681,12 +2725,27 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
   // `entry` is rebuilt from scratch every run, so an unconditional write here would reset a
   // client whose campaign has since VERIFIED back to 'none' — re-locking a working feature with
   // no error anywhere. Carry the existing value forward; only seed it when there isn't one.
-  const priorA2p = (await getAccountRecord(email))?.sites?.find((s) => s.slug === siteSlug)?.a2pStatus;
+  const priorSite = (await getAccountRecord(email))?.sites?.find((s) => s.slug === siteSlug);
+  const priorA2p = priorSite?.a2pStatus;
   if (priorA2p) {
     entry.a2pStatus = priorA2p;
   } else {
-    // Starter and web-only never send customer-facing messages, so they never register.
-    entry.a2pStatus = !webOnly && plan !== 'starter' ? 'none' : 'not-applicable';
+    // Only the plans that register (REGISTERING_PLANS: Growth and Enterprise) start at 'none'.
+    // Starter + AI and the website plan never send customer-facing messages, so they never register.
+    entry.a2pStatus = a2pStatusSeed(plan, webOnly);
+  }
+
+  // B4: a site moving down to web-only keeps its past calls viewable. The entry above nulls the
+  // live base and agent (no new call can arrive), and the portal's call log, recording and
+  // transcript routes need those ids for the calls already answered. So they are copied to
+  // `callHistory` in the SAME write, from what the portal record holds right now. upsertSite never
+  // clears it, and the Airtable base is never deleted.
+  const history = callHistoryFor(priorSite, webOnly);
+  if (history) {
+    entry.callHistory = history;
+    console.log(`  Kept past calls viewable: callHistory → base ${history.airtableBaseId}${history.retellAgentId ? `, agent ${history.retellAgentId}` : ''}`);
+  } else if (webOnly && priorSite && !priorSite.callHistory && (priorSite.plan !== 'website' || priorSite.receptionistMode)) {
+    console.warn(`  ⚠ "${siteSlug}" moved to web-only but the portal record holds no Airtable base to keep as call history.`);
   }
 
   const account = await attachSiteToAccount(email, entry);
@@ -2725,6 +2784,47 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
 }
 
 /**
+ * What a run tells the portal about a site's receptionist, in one place so a full run and
+ * `--link-portal` cannot state it differently. `--link-portal` once passed neither field, so a
+ * website-only site was recorded with a receptionist "not wired yet".
+ *
+ * The website plan carries no mode: the plan decides it, and stamping `declined` on it would
+ * write the legacy shape that nothing new may write.
+ */
+function portalStatementFor(intake) {
+  return {
+    webOnly: intakeIsWebOnly(intake),
+    receptionistMode: intake.plan === 'website' ? undefined : intake.receptionistMode,
+  };
+}
+
+/**
+ * The `callHistory` to write when a site moves to web-only (B4), or null when there is nothing to
+ * add: the site is not web-only, it has no live Airtable base to keep, or it already carries a
+ * history (the downgrade in the console may have written it first, and that one is the truth).
+ * `endedAt` is when the run happened, the downgrade's effective moment as far as this run knows.
+ */
+function callHistoryFor(priorSite, webOnly, now = Date.now()) {
+  if (!webOnly || !priorSite || priorSite.callHistory) return null;
+  const airtableBaseId = typeof priorSite.airtableBaseId === 'string' ? priorSite.airtableBaseId.trim() : '';
+  if (!airtableBaseId) return null;
+  return {
+    airtableBaseId,
+    retellAgentId: typeof priorSite.retellAgentId === 'string' && priorSite.retellAgentId ? priorSite.retellAgentId : null,
+    endedAt: now,
+  };
+}
+
+/**
+ * The starting `a2pStatus` for a site with no earlier value. Only the plans that register
+ * (REGISTERING_PLANS: Growth and Enterprise) start at `none`; the website plan and Starter + AI
+ * never send customer-facing messages, so theirs is terminal.
+ */
+function a2pStatusSeed(plan, webOnly) {
+  return !webOnly && REGISTERING_PLANS.includes(plan) ? 'none' : 'not-applicable';
+}
+
+/**
  * Publish this site's call profile for the agency's missed-call reconcile (lib/call-profile.js).
  *
  * Runs after the portal link because the profile is scoped by the owning account. Refuses a
@@ -2744,6 +2844,17 @@ async function publishSiteCallProfile({ email, siteSlug, content, clientDir, web
   });
   if (!profile) {
     console.log(`  No call profile for "${siteSlug}" (${reason})`);
+    // A site that moved DOWN to the website plan still has the profile its receptionist days
+    // published, and the agency's reconcile would keep reading it: checking a call log nobody
+    // writes and alerting on calls that no longer come. Web-only means none, so retire it.
+    if (webOnly) {
+      const gone = await removeCallProfile(accountScope(email), siteSlug).catch((e) => ({
+        removed: false,
+        reason: `KV delete failed (${e?.message ?? e})`,
+      }));
+      if (gone.removed) console.log(`  Removed any earlier call profile for "${siteSlug}"`);
+      else console.warn(`  ⚠ Could not remove an earlier call profile for "${siteSlug}": ${gone.reason}.`);
+    }
     return;
   }
   const res = await publishCallProfile(profile, { master: await resolveMasterResources() }).catch((e) => ({
@@ -2882,7 +2993,10 @@ async function linkPortal(slug, opts = {}) {
   // this, --link-portal was unusable for exactly those clients — the legacy-shape ones most
   // likely to need relinking — and failed on a flag the caller had in fact passed.
   if (opts.receptionist) intake.receptionistMode = opts.receptionist;
-  validateIntake(intake);
+  // A client being re-linked has been provisioned, so it may still hold the legacy web-only shape.
+  validateIntake(intake, { existingClient: true });
+  // Stated to the portal exactly as a full run states it (see portalStatementFor).
+  const statement = portalStatementFor(intake);
 
   // sharedBaseId comes from the primary site's .env.local (written at provision time).
   const primaryClientDir = primaryClientDirFor(slug, intake);
@@ -2904,6 +3018,7 @@ async function linkPortal(slug, opts = {}) {
     await attachSiteToPortal({
       email,
       plan: intake.plan,
+      ...statement,
       status: 'live',
       siteSlug: siteSlugs[i],
       content: intake.sites[i],
@@ -3007,14 +3122,14 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
   console.log(`\n${line}`);
   console.log(`  Next:`);
   if (intakeIsWebOnly(intake)) {
-    // Website-only: no number, no agent, leads by email. The old Starter checklist.
-    console.log(`    1. Verify lead email at ${intake.sites[0].brand.email} after a test form submission.`);
+    // Website-only: no number, no agent. Form leads land in the portal inbox (no owner text).
+    console.log(`    1. Submit a test lead; confirm it appears in the client's portal inbox.`);
     console.log(`    2. Verify the deployed Vercel URL renders correctly.`);
     analyticsLines(analytics, 3).forEach((l) => console.log(l));
   } else {
     // Everyone with a receptionist (Starter included) gets the test-call and prompt-tuning
-    // checkpoints. The one tier difference is lead delivery: Starter reports web-form leads by
-    // email, Growth and Enterprise call them back, so the lead checkpoint is worded per plan.
+    // checkpoints. The one tier difference is the web form: Growth and Enterprise call the
+    // submitter back, Starter + AI does not, so the lead checkpoint is worded per plan.
     console.log(`    1. Checkpoint 1 — review the Vercel preview URL(s).`);
     console.log(`    2. Checkpoint 2 — test-call each Twilio number; confirm it rings the owner's`);
     console.log(`       real phone FIRST and only reaches the agent on no-answer; tune each agent-prompt.txt.`);
@@ -3026,9 +3141,9 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
     });
     console.log(`    3. Checkpoint 3 — make a test call; confirm the post-call text brief arrives and`);
     console.log(`       the call logs an Airtable row.`);
-    if (intake.plan === 'starter') {
-      console.log(`    4. Verify a web-form submission still emails the lead to ${intake.sites[0].brand.email}`);
-      console.log(`       (Starter delivers form leads by email; the callback is a Growth feature).`);
+    if (!placesCallbacks(intake.plan)) {
+      console.log(`    4. Submit a test lead; confirm it lands in the client's portal inbox`);
+      console.log(`       (Starter + AI records form leads without a callback; the callback is a Growth feature).`);
     } else {
       console.log(`    4. Submit a test lead per site; confirm the Retell callback fires`);
       console.log(`       (/api/contact → create-phone-call).`);
@@ -3042,6 +3157,18 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
 // Pre-flight: validate credentials & ID formats BEFORE any provisioning
 // (esp. before the paid Twilio purchase) so a bad .env fails fast and free.
 // ───────────────────────────────────────────────────────────────────────────
+
+/** Stop a web-only run for a client that still records paid voice resources. See the check. */
+function refuseWebsiteRunHoldingVoiceResources(baseSlug, intake) {
+  if (!intakeIsWebOnly(intake)) return;
+  intake.sites.forEach((_, i) => {
+    const res = checkWebsiteHoldsNoVoiceResources({
+      prev: readEnvLocal(siteDirFor(baseSlug, intake, i)),
+      webOnly: true,
+    });
+    if (res.ok === false) fail(0, `${siteSlugFor(baseSlug, intake, i)}: ${res.detail} Nothing was created or changed.`);
+  });
+}
 
 /**
  * Credential presence + ID-format validation.
@@ -3387,8 +3514,10 @@ async function main() {
   // validation so a --receptionist value is checked against the three allowed modes exactly
   // like an intake-supplied one; a bad flag value fails validation rather than slipping through.
   if (args.receptionist) intake.receptionistMode = args.receptionist;
-  validateIntake(intake);
+  validateIntake(intake, { existingClient: isExistingClient(baseSlug, intake) });
   preflight(intake);
+  // A move down to the website plan must not drop the only record of a paid number or agent.
+  refuseWebsiteRunHoldingVoiceResources(baseSlug, intake);
   // Before any paid resource exists: refuse a client pointed at the master base or master hook.
   await verifyNoMasterResources(intake, baseSlug);
   // …and confirm Twilio can actually be used. A suspended account authenticates as a 401 on
@@ -3402,7 +3531,9 @@ async function main() {
   // does not. `intakeIsWebOnly` reuses the canonical predicate from @jdd/schema.
   const webOnly = intakeIsWebOnly(intake);
   console.log(
-    `  Receptionist: ${intake.receptionistMode}${webOnly ? ' (WEBSITE ONLY — no number, no agent)' : ''}`,
+    intake.plan === 'website'
+      ? `  Plan: website (${PLAN_LABELS.website.name}) — WEBSITE ONLY, no number, no agent`
+      : `  Receptionist: ${intake.receptionistMode}${webOnly ? ' (WEBSITE ONLY — no number, no agent)' : ''}`,
   );
 
   const provisioned = [];
@@ -3437,11 +3568,11 @@ async function main() {
     // a web-only client, which has no number to publish.
     let phoneSwap = null;
 
-    // Keyed on web-only, not on plan: Starter now provisions the full voice stack like Growth
-    // (the only runtime difference is LEAD_DELIVERY_MODE=email, set in syncVercelEnv). The only
-    // client that skips this is one who declined the receptionist.
+    // Keyed on web-only, not on plan: Starter + AI provisions the full voice stack like Growth
+    // (the only runtime difference is LEAD_CALLBACK=off). The clients that skip this are the
+    // website plan and the legacy starter + declined shape.
     if (webOnly) {
-      console.log(`\n  Skipping voice provisioning (website-only client, receptionist declined).`);
+      console.log(`\n  Skipping voice provisioning (website-only client, no receptionist).`);
     } else {
       // Outbound rules only for an agent that places callbacks — the same rule as LEAD_CALLBACK.
       const agentPrompt = await generateRetellPrompt(site, clientDir, siteSlug, { callbacks: placesCallbacks(intake.plan) });
@@ -3511,8 +3642,7 @@ async function main() {
     await attachSiteToPortal({
       email: portalEmail,
       plan: intake.plan,
-      receptionistMode: intake.receptionistMode,
-      webOnly,
+      ...portalStatementFor(intake),
       status: portalStatus,
       siteSlug,
       content: site,
@@ -3591,6 +3721,10 @@ export {
   siteDirFor,
   siteTagFor,
   intakeIsWebOnly,
+  isExistingClient,
+  portalStatementFor,
+  a2pStatusSeed,
+  callHistoryFor,
   // Prompt regeneration for existing clients (scripts/regenerate-prompt.js)
   loadIntake,
   generateRetellPrompt,
