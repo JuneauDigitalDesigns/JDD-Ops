@@ -19,6 +19,10 @@
 // drawn as a before and after pair, and a review carries its town, the service it was about, and
 // where and when it was posted. Each only when the content has it; never guessed.
 //
+// Since 2026-11-25 a review with a link to itself is a link to it (the whole card), and the reviews
+// block links to the business's own reviews under its heading (lib/ReviewCardLink.tsx, wording R1
+// to R3 in lib/reviewLinks.ts). Neither shows without a real link.
+//
 // Every block is hidden when it has no data, and a page the site doesn't have (not in
 // content.areaPages) renders nothing. Each body block carries `data-src` (intro, services, job,
 // review, note) and no body text sits outside one: the local SEO check over the built HTML proves
@@ -30,6 +34,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, MapPin, Phone } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 import type { ReviewMeta, ServiceRef } from '@/lib/serviceLinks';
 import {
   AREA_WORDS, BEFORE_AFTER, aboutOurService, areaHref, areasIndex, nearbyTownLinks, priceFactors, townHeaderPhoto, townIntro,
@@ -293,7 +298,7 @@ export function TownBody({
   const featured = Boolean(look.featuredReview) && reviews.length >= 3;
   /** A review as a pull quote: the words, then the name and its details. The first one leads. */
   const quote = (r: (typeof reviews)[number], lead: boolean) => (
-    <figure key={r.path} className={`m-0 border-l-[3px] py-1 ${lead ? 'max-w-[860px] border-accent pl-[30px]' : 'border-rule pl-[26px]'}`}>
+    <figure key={r.path} className={`m-0 border-l-[3px] py-1 ${lead ? 'max-w-[860px] border-accent pl-[30px]' : 'border-rule pl-[26px]'} ${linkedCard(r)}`}>
       {r.stars && <div className={`tracking-[2px] text-[color:var(--star)] ${lead ? 'text-[15px]' : 'text-[14px]'}`} aria-hidden="true">{'★'.repeat(r.stars)}</div>}
       <blockquote className={`mt-3 font-semibold text-ink ${lead ? 'text-[clamp(20px,2.2vw,28px)] leading-[1.42] tracking-[-0.01em]' : 'text-[18px] leading-[1.5]'}`}>
         <E p={`${r.path}.q`}>{r.q}</E>
@@ -302,13 +307,17 @@ export function TownBody({
         {r.a && <span className="block font-bold text-ink"><E p={`${r.path}.a`}>{r.a}</E></span>}
         <ReviewDetails meta={r.meta} service={r.service} className={r.a ? 'mt-1 text-[13.5px]' : 'text-[13.5px]'} link={look.link} />
       </figcaption>
+      <ReviewCardLink review={r} className={`mt-3 text-[13.5px] ${look.link}`} />
     </figure>
   );
+  // "See all reviews on Google" under the heading (the town page has no rating of its own).
+  const allReviews = <ProfileReviewsLink extensions={(content as { extensions?: unknown } | null)?.extensions} className={`mt-3 text-[14px] ${look.link}`} />;
   if (reviews.length && look.quoteReviews) blocks.push({ key: 'reviews', node: (band) => (
     <section key="reviews" data-src="review" className={`rv ${band} py-14 lg:py-20`}>
       <div className={WRAP}>
         {look.cap}
         <h2 className={look.h2}>{W.customersSay(town)}</h2>
+        {allReviews}
         <div className="mt-9">{quote(reviews[0], true)}</div>
         {reviews.length > 1 && (
           <div className="mt-11 grid gap-x-12 gap-y-8 sm:grid-cols-2">{reviews.slice(1).map((r) => quote(r, false))}</div>
@@ -321,10 +330,11 @@ export function TownBody({
       <div className={WRAP}>
         {look.cap}
         <h2 className={look.h2}>{W.customersSay(town)}</h2>
+        {allReviews}
         <ul className={`mt-8 grid gap-[18px] ${featured ? 'lg:grid-cols-[1.5fr_1fr] lg:gap-6' : 'lg:grid-cols-2'}`}>
           {reviews.map((r, k) => (
             <li key={r.path} className={featured && k === 0 ? 'lg:row-span-2' : ''}>
-              <figure className={`m-0 h-full ${featured && k === 0 ? 'flex flex-col justify-center p-7 lg:p-11' : 'p-6 lg:p-8'} ${look.card}`}>
+              <figure className={`m-0 h-full ${featured && k === 0 ? 'flex flex-col justify-center p-7 lg:p-11' : 'p-6 lg:p-8'} ${look.card} ${linkedCard(r)}`}>
                 {/* Its own rating, or no stars row: never an invented five. */}
                 {r.stars && <div className="mb-4 tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(r.stars)}</div>}
                 <blockquote className={`font-medium leading-[1.5] text-ink ${featured && k === 0 ? 'text-[clamp(19px,1.9vw,24px)]' : 'text-[18px]'}`}>
@@ -334,6 +344,7 @@ export function TownBody({
                   {r.a && <span className="block font-semibold"><E p={`${r.path}.a`}>{r.a}</E></span>}
                   <ReviewDetails meta={r.meta} service={r.service} className={r.a ? 'mt-1 text-[13px]' : 'text-[13px]'} link={look.link} />
                 </figcaption>
+                <ReviewCardLink review={r} className={`mt-4 text-[13.5px] ${look.link}`} />
               </figure>
             </li>
           ))}

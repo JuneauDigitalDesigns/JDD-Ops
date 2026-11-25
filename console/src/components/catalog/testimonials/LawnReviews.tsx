@@ -12,6 +12,8 @@
 // sits in the featured card's flow, the initial disc is a flat green tint (it was the --accent-bar
 // gradient), and under each name the review's town, source and date (lib/TownPage.tsx
 // ReviewDetails), each only when given. Edit paths use the ORIGINAL testimonials.items index.
+// A card with a link to its review links there as a whole; the pill (or the heading) is followed by
+// the link to all of the business's reviews; each only when there is one (lib/ReviewCardLink.tsx).
 // Every colour is a palette token; the stars are the fixed --star semantic. Fixed design, no skin.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -20,13 +22,14 @@ import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
 import { reviewMeta } from '@/lib/serviceLinks';
 import { ReviewDetails } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'lawn-reviews',
   category: 'testimonials',
   label: 'Lawn / Hairline reviews',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'images.testimonials.avatars'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/TownPage'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -42,7 +45,7 @@ function Quote({ t, i, avatar, featured }: { t: Item; i: number; avatar: string 
     <figure
       className={`shadow-brand-1 m-0 flex flex-col rounded-[22px] border border-rule bg-bg transition-[border-color,box-shadow] duration-300 hover:border-[color:color-mix(in_srgb,var(--accent)_35%,var(--rule))] hover:shadow-brand-2 ${
         featured ? 'justify-center p-7 lg:p-11' : 'p-6 lg:p-7'
-      }`}
+      } ${linkedCard(t)}`}
     >
       {featured && (
         <span
@@ -87,6 +90,7 @@ function Quote({ t, i, avatar, featured }: { t: Item; i: number; avatar: string 
           <ReviewDetails meta={reviewMeta(t)} className={t.a || r ? 'mt-0.5' : ''} link="text-accent" />
         </span>
       </figcaption>
+      <ReviewCardLink review={t} className={`text-accent ${featured ? 'mt-5 text-[14px]' : 'mt-3 text-[13.5px]'}`} />
     </figure>
   );
 }
@@ -129,6 +133,8 @@ export default function LawnReviews({ content = CONTENT }: { content?: SiteConte
               </span>
             </div>
           )}
+          {/* Under the rating pill, or under the heading when there is none. */}
+          <ProfileReviewsLink extensions={extensions} className="text-[14px] text-accent" wrap={review ? 'mt-3.5' : 'mt-5'} />
         </div>
 
         <div className={`mt-10 grid gap-6 lg:mt-11 ${rest.length ? 'lg:grid-cols-[1.5fr_1fr]' : 'mx-auto max-w-[720px]'}`}>

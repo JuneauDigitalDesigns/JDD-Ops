@@ -12,13 +12,14 @@ import { CONTENT } from '@/data/site';
 import type { SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { reviewStars } from '@/lib/reviewStars';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 
 export const meta = {
   id: 'testimonials-carousel',
   category: 'testimonials',
   label: 'Testimonials / Carousel',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items'],
-  sharedDeps: ['framer-motion', '@phosphor-icons/react'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'snap-carousel',
   /** True if this component owns a SIGNATURE motion moment (a scroll-linked transform, a pin,
@@ -40,7 +41,7 @@ function StarRow({ count }: { count: number }) {
 
 export default function TestimonialsCarousel({ content = CONTENT }: { content?: SiteContent }) {
   const reduce = useReducedMotion() ?? false;
-  const { testimonials } = content;
+  const { testimonials, extensions } = content;
   const { items } = testimonials;
   const trackRef = useRef<HTMLDivElement>(null);
   if (!items?.length) return null;
@@ -63,6 +64,7 @@ export default function TestimonialsCarousel({ content = CONTENT }: { content?: 
         >
           <div className="max-w-xl">
             <h2 className="mt-4 font-heading text-4xl font-bold leading-[0.95] tracking-[-0.03em] text-ink md:text-5xl"><E p="testimonials.title">{testimonials.title}</E></h2>
+            <ProfileReviewsLink extensions={extensions} className="mt-4 text-sm text-accent" />
           </div>
           {items.length > 1 && (
             <div className="hidden shrink-0 items-center gap-2 sm:flex">
@@ -87,7 +89,7 @@ export default function TestimonialsCarousel({ content = CONTENT }: { content?: 
             return (
               <motion.article
                 key={i}
-                className="flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-rule bg-bg p-7 sm:w-[360px]"
+                className={`flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-rule bg-bg p-7 sm:w-[360px] ${linkedCard(t)}`}
                 initial={reduce ? false : { opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
@@ -98,6 +100,8 @@ export default function TestimonialsCarousel({ content = CONTENT }: { content?: 
                   {/* Its own rating, or no stars row: never an invented five. */}
                   {reviewStars(t) && <div className="mt-3"><StarRow count={reviewStars(t)!} /></div>}
                   <p className="mt-3 leading-relaxed text-ink">&ldquo;<E p={`testimonials.items.${i}.q`}>{t.q}</E>&rdquo;</p>
+                  {/* The whole card links to the review when it has a link (lib/ReviewCardLink.tsx). */}
+                  <ReviewCardLink review={t} className="mt-3 text-sm text-accent" />
                 </div>
                 <div className="mt-6 flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold text-accent ring-1 ring-accent/20">

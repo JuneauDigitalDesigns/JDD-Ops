@@ -33,6 +33,7 @@
 import { Check, Plus, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { ServiceNearbyTowns, ServicePriceFactors, type ServiceBlockLook } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 import { E, Ico } from '@/lib/editable';
 import { serviceIcon } from '@/lib/icons';
 import { WorkCarousel } from '@/lib/PhotoCarousel';
@@ -47,8 +48,8 @@ export const meta = {
   id: 'detail-service-detail',
   category: 'services',
   label: 'Car Detailing / Service page body',
-  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/TownPage', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/servicePage'],
+  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/servicePage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -323,7 +324,7 @@ export default function DetailServiceDetail({ content = CONTENT, serviceSlug }: 
             <Cap />
             <div className="grid items-stretch gap-[22px]">
               {review && (
-                <figure className={`flex flex-col rounded-[12px] p-6 sm:p-7 lg:p-10 ${GLASS}`}>
+                <figure className={`flex flex-col rounded-[12px] p-6 sm:p-7 lg:p-10 ${GLASS} ${linkedCard(review)}`}>
                   {review.stars && <div className="text-[17px] tracking-[3px] text-accent mb-4" aria-hidden="true">{'★'.repeat(review.stars)}</div>}
                   <blockquote className="flex-1 font-heading text-[18px] font-medium leading-[1.55] tracking-[-0.012em] text-ink sm:text-[19px]">
                     <E p={`${review.path}.q`}>{review.q}</E>
@@ -341,9 +342,12 @@ export default function DetailServiceDetail({ content = CONTENT, serviceSlug }: 
                       {review.r && <small className="text-[12.5px] text-inkSoft">{review.r}</small>}
                     </span>
                   </figcaption>
+                  <ReviewCardLink review={review} className="mt-4 text-[13px] text-accent" />
                 </figure>
               )}
             </div>
+            {/* The section has no heading: the link to all reviews follows the review. */}
+            <ProfileReviewsLink extensions={content.extensions} className="text-[13.5px] text-accent" wrap="mt-6" />
           </div>
         </section>
       )}

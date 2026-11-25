@@ -34,6 +34,7 @@
 import { ArrowRight, Check, Phone, Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { BeforeAfter, ReviewDetails } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 import { AREA_WORDS, nearbyTownLinks, priceFactors } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
@@ -49,8 +50,8 @@ export const meta = {
   id: 'roofing-service-detail',
   category: 'services',
   label: 'Roofing / Service page body',
-  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/TownPage', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -79,7 +80,7 @@ const pad2 = (k: number) => String(k + 1).padStart(2, '0');
 /** One review as a pull quote: the stars it carries, the words, the name, its town, source, date. */
 function Quote({ r, lead }: { r: ServiceReview; lead: boolean }) {
   return (
-    <figure className={`m-0 border-l-[3px] py-1 ${lead ? 'max-w-[860px] border-accent pl-[30px]' : 'border-rule pl-[26px]'}`}>
+    <figure className={`m-0 border-l-[3px] py-1 ${lead ? 'max-w-[860px] border-accent pl-[30px]' : 'border-rule pl-[26px]'} ${linkedCard(r)}`}>
       {r.stars && (
         <div className={`tracking-[2px] text-[color:var(--star)] ${lead ? 'text-[15px]' : 'text-[14px]'}`} aria-hidden="true">{'★'.repeat(r.stars)}</div>
       )}
@@ -93,6 +94,7 @@ function Quote({ r, lead }: { r: ServiceReview; lead: boolean }) {
         {r.r && <span className="block">{r.r}</span>}
         <ReviewDetails meta={r.meta} className={r.a || r.r ? 'mt-1' : ''} link="text-accent" />
       </figcaption>
+      <ReviewCardLink review={r} className="mt-3 text-[13.5px] text-accent" />
     </figure>
   );
 }
@@ -376,6 +378,7 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
           <div className={WRAP}>
             <Cap />
             <h2 className={H2}>{W.reviews}</h2>
+            <ProfileReviewsLink extensions={content.extensions} className="mt-3 text-[14px] text-accent" />
             <div className="mt-10"><Quote r={lead} lead /></div>
             {rest.length > 0 && (
               <div className="mt-11 grid gap-x-12 gap-y-8 sm:grid-cols-2">

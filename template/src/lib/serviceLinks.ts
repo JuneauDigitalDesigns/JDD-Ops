@@ -4,7 +4,8 @@
  * KEEP IN STEP: this file is byte-identical in console/src/lib and template/src/lib, because the
  * catalog components import it in the Studio preview AND in every client repo
  * (console/test/service-pages.test.mjs). Client repos have no @jdd/schema dependency, so it reads
- * content structurally and imports only its sibling lib/reviewStars.ts, which imports nothing.
+ * content structurally and imports only its siblings lib/reviewStars.ts and lib/reviewLinks.ts,
+ * which import nothing.
  *
  * `serviceSlugs` and `primaryCity` repeat the console's gate (src/lib/servicePages.ts) on purpose:
  * that module can't ship to a client repo. The test runs both over the same content and fails if
@@ -15,6 +16,7 @@
  * its preview. A service not in that list is linked from nowhere (Xander, 2026-11-10).
  */
 import { reviewStars } from '@/lib/reviewStars';
+import { reviewLinkFor } from '@/lib/reviewLinks';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
@@ -182,30 +184,31 @@ export type ReviewMeta = { town: string; source: string; sourceUrl: string; date
 /** The platforms a review can name. The client's own review and "other" name none, so no new words. */
 const REVIEW_SOURCE_NAMES: Record<string, string> = { google: 'Google', yelp: 'Yelp', facebook: 'Facebook' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const WEB_URL = /^https?:\/\/[^\s/]+\.[^\s]+$/i;
 
 /**
  * Where and when a review came from, for the line under it: the reviewer's town, the platform's
- * name (linked only to a real web address), and the month and year when the date reads as one
+ * name (linked only to a real link to the review, lib/reviewLinks.ts reviewLinkFor, the same one
+ * the card links to), and the month and year when the date reads as one
  * ("2026-03-14" or "2026-03" is "March 2026"). A part the review doesn't carry is empty; nothing is
  * guessed, so a review with none of them shows only its words and its name.
  */
 export function reviewMeta(review: unknown): ReviewMeta {
   const x = obj(review);
   const source = REVIEW_SOURCE_NAMES[str(x.source).toLowerCase()] ?? '';
-  const url = str(x.sourceUrl);
   const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(str(x.date));
   const month = m ? Number(m[2]) : 0;
   return {
     town: str(x.town),
     source,
-    sourceUrl: source && WEB_URL.test(url) ? url : '',
+    sourceUrl: source ? (reviewLinkFor(x) ?? '') : '',
     date: m && month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${m[1]}` : '',
   };
 }
 
-/** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. */
-export type ServiceReview = { q: string; a: string; r: string; path: string; stars: number | null; meta: ReviewMeta };
+/** `stars` is the review's own rating (lib/reviewStars.ts), or null: never a default. `source` is
+ *  the review's own source id ("google") and `sourceUrl` its link (lib/reviewLinks.ts), or '', so
+ *  the card links to the review exactly as a home page card does (lib/ReviewCardLink.tsx). */
+export type ServiceReview = { q: string; a: string; r: string; path: string; stars: number | null; source: string; sourceUrl: string; meta: ReviewMeta };
 export type ServicePhoto = { url: string; alt: string; title: string; meta: string; path: string };
 
 /**
@@ -219,7 +222,7 @@ export function serviceProof(content: unknown, s: ServiceRef): { reviews: Servic
   const reviews = arr(obj(c.testimonials).items)
     .map((raw, i) => ({ x: obj(raw), i }))
     .filter(({ x }) => str(x.service) === s.slug && str(x.q) !== '')
-    .map(({ x, i }) => ({ q: str(x.q), a: str(x.a), r: [str(x.company), str(x.r)].filter(Boolean).join(' · '), path: `testimonials.items.${i}`, stars: reviewStars(x), meta: reviewMeta(x) }));
+    .map(({ x, i }) => ({ q: str(x.q), a: str(x.a), r: [str(x.company), str(x.r)].filter(Boolean).join(' · '), path: `testimonials.items.${i}`, stars: reviewStars(x), source: str(x.source).toLowerCase(), sourceUrl: reviewLinkFor(x) ?? '', meta: reviewMeta(x) }));
   const photos = arr(obj(c.work).projects)
     .map((raw, i) => ({ x: obj(raw), i }))
     .filter(({ x }) => str(x.service) === s.slug && str(obj(x.image).url) !== '' && str(obj(x.image).url) !== main)

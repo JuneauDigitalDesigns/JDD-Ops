@@ -34,6 +34,7 @@
 import { ArrowRight, CaretDown, Check, MapPin, Phone, Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { BeforeAfter, ReviewDetails } from '@/lib/TownPage';
+import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 import { AREA_WORDS, nearbyTownLinks, priceFactors } from '@/lib/townLinks';
 import { E, Ico } from '@/lib/editable';
 import { serviceIcon } from '@/lib/icons';
@@ -50,8 +51,8 @@ export const meta = {
   id: 'plumbing-service-detail',
   category: 'services',
   label: 'Plumbing / Service page body',
-  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/TownPage', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/servicePage'],
+  consumes: ['services.items', 'servicePages', 'areaPages', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'work.projects', 'extensions.customerQuestions', 'extensions.brandsCarried', 'brand.address', 'extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/townLinks', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/servicePage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -87,7 +88,7 @@ const Stars = ({ n, size }: { n: number; size: number }) => (
 /** One review as a card: the stars it carries, the words, the name, its town, source and date. */
 function ReviewCard({ r, featured }: { r: ServiceReview; featured: boolean }) {
   return (
-    <figure className={`${CARD} m-0 flex flex-col ${featured ? 'p-7 lg:row-span-2 lg:p-11' : 'p-[26px] lg:px-7'}`}>
+    <figure className={`${CARD} m-0 flex flex-col ${featured ? 'p-7 lg:row-span-2 lg:p-11' : 'p-[26px] lg:px-7'} ${linkedCard(r)}`}>
       {featured && (
         <span className="block font-heading text-[96px] font-black leading-[0.6] text-[color:var(--accent-2-soft)]" aria-hidden="true">&ldquo;</span>
       )}
@@ -102,6 +103,7 @@ function ReviewCard({ r, featured }: { r: ServiceReview; featured: boolean }) {
         {r.r && <span className="block">{r.r}</span>}
         <ReviewDetails meta={r.meta} className={r.a || r.r ? 'mt-0.5' : ''} link="text-accent" />
       </figcaption>
+      <ReviewCardLink review={r} className={`text-accent ${featured ? 'mt-5 text-[14px]' : 'mt-3 text-[13.5px]'}`} />
     </figure>
   );
 }
@@ -387,6 +389,7 @@ export default function PlumbingServiceDetail({ content = CONTENT, serviceSlug }
           <div className={WRAP}>
             <Cap />
             <h2 className={H2}>{W.reviews}</h2>
+            <ProfileReviewsLink extensions={content.extensions} className="mt-3 text-[14px] text-accent" />
             <div className={`mt-10 grid gap-6 ${rest.length ? 'lg:grid-cols-[1.5fr_1fr]' : ''}`}>
               <ReviewCard r={lead} featured />
               {rest.map((r) => <ReviewCard key={r.path} r={r} featured={false} />)}
