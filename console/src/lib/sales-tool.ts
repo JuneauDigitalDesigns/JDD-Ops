@@ -265,7 +265,9 @@ export const PLAN_ROWS: PlanRow[] = [
   // website plan has none (D9). PLAN_ROW_TEXT_V2 replaces the label when the v2 campaign is live.
   { label: PLAN_ROW_TEXT, cells: [no, yes, yes, yes] },
   { label: 'Web form callback in about a minute', cells: [no, no, yes, yes] },
-  { label: 'Customer pipeline', cells: [no, no, yes, yes] },
+  // The Customers board comes with the receptionist (@jdd/schema v1.47.0, Xander 2026-11-25):
+  // Starter + AI has it, the website plan does not. The calendar stays Growth and Enterprise.
+  { label: 'Customer pipeline', cells: [no, yes, yes, yes] },
   { label: 'Customer texts and Google reviews', cells: [no, no, gate, gate] },
   { label: 'AI minutes a month', cells: [no, text('100'), text('350'), text('1,050 shared')] },
   { label: 'Priority support', cells: [no, no, no, yes] },

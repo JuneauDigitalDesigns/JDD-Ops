@@ -107,8 +107,10 @@ export async function POST(req: Request) {
   // receptionist. Since then Starter runs the same voice stack as Growth, so a downgrade
   // that released the number and deleted the agent was taking away service the client still
   // pays for — and the number is unrecoverable, so it could not be undone by downgrading
-  // back. The three differences between the tiers are CRM access, web-form behaviour and the
-  // minutes allowance, and none of them is a vendor resource.
+  // back. The three differences between the tiers are the calendar, customer texting and
+  // review requests (portal-side, on `plan`; the Customers board stays, since `@jdd/schema`
+  // v1.47.0 gives it to Starter + AI), web-form behaviour and the minutes allowance, and none
+  // of them is a vendor resource.
   const steps: StepResult[] = [];
 
   // ── 2. clients/{slug}/site.ts ─────────────────────────────────────────────

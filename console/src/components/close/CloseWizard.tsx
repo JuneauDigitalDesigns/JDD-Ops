@@ -1127,8 +1127,8 @@ function orderPlanName(order: OperatorOrder): string {
 /** What the plan line under the plan name says it is. */
 function planIncludes(order: OperatorOrder): string {
   if (planOfOrder(order) === 'website') return 'Website';
-  if (order.plan === 'starter') return 'Website and AI receptionist';
-  return 'Website, AI receptionist and CRM';
+  if (order.plan === 'starter') return 'Website, AI receptionist and CRM';
+  return 'Website, AI receptionist, CRM and calendar';
 }
 
 /**

@@ -13,7 +13,9 @@ import { planEditError } from './planChange';
  * Airtable row is written and the owner is texted that a lead is waiting in their portal.
  * Three things differ, and only three:
  *
- *   • CRM access — portal-side, gated on `plan` being growth/enterprise
+ *   • the calendar, customer texting and review requests — portal-side, gated on `plan`
+ *     being growth/enterprise (`@jdd/schema` `calendar` and `messaging`). The Customers board
+ *     (`crm`) comes with the receptionist since v1.47.0, so Starter + AI keeps it.
  *   • web-form behaviour — Growth has the agent call the submitter back and put what it
  *     collects in the inbox; Starter drops the submission straight into the inbox
  *   • the included-minutes allowance — `MinuteCaps` is keyed by plan
