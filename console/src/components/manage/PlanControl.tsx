@@ -209,6 +209,11 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
               Overview says the same — because the portal gates that on the Airtable base, which
               only onboard.js creates.
             </p>
+            {from === 'website' && (
+              <p className="mb-3 text-xs leading-[1.6] text-fg2">
+                The Customers board unlocks too, and works straight away.
+              </p>
+            )}
             <p className="mb-4 text-xs leading-[1.6]" style={{ color: 'var(--warn)' }}>
               And it does <strong>not</strong> change what Stripe charges. They will use {PLAN_LABELS[target].name} on a
               {PLAN_LABELS[from].name} invoice until you sync billing under <strong>Portal → Billing vs plan</strong>.

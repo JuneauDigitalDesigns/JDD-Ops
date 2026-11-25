@@ -140,6 +140,9 @@ export default function WebsiteDowngradePanel({
               on the site, clears the voice keys here and on Vercel, and redeploys. It keeps the Airtable base and the Retell agent and
               LLM, and it does not release the Twilio number: the client has 30 days to port it out.
             </p>
+            <p className="mb-2 text-xs leading-[1.6] text-fg2">
+              The client loses the Customers board; the Inbox stays, and past calls stay viewable.
+            </p>
             <label htmlFor="websiteDowngradeSlug" className="field-label">
               Type {slug} to confirm
             </label>

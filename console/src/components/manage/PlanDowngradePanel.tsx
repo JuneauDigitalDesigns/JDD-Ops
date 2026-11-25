@@ -11,6 +11,7 @@ import {
   X,
   XCircle,
 } from '@phosphor-icons/react';
+import { PLAN_LABELS } from '@jdd/schema';
 import { useManage } from './ManageContext';
 import type { PlanDowngradePreview } from '@/lib/planDowngrade';
 import type { StepResult } from '@/lib/teardownOps';
@@ -66,6 +67,7 @@ export default function PlanDowngradePanel({
   onDone: () => void;
 }) {
   const { confirmWrite } = useManage();
+  const starter = PLAN_LABELS.starter.name;
   const [preview, setPreview] = useState<PlanDowngradePreview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,8 +97,8 @@ export default function PlanDowngradePanel({
     const ok = await confirmWrite(
       method === 'POST'
         ? {
-            title: 'Email the client the Starter terms',
-            effect: `Emails ${billing?.email ?? 'the client'} a link to accept the Starter terms. When they accept, Stripe moves ${slug} to Starter at the end of the period they have paid for. Nothing is charged or credited.`,
+            title: `Email the client the ${starter} terms`,
+            effect: `Emails ${billing?.email ?? 'the client'} a link to accept the ${starter} terms. When they accept, Stripe moves ${slug} to ${starter} at the end of the period they have paid for. Nothing is charged or credited.`,
           }
         : {
             title: 'Withdraw the downgrade',
@@ -295,10 +297,10 @@ export default function PlanDowngradePanel({
             {billing && !billing.error && billing.recordPlan !== 'starter' && !pending && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-fg2">
-                  Not requested. The client accepts the Starter terms, and Stripe moves them at the end of their paid period.
+                  Not requested. The client accepts the {starter} terms, and Stripe moves them at the end of their paid period.
                 </span>
                 <button type="button" className="btn btn-sm shrink-0" disabled={billingBusy} onClick={() => void billingAction('POST')}>
-                  Email the client the Starter terms
+                  Email the client the {starter} terms
                 </button>
               </div>
             )}
@@ -307,7 +309,7 @@ export default function PlanDowngradePanel({
                 <span className="text-xs text-fg2">
                   {pending.status === 'awaiting-acceptance'
                     ? `Waiting for ${billing?.email} to accept. Once they do, it takes effect on ${day(pending.effectiveAt)}.`
-                    : `Scheduled: Stripe moves ${billing?.email} to Starter on ${day(pending.effectiveAt)}. The portal follows.`}
+                    : `Scheduled: Stripe moves ${billing?.email} to ${starter} on ${day(pending.effectiveAt)}. The portal follows.`}
                 </span>
                 <div className="flex shrink-0 gap-2">
                   {pending.status === 'awaiting-acceptance' && (
@@ -352,7 +354,7 @@ export default function PlanDowngradePanel({
                 </span>
                 <span className="text-xs text-fg2">
                   Nothing is destroyed. The site, its repo, the Vercel project, the domain, the
-                  Twilio number and the Retell agent are all untouched — Starter runs the same
+                  Twilio number and the Retell agent are all untouched — {starter} runs the same
                   voice stack as Growth.
                 </span>
               </section>
@@ -368,7 +370,7 @@ export default function PlanDowngradePanel({
                     The calendar, customer texting and review requests are withdrawn; the
                     Customers board and Inbox stay.
                   </li>
-                  <li>The included-minutes allowance moves to the Starter cap.</li>
+                  <li>The included-minutes allowance moves to the {starter} cap.</li>
                 </ul>
               </section>
 
