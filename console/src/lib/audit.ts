@@ -41,6 +41,7 @@ export type AuditAction =
   | 'plan.upgrade'
   | 'plan.downgrade'
   | 'plan.downgrade.request'
+  | 'plan.downgrade.website'
   | 'plan.downgrade.withdraw'
   | 'plan.billing.sync'
   | 'twilio.repair'

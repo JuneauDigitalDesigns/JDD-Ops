@@ -181,8 +181,8 @@ const ctx = (over = {}) => ({
 test('website → Starter + AI and website → Growth are allowed, and the way back is refused', () => {
   assert.equal(planEditError(ctx(), 'starter'), null);
   assert.equal(planEditError(ctx(), 'growth'), null);
-  assert.match(planEditError(ctx({ plan: 'starter', isWebOnly: false }), 'website') ?? '', /past calls/);
-  assert.match(planEditError(ctx({ plan: 'growth', isWebOnly: false }), 'website') ?? '', /past calls/);
+  assert.equal(planEditError(ctx({ plan: 'starter', isWebOnly: false }), 'website'), null);
+  assert.match(planEditError(ctx({ plan: 'growth', isWebOnly: false }), 'website') ?? '', /Only a Starter/);
 });
 
 test('a legacy web-only record (Starter + declined) is on the website plan for gating', () => {
@@ -232,4 +232,54 @@ test('no surface builds a plan name by capitalising the id', () => {
     .filter((p) => /\.(ts|tsx)$/.test(p))
     .filter((p) => /\.plan\.charAt\(0\)\.toUpperCase\(\)/.test(read(p)));
   assert.deepEqual(bad, []);
+});
+
+// ── the Starter + AI → website downgrade (D7, B4) ─────────────────────────────
+import { callHistoryFor, restoreOwnerPhone, VOICE_KEYS, KEPT_KEYS, numberReleaseDate, stripEnvKeys } from '../src/lib/websiteDowngrade.ts';
+
+test('past calls are captured from the live ids before they go, and a site with no log has none', () => {
+  assert.deepEqual(callHistoryFor({ AIRTABLE_BASE_ID: 'appX', RETELL_AGENT_ID: 'agent_1' }, 5), {
+    airtableBaseId: 'appX', retellAgentId: 'agent_1', endedAt: 5,
+  });
+  assert.equal(callHistoryFor({ AIRTABLE_BASE_ID: 'appX' }, 5).retellAgentId, null);
+  assert.equal(callHistoryFor({ RETELL_AGENT_ID: 'agent_1' }, 5), null);
+});
+
+test('the voice keys onboard.js refuses to re-run over are all cleared, and the Airtable base never is', () => {
+  for (const k of ['TWILIO_NUMBER', 'RETELL_AGENT_ID', 'RETELL_LLM_ID', 'MAKE_POST_CALL_HOOK_ID', 'MAKE_POST_CALL_SCENARIO_ID']) {
+    assert.ok(VOICE_KEYS.includes(k), k);
+  }
+  assert.ok(!VOICE_KEYS.includes('AIRTABLE_BASE_ID'));
+  assert.deepEqual([...KEPT_KEYS], ['AIRTABLE_BASE_ID']);
+});
+
+test("the owner's own line goes back on the site, and a missing one refuses", () => {
+  const site = { brand: { name: 'Acme', phone: '(407) 555-0100', phoneHref: 'tel:+14075550100' } };
+  const back = restoreOwnerPhone(site, '(321) 555-0199');
+  assert.equal(back.brand.phone, '(321) 555-0199');
+  assert.equal(back.brand.phoneHref, 'tel:+13215550199');
+  assert.equal(back.brand.name, 'Acme');
+  assert.equal(restoreOwnerPhone(site, ''), null);
+  assert.equal(restoreOwnerPhone(site, 'nope'), null);
+});
+
+test('the number is not released for 30 days', () => {
+  assert.equal(numberReleaseDate(Date.UTC(2026, 10, 24)), '2026-12-24');
+});
+
+test('the downgrade route writes call history first, never deletes the base or the agent', () => {
+  const src = read(join(SRC, 'app/api/manage/plan/downgrade/execute-website/route.ts'));
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(code.indexOf('writeCallHistoryToPortal') < code.indexOf('removeEnvKeys('), 'history before any key goes');
+  assert.ok(code.indexOf('writeCallHistoryToPortal') < code.indexOf('writePlanToSchema('), 'history before site.ts');
+  assert.doesNotMatch(code, /deleteAirtableBase|deleteRetellAgent|deleteRetellLlm|releaseTwilioNumber/);
+});
+
+test('stripEnvKeys takes the line out, keeping the rest, the comments and the line endings', () => {
+  const CRLF = String.fromCharCode(13, 10);
+  const text = ['A=1', 'TWILIO_NUMBER=+1', '# c', 'AIRTABLE_BASE_ID=appX', 'RETELL_AGENT_ID=a'].join(CRLF) + CRLF;
+  const out = stripEnvKeys(text, VOICE_KEYS);
+  assert.deepEqual(out.removed, ['TWILIO_NUMBER', 'RETELL_AGENT_ID']);
+  assert.equal(out.text, ['A=1', '# c', 'AIRTABLE_BASE_ID=appX'].join(CRLF) + CRLF);
+  assert.equal(stripEnvKeys(out.text, VOICE_KEYS).text, out.text);
 });

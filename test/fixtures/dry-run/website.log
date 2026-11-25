@@ -2,7 +2,7 @@
 === DRY RUN MODE — read-only: nothing is created, written, or purchased ===
 
 
-[step 1] Intake loaded: plan="starter", 1 site
+[step 1] Intake loaded: plan="website", 1 site
   site 1/1: "Fixture Electric LLC" (0 missing fields)
 
 [pre-flight] Validating credentials & ID formats…
@@ -10,15 +10,15 @@
 
 [pre-flight] Checking no client is wired to a master resource…
   ✓ No master resources in use
-  Receptionist: declined (WEBSITE ONLY — no number, no agent)
+  Plan: website (Starter) — WEBSITE ONLY, no number, no agent
 
-[step 2] Create empty GitHub repo + use local repo at <ROOT>/clients/fixture-starter/repo
-  [dry-run] would require local repo at <ROOT>/clients/fixture-starter/repo
-  [dry-run] would create empty repo JuneauDigitalDesigns/fixture-starter (auto_init: false)
+[step 2] Create empty GitHub repo + use local repo at <ROOT>/clients/fixture-website/repo
+  [dry-run] would require local repo at <ROOT>/clients/fixture-website/repo
+  [dry-run] would create empty repo JuneauDigitalDesigns/fixture-website (auto_init: false)
   [dry-run] would git init (if needed) + set origin + push (step 8c)
 
 [step 3] Write src/data/site.ts in local repo
-  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-starter/repo/src/data/site.ts (1,174 chars)
+  [dry-run] would splice CONTENT into <ROOT>/clients/fixture-website/repo/src/data/site.ts (1,174 chars)
 
 [step 4] Write infrastructure API routes (onboard-owned)
   [dry-run] would write src/app/api/contact/route.ts
@@ -26,13 +26,13 @@
   [dry-run] would write src/app/api/voice/no-answer/route.ts
   [dry-run] would write src/lib/fonts.loader.ts + src/lib/fonts/ (self-hosted fonts; the build never fetches from Google)
 
-[step 5] Write .env.local (plan=starter, website-only)
-  [dry-run] would write <ROOT>/clients/fixture-starter/.env.local (preserving any already-provisioned IDs)
+[step 5] Write .env.local (plan=website, website-only)
+  [dry-run] would write <ROOT>/clients/fixture-website/.env.local (preserving any already-provisioned IDs)
 
 [step 6] npm install + npm run build
-  [dry-run] would run npm install + npm run build in <ROOT>/clients/fixture-starter/repo
+  [dry-run] would run npm install + npm run build in <ROOT>/clients/fixture-website/repo
 
-  Skipping voice provisioning (website-only client, receptionist declined).
+  Skipping voice provisioning (website-only client, no receptionist).
 
 [step 7] Correctness checks
   ✓ env.tierMatrix — LEAD_DELIVERY_MODE=portal, LEAD_CALLBACK=off, ingest token present, voice stack absent (web-only)
@@ -45,30 +45,30 @@
 [step 8] Commit + push client repo
   [dry-run] would: git add -A && git commit -m "feat: initial provisioning for Fixture Electric LLC" && git push origin main
 
-[step 9] Sync env to Vercel project "fixture-starter"
-  [dry-run] Turnstile: would add fixture-starter.vercel.app to widget 0x4AAAAAAF6yhu9XDUOPUEJy, so the site moves to that widget and is rebuilt
-  [dry-run] would lookup/create Vercel project "fixture-starter" linked to GitHub repo JuneauDigitalDesigns/fixture-starter
-  [dry-run] would push env vars from <ROOT>/clients/fixture-starter/.env.local + NEXT_PUBLIC_BRAND_NAME="Fixture Electric LLC"
+[step 9] Sync env to Vercel project "fixture-website"
+  [dry-run] Turnstile: would add fixture-website.vercel.app to widget 0x4AAAAAAF6yhu9XDUOPUEJy, so the site moves to that widget and is rebuilt
+  [dry-run] would lookup/create Vercel project "fixture-website" linked to GitHub repo JuneauDigitalDesigns/fixture-website
+  [dry-run] would push env vars from <ROOT>/clients/fixture-website/.env.local + NEXT_PUBLIC_BRAND_NAME="Fixture Electric LLC"
   [dry-run] would sync Vercel Firewall rules (global 200/60s per-IP → challenge; AI/search-bot 100/60s per-IP → deny)
 
 [step 10] Preview deploy → would create a preview deployment (dry run)
 
 [step 11] Link portal account
-  [dry-run] would upsert site "fixture-starter" (plan starter, status live) into account owner@fixtureelectric.example.com
+  [dry-run] would upsert site "fixture-website" (plan website, status live) into account owner@fixtureelectric.example.com
   [dry-run] any other sites already on that account would be preserved
-  [dry-run] would ensure the console client record for "fixture-starter" → owner@fixtureelectric.example.com
-  [dry-run] no call profile for "fixture-starter": web-only, no receptionist
+  [dry-run] would ensure the console client record for "fixture-website" → owner@fixtureelectric.example.com
+  [dry-run] no call profile for "fixture-website": web-only, no receptionist
 
 [step 12] Portal test login
 
 ────────────────────────────────────────────────────────────────
   ONBOARDED: Fixture Electric LLC
-  Plan: starter
+  Plan: website
 ────────────────────────────────────────────────────────────────
 
   Site 1/1: Fixture Electric LLC
-    Repo          https://github.com/JuneauDigitalDesigns/fixture-starter.git
-    Portal slug   fixture-starter (live)
+    Repo          https://github.com/JuneauDigitalDesigns/fixture-website.git
+    Portal slug   fixture-website (live)
     Accent        #b45309
 
   Portal: https://juneaudigitaldesigns.com/portal
@@ -76,9 +76,9 @@
 
 ────────────────────────────────────────────────────────────────
   Next:
-    1. Verify lead email at owner@fixtureelectric.example.com after a test form submission.
+    1. Submit a test lead; confirm it appears in the client's portal inbox.
     2. Verify the deployed Vercel URL renders correctly.
     3. ? Couldn't check Web Analytics — verify manually:
-         fixture-starter (dry run — not checked)
+         fixture-website (dry run — not checked)
 
 === DRY RUN COMPLETE — no resources were created ===

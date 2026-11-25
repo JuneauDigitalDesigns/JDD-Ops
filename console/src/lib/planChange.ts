@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { resolveRepoRoot, rewriteClientSchema } from './export';
 import { withPlan, type RawIntake, type RawSite } from './intake';
-import { accountStoreConfigured, attachSiteToAccount, getAccountEmailByUserId } from './accountStore';
+import { accountStoreConfigured, attachSiteToAccount, getAccountEmailByUserId, patchSite } from './accountStore';
 import { loadVercelCredentials } from './opsSecrets';
 import { loadVercelSync, type Deployment, type SyncResult } from './vercelSync';
-import type { ReceptionistMode } from '@jdd/schema';
+import type { CallHistory, ReceptionistMode } from '@jdd/schema';
 import { effectivePlan, planEditError } from './planChangeShared';
 import type { ClientContext, Plan } from './types';
 
@@ -97,6 +97,29 @@ export async function mirrorPlanToPortal(
     if (!email) return { ok: false, note: 'No portal account linked to this client yet.' };
     await attachSiteToAccount(email, { slug: siteSlug, plan });
     return { ok: true, email };
+  } catch (err) {
+    return { ok: false, note: err instanceof Error ? err.message : 'Portal record update failed.' };
+  }
+}
+
+/**
+ * Record the call history on the portal site BEFORE any live id is nulled (B4). patchSite only
+ * sets the fields it is given, and the schema never clears `callHistory`, so a later onboard re-run
+ * (which nulls the live ids for a website site) cannot lose it. A client with no call log has none.
+ */
+export async function writeCallHistoryToPortal(
+  siteSlug: string,
+  clerkUserId: string | undefined,
+  history: CallHistory | null,
+): Promise<{ ok: boolean; note?: string }> {
+  if (!history) return { ok: true, note: 'This site never had a call log, so there is no history to keep.' };
+  if (!accountStoreConfigured()) return { ok: false, note: 'KV not configured — past calls not recorded.' };
+  if (!clerkUserId) return { ok: false, note: 'No CLERK_USER_ID on this site — past calls not recorded.' };
+  try {
+    const email = await getAccountEmailByUserId(clerkUserId);
+    if (!email) return { ok: false, note: 'No portal account linked to this client yet.' };
+    const res = await patchSite(email, siteSlug, { callHistory: history });
+    return res.ok ? { ok: true } : { ok: false, note: res.error };
   } catch (err) {
     return { ok: false, note: err instanceof Error ? err.message : 'Portal record update failed.' };
   }

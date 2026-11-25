@@ -7,6 +7,7 @@ import PlanChip from '@/components/PlanChip';
 import { PLAN_LABELS, PLAN_RANK } from '@jdd/schema';
 import { effectivePlan } from '@/lib/planChangeShared';
 import PlanDowngradePanel from './PlanDowngradePanel';
+import WebsiteDowngradePanel from './WebsiteDowngradePanel';
 import { useManage } from './ManageContext';
 import type { ClientContext } from '@/lib/types';
 
@@ -42,6 +43,8 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
   const targets: Array<'starter' | 'growth'> =
     from === 'website' ? ['starter', 'growth'] : from === 'starter' ? ['growth'] : ['starter'];
   const [target, setTarget] = useState<'starter' | 'growth'>(targets[0]);
+  // Starter + AI can also move down to the website plan (D7), through its own two-step panel.
+  const [websiteDown, setWebsiteDown] = useState(false);
   const [mode, setMode] = useState<'forwarded' | 'published'>('forwarded');
   const isUp = PLAN_RANK[target] > PLAN_RANK[from];
 
@@ -120,6 +123,21 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
           role="menu"
           className="panel absolute left-0 top-[calc(100%+6px)] z-50 w-[220px] p-1"
         >
+          {from === 'starter' && (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full flex-col gap-0.5 rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--surface)]"
+              onClick={() => {
+                setOpen(false);
+                setError(null);
+                setWebsiteDown(true);
+              }}
+            >
+              <span className="text-xs text-fg">Switch to {PLAN_LABELS.website.name}</span>
+              <span className="text-2xs text-fg3">Client accepts the terms; takes effect at period end</span>
+            </button>
+          )}
           {targets.map((t) => {
             const up = PLAN_RANK[t] > PLAN_RANK[from];
             return (
@@ -206,6 +224,10 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
             </div>
           </div>
         </div>
+      )}
+
+      {websiteDown && (
+        <WebsiteDowngradePanel slug={ctx.slug} onClose={() => setWebsiteDown(false)} onDone={onChanged} />
       )}
 
       {/* ── Downgrade ──────────────────────────────────────────────────────── */}

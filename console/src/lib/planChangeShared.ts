@@ -25,11 +25,10 @@ export function planEditError(ctx: ClientContext, target: Plan): string | null {
   if (ctx.isEnterprise || ctx.plan === 'enterprise') {
     return 'Enterprise plans are not editable here — the tier is tied to how many sites the client has.';
   }
-  if (target === 'website') {
-    // D7: a downgrade to website is operator-initiated, and keeps the past calls readable. That needs
-    // PortalSite.callHistory, which the schema does not carry yet, so it is refused rather than
-    // done in a way that would cut the client off from their calls.
-    return 'Moving a client down to the website plan is not available from the console yet: it must keep their past calls readable first.';
+  if (target === 'website' && from !== 'starter') {
+    // D7: only Starter + AI Receptionist moves down to the website plan (operator initiated, at
+    // period end, past calls kept readable through PortalSite.callHistory, schema v1.46.0).
+    return `Only a Starter + AI Receptionist client moves down to the website plan (${ctx.slug} is ${from}).`;
   }
   if (target === 'enterprise') {
     return 'Upgrading to enterprise means provisioning additional sites — run onboard.js instead.';
@@ -38,7 +37,7 @@ export function planEditError(ctx: ClientContext, target: Plan): string | null {
     return `Expected exactly 1 site for a ${ctx.plan} client, found ${ctx.sites.length}.`;
   }
   if (from === target) return `${ctx.slug} is already on the ${target} plan.`;
-  if (PLAN_RANK[target] < PLAN_RANK[from] && from !== 'growth') {
+  if (PLAN_RANK[target] < PLAN_RANK[from] && from !== 'growth' && !(from === 'starter' && target === 'website')) {
     return `Only a growth client can be moved down here (${ctx.slug} is ${from}).`;
   }
   return null;
