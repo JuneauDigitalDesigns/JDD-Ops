@@ -241,6 +241,10 @@ export default function LeadFiltersBar({
           <Choice on={filters.website === 'yes'} onClick={() => set({ website: filters.website === 'yes' ? null : 'yes' })}>{FILTER_UI.hasWebsite}</Choice>
           <Choice on={filters.website === 'no'} onClick={() => set({ website: filters.website === 'no' ? null : 'no' })}>{FILTER_UI.noWebsite}</Choice>
         </Menu>
+        <Menu id="email" label={FILTER_UI.email} count={filters.email ? 1 : 0}>
+          <Choice on={filters.email === 'yes'} onClick={() => set({ email: filters.email === 'yes' ? null : 'yes' })}>{FILTER_UI.hasEmail}</Choice>
+          <Choice on={filters.email === 'no'} onClick={() => set({ email: filters.email === 'no' ? null : 'no' })}>{FILTER_UI.noEmail}</Choice>
+        </Menu>
         <Menu id="stage" label={FILTER_UI.stage} count={filters.stages.length}>
           {STAGE_FILTERS.map((s) => <Choice key={s} on={filters.stages.includes(s)} onClick={() => set({ stages: toggled(filters.stages, s) })}>{stageLabel(s)}</Choice>)}
         </Menu>

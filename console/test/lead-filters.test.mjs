@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FILTER_UI, NO_FILTERS, RELATIVE_PRESETS, addedLabel, addedToParam, applyFilters, filterChips, filterOptions,
-  filtersToQuery, hasWebsite, initialView, isFiltered, leadTowns, leadVerticals, matchesFilters, parseAdded,
+  filtersToQuery, hasEmail, hasWebsite, initialView, isFiltered, leadTowns, leadVerticals, matchesFilters, parseAdded,
   parseFilters, SOURCE_FILTERS, sourceLabel, toggled, withoutChip,
 } from '../src/lib/leadFilters.ts';
 import { chipsFor } from '../src/lib/lead-preview.ts';
@@ -95,6 +95,14 @@ test('Plan, Industry, Town, Website, Stage, Starred, Source: each on its own', (
   assert.deepEqual(ids(applyFilters([site, blank, noField], f({ website: 'no' }), NOW)), ids([blank, noField]));
   for (const l of [site, blank, noField]) assert.equal(matchesFilters(l, f({ website: 'yes' }), NOW), hasWebsite(l), 'the card line\'s rule');
 
+  const withEmail = lead({ email: 'sam@example.com' });
+  const blankEmail = lead({ email: '  ' });
+  const nullEmail = lead({ email: null });
+  const noEmailField = lead();
+  assert.deepEqual(ids(applyFilters([withEmail, blankEmail, nullEmail, noEmailField], f({ email: 'yes' }), NOW)), ids([withEmail]));
+  assert.deepEqual(ids(applyFilters([withEmail, blankEmail, nullEmail, noEmailField], f({ email: 'no' }), NOW)), ids([blankEmail, nullEmail, noEmailField]), 'empty, null or whitespace-only is no email');
+  for (const l of [withEmail, blankEmail, nullEmail, noEmailField]) assert.equal(matchesFilters(l, f({ email: 'yes' }), NOW), hasEmail(l), 'the email-presence rule');
+
   const stages = ['new', 'contacted', 'scheduled', 'client', 'lost'].map((stage) => lead({ stage }));
   assert.deepEqual(applyFilters(stages, f({ stages: ['new'] }), NOW).map((l) => l.stage), ['new']);
   assert.deepEqual(applyFilters(stages, f({ stages: ['contacted', 'scheduled'] }), NOW).map((l) => l.stage), ['contacted', 'scheduled']);
@@ -137,6 +145,35 @@ test('Source: Added by hand is a third choice, for leads made in the console (Xa
   assert.match(readFileSync(new URL('../src/components/leads/LeadFiltersBar.tsx', import.meta.url), 'utf8'), /\{SOURCE_FILTERS\.map\(\(s\) => <Choice key=\{s\}/);
 });
 
+test('Email: a three-state filter (All / Has email / No email), like Website', () => {
+  const withEmail = lead({ email: 'sam@example.com' });
+  const noEmail = lead({ email: '' });
+  const all = [withEmail, noEmail];
+  assert.deepEqual(ids(applyFilters(all, f({ email: 'yes' }), NOW)), ids([withEmail]));
+  assert.deepEqual(ids(applyFilters(all, f({ email: 'no' }), NOW)), ids([noEmail]));
+  // All: no choice ticked = the whole list, unchanged.
+  assert.equal(isFiltered(f({ email: null })), false);
+  assert.equal(applyFilters(all, f({ email: null }), NOW), all);
+  // It stacks like the others (AND across kinds).
+  const growthWithEmail = lead({ email: 'a@b.com', planInterest: 'growth' });
+  const growthNoEmail = lead({ planInterest: 'growth' });
+  assert.deepEqual(ids(applyFilters([growthWithEmail, growthNoEmail, withEmail], f({ email: 'yes', plans: ['growth'] }), NOW)), ids([growthWithEmail]));
+  // A chip of its own, removable; the chip reads the choice, not "Email: yes".
+  assert.deepEqual(filterChips(f({ email: 'yes' }), () => ''), [{ id: 'email', label: 'Has email' }]);
+  assert.deepEqual(filterChips(f({ email: 'no' }), () => ''), [{ id: 'email', label: 'No email' }]);
+  assert.equal(withoutChip(f({ email: 'yes' }), 'email').email, null);
+  // The URL round trip, and a bad value is dropped not guessed.
+  const q = filtersToQuery('grid', f({ email: 'no' }));
+  assert.equal(q.get('email'), 'no');
+  assert.equal(parseFilters(q).filters.email, 'no');
+  assert.equal(parseFilters(new URLSearchParams('email=maybe')).filters.email, null);
+  // The bar has an Email menu with both choices.
+  const bar = readFileSync(new URL('../src/components/leads/LeadFiltersBar.tsx', import.meta.url), 'utf8');
+  assert.match(bar, /<Menu id="email" label=\{FILTER_UI\.email\}/);
+  assert.match(bar, /FILTER_UI\.hasEmail/);
+  assert.match(bar, /FILTER_UI\.noEmail/);
+});
+
 test('the filters stack: every kind must match, any value within one kind', () => {
   const a = lead({ planInterest: 'growth', starred: true, source: 'call', stage: 'new', receivedAt: NOW - 2 * HOUR, websiteUrl: 'https://a.example' });
   const b = lead({ planInterest: 'growth', starred: false, source: 'call', stage: 'new', receivedAt: NOW - 2 * HOUR });
@@ -156,7 +193,7 @@ test('the filters stack: every kind must match, any value within one kind', () =
 test('the URL holds the view and every filter, and reads back the same', () => {
   const filters = f({
     added: { kind: 'between', fromDay: '2026-11-01', fromTime: '08:30', toDay: '2026-11-18' },
-    plans: ['growth', 'none'], verticals: ['roofing'], towns: ['St. Cloud, FL', 'Kissimmee, FL'], website: 'no',
+    plans: ['growth', 'none'], verticals: ['roofing'], towns: ['St. Cloud, FL', 'Kissimmee, FL'], website: 'no', email: 'yes',
     stages: ['new', 'scheduled'], starred: true, sources: ['call'],
   });
   const q = filtersToQuery('grid', filters, new URLSearchParams('open=abc'));
@@ -170,7 +207,7 @@ test('the URL holds the view and every filter, and reads back the same', () => {
   // Kanban is the default: not written. No filters: no parameters.
   assert.equal(filtersToQuery('kanban', NO_FILTERS).toString(), '');
   // Unknown or malformed values are dropped, never guessed.
-  const junk = parseFilters(new URLSearchParams('view=list&plan=gold&industry=dentist&stage=client&source=email&website=maybe&added=yesterday&starred=yes'));
+  const junk = parseFilters(new URLSearchParams('view=list&plan=gold&industry=dentist&stage=client&source=email&website=maybe&email=maybe&added=yesterday&starred=yes'));
   assert.deepEqual(junk, { view: null, filters: NO_FILTERS });
   for (const bad of ['0h', '5y', '2026-13-01', '2026-11-01T25:00', '2026-11-01..2026-11-02..2026-11-03']) assert.equal(parseAdded(bad), null, bad);
   assert.deepEqual(parseAdded('7d'), { kind: 'within', amount: 7, unit: 'd' });
@@ -186,12 +223,12 @@ test('the view: the URL\'s, then this viewer\'s last one, then Kanban', () => {
 });
 
 test('one removable chip per choice; removing one keeps the rest; Clear keeps nothing', () => {
-  const filters = f({ added: { kind: 'within', amount: 24, unit: 'h' }, plans: ['growth', 'none'], towns: ['St. Cloud, FL'], website: 'yes', stages: ['new'], starred: true, sources: ['call'], verticals: ['hvac'] });
+  const filters = f({ added: { kind: 'within', amount: 24, unit: 'h' }, plans: ['growth', 'none'], towns: ['St. Cloud, FL'], website: 'yes', email: 'no', stages: ['new'], starred: true, sources: ['call'], verticals: ['hvac'] });
   const stageLabel = (s) => ({ new: 'New', contacted: 'Contacted', scheduled: 'Scheduled' })[s];
   const chips = filterChips(filters, stageLabel);
   assert.deepEqual(chips.map((c) => c.label), [
     'Added: Last 24 hours', 'Plan: Growth', 'Plan: No plan', 'Industry: HVAC', 'Town or area: St. Cloud, FL',
-    'Website', 'Stage: New', 'Starred', 'Source: Call',
+    'Website', 'No email', 'Stage: New', 'Starred', 'Source: Call',
   ]);
   assert.deepEqual(withoutChip(filters, 'plan:growth').plans, ['none']);
   assert.deepEqual(withoutChip(filters, 'town:St. Cloud, FL').towns, []);

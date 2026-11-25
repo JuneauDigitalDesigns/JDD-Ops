@@ -30,12 +30,15 @@ export const FILTER_UI = {
   industry: 'Industry',
   town: 'Town or area',
   website: 'Website',
+  email: 'Email',
   stage: 'Stage',
   starred: 'Starred',
   source: 'Source',
   noPlan: 'No plan',
   hasWebsite: 'Website',
   noWebsite: 'No website',
+  hasEmail: 'Has email',
+  noEmail: 'No email',
   call: 'Call',
   websiteSource: 'Website',
   // The card's own words for a hand-added lead (lib/lead-meta.ts), not new wording (2026-11-18).
@@ -116,20 +119,24 @@ export interface LeadFilters {
   verticals: string[];
   towns: string[];
   website: 'yes' | 'no' | null;
+  email: 'yes' | 'no' | null;
   stages: StageFilter[];
   starred: boolean;
   sources: SourceFilter[];
 }
 
-export const NO_FILTERS: LeadFilters = { added: null, plans: [], verticals: [], towns: [], website: null, stages: [], starred: false, sources: [] };
+export const NO_FILTERS: LeadFilters = { added: null, plans: [], verticals: [], towns: [], website: null, email: null, stages: [], starred: false, sources: [] };
 
 export const isFiltered = (f: LeadFilters) =>
-  Boolean(f.added || f.plans.length || f.verticals.length || f.towns.length || f.website || f.stages.length || f.starred || f.sources.length);
+  Boolean(f.added || f.plans.length || f.verticals.length || f.towns.length || f.website || f.email || f.stages.length || f.starred || f.sources.length);
 
 /* ───────────────────────────── What a lead is, for the filters ───────────────────────────── */
 
 /** The card's Website line and the Website filter share this rule: the website field has a value. */
 export const hasWebsite = (lead: Pick<QueuedLead, 'websiteUrl'>) => Boolean(lead.websiteUrl?.trim());
+
+/** The Email filter's rule: the email field has a value (empty, null or whitespace-only is no email). */
+export const hasEmail = (lead: Pick<QueuedLead, 'email'>) => Boolean(lead.email?.trim());
 
 /** The lead's industry verticals: its trade chips, or the older single `trade` typed as one. */
 export function leadVerticals(lead: Pick<QueuedLead, 'trades' | 'trade'>): string[] {
@@ -186,6 +193,7 @@ export function matchesFilters(lead: QueuedLead, f: LeadFilters, now: number): b
   if (f.verticals.length && !leadVerticals(lead).some((v) => f.verticals.includes(v))) return false;
   if (f.towns.length && !leadTowns(lead).some((t) => f.towns.some((x) => sameTown(t, x)))) return false;
   if (f.website && hasWebsite(lead) !== (f.website === 'yes')) return false;
+  if (f.email && hasEmail(lead) !== (f.email === 'yes')) return false;
   if (f.stages.length && !(f.stages as readonly string[]).includes(lead.stage)) return false;
   if (f.starred && !lead.starred) return false;
   if (f.sources.length && !f.sources.some((s) => SOURCE_OF[s] === lead.source)) return false;
@@ -196,7 +204,7 @@ export const applyFilters = (leads: QueuedLead[], f: LeadFilters, now: number) =
 
 /* ───────────────────────────── The URL ───────────────────────────── */
 
-const KEYS = ['view', 'added', 'plan', 'industry', 'town', 'website', 'stage', 'starred', 'source'] as const;
+const KEYS = ['view', 'added', 'plan', 'industry', 'town', 'website', 'email', 'stage', 'starred', 'source'] as const;
 
 export function addedToParam(a: AddedFilter): string {
   if (a.kind === 'within') return `${a.amount}${a.unit}`;
@@ -232,6 +240,7 @@ export function parseFilters(q: URLSearchParams): { view: BoardView | null; filt
   const all = (k: string) => [...new Set(q.getAll(k).map((v) => v.trim()).filter(Boolean))];
   const view = q.get('view');
   const website = q.get('website');
+  const email = q.get('email');
   return {
     view: (VIEWS as string[]).includes(view ?? '') ? (view as BoardView) : null,
     filters: {
@@ -240,6 +249,7 @@ export function parseFilters(q: URLSearchParams): { view: BoardView | null; filt
       verticals: all('industry').filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v)),
       towns: all('town').slice(0, 30),
       website: website === 'yes' || website === 'no' ? website : null,
+      email: email === 'yes' || email === 'no' ? email : null,
       stages: all('stage').filter((s): s is StageFilter => (STAGE_FILTERS as readonly string[]).includes(s)),
       starred: q.get('starred') === '1',
       sources: all('source').filter((s): s is SourceFilter => (SOURCE_FILTERS as string[]).includes(s)),
@@ -260,6 +270,7 @@ export function filtersToQuery(view: BoardView, f: LeadFilters, keep: URLSearchP
   for (const v of f.verticals) q.append('industry', v);
   for (const t of f.towns) q.append('town', t);
   if (f.website) q.set('website', f.website);
+  if (f.email) q.set('email', f.email);
   for (const s of f.stages) q.append('stage', s);
   if (f.starred) q.set('starred', '1');
   for (const s of f.sources) q.append('source', s);
@@ -299,6 +310,7 @@ export function filterChips(f: LeadFilters, stageLabel: (s: StageFilter) => stri
     ...f.verticals.map((v) => ({ id: `industry:${v}`, label: `${FILTER_UI.industry}: ${verticalLabel(v)}` })),
     ...f.towns.map((t) => ({ id: `town:${t}`, label: `${FILTER_UI.town}: ${t}` })),
     ...(f.website ? [{ id: 'website', label: f.website === 'yes' ? FILTER_UI.hasWebsite : FILTER_UI.noWebsite }] : []),
+    ...(f.email ? [{ id: 'email', label: f.email === 'yes' ? FILTER_UI.hasEmail : FILTER_UI.noEmail }] : []),
     ...f.stages.map((s) => ({ id: `stage:${s}`, label: `${FILTER_UI.stage}: ${stageLabel(s)}` })),
     ...(f.starred ? [{ id: 'starred', label: FILTER_UI.starred }] : []),
     ...f.sources.map((s) => ({ id: `source:${s}`, label: `${FILTER_UI.source}: ${sourceLabel(s)}` })),
@@ -315,6 +327,7 @@ export function withoutChip(f: LeadFilters, id: string): LeadFilters {
     case 'industry': return { ...f, verticals: f.verticals.filter((v) => v !== value) };
     case 'town': return { ...f, towns: f.towns.filter((t) => t !== value) };
     case 'website': return { ...f, website: null };
+    case 'email': return { ...f, email: null };
     case 'stage': return { ...f, stages: f.stages.filter((s) => s !== value) };
     case 'starred': return { ...f, starred: false };
     case 'source': return { ...f, sources: f.sources.filter((s) => s !== value) };
