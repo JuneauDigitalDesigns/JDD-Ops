@@ -29,7 +29,7 @@ never from the id: the id `starter` is **no longer shown as "Starter"**.
 | Plan id      | Shown as                  | Price                        | Site(s) | Voice agent | Twilio number | Airtable base | Lead delivery |
 |--------------|---------------------------|------------------------------|---------|-------------|---------------|---------------|---------------|
 | `website`    | Starter                   | $97/mo + $297 setup          | 1       | —           | —             | —             | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
-| `starter`    | Starter + AI Receptionist | $297/mo (grandfathered $197) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
+| `starter`    | Starter + AI Receptionist | $297/mo (was $197; no grandfathering — no clients on it) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
 | `growth`     | Growth                    | $497/mo                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) + CRM |
 | `enterprise` | Enterprise                | $1,097/mo                    | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
 
