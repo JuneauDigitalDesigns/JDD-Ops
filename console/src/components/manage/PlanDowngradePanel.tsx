@@ -364,7 +364,10 @@ export default function PlanDowngradePanel({
                     Web forms drop straight into the portal inbox — the agent no longer calls the
                     submitter back first.
                   </li>
-                  <li>CRM access is withdrawn; the Inbox stays.</li>
+                  <li>
+                    The calendar, customer texting and review requests are withdrawn; the
+                    Customers board and Inbox stay.
+                  </li>
                   <li>The included-minutes allowance moves to the Starter cap.</li>
                 </ul>
               </section>
