@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PLAN_LABELS } from '@jdd/schema';
 import { getClientContext, siteDirFor } from '@/lib/clients';
 import { loadIntake } from '@/lib/intake';
 import { applyEnvUpdates } from '@/lib/envFile';
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
   if (portalPlan && portalPlan !== 'starter') {
     return NextResponse.json(
       {
-        error: `The downgrade hasn't taken effect yet: the portal record still says ${portalPlan}. Request it first (it emails the client the Starter terms); run this once their paid period has ended and the portal shows starter.`,
+        error: `The downgrade hasn't taken effect yet: the portal record still says ${portalPlan}. Request it first (it emails the client the ${PLAN_LABELS.starter.name} terms); run this once their paid period has ended and the portal shows starter.`,
       },
       { status: 409 },
     );
