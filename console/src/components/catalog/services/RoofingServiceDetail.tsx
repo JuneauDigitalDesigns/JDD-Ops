@@ -270,7 +270,7 @@ export default function RoofingServiceDetail({ content = CONTENT, serviceSlug }:
               {brand.phoneHref && (
                 <a
                   href={brand.phoneHref}
-                  className="mt-7 inline-flex items-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
+                  className="mt-7 inline-flex items-center max-sm:w-full max-sm:justify-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
                   style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
                 >
                   <Phone size={20} weight="fill" aria-hidden="true" />

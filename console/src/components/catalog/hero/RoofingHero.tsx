@@ -109,7 +109,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
           <div className="hero-rise mt-[30px] flex flex-wrap gap-3">
             <a
               href={brand.phoneHref}
-              className="inline-flex items-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
+              className="inline-flex items-center gap-[10px] max-sm:w-full max-sm:justify-center rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
               style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
             >
               <Phone size={20} weight="fill" aria-hidden="true" />
@@ -117,7 +117,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
             </a>
             <a
               href="/contact"
-              className="inline-flex items-center gap-2 rounded-[4px] border-2 border-[color:color-mix(in_srgb,var(--on-ink)_40%,transparent)] px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-[color,border-color,transform] hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-[0.98]"
+              className="inline-flex items-center gap-2 max-sm:w-full max-sm:justify-center rounded-[4px] border-2 border-[color:color-mix(in_srgb,var(--on-ink)_40%,transparent)] px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-[color,border-color,transform] hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-[0.98]"
             >
               <E p="hero.cta">{hero.cta}</E>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />

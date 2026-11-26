@@ -88,7 +88,7 @@ export default function WashFinalCta({
           )}
           <a
             href={brand.phoneHref}
-            className="mt-7 inline-flex items-center gap-2.5 rounded-[8px] border border-ruleInk px-6 py-[15px] text-[16px] font-semibold text-onInk transition-colors hover:border-[color:var(--accent-2)]"
+            className="mt-7 inline-flex items-center max-sm:w-full max-sm:justify-center gap-2.5 rounded-[8px] border border-ruleInk px-6 py-[15px] text-[16px] font-semibold text-onInk transition-colors hover:border-[color:var(--accent-2)]"
           >
             <Phone size={18} weight="fill" className="text-[color:var(--accent-2)]" aria-hidden="true" />
             Call <E p="brand.phone">{brand.phone}</E>

@@ -94,7 +94,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
   return (
     <section className="relative isolate flex items-center overflow-hidden bg-inkPanel2 text-onInk lg:min-h-[660px]">
       {slide && (
-        <HeroPhotos photos={photos} controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6" />
+        <HeroPhotos photos={photos} controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6 max-sm:left-1/2 max-sm:-translate-x-1/2" />
       )}
       {/* Forest wash: one grade for any client photo (colour blend of the forest panel). */}
       <div className="absolute inset-0 bg-inkPanel2 opacity-35 mix-blend-color" aria-hidden="true" />
@@ -118,7 +118,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
       />
 
       <div
-        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-8 px-5 pb-12 pt-14 sm:px-6 lg:gap-12 lg:py-[88px] ${
+        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-8 px-5 pb-12 pt-14 max-sm:pb-[76px] sm:px-6 lg:gap-12 lg:py-[88px] ${
           formLabel ? 'lg:grid-cols-[1.05fr_0.95fr]' : ''
         }`}
       >
@@ -198,11 +198,11 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
                   <small className="font-sans text-[12.5px] font-semibold text-onInkSoft">/ visit</small>
                 </div>
               ) : (
-                <span />
+                <span className="max-sm:hidden" />
               )}
               <a
                 href={`/contact?frequency=${selected}`}
-                className="inline-flex shrink-0 items-center whitespace-nowrap rounded-[14px] bg-accent px-[18px] py-[11px] text-[14.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
+                className="inline-flex shrink-0 items-center whitespace-nowrap max-sm:flex-1 max-sm:justify-center rounded-[14px] bg-accent px-[18px] py-[11px] text-[14.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
                 style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
               >
                 See my price →

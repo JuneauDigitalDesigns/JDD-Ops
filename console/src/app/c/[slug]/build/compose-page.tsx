@@ -15,6 +15,11 @@ import type { SiteContent } from '@/data/site';
 import { defaultSkin } from '@/lib/skins';
 import PageHeaderSimple from '@/components/catalog/pageHeader/PageHeaderSimple';
 import HvacPageHeader from '@/components/catalog/pageHeader/HvacPageHeader';
+import RoofingPageHeader from '@/components/catalog/pageHeader/RoofingPageHeader';
+import LawnPageHeader from '@/components/catalog/pageHeader/LawnPageHeader';
+import PlumbingPageHeader from '@/components/catalog/pageHeader/PlumbingPageHeader';
+import DetailPageHeader from '@/components/catalog/pageHeader/DetailPageHeader';
+import WashPageHeader from '@/components/catalog/pageHeader/WashPageHeader';
 import HvacNav from '@/components/catalog/nav/HvacNav';
 import HvacServiceHeader from '@/components/catalog/pageHeader/HvacServiceHeader';
 import HvacServiceDetail from '@/components/catalog/services/HvacServiceDetail';
@@ -102,6 +107,18 @@ function areaSlugs(page: PageInstance): { townSlug?: string; serviceSlug?: strin
   return {};
 }
 
+// One page header per vertical, as the export writes them. They take the Studio's content so the
+// header photo is the client's, not the template's sample CONTENT. Anything else falls back to
+// PageHeaderSimple, as before.
+const TRADE_PAGE_HEADERS: Record<string, (p: { data: PageHeaderContent; editPrefix?: string; content?: SiteContent }) => ReactNode> = {
+  HvacPageHeader,
+  RoofingPageHeader,
+  LawnPageHeader,
+  PlumbingPageHeader,
+  DetailPageHeader,
+  WashPageHeader,
+};
+
 /** A neutral header used when a subpage has no generated header copy yet. */
 function placeholderHeader(label: string): PageHeaderContent {
   return { eyebrow: '', title: label, sub: '', cta: null };
@@ -138,9 +155,10 @@ export function renderSection(
   if (ref.categoryId === 'pageHeader') {
     const data = effective.subpages?.[page.route]?.header ?? placeholderHeader(page.label);
     const editPrefix = `subpages.${page.route}.header`;
-    if (ref.name === 'HvacPageHeader') {
-      return <HvacPageHeader data={data} editPrefix={editPrefix} />;
-    }
+    // Each vertical's own page header, as the export writes it. Only HVAC was mapped, so the
+    // other five verticals previewed PageHeaderSimple instead of the header that ships.
+    const Header = TRADE_PAGE_HEADERS[ref.name];
+    if (Header) return <Header data={data} editPrefix={editPrefix} content={effective} />;
     return <PageHeaderSimple data={data} editPrefix={editPrefix} />;
   }
   const variant = categories

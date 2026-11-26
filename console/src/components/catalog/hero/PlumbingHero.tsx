@@ -114,10 +114,10 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
       </div>
 
       {/* Photo column: the intake card sits on it, beside the copy (after it on a phone). */}
-      <div className="relative grid items-center justify-items-start overflow-hidden px-5 pb-12 sm:px-6 lg:min-h-[300px] lg:justify-items-center lg:py-14 lg:pl-10 lg:pr-6">
+      <div className="relative grid items-center justify-items-start overflow-hidden px-5 pb-12 max-sm:pb-[76px] sm:px-6 lg:min-h-[300px] lg:justify-items-center lg:py-14 lg:pl-10 lg:pr-6">
         {slide && (
           <>
-            <HeroPhotos photos={photos} controlsClassName="bottom-3 right-4 lg:bottom-5 lg:right-6" />
+            <HeroPhotos photos={photos} controlsClassName="bottom-3 right-4 lg:bottom-5 lg:right-6 max-sm:right-auto max-sm:left-1/2 max-sm:-translate-x-1/2" />
             {/* Navy wash: one grade for any client photo (colour blend of accent2). */}
             <div className="absolute inset-0 bg-accent opacity-40 mix-blend-color" aria-hidden="true" />
             {/* Seam: the panel runs into the photo. Top-down on a phone, left-to-right on desktop. */}

@@ -68,7 +68,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
   return (
     <section id="top" className="relative isolate flex min-h-[560px] items-center overflow-hidden bg-inkPanel text-onInk lg:min-h-[660px]">
       {slide && (
-        <HeroPhotos photos={photos} position="object-[60%_50%]" controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6" />
+        <HeroPhotos photos={photos} position="object-[60%_50%]" controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6 max-sm:left-1/2 max-sm:-translate-x-1/2" />
       )}
       {/* Wet-asphalt scrim: heavy over the copy, lighter over the photo. On a phone it climbs from the bottom. */}
       <div
@@ -92,7 +92,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
       />
 
       <div
-        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-9 px-5 py-14 sm:px-6 lg:gap-12 lg:py-[96px] ${
+        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-9 px-5 py-14 max-sm:pb-[76px] sm:px-6 lg:gap-12 lg:py-[96px] ${
           formLabel ? 'lg:grid-cols-[1.05fr_0.95fr]' : ''
         }`}
       >
