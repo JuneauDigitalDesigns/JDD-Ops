@@ -8,6 +8,8 @@
 // Avatar photo when one is supplied, else the initial on the gold mark. A card with a link to its
 // review links there as a whole, and the aggregate (or the eyebrow) is followed by the link to all
 // of the business's reviews, each only when there is one (lib/ReviewCardLink.tsx, 2026-11-25).
+// The section title sits under the eyebrow, above the aggregate (Xander, 2026-11-26: the header
+// must name the section with or without a rating on record).
 //
 // Every colour is a palette token: glass is ink at 4% / 9%, the quote is ink, the count line is
 // ink-soft pulled toward bg, the initial's gold is the accent pulled toward black.
@@ -23,7 +25,7 @@ export const meta = {
   id: 'detail-reviews',
   category: 'testimonials',
   label: 'Car Detailing / Two large quotes',
-  consumes: ['testimonials.eyebrow', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
+  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
   sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -51,9 +53,14 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
               <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
             </div>
           )}
+          {testimonials.title?.trim() && (
+            <h2 className="mt-4 font-heading text-[clamp(30px,3.6vw,42px)] font-extrabold leading-[1.06] tracking-[-0.016em] text-ink">
+              <E p="testimonials.title">{testimonials.title}</E>
+            </h2>
+          )}
           {review && (
             <>
-              <div className="mt-[18px] font-heading text-[60px] font-extrabold leading-none tracking-[-0.016em] text-accent sm:text-[72px]">
+              <div className="mt-6 font-heading text-[60px] font-extrabold leading-none tracking-[-0.016em] text-accent sm:text-[72px]">
                 {review.rating}
               </div>
               {badgeStars && (

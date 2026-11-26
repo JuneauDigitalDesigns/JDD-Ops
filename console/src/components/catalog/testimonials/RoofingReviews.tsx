@@ -14,6 +14,10 @@
 // the quotes) carries the link to all of the business's reviews; each only when there is one
 // (lib/ReviewCardLink.tsx, 2026-11-25).
 //
+// The section opens with the eyebrow (accent-bar tick) and title, as every roofing section does
+// (Xander, 2026-11-26: the header must name the section with or without a rating on record). The
+// panel's own "Reviews" label went with it: the heading above already says so.
+//
 // Colours are palette tokens: the band is a bgSoft/rule mix, the panel ink-panel-2, the label
 // and rating var(--accent-2) (the editable accent2 slot that replaced the hardcoded amber),
 // stars the fixed --star semantic, greys on dark on-ink-soft.
@@ -46,13 +50,24 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
   return (
     <section className="py-16 lg:py-[104px]" style={{ background: 'color-mix(in srgb, var(--bg-soft) 70%, var(--rule))' }}>
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+        {(testimonials.eyebrow?.trim() || testimonials.title?.trim()) && (
+          <div className="mb-10 lg:mb-14">
+            {testimonials.eyebrow?.trim() && (
+              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
+                <span className="h-[2px] w-[22px] bg-accent" aria-hidden="true" />
+                <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
+              </div>
+            )}
+            {testimonials.title?.trim() && (
+              <h2 className="mt-4 max-w-[18ch] font-heading text-[clamp(32px,4.2vw,52px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
+                <E p="testimonials.title">{testimonials.title}</E>
+              </h2>
+            )}
+          </div>
+        )}
         <div className={review ? 'grid gap-10 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-16' : ''}>
           {review && (
-            <div className="flex flex-col justify-between gap-7 rounded-[4px_4px_6px_6px] bg-inkPanel2 p-7 text-onInk sm:p-9">
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
-                <span className="h-[2px] w-[22px] bg-[color:var(--accent-2)]" aria-hidden="true" />
-                Reviews
-              </div>
+            <div className="flex flex-col justify-center rounded-[4px_4px_6px_6px] bg-inkPanel2 p-7 text-onInk sm:p-9">
               <div>
                 <div className="flex items-baseline gap-3">
                   <span className="font-heading text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] text-[color:var(--accent-2)] tabular-nums lg:text-[80px]">
