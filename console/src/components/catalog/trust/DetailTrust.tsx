@@ -1,13 +1,19 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
-// DetailTrust — centred mobile-radius statement over a concentric-ring watermark, premium pass
-// (2026-11-09, approved mockup). Champagne eyebrow with a short gold bar, the radius headline,
-// the lede, and the towns as a gold-dotted inline run, not chips (every other vertical's
-// treatment). `extensions.serviceRadiusMiles` absent -> the radius-specific eyebrow, headline and
-// lede drop to a generic coverage statement; the rings and the town run still render
-// (PLAN D5/D15 — we never invent a mileage figure the client didn't give us). Reads
-// extensions.serviceArea. Every colour is a palette token (bg-soft, ink, accent).
+// DetailTrust — centred mobile-radius statement, premium pass (2026-11-09, approved mockup).
+// Champagne eyebrow with a short bar, the radius headline, the lede, and the towns as an
+// accent-dotted inline run, not chips (every other vertical's treatment).
+// `extensions.serviceRadiusMiles` absent -> the radius-specific eyebrow, headline and lede drop to
+// a generic coverage statement; the town run still renders (PLAN D5/D15 — we never invent a
+// mileage figure the client didn't give us). Reads extensions.serviceArea.
+//
+// Visual upgrade (Xander, 2026-11-26, canvas "Car detailing template visual upgrade"): the
+// concentric-ring watermark is gone (RULE-templates-no-forced-graphics.md), the eyebrow bar is SOLID
+// accent (Q2), the heading is at the site's section size, and the phone sits under the towns.
+// Below 640px the separator dots hide and the run spaces itself (the mobile alignment pass,
+// 2026-11-26, kept word for word). Every colour is a palette token (bg-soft, ink, accent, rule).
 // ─────────────────────────────────────────────────────────────────────────────
+import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 
@@ -15,41 +21,26 @@ export const meta = {
   id: 'detail-trust',
   category: 'trust',
   label: 'Car Detailing / Mobile radius',
-  consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-const GOLD_BAR = 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)';
-
 export default function DetailTrust({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
   const radius = content.extensions.serviceRadiusMiles?.trim();
+  const { brand } = content;
   if (!towns.length) return null;
 
   return (
-    <section className="relative overflow-hidden bg-bgSoft py-14 text-center sm:py-[92px]">
-      <svg
-        viewBox="0 0 400 400"
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 w-[760px] max-w-[120%] -translate-x-1/2 -translate-y-1/2 text-accent opacity-[0.13]"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1"
-      >
-        <circle cx="200" cy="200" r="70" />
-        <circle cx="200" cy="200" r="118" />
-        <circle cx="200" cy="200" r="166" />
-        <circle cx="200" cy="200" r="198" />
-      </svg>
-
-      <div className="relative mx-auto max-w-[760px] px-5 sm:px-6">
+    <section className="border-y border-rule bg-bgSoft py-16 text-center sm:py-[112px]">
+      <div className="mx-auto max-w-[820px] px-5 sm:px-6">
         <div className="flex items-center justify-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">
-          <span className="h-[3px] w-7 shrink-0 rounded-sm" style={{ background: GOLD_BAR }} aria-hidden="true" />
+          <span className="h-[3px] w-7 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
           {radius ? 'Mobile radius' : 'Service area'}
         </div>
-        <h2 className="mt-4 font-heading text-[clamp(30px,3.6vw,42px)] font-extrabold leading-[1.04] tracking-[-0.016em] text-ink">
+        <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
           {radius ? (
             <>
               We come to you, <E p="extensions.serviceRadiusMiles">{radius}</E> miles out from the studio.
@@ -67,12 +58,21 @@ export default function DetailTrust({ content = CONTENT }: { content?: SiteConte
           {towns.map((town, i) => (
             <span key={town} className="flex items-center">
               {i > 0 && <span className="mx-4 h-[5px] w-[5px] shrink-0 rounded-full bg-accent max-sm:hidden" aria-hidden="true" />}
-              <span className="text-[14.5px] font-semibold leading-none text-inkSoft">
+              <span className="text-[15px] font-semibold leading-none text-inkSoft">
                 <E p={`extensions.serviceArea.${i}`}>{town}</E>
               </span>
             </span>
           ))}
         </div>
+        {brand.phoneHref && brand.phone && (
+          <a
+            href={brand.phoneHref}
+            className="mt-[30px] inline-flex items-center gap-2.5 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-accent transition-opacity hover:opacity-80 sm:text-[26px]"
+          >
+            <Phone size={20} weight="fill" aria-hidden="true" />
+            <E p="brand.phone">{brand.phone}</E>
+          </a>
+        )}
       </div>
     </section>
   );

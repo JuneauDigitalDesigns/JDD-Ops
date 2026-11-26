@@ -1,7 +1,10 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // DetailHero — "finish only reads against black" hero, premium pass (2026-11-09, approved mockup).
-// CENTRED and vignetted (every other vertical's hero is left-anchored): a radial + linear scrim
+// CENTRED (every other vertical's hero is left-anchored), under a plain top-to-bottom scrim since
+// the visual upgrade (Xander, 2026-11-26: the spotlight vignette and the fading gold hairline went;
+// the hairline is SOLID accent; the headline is larger; below 640px the content clears the photo
+// arrows, the mobile alignment pass, kept word for word). Before it: a radial + linear scrim
 // over a desaturated photo, a thin champagne hairline above the headline (emphasis in the accent),
 // the sub, the accent phone button + ghost "See packages", and the friction row under a hairline
 // divider as uppercase tracked labels. On a phone the hero drops its min-height and both buttons
@@ -81,20 +84,14 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
         className="absolute inset-0"
         aria-hidden="true"
         style={{
-          background:
-            `radial-gradient(120% 90% at 50% 40%, transparent 18%, ${panel(72)} 68%, ${panel(95)} 100%),` +
-            `linear-gradient(180deg, ${panel(62)}, ${panel(42)} 42%, ${panel(93)})`,
+          background: `linear-gradient(180deg, ${panel(66)}, ${panel(52)} 42%, ${panel(94)})`,
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-[860px] px-5 pb-12 pt-16 max-sm:pb-[80px] sm:px-6 sm:py-[104px]">
-        <div
-          className="mx-auto h-px w-[72px]"
-          style={{ background: 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)' }}
-          aria-hidden="true"
-        />
+      <div className="relative mx-auto w-full max-w-[900px] px-5 pb-12 pt-16 sm:px-6 sm:py-[104px] max-sm:pb-[80px]">
+        <div className="mx-auto h-[2px] w-[72px] bg-accent" aria-hidden="true" />
 
-        <h1 className="mt-[22px] font-heading text-[42px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk sm:text-[clamp(44px,6vw,74px)]">
+        <h1 className="mt-[26px] text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.018em] text-onInk sm:text-[clamp(52px,6.8vw,98px)]">
           <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
         </h1>
 
@@ -137,7 +134,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
 
         {formLabel && (
           <div
-            className="relative z-[1] mx-auto mt-9 max-w-[820px] rounded-[12px] border border-rule p-[18px] text-left sm:px-6 sm:py-[22px]"
+            className="relative z-[1] mx-auto mt-10 max-w-[860px] rounded-[12px] border border-rule p-[18px] text-left sm:px-6 sm:py-[22px]"
             style={{
               background: 'color-mix(in srgb, color-mix(in srgb, var(--bg) 93%, var(--ink)) 85%, transparent)',
               backdropFilter: 'blur(10px)',

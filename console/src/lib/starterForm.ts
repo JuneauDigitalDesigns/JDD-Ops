@@ -17,7 +17,7 @@ import { STARTER_FORM_HEADING } from '@/lib/LeadForm';
 
 export const PRESET_FORM_LABELS: readonly string[] = [
   "Get a free estimate, we'll reach out same day.",
-  'Book your detailing session online.',
+  'Book your detail.',
   "Request a first appointment, we'll follow up promptly.",
   'Tell us what is going on and we will call you right back.',
   'Get a free lawn quote, no obligation.',
@@ -26,9 +26,18 @@ export const PRESET_FORM_LABELS: readonly string[] = [
   'Get a free roof estimate, no obligation.',
 ];
 
+/**
+ * Headings a preset used to carry, still read as a preset's on a site made before the change, so a
+ * Starter form there shows its own heading rather than a retired one. Car detailing's promised
+ * online booking the form doesn't do (Xander, 2026-11-26: "Book your detail.").
+ */
+export const RETIRED_PRESET_FORM_LABELS: readonly string[] = [
+  'Book your detailing session online.',
+];
+
 /** A Starter form's heading: the site's own hero.formLabel, or the default. */
 export function starterFormHeading(content: unknown): string {
   const hero = content && typeof content === 'object' ? (content as { hero?: { formLabel?: unknown } }).hero : undefined;
   const label = typeof hero?.formLabel === 'string' ? hero.formLabel.trim() : '';
-  return !label || PRESET_FORM_LABELS.includes(label) ? STARTER_FORM_HEADING : label;
+  return !label || PRESET_FORM_LABELS.includes(label) || RETIRED_PRESET_FORM_LABELS.includes(label) ? STARTER_FORM_HEADING : label;
 }

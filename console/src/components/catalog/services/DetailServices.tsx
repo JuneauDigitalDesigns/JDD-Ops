@@ -40,7 +40,9 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-const GOLD_BAR = 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)';
+// Visual upgrade (Xander, 2026-11-26): the eyebrow bar is SOLID accent (Q2), the head at the site's
+// section size, and a card with a photo carries its round accent badge on the photo's edge; a card
+// without one keeps the badge in its body.
 
 export default function DetailServices({ content = CONTENT }: { content?: SiteContent }) {
   const { services } = content;
@@ -48,16 +50,16 @@ export default function DetailServices({ content = CONTENT }: { content?: SiteCo
   if (!refs.length) return null;
 
   return (
-    <section className="bg-bg py-16 sm:py-24">
+    <section className="bg-bg py-16 sm:py-[112px]">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="mx-auto max-w-[56ch] text-center">
           {services.eyebrow && (
             <div className="flex items-center justify-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">
-              <span className="h-[3px] w-7 shrink-0 rounded-sm" style={{ background: GOLD_BAR }} aria-hidden="true" />
+              <span className="h-[3px] w-7 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
               <E p="services.eyebrow">{services.eyebrow}</E>
             </div>
           )}
-          <h2 className="mt-4 font-heading text-[clamp(34px,4vw,46px)] font-extrabold leading-[1.04] tracking-[-0.016em] text-ink">
+          <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
             <E p="services.title">{services.title}</E>
           </h2>
           <p className="mx-auto mt-3.5 max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
@@ -65,12 +67,15 @@ export default function DetailServices({ content = CONTENT }: { content?: SiteCo
           </p>
         </div>
 
-        <div className="rv-stagger mt-8 grid gap-4 sm:mt-11 sm:grid-cols-2 lg:grid-cols-3 lg:gap-[22px]">
+        <div className="rv-stagger mt-9 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-[22px]">
           {refs.map((ref) => {
             const i = ref.index;
             const item = services.items[i];
             const photo = item.image?.url;
             const Card = ref.href ? 'a' : 'div';
+            const badge = (
+              <Ico p={`services.items.${i}.icon`} icon={serviceIcon(item.icon, item.tag)} size={21} />
+            );
             return (
               <Card
                 key={ref.slug}
@@ -79,15 +84,22 @@ export default function DetailServices({ content = CONTENT }: { content?: SiteCo
                 className="group flex scroll-mt-24 flex-col overflow-hidden rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)]"
               >
                 {photo && (
-                  <div className="relative isolate aspect-[3/2] overflow-hidden border-b border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)]">
-                    <CoverImage url={photo} alt={item.image?.alt ?? item.t} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+                  <div className="relative aspect-[16/10] border-b border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)]">
+                    <div className="absolute inset-0 isolate overflow-hidden">
+                      <CoverImage url={photo} alt={item.image?.alt ?? item.t} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+                    </div>
+                    <span className="absolute bottom-[-26px] left-[22px] z-[1] grid h-[52px] w-[52px] place-items-center rounded-full bg-bg text-accent shadow-[inset_0_0_0_1.5px_var(--accent)] transition-colors duration-300 group-hover:bg-accent group-hover:text-accentFg">
+                      {badge}
+                    </span>
                   </div>
                 )}
-                <div className="flex flex-1 flex-col p-6 sm:p-7">
-                <span className="mb-5 grid h-[44px] w-[44px] place-items-center rounded-[10px] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-accentFg">
-                  <Ico p={`services.items.${i}.icon`} icon={serviceIcon(item.icon, item.tag)} size={21} />
-                </span>
-                <h3 className="font-heading text-[20px] font-extrabold tracking-[-0.016em] text-ink">
+                <div className={`flex flex-1 flex-col px-6 pb-6 sm:px-7 sm:pb-7 ${photo ? 'pt-10' : 'pt-6 sm:pt-7'}`}>
+                {!photo && (
+                  <span className="mb-5 grid h-[52px] w-[52px] place-items-center rounded-full text-accent shadow-[inset_0_0_0_1.5px_var(--accent)] transition-colors duration-300 group-hover:bg-accent group-hover:text-accentFg">
+                    {badge}
+                  </span>
+                )}
+                <h3 className="font-heading text-[21px] font-extrabold tracking-[-0.016em] text-ink">
                   <E p={`services.items.${i}.t`}>{item.t}</E>
                 </h3>
                 {item.d?.trim() && (
