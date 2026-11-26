@@ -20,23 +20,27 @@ import { E } from '@/lib/editable';
 import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { CoverImage } from '@/lib/CoverImage';
 import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
+import { reviewMeta } from '@/lib/serviceLinks';
+import { ReviewDetails } from '@/lib/TownPage';
 
 export const meta = {
   id: 'detail-reviews',
   category: 'testimonials',
   label: 'Car Detailing / Two large quotes',
   consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/serviceLinks', '@/lib/TownPage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-const GOLD_BAR = 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)';
-const GOLD_MARK = 'linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black))';
+// Visual upgrade (Xander, 2026-11-26): the eyebrow bar is SOLID accent and the initial disc a flat
+// accent tint (Q2: no fading gold, every colour from the palette); under each name the review's town,
+// source and date (lib/TownPage.tsx ReviewDetails), each only when given. Edit paths use the
+// ORIGINAL testimonials.items index.
 
 export default function DetailReviews({ content = CONTENT }: { content?: SiteContent }) {
   const { testimonials, extensions, images } = content;
-  const items = testimonials.items.filter((t) => t.q?.trim());
+  const items = testimonials.items.map((t, i) => ({ t, i })).filter(({ t }) => t.q?.trim());
   if (!items.length) return null;
   const review = extensions.reviewBadge;
   // The badge's stars are its real rating, rounded, the rest faded; none without one.
@@ -44,17 +48,17 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
   const avatars = images.testimonials?.avatars ?? [];
 
   return (
-    <section className="bg-bg py-16 sm:py-[92px]">
+    <section className="bg-bg py-16 sm:py-[112px]">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="mx-auto max-w-[660px] text-center">
           {testimonials.eyebrow && (
             <div className="flex items-center justify-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">
-              <span className="h-[3px] w-7 shrink-0 rounded-sm" style={{ background: GOLD_BAR }} aria-hidden="true" />
+              <span className="h-[3px] w-7 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
               <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
             </div>
           )}
           {testimonials.title?.trim() && (
-            <h2 className="mt-4 font-heading text-[clamp(30px,3.6vw,42px)] font-extrabold leading-[1.06] tracking-[-0.016em] text-ink">
+            <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
               <E p="testimonials.title">{testimonials.title}</E>
             </h2>
           )}
@@ -79,9 +83,9 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
         </div>
 
         <div className="rv-stagger mt-10 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
-          {items.slice(0, 2).map((t, i) => (
+          {items.slice(0, 2).map(({ t, i: at }, i) => (
             <figure
-              key={t.a || i}
+              key={at}
               className={`flex flex-col rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7 ${linkedCard(t)}`}
             >
               {reviewStars(t) && (
@@ -92,7 +96,7 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
                 </div>
               )}
               <blockquote className="flex-1 font-heading text-[18px] font-medium leading-[1.55] tracking-[-0.012em] text-ink sm:text-[19px]">
-                <E p={`testimonials.items.${i}.q`}>{t.q}</E>
+                <E p={`testimonials.items.${at}.q`}>{t.q}</E>
               </blockquote>
               <figcaption className="mt-6 flex items-center gap-[13px] border-t border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] pt-5">
                 {avatars[i] ? (
@@ -101,15 +105,17 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
                   </span>
                 ) : (
                   <span
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full font-heading text-[18px] font-extrabold text-accentFg"
-                    style={{ background: GOLD_MARK }}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full font-heading text-[18px] font-extrabold text-accent"
+                    style={{ background: 'color-mix(in srgb, var(--accent) 18%, var(--bg))' }}
+                    aria-hidden="true"
                   >
                     {(t.a || '?').trim().charAt(0).toUpperCase()}
                   </span>
                 )}
-                <span>
-                  <b className="block text-[14.5px] font-semibold leading-[1.2] text-ink"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
-                  <small className="text-[12.5px] text-inkSoft"><E p={`testimonials.items.${i}.r`}>{t.r}</E></small>
+                <span className="min-w-0 text-[13px] leading-[1.45] text-inkSoft">
+                  {t.a && <b className="block text-[15px] font-semibold leading-[1.25] text-ink"><E p={`testimonials.items.${at}.a`}>{t.a}</E></b>}
+                  {t.r?.trim() && <span className="block"><E p={`testimonials.items.${at}.r`}>{t.r}</E></span>}
+                  <ReviewDetails meta={reviewMeta(t)} className={t.a || t.r?.trim() ? 'mt-0.5' : ''} link="text-accent" />
                 </span>
               </figcaption>
               <ReviewCardLink review={t} className="mt-4 text-[13px] text-accent" />

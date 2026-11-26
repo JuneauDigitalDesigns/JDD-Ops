@@ -56,9 +56,9 @@ export const CONTENT: SiteContent = {
     headline:         "Professional Detailing, Every Time",
     headlineEmphasis: "Every Time",
     sub:              "Interior detailing, exterior paint correction, ceramic coatings, and mobile service, we restore and protect your vehicle to showroom condition.",
-    formLabel:        "Book your detailing session online.",
+    formLabel:        "Book your detail.",
     placeholder:      "Your email address",
-    cta:              "Book Online",
+    cta:              "Request a Booking",
     secondaryCta:     "Call (555) 555-0100",
     trust:            "Certified detailers using professional-grade products on every vehicle, cars, trucks, SUVs, and exotics.",
     // De-clawed: badge, friction reducers and hero stats are unverified claims — client-supplied at onboarding.
@@ -132,10 +132,12 @@ export const CONTENT: SiteContent = {
 
   finalCta: {
     eyebrow:          "Ready to Transform Your Vehicle?",
-    headline:         "Book Your Detailing Session Online.",
+    headline:         "Book Your Detail.",
     headlineEmphasis: null,
-    sub:      "Select your package, choose mobile or shop service, and pick a time that works for you, all online in under two minutes.",
-    cta:      "Book Online",
+    // Xander, 2026-11-26 (Q3): the form takes a request and the business calls back; nobody books
+    // or picks a time online, so the copy no longer says so.
+    sub:      "Tell us your car and the package you want, and we'll get back to you to set a time.",
+    cta:      "Request a Booking",
     secondary: "Call (555) 555-0100",
     frictionReducers: [], // de-clawed — client-supplied at onboarding
   },

@@ -25,7 +25,7 @@ import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
 /** Dark gold: legible as text on the light band, where the champagne accent is not. */
 const DARK_GOLD = 'color-mix(in srgb, var(--accent) 65%, black)';
-const GOLD_BAR = `linear-gradient(90deg, var(--accent), ${DARK_GOLD} 60%, transparent)`;
+// Visual upgrade (Xander, 2026-11-26): the eyebrow bar is SOLID dark accent (Q2: no fading gold).
 
 function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null }) {
   if (!emphasis) return <>{text}</>;
@@ -73,7 +73,7 @@ export default function DetailFinalCta({
         <div>
           {finalCta.eyebrow && (
             <div className="flex items-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em]" style={{ color: DARK_GOLD }}>
-              <span className="h-[3px] w-7 shrink-0 rounded-sm" style={{ background: GOLD_BAR }} aria-hidden="true" />
+              <span className="h-[3px] w-7 shrink-0 rounded-sm" style={{ background: DARK_GOLD }} aria-hidden="true" />
               <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
             </div>
           )}

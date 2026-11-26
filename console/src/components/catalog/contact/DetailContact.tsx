@@ -33,11 +33,12 @@ export default function DetailContact({ content = CONTENT }: { content?: SiteCon
   const mapsUrl = extensions.contactDetails?.mapsUrl;
 
   return (
-    <section className="bg-bg py-16 sm:py-24">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-        <div className="min-w-0 space-y-4 text-[16px] text-ink">
-          <a href={brand.phoneHref} className="flex items-center gap-3 font-heading text-[21px] font-extrabold tracking-[-0.016em] transition-colors hover:text-accent">
-            <Phone size={20} weight="fill" className="text-accent" aria-hidden="true" />
+    // Visual upgrade (Xander, 2026-11-26): the phone set large; the form and its message box unchanged.
+    <section className="bg-bg py-16 sm:py-[112px]">
+      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1fr_1fr] lg:gap-[72px]">
+        <div className="min-w-0 space-y-5 text-[17px] text-ink sm:text-[18px]">
+          <a href={brand.phoneHref} className="flex items-center gap-4 font-heading text-[clamp(30px,3.6vw,46px)] font-extrabold leading-none tracking-[-0.03em] transition-colors hover:text-accent">
+            <Phone size={24} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
             <E p="brand.phone">{brand.phone}</E>
           </a>
           {brand.email && (
