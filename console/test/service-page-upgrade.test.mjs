@@ -139,7 +139,7 @@ test('every trade\'s body carries the client\'s photos, the explanation, the fac
     // a template" (console/design/RULE-templates-no-forced-graphics.md). HVAC (2026-11-20) and
     // Roofing (2026-11-21) are upgraded, each held to the rule by its own *-visual-upgrade test; the
     // other trades keep the ring until theirs.
-    if (v === 'Hvac' || v === 'Roofing' || v === 'Plumbing' || v === 'Lawn') assert.doesNotMatch(html, /sign-ring/, `${v}ServiceDetail: a forced graphic`);
+    if (v === 'Hvac' || v === 'Roofing' || v === 'Plumbing' || v === 'Lawn' || v === 'Detail') assert.doesNotMatch(html, /sign-ring/, `${v}ServiceDetail: a forced graphic`);
     else assert.match(html, /class="[^"]*sign-ring[^"]*"/, `${v}ServiceDetail: motion 2 (sign ring)`);
     assert.ok(!t.includes('Starting at') && !t.includes('Ask for a quote'), `${v}ServiceDetail: the price moved to the header`);
     assert.ok(!/[–—]/.test(t.replace(/Tracewell Heating & Air/g, '')), `${v}ServiceDetail: a dash in visible text`);

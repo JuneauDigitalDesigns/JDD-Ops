@@ -23,7 +23,7 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-const GOLD_BAR = 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)';
+// Visual upgrade (Xander, 2026-11-26): the eyebrow bar is SOLID accent (Q2: no fading gold).
 
 export default function DetailFaq({ content = CONTENT }: { content?: SiteContent }) {
   const { faq } = content;
@@ -36,7 +36,7 @@ export default function DetailFaq({ content = CONTENT }: { content?: SiteContent
         <div className="mx-auto max-w-[620px] text-center">
           {faq.eyebrow && (
             <div className="flex items-center justify-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">
-              <span className="h-[3px] w-7 shrink-0 rounded-sm" style={{ background: GOLD_BAR }} aria-hidden="true" />
+              <span className="h-[3px] w-7 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
               <E p="faq.eyebrow">{faq.eyebrow}</E>
             </div>
           )}

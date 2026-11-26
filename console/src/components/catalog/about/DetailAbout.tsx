@@ -8,14 +8,15 @@
 // over the bg.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
+import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 
 export const meta = {
   id: 'detail-about',
   category: 'about',
   label: 'Car Detailing / About',
-  consumes: ['about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/editable'],
+  consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -23,15 +24,18 @@ export const meta = {
 export default function DetailAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions } = content;
   const ownerName = extensions.ownerName?.trim();
+  // Visual upgrade (Xander, 2026-11-26): the client's About photo beside the story, the pillars as
+  // glass cards in a row below. No photo given: no frame, and the layout is as before.
+  const feature = (content.images?.about?.feature ?? '').trim();
 
   return (
-    <section className="bg-bg py-16 sm:py-24">
-      <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+    <section className="bg-bg py-16 sm:py-[112px]">
+      <div className={`mx-auto grid max-w-[1120px] gap-10 px-5 sm:px-6 lg:gap-x-[72px] ${feature ? 'items-center lg:grid-cols-[1.15fr_1fr] lg:gap-y-14' : 'items-start lg:grid-cols-[1.05fr_0.95fr]'}`}>
         <div>
-          <h2 className="font-heading text-[clamp(34px,4vw,46px)] font-extrabold leading-[1.04] tracking-[-0.016em] text-ink">
+          <h2 className="max-w-[15ch] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
             <E p="about.title">{about.title}</E>
           </h2>
-          <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.65] text-inkSoft">
+          <p className="mt-5 max-w-[54ch] text-[clamp(17px,1.5vw,19.5px)] leading-[1.65] text-inkSoft">
             <E p="about.body">{about.body}</E>
           </p>
           {ownerName ? (
@@ -42,8 +46,14 @@ export default function DetailAbout({ content = CONTENT }: { content?: SiteConte
           ) : null}
         </div>
 
+        {feature && (
+          <div className="relative isolate aspect-[4/5] w-full max-w-[460px] overflow-hidden rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] lg:justify-self-end">
+            <CoverImage url={feature} alt={`${content.brand.name} team`} sizes="(min-width: 1024px) 460px, 100vw" />
+          </div>
+        )}
+
         {about.pillars.length > 0 && (
-          <ul className="rv-stagger grid gap-3.5">
+          <ul className={`rv-stagger grid gap-3.5 ${feature ? 'sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4 lg:gap-4' : ''}`}>
             {about.pillars.map((p, i) => (
               <li
                 key={p.k}

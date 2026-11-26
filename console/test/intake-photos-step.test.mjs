@@ -78,12 +78,13 @@ test('which sections show each place is the catalog\'s own consumes', () => {
 
 test('a site lists only the places its template shows', () => {
   const detail = VERTICAL_TEMPLATES['car-detailing'].build();
-  assert.deepEqual(photoPlaces(detail), ['hero', 'monogram', 'logo', 'reviews'], 'no service pages yet, no About photo');
+  // Car detailing draws the About photo since its visual upgrade (Xander, 2026-11-26).
+  assert.deepEqual(photoPlaces(detail), ['hero', 'monogram', 'logo', 'about', 'reviews'], 'no service pages yet');
   const withPages = syncServicePages(detail, [{ slug: 'ceramic-coating', label: 'Ceramic Coating' }]);
-  assert.deepEqual(photoPlaces(withPages), ['hero', 'monogram', 'logo', 'services', 'reviews'], 'the two marks where the Logo was');
+  assert.deepEqual(photoPlaces(withPages), ['hero', 'monogram', 'logo', 'about', 'services', 'reviews'], 'the two marks where the Logo was');
   // The monogram's nav and the wordmark's footer are each enough on their own.
   const footerless = { ...detail, chrome: { ...detail.chrome, footer: { categoryId: 'footer', name: 'FooterMinimal' } } };
-  assert.deepEqual(photoPlaces(footerless), ['hero', 'monogram', 'reviews'], 'FooterMinimal draws no logo: no wordmark place');
+  assert.deepEqual(photoPlaces(footerless), ['hero', 'monogram', 'about', 'reviews'], 'FooterMinimal draws no logo: no wordmark place');
   // A template with an About photo lists it after the two marks (the canvas note: "HVAC adds an About photo").
   assert.ok(photoPlaces(VERTICAL_TEMPLATES.hvac.build()).includes('about'));
   // A section the site doesn't use asks for nothing.

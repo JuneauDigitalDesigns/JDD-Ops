@@ -24,13 +24,14 @@ import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
+import { priceFactors } from '@/lib/townLinks';
 
 export const meta = {
   id: 'detail-service-header',
   category: 'pageHeader',
   label: 'Car Detailing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -38,8 +39,8 @@ export const meta = {
 /** Approved word for word, 2026-11-10. */
 export const SERVICE_HEADER_WORDS = { home: 'Home', services: 'Services', in: 'in', pricing: 'Pricing', questions: 'Questions' } as const;
 
-const GOLD_RULE = 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)';
-/** The near-black panel at a given opacity, for the vignette scrim. */
+/** The near-black panel at a given opacity, for the scrim. Visual upgrade (Xander, 2026-11-26): a
+ *  plain top-to-bottom scrim replaces the spotlight vignette, and the rules are SOLID accent. */
 const panel = (pct: number) => `color-mix(in srgb, var(--ink-panel) ${pct}%, transparent)`;
 
 export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: { content?: SiteContent; serviceSlug?: string }) {
@@ -53,6 +54,8 @@ export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: 
   const U = SERVICE_UPGRADE_WORDS;
   const price = servicePrice(s);
   const hasQuestions = serviceQuestions(content, s).length > 0;
+  // "Pricing" (approved 2026-11-10) only when "What affects the price" (id="pricing") is drawn below.
+  const hasPricing = priceFactors(s).length > 0;
   const jump = 'border-b border-[color:color-mix(in_srgb,var(--on-ink)_30%,transparent)] pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-accent hover:text-accent';
 
   return (
@@ -65,11 +68,11 @@ export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: 
           <CoverImage url={photo.url} alt={photo.alt} sizes="100vw" priority />
         </div>
       )}
-      {/* Darker in the middle than the home hero's vignette: the intro sits on the busiest part of the photo. */}
+      {/* A plain scrim, darker than the home hero's: the intro sits over the busiest part of the photo. */}
       <div
         className="absolute inset-0"
         aria-hidden="true"
-        style={{ background: `radial-gradient(70% 60% at 50% 50%, ${panel(80)}, ${panel(55)} 70%, ${panel(90)} 100%)` }}
+        style={{ background: `linear-gradient(180deg, ${panel(74)}, ${panel(64)} 45%, ${panel(94)})` }}
       />
 
       <div className="relative mx-auto w-full max-w-[860px] px-5 pb-12 pt-10 sm:px-6 sm:py-[96px]">
@@ -88,9 +91,9 @@ export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: 
             <E p={`services.items.${s.index}.tag`}>{s.tag}</E>
           </div>
         )}
-        <div className="mx-auto h-px w-[72px]" style={{ background: GOLD_RULE }} aria-hidden="true" />
+        <div className="mx-auto h-[2px] w-[72px] bg-accent" aria-hidden="true" />
 
-        <h1 className="mt-[22px] font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(44px,6vw,74px)]">
+        <h1 className="mt-[22px] font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(48px,6.4vw,88px)]">
           <E p={`services.items.${s.index}.t`}>{s.t}</E>
           {city && (
             <>
@@ -116,12 +119,13 @@ export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: 
           </a>
         </div>
 
-        {hasQuestions && (
+        {(hasPricing || hasQuestions) && (
           <ul
             aria-label="On this page"
             className="mx-auto mt-[26px] flex max-w-[50ch] flex-wrap justify-center gap-x-[22px] gap-y-2 border-t border-[color:color-mix(in_srgb,var(--on-ink)_16%,transparent)] pt-5"
           >
-            <li><a href="#questions" className={jump}>{W.questions}</a></li>
+            {hasPricing && <li><a href="#pricing" className={jump}>{W.pricing}</a></li>}
+            {hasQuestions && <li><a href="#questions" className={jump}>{W.questions}</a></li>}
           </ul>
         )}
 
@@ -133,7 +137,7 @@ export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: 
             className="relative mx-auto mt-8 w-full max-w-[300px] overflow-hidden rounded-[12px] p-6 backdrop-blur-sm shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_35%,transparent)] sm:mt-9"
             style={{ background: panel(72) }}
           >
-            <span className="absolute inset-x-0 top-0 h-1" style={{ background: GOLD_RULE }} aria-hidden="true" />
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-accent" aria-hidden="true" />
             <span className="block text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">{U.startingAt}</span>
             <b className="mt-3 block font-heading text-[42px] font-extrabold leading-none tracking-[-0.03em] text-onInk sm:text-[48px]">
               <E p={`services.items.${s.index}.priceFrom`}>{price}</E>

@@ -31,16 +31,17 @@ const LOOK: TownHeaderLook = {
   trade: TRADE,
   section: 'relative isolate flex items-center overflow-hidden bg-inkPanel text-center text-onInk sm:min-h-[600px]',
   overlays: (
+  // Visual upgrade (Xander, 2026-11-26): a plain top-to-bottom scrim replaces the spotlight vignette.
   <div
     className="absolute inset-0"
     aria-hidden="true"
-    style={{ background: 'radial-gradient(70% 60% at 50% 50%, color-mix(in srgb, var(--ink-panel) 80%, transparent), color-mix(in srgb, var(--ink-panel) 55%, transparent) 70%, color-mix(in srgb, var(--ink-panel) 90%, transparent) 100%)' }}
+    style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--ink-panel) 74%, transparent), color-mix(in srgb, var(--ink-panel) 62%, transparent) 45%, color-mix(in srgb, var(--ink-panel) 94%, transparent))' }}
   />
   ),
   photoStyle: { filter: 'saturate(.82) contrast(1.06)' },
   inner: 'relative mx-auto w-full max-w-[860px] px-5 pb-12 pt-10 sm:px-6 sm:py-[96px]',
   crumbs: 'flex flex-wrap items-center justify-center gap-2 text-[13px] font-semibold text-onInkSoft',
-  h1: 'mt-[22px] font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(44px,6vw,74px)]',
+  h1: 'mt-[22px] font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(52px,7vw,100px)]',
   intro: 'mx-auto mt-5 max-w-[52ch] text-[17px] leading-[1.62] text-onInkSoft sm:text-[18.5px]',
   phone: 'inline-flex w-full items-center justify-center gap-[10px] rounded-[8px] bg-accent px-[22px] py-[14px] font-heading text-[20px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:w-auto',
   phoneStyle: { boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' },
