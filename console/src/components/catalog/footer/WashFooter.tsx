@@ -1,7 +1,7 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // WashFooter — pressure washing footer (Xander approved the mockup 2026-11-18). The wet-asphalt
-// footer: brand column (the client's logo or the teal clean-line tile, blurb, credential badges,
+// footer: brand column (the client's logo or the plain teal tile, blurb, credential badges,
 // "Find us on"), the client's link columns (footerColumns: the client's services and pages, never
 // footer.cols), a derived Contact column, and the legal bar. The profile, hours, address and
 // licence logic is HvacFooter's, unchanged. Every colour is a palette token.

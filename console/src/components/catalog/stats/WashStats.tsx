@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // WashStats — pressure washing numbers band (Xander approved the mockup 2026-11-18). The client's
 // own answers to the stat questions (properties cleaned, quote turnaround, rating) on one ruled
-// row, each capped by a short lime clean line. A tile appears only for an answer the client gave:
+// row, each capped by a short straight lime bar. A tile appears only for an answer the client gave:
 // reads about.stats, drops a blank one, and returns null when none is left (d5-degradation). The
 // onboarding examples are never shown. Every colour is a palette token.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ export default function WashStats({ content = CONTENT }: { content?: SiteContent
         <div className={`grid grid-cols-2 gap-x-6 gap-y-8 ${stats.length >= 4 ? 'lg:grid-cols-4' : stats.length === 3 ? 'lg:grid-cols-3' : ''}`}>
           {stats.map(({ s, i }) => (
             <div key={s.l || i} className="border-t border-rule pt-5">
-              <span className="block h-[3px] w-[26px] bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+              <span className="block h-[3px] w-[26px] bg-[color:var(--accent-2)]" aria-hidden="true" />
               <div className="mt-4 font-heading text-[40px] font-bold leading-none tracking-[-0.02em] text-ink tabular-nums lg:text-[52px]">
                 <E p={`about.stats.${i}.n`}>{s.n}</E>
               </div>

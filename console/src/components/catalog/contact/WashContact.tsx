@@ -36,10 +36,11 @@ export default function WashContact({ content = CONTENT }: { content?: SiteConte
     <section id="contact" className="bg-bg py-16 lg:py-24">
       <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
         <div>
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           <div className="mt-6 border-t border-rule text-[16px] text-ink">
-            <a href={brand.phoneHref} className={`${row} font-heading text-[24px] font-bold`}>
-              <Phone size={22} weight="fill" className="mt-1 text-accent" aria-hidden="true" />
+            {/* The phone set large, the first thing you see (visual upgrade, Xander 2026-11-26). */}
+            <a href={brand.phoneHref} className={`${row} items-center font-heading text-[clamp(30px,3.4vw,44px)] font-bold leading-[1.05] tracking-[-0.02em]`}>
+              <Phone size={30} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
               <E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (

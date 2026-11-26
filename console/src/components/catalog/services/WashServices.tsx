@@ -1,7 +1,7 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // WashServices — pressure washing services grid (Xander approved the mockup 2026-11-18). A section
-// head (lime clean line + teal eyebrow, heading, lede) over numbered cards: the service's photo
+// head (straight lime bar + teal eyebrow, heading, lede) over numbered cards: the service's photo
 // (services.items[].image, lazy, through <CoverImage>), its number, title and description, and the
 // surface it cleans as a tag pill ("House", "Roof", "Concrete"...): customers think in surfaces.
 // "Starting at" and the price show only when the client gave one; a blank price shows nothing,
@@ -39,7 +39,7 @@ export default function WashServices({ content = CONTENT }: { content?: SiteCont
     <section id="services" className="bg-bg py-16 lg:py-24">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="max-w-[60ch]">
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           {services.eyebrow && (
             <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em] text-accent">
               <E p="services.eyebrow">{services.eyebrow}</E>

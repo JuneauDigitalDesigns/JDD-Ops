@@ -1,7 +1,7 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // WashNav — pressure washing nav (Xander approved the mockup 2026-11-18). A light sticky bar: the
-// logo mark (the client's logo, else a teal tile cut by the lime "clean line"), the brand name and
+// logo mark (the client's logo, else a plain teal tile), the brand name and
 // tagline, the route links from content.nav (multi-page export's navLinksFor stays authoritative),
 // the Services and Areas menus, and the phone as the one accent button. No other button: the
 // approved bar carries the phone only, so this adds no wording of its own.
@@ -58,7 +58,7 @@ export default function WashNav({
     'group relative px-3 py-2 text-[15px] font-medium text-inkSoft transition-colors hover:text-ink aria-[current=page]:text-ink';
   const underline = (
     <span
-      className="absolute bottom-1 left-3 right-3 h-[3px] origin-left bg-[color:var(--accent-2)] transition-transform duration-300 [transform:skewX(-24deg)_scaleX(0)] group-hover:[transform:skewX(-24deg)_scaleX(1)] group-aria-[current=page]:[transform:skewX(-24deg)_scaleX(1)]"
+      className="absolute bottom-1 left-3 right-3 h-[3px] origin-left bg-[color:var(--accent-2)] transition-transform duration-300 [transform:scaleX(0)] group-hover:[transform:scaleX(1)] group-aria-[current=page]:[transform:scaleX(1)]"
       aria-hidden="true"
     />
   );

@@ -37,7 +37,7 @@ export default function WashServiceArea({ content = CONTENT }: { content?: SiteC
     <section id="areas" className="border-t border-rule bg-bgSoft py-14 lg:py-[72px]">
       <div className="mx-auto grid max-w-[1120px] items-center gap-9 px-5 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:gap-12">
         <div>
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em] text-accent">{WORDS.eyebrow}</p>
           <h2 className="mt-3 font-heading text-[30px] font-bold leading-[1.05] tracking-[-0.02em] text-ink lg:text-[38px]">
             {AREA_WORDS.areasWeServe}

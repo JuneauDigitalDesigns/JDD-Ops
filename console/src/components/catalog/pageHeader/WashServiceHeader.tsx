@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // WashServiceHeader — the header of one per-service page (/services/<slug>), blocks 1 to 3 of
 // service-page-spec.md §3, in the approved pressure washing look (Xander 2026-11-18): the
-// service's own photo under the wet-asphalt scrim and the clean line, the visible breadcrumb
+// service's own photo under the wet-asphalt scrim (no clean line across it since 2026-11-26), the visible breadcrumb
 // (matches client-seo's BreadcrumbList), the surface tag as a lime pill, "{service} in {city}" as
 // the page's only H1, the generated answer-first intro, and the call button. The starting price
 // sits beside the heading only when the client gave one (Xander 2026-11-11, "be upfront with
@@ -18,13 +18,14 @@ import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
+import { priceFactors } from '@/lib/townLinks';
 
 export const meta = {
   id: 'wash-service-header',
   category: 'pageHeader',
   label: 'Pressure Washing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -43,6 +44,9 @@ export default function WashServiceHeader({ content = CONTENT, serviceSlug }: { 
   const intro = typeof (s.item.page as { intro?: unknown } | undefined)?.intro === 'string' ? ((s.item.page as { intro: string }).intro.trim()) : '';
   const price = servicePrice(s);
   const hasQuestions = serviceQuestions(content, s).length > 0;
+  // "Pricing" (approved 2026-11-10) only when "What affects the price" (id="pricing") is drawn below.
+  const hasPricing = priceFactors(s).length > 0;
+  const jump = 'border-b border-ruleInk pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-[color:var(--accent-2)] hover:text-[color:var(--accent-2)]';
 
   return (
     <section id="top" className="relative isolate overflow-hidden bg-inkPanel text-onInk">
@@ -63,11 +67,6 @@ export default function WashServiceHeader({ content = CONTENT, serviceSlug }: { 
           background:
             'linear-gradient(90deg, color-mix(in srgb, var(--ink-panel) 94%, transparent) 0%, color-mix(in srgb, var(--ink-panel) 78%, transparent) 50%, color-mix(in srgb, var(--ink-panel) 40%, transparent) 100%)',
         }}
-      />
-      <div
-        className="absolute inset-0 hidden bg-[color:var(--accent-2)] lg:block"
-        style={{ clipPath: 'polygon(69.5% 0, 70% 0, 60% 100%, 59.5% 100%)' }}
-        aria-hidden="true"
       />
 
       <div className={`relative mx-auto max-w-[1120px] px-5 pb-12 pt-7 sm:px-6 lg:pb-24 lg:pt-14 ${price ? 'lg:grid lg:grid-cols-[1fr_280px] lg:items-end lg:gap-12' : ''}`}>
@@ -114,9 +113,10 @@ export default function WashServiceHeader({ content = CONTENT, serviceSlug }: { 
             </a>
           </div>
 
-          {hasQuestions && (
+          {(hasPricing || hasQuestions) && (
             <ul aria-label="On this page" className="mt-7 flex max-w-[50ch] flex-wrap gap-x-[22px] gap-y-2 border-t border-ruleInk pt-5">
-              <li><a href="#questions" className="border-b border-ruleInk pb-[3px] text-[14px] font-semibold text-onInk transition-colors hover:border-[color:var(--accent-2)] hover:text-[color:var(--accent-2)]">{W.questions}</a></li>
+              {hasPricing && <li><a href="#pricing" className={jump}>{W.pricing}</a></li>}
+              {hasQuestions && <li><a href="#questions" className={jump}>{W.questions}</a></li>}
             </ul>
           )}
         </div>
