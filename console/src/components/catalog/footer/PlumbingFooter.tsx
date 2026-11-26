@@ -117,7 +117,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
             </div>
           ))}
 
-          <div className="min-w-0">
+          <div className="min-w-0 max-sm:col-span-2">
             <h4 className={head}>Contact</h4>
             <a href={brand.phoneHref} className={`${contact} transition-colors hover:text-onInk`}>
               <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>

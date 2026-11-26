@@ -58,7 +58,7 @@ export default function RoofingPageHeader({
           {data.cta ? (
             <a
               href={data.cta.href}
-              className="mt-7 inline-flex items-center rounded-[4px] bg-accent px-[22px] py-[14px] text-[16px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
+              className="mt-7 inline-flex items-center max-sm:w-full max-sm:justify-center rounded-[4px] bg-accent px-[22px] py-[14px] text-[16px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
               style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
             >
               {data.cta.label}

@@ -251,8 +251,10 @@ export default function PageStudio({
                       <StickyCallBar
                         phone={previewContent.brand.phone}
                         phoneHref={previewContent.brand.phoneHref}
-                        assurance={previewContent.extensions?.responseTime || previewContent.hero?.trust || null}
-                        badge={previewContent.announcement || null}
+                        // The props template/src/app/layout.tsx gives the shipped bar. A badge here took
+                        // the bar's width at 375px and pushed the call button out of the preview.
+                        assurance={null}
+                        badge={null}
                       />
                     </PreviewFrame>
                   </EditProvider>

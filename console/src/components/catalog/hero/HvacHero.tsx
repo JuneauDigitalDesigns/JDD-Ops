@@ -88,7 +88,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
     <section id="top" className="relative isolate flex min-h-[560px] items-center overflow-hidden bg-inkPanel text-onInk lg:min-h-[640px]">
       {/* Full-bleed background photograph */}
       {slide && (
-        <HeroPhotos photos={photos} position="object-[62%_50%]" controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6" />
+        <HeroPhotos photos={photos} position="object-[62%_50%]" controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6 max-sm:left-1/2 max-sm:-translate-x-1/2" />
       )}
       {/* Navy wash: one grade for any photo (colour blend of the structural accent) */}
       <div className="absolute inset-0 bg-[color:var(--accent-2)] opacity-55 mix-blend-color" aria-hidden="true" />
@@ -112,7 +112,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
       />
 
       <div
-        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-9 px-5 py-14 sm:px-6 lg:gap-14 lg:py-[88px] ${
+        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-9 px-5 py-14 max-sm:pb-[76px] sm:px-6 lg:gap-14 lg:py-[88px] ${
           formLabel ? 'lg:grid-cols-[1.05fr_0.95fr]' : ''
         }`}
       >

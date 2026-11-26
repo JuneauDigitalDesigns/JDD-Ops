@@ -87,7 +87,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-[860px] px-5 pb-12 pt-16 sm:px-6 sm:py-[104px]">
+      <div className="relative mx-auto w-full max-w-[860px] px-5 pb-12 pt-16 max-sm:pb-[80px] sm:px-6 sm:py-[104px]">
         <div
           className="mx-auto h-px w-[72px]"
           style={{ background: 'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, black) 60%, transparent)' }}

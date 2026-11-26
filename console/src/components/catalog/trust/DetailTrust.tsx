@@ -63,10 +63,10 @@ export default function DetailTrust({ content = CONTENT }: { content?: SiteConte
             ? 'Outside the ring? Call and ask.'
             : "Not on the list? Call and ask. We'll tell you straight whether we can get to you."}
         </p>
-        <div className="mt-[30px] flex flex-wrap items-center justify-center gap-y-2.5">
+        <div className="mt-[30px] flex flex-wrap items-center justify-center gap-y-2.5 max-sm:gap-x-5">
           {towns.map((town, i) => (
             <span key={town} className="flex items-center">
-              {i > 0 && <span className="mx-4 h-[5px] w-[5px] shrink-0 rounded-full bg-accent" aria-hidden="true" />}
+              {i > 0 && <span className="mx-4 h-[5px] w-[5px] shrink-0 rounded-full bg-accent max-sm:hidden" aria-hidden="true" />}
               <span className="text-[14.5px] font-semibold leading-none text-inkSoft">
                 <E p={`extensions.serviceArea.${i}`}>{town}</E>
               </span>

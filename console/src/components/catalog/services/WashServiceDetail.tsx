@@ -205,7 +205,7 @@ export default function WashServiceDetail({ content = CONTENT, serviceSlug }: { 
               {brand.phoneHref && (
                 <a
                   href={brand.phoneHref}
-                  className="mt-7 inline-flex items-center gap-2.5 rounded-[8px] bg-accent px-6 py-[13px] text-[17px] font-semibold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105"
+                  className="mt-7 inline-flex items-center max-sm:w-full max-sm:justify-center gap-2.5 rounded-[8px] bg-accent px-6 py-[13px] text-[17px] font-semibold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105"
                 >
                   <Phone size={18} weight="fill" aria-hidden="true" />
                   <E p="brand.phone">{brand.phone}</E>
