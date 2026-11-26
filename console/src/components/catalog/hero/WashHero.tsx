@@ -1,10 +1,11 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // WashHero — pressure washing hero (Xander approved the mockup 2026-11-18, forms in version 11).
-// A full-bleed photograph of a surface mid-clean under a wet-asphalt scrim, cut on desktop by the
-// lime "clean line", the edge of a freshly cleaned pass. Copy on the left: the eyebrow with its
-// own short clean line, the headline (emphasis in lime), the sub, "Request a Quote" to the contact
-// page and the call button, and the licence line when intake supplied one.
+// A full-bleed photograph of a surface mid-clean under a wet-asphalt scrim, drawn whole: the lime
+// "clean line" across it went in the visual upgrade (Xander, 2026-11-26: no forced graphics). Copy
+// on the left: the eyebrow with its short straight lime bar, the headline (emphasis in lime, set
+// larger on desktop), the sub, "Request a Quote" to the contact page and the call button, and the
+// licence line when intake supplied one.
 //
 // THE LEAD FORM (operator decision 2026-11-09: every hero carries one). The white card on the
 // right is the SAME @jdd/ui <LeadForm> the final CTA and the contact page mount, with the same
@@ -31,7 +32,7 @@ const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boole
 export const meta = {
   id: 'wash-hero',
   category: 'hero',
-  label: 'Pressure Washing / Clean line hero',
+  label: 'Pressure Washing / Hero',
   consumes: [
     'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
@@ -41,7 +42,7 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Headline with the emphasised phrase in the lime clean-line colour, legible on the dark scrim. */
+/** Headline with the emphasised phrase in the palette lime (accent2), legible on the dark scrim. */
 function Headline({ text, emphasis }: { text: string; emphasis: string | null }) {
   if (!emphasis) return <>{text}</>;
   const i = text.indexOf(emphasis);
@@ -68,7 +69,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
   return (
     <section id="top" className="relative isolate flex min-h-[560px] items-center overflow-hidden bg-inkPanel text-onInk lg:min-h-[660px]">
       {slide && (
-        <HeroPhotos photos={photos} position="object-[60%_50%]" controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6" />
+        <HeroPhotos photos={photos} position="object-[60%_50%]" controlsClassName="bottom-3 left-5 sm:left-6 lg:bottom-6 max-sm:left-1/2 max-sm:-translate-x-1/2" />
       )}
       {/* Wet-asphalt scrim: heavy over the copy, lighter over the photo. On a phone it climbs from the bottom. */}
       <div
@@ -84,27 +85,21 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
             'linear-gradient(90deg, color-mix(in srgb, var(--ink-panel) 92%, transparent) 0%, color-mix(in srgb, var(--ink-panel) 74%, transparent) 46%, color-mix(in srgb, var(--ink-panel) 40%, transparent) 100%)',
         }}
       />
-      {/* The clean line: one lime sliver across the photo (desktop only, decorative). */}
-      <div
-        className="absolute inset-0 hidden bg-[color:var(--accent-2)] lg:block"
-        style={{ clipPath: 'polygon(61.4% 0, 62% 0, 50% 100%, 49.4% 100%)' }}
-        aria-hidden="true"
-      />
 
       <div
-        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-9 px-5 py-14 sm:px-6 lg:gap-12 lg:py-[96px] ${
+        className={`relative mx-auto grid w-full max-w-[1120px] items-center gap-9 px-5 py-14 max-sm:pb-[76px] sm:px-6 lg:gap-12 lg:py-[96px] ${
           formLabel ? 'lg:grid-cols-[1.05fr_0.95fr]' : ''
         }`}
       >
         <div className="max-w-[640px]">
           {hero.eyebrow && (
             <p className="flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
-              <span className="h-[3px] w-[26px] shrink-0 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+              <span className="h-[3px] w-[26px] shrink-0 bg-[color:var(--accent-2)]" aria-hidden="true" />
               <E p="hero.eyebrow">{hero.eyebrow}</E>
             </p>
           )}
 
-          <h1 className="mt-5 font-heading text-[42px] font-bold leading-[1.0] tracking-[-0.022em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.3)] sm:text-[clamp(44px,6vw,76px)]">
+          <h1 className="mt-5 font-heading text-[42px] font-bold leading-[1.0] tracking-[-0.022em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.3)] sm:text-[clamp(44px,6.4vw,92px)]">
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </h1>
 

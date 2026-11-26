@@ -1,6 +1,6 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
-// WashFaq — pressure washing FAQ (Xander approved the mockup 2026-11-18): the clean line, the
+// WashFaq — pressure washing FAQ (Xander approved the mockup 2026-11-18): the lime bar, the
 // eyebrow, heading and sub (faq.sub) over a hairline list of native <details> (keyboard-accessible,
 // no JS), first row open; the open question turns accent and its "+" rotates to a cross.
 // Reads faq.{eyebrow,title,sub,items}; returns null with no questions. Every colour is a palette token.
@@ -28,7 +28,7 @@ export default function WashFaq({ content = CONTENT }: { content?: SiteContent }
     <section id="faq" className="border-t border-rule bg-bg py-16 lg:py-24">
       <div className="mx-auto grid max-w-[1120px] gap-9 px-5 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
         <div>
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           {faq.eyebrow && (
             <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em] text-accent">
               <E p="faq.eyebrow">{faq.eyebrow}</E>

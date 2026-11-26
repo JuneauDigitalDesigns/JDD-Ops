@@ -41,11 +41,6 @@ const LOOK: TownHeaderLook = {
       aria-hidden="true"
       style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--ink-panel) 94%, transparent) 0%, color-mix(in srgb, var(--ink-panel) 78%, transparent) 50%, color-mix(in srgb, var(--ink-panel) 40%, transparent) 100%)' }}
     />
-    <div
-      className="absolute inset-0 hidden bg-[color:var(--accent-2)] lg:block"
-      style={{ clipPath: 'polygon(69.5% 0, 70% 0, 60% 100%, 59.5% 100%)' }}
-      aria-hidden="true"
-    />
   </>
   ),
   inner: 'relative mx-auto max-w-[1120px] px-5 pb-12 pt-7 sm:px-6 lg:pb-24 lg:pt-14',
@@ -54,6 +49,9 @@ const LOOK: TownHeaderLook = {
   intro: 'mt-5 max-w-[52ch] text-[17px] leading-[1.62] text-onInkSoft sm:text-[18px]',
   phone: 'inline-flex w-full items-center justify-center gap-2.5 rounded-[8px] bg-accent px-6 py-[14px] text-[17px] font-semibold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 sm:w-auto',
   phoneStyle: { boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' },
+  // The palette lime, as the service header's city: the teal accent was barely readable on the
+  // dark photo (visual upgrade, Xander 2026-11-26).
+  townTint: 'text-[color:var(--accent-2)]',
 };
 
 export default function WashTownHeader({

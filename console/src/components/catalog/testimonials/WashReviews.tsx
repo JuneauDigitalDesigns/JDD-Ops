@@ -14,13 +14,15 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { ratingStars, reviewStars } from '@/lib/reviewStars';
 import { ProfileReviewsLink, ReviewCardLink } from '@/lib/ReviewCardLink';
+import { reviewMeta } from '@/lib/serviceLinks';
+import { ReviewDetails } from '@/lib/TownPage';
 
 export const meta = {
   id: 'wash-reviews',
   category: 'testimonials',
   label: 'Pressure Washing / Reviews',
   consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/serviceLinks', '@/lib/TownPage'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -45,9 +47,6 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
         featured ? 'justify-center p-7 lg:p-10' : 'p-6 lg:p-7'
       }`}
     >
-      {featured && (
-        <span className="absolute left-0 top-7 h-12 w-[5px] bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
-      )}
       {stars && <Stars count={stars} size={15} />}
       <blockquote
         className={`text-ink ${stars ? '' : '!mt-0 '}${
@@ -66,9 +65,11 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
         >
           {(t.a || '?').trim().charAt(0).toUpperCase()}
         </span>
-        <span>
+        <span className="min-w-0 text-[13px] leading-[1.45] text-inkSoft">
           <b className="block text-[15px] text-ink"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
-          <small className="text-[13px] text-inkSoft"><E p={`testimonials.items.${i}.r`}>{t.r}</E></small>
+          {t.r?.trim() && <small className="block text-[13px] text-inkSoft"><E p={`testimonials.items.${i}.r`}>{t.r}</E></small>}
+          {/* The town, then where and when it was posted, each only when given (lib/TownPage.tsx). */}
+          <ReviewDetails meta={reviewMeta(t)} className={t.a || t.r?.trim() ? 'mt-0.5' : ''} link="text-accent" />
         </span>
       </figcaption>
       {/* The card is already `relative`, so its link fills it. */}
@@ -79,7 +80,8 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
 
 export default function WashReviews({ content = CONTENT }: { content?: SiteContent }) {
   const { testimonials, extensions } = content;
-  const items = testimonials.items.filter((t) => t.q?.trim()).slice(0, 3);
+  // Edit paths use the ORIGINAL testimonials.items index, so a blank item never shifts them.
+  const items = testimonials.items.map((t, i) => ({ t, i })).filter(({ t }) => t.q?.trim()).slice(0, 3);
   if (!items.length) return null;
   const review = extensions.reviewBadge;
   // The badge's stars are its real rating, rounded, the rest faded; none without one.
@@ -90,7 +92,7 @@ export default function WashReviews({ content = CONTENT }: { content?: SiteConte
     <section id="reviews" className="bg-bgSoft py-16 lg:py-24">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="max-w-[640px]">
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           {testimonials.eyebrow && (
             <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em] text-accent">
               <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
@@ -113,11 +115,11 @@ export default function WashReviews({ content = CONTENT }: { content?: SiteConte
         </div>
 
         <div className={`mt-8 grid gap-4 lg:mt-11 lg:gap-5 ${rest.length ? 'lg:grid-cols-[1.5fr_1fr]' : 'max-w-[720px]'}`}>
-          <Quote t={first} i={0} featured />
+          <Quote t={first.t} i={first.i} featured />
           {rest.length > 0 && (
             <div className="rv-stagger grid gap-4 lg:gap-5">
-              {rest.map((t, k) => (
-                <Quote key={t.a || k} t={t} i={k + 1} featured={false} />
+              {rest.map(({ t, i }) => (
+                <Quote key={i} t={t} i={i} featured={false} />
               ))}
             </div>
           )}

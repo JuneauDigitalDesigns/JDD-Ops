@@ -41,7 +41,9 @@ test('a job with one photo shows it whole: no split, no labels', async () => {
   assert.doesNotMatch(h, /clip-path/);
 });
 
-test('a job with a before photo is one pair: before left, after right, the clean line between', async () => {
+// The lime clean line between the two went in the visual upgrade (Xander, 2026-11-26, Q1: "Remove it
+// everywhere"): the pair is split by a plain gap, like every other trade's.
+test('a job with a before photo is one pair: before left, after right, a plain gap between', async () => {
   const h = await html(site([job(1, { before: { url: '/img/b000000000000001', alt: 'Driveway 1 stained' } })]));
   const imgs = [...h.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
   assert.equal(imgs.length, 2);
@@ -49,9 +51,8 @@ test('a job with a before photo is one pair: before left, after right, the clean
   assert.match(imgs[0], /alt="Driveway 1 stained"/);
   assert.match(imgs[1], /src="\/img\/a000000000000001-1024\.webp"/, 'then the after');
   assert.match(imgs[1], /alt="Driveway 1"/);
-  assert.match(h, /clip-path:polygon\(0 0, 54% 0, 46% 100%, 0 100%\)/, 'before clipped left of the line');
-  assert.match(h, /clip-path:polygon\(54% 0, 100% 0, 100% 100%, 46% 100%\)/, 'after clipped right of it');
-  assert.match(h, /bg-\[color:var\(--accent-2\)\][^>]*clip-path:polygon\(53\.3% 0/, 'the lime clean line between');
+  assert.match(h, /class="absolute inset-0 grid grid-cols-2 gap-1 /, 'two halves split by a plain gap');
+  assert.doesNotMatch(h, /clip-path|polygon\(/, 'no diagonal cut, no lime line');
   assert.match(h, />Before<\/span>.*>After<\/span>/, 'labelled Before, then After');
 });
 

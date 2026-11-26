@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // WashFinalCta — pressure washing closing call to action (Xander approved the mockup 2026-11-18,
 // forms in version 11). The wet-asphalt band is the page's ONE dark band, on every page: the lime
-// clean line, the eyebrow, headline and sub, and the call button on the left; the white
+// lime bar, the eyebrow, headline and sub, and the call button on the left; the white
 // lead-capture card on the right. The card's heading is finalCta.cta, the fixed line under it is
 // line B as Xander picked it (the line HVAC and car detailing use), and the form is the shared
 // <LeadForm>, so it POSTs {name, phone|email} to /api/contact as onboard.js's route expects.
@@ -64,7 +64,7 @@ export default function WashFinalCta({
     <section id="cta" className="relative isolate overflow-hidden bg-inkPanel py-16 text-onInk lg:py-[104px]">
       <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
         <div>
-          <span className="block h-[5px] w-14 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-[5px] w-14 bg-[color:var(--accent-2)]" aria-hidden="true" />
           {finalCta.eyebrow && (
             <p className="mt-5 text-[13px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
               <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
@@ -88,7 +88,7 @@ export default function WashFinalCta({
           )}
           <a
             href={brand.phoneHref}
-            className="mt-7 inline-flex items-center gap-2.5 rounded-[8px] border border-ruleInk px-6 py-[15px] text-[16px] font-semibold text-onInk transition-colors hover:border-[color:var(--accent-2)]"
+            className="mt-7 inline-flex items-center max-sm:w-full max-sm:justify-center gap-2.5 rounded-[8px] border border-ruleInk px-6 py-[15px] text-[16px] font-semibold text-onInk transition-colors hover:border-[color:var(--accent-2)]"
           >
             <Phone size={18} weight="fill" className="text-[color:var(--accent-2)]" aria-hidden="true" />
             Call <E p="brand.phone">{brand.phone}</E>

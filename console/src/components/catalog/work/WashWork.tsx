@@ -6,9 +6,9 @@
 // when there are none, or while work.hidden is set.
 //
 // A job with a before photo (@jdd/schema v1.41.0, Project.before; Xander, 2026-11-18) is drawn as
-// ONE pair split by the clean line: the before on the left, the after (`image`) on the right, a lime
-// stripe in accent2 between them, labelled "Before" and "After" (BS1, BS2: approved word for word by
-// Xander, 2026-11-18). A job with one photo shows it whole. Each photo's alt is its own caption, nothing added.
+// ONE pair: the before on the left, the after (`image`) on the right, split by a plain gap and
+// labelled "Before" and "After" (BS1, BS2: approved word for word by Xander, 2026-11-18). The lime
+// diagonal between them went in the visual upgrade (Xander, 2026-11-26: no forced graphics). A job with one photo shows it whole. Each photo's alt is its own caption, nothing added.
 // The caption and location show only when the client gave them. Every colour is a palette token.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -25,13 +25,11 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** The diagonal the clean line runs along: the before is left of it, the after right. */
-const LEFT = 'polygon(0 0, 54% 0, 46% 100%, 0 100%)';
-const RIGHT = 'polygon(54% 0, 100% 0, 100% 100%, 46% 100%)';
-const LINE = 'polygon(53.3% 0, 54.7% 0, 46.7% 100%, 45.3% 100%)';
 const LABEL = 'absolute bottom-3 rounded-[6px] px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.12em] text-onInk';
 const LABEL_BG = { background: 'color-mix(in srgb, var(--ink-panel) 78%, transparent)' };
 const SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw';
+/** Each half of a pair is half a card wide. */
+const HALF = '(min-width: 1024px) 17vw, (min-width: 640px) 25vw, 50vw';
 
 export default function WashWork({ content = CONTENT }: { content?: SiteContent }) {
   const { work, brand } = content;
@@ -45,7 +43,7 @@ export default function WashWork({ content = CONTENT }: { content?: SiteContent 
     <section id="work" className="bg-bg py-16 lg:py-24">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="max-w-[60ch]">
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           {work.eyebrow && (
             <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em] text-accent">
               <E p="work.eyebrow">{work.eyebrow}</E>
@@ -68,17 +66,16 @@ export default function WashWork({ content = CONTENT }: { content?: SiteContent 
             <figure key={url + i} className="shadow-brand-1 overflow-hidden rounded-[12px] border border-rule bg-bg">
               <div className="relative isolate aspect-[4/3] overflow-hidden bg-bgSoft">
                 {before ? (
-                  <>
-                    <div className="absolute inset-0" style={{ clipPath: LEFT }}>
-                      <CoverImage url={before} alt={p.before?.alt?.trim() || alt} sizes={SIZES} />
+                  <div className="absolute inset-0 grid grid-cols-2 gap-1 bg-bg">
+                    <div className="relative isolate overflow-hidden">
+                      <CoverImage url={before} alt={p.before?.alt?.trim() || alt} sizes={HALF} />
+                      <span className={`${LABEL} left-3`} style={LABEL_BG}>Before</span>
                     </div>
-                    <div className="absolute inset-0" style={{ clipPath: RIGHT }}>
-                      <CoverImage url={url} alt={alt} sizes={SIZES} />
+                    <div className="relative isolate overflow-hidden">
+                      <CoverImage url={url} alt={alt} sizes={HALF} />
+                      <span className={`${LABEL} right-3`} style={LABEL_BG}>After</span>
                     </div>
-                    <span className="absolute inset-0 bg-[color:var(--accent-2)]" style={{ clipPath: LINE }} aria-hidden="true" />
-                    <span className={`${LABEL} left-3`} style={LABEL_BG}>Before</span>
-                    <span className={`${LABEL} right-3`} style={LABEL_BG}>After</span>
-                  </>
+                  </div>
                 ) : (
                   <CoverImage url={url} alt={alt} sizes={SIZES} />
                 )}

@@ -1,7 +1,7 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // WashAbout — pressure washing about block (Xander approved the mockup 2026-11-18). The client's
-// crew or rig photo (images.about.feature, through <CoverImage>) beside the story: the clean line,
+// crew or rig photo (images.about.feature, through <CoverImage>) beside the story, drawn whole: the lime bar,
 // eyebrow, heading and body, the owner line when intake supplied a name, and the differentiators
 // the client picked (about.pillars) as a checked list. No invented copy: the photo, owner line and
 // list are each omitted when the client gave none. Every colour is a palette token.
@@ -33,14 +33,10 @@ export default function WashAbout({ content = CONTENT }: { content?: SiteContent
         {feature && (
           <div className="shadow-brand-3 relative isolate aspect-[4/3] overflow-hidden rounded-[14px] bg-bgSoft">
             <CoverImage url={feature} alt={`${content.brand.name} team`} sizes="(min-width: 1024px) 50vw, 100vw" />
-            <span
-              className="absolute bottom-0 left-[18%] h-full w-[5px] bg-[color:var(--accent-2)] [transform:skewX(-24deg)]"
-              aria-hidden="true"
-            />
           </div>
         )}
         <div>
-          <span className="block h-1 w-11 bg-[color:var(--accent-2)] [transform:skewX(-24deg)]" aria-hidden="true" />
+          <span className="block h-1 w-11 bg-[color:var(--accent-2)]" aria-hidden="true" />
           {about.eyebrow && (
             <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em] text-accent">
               <E p="about.eyebrow">{about.eyebrow}</E>
