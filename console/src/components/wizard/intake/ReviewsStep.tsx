@@ -14,6 +14,7 @@
  * Reviews saved before provenance existed have no `source`. They stay on the site, marked
  * "Source not recorded" for someone to complete, and are never hidden.
  */
+import { useState } from 'react';
 import { CheckCircle, PencilSimple, Star, Trash } from '@phosphor-icons/react';
 import { REVIEW_SOURCES, serviceSlugs, type ReviewSource } from '@jdd/schema';
 import { townChoices } from '@/lib/service-areas';
@@ -23,6 +24,7 @@ import { realReviews } from '@/lib/intake-todo';
 import { sourceOf, type SourceContext } from '@/lib/intake-sources';
 import { EMPTY_DRAFT, applyDraft, draftFromReview, draftMissing, type ReviewDraft } from '@/lib/review-draft';
 import { reviewStars } from '@/lib/reviewStars';
+import { parseTypedRating, ratingText } from '@/lib/ratingInput';
 import { Card, Tag, SourceChip, INPUT, FIELD_LABEL } from './ui';
 import { ClientFactRows, useClientFacts } from './ClientFacts';
 
@@ -55,9 +57,14 @@ export default function ReviewsStep({
   const badge = content.extensions?.reviewBadge ?? null;
   const ratingSource = sourceOf(sources, 'extensions.reviewBadge');
 
+  // What is being typed in the Stars box, so "4." stays on the way to 4.7 (lib/ratingInput.ts).
+  const [typedRating, setTypedRating] = useState<string | null>(null);
+
   /** Writes the whole badge. Numbers parse as typed; a cleared rating AND count clears it. */
   function setBadge(patch: { rating?: string; count?: string; url?: string }) {
-    const rating = patch.rating !== undefined ? parseFloat(patch.rating) : badge?.rating;
+    const typed = patch.rating !== undefined ? parseTypedRating(patch.rating) : badge?.rating;
+    if (typed === undefined) return; // not a rating (yet): the badge keeps what it had
+    const rating = typed ?? 0;
     const count = patch.count !== undefined ? parseInt(patch.count, 10) : badge?.count;
     const url = patch.url !== undefined ? patch.url : badge?.url ?? '';
     const r = Number.isFinite(rating) ? Number(rating) : 0;
@@ -154,7 +161,14 @@ export default function ReviewsStep({
             <div className="grid grid-cols-[70px_90px_minmax(0,1fr)] items-end gap-2">
               <label>
                 <span className="mb-1 block text-2xs text-uiFg3">Stars</span>
-                <input value={badge?.rating ?? ''} inputMode="decimal" onChange={(e) => setBadge({ rating: e.target.value })} className={`${INPUT} h-7`} />
+                <input
+                  value={ratingText(typedRating, badge?.rating)}
+                  inputMode="decimal"
+                  placeholder="4.7"
+                  onChange={(e) => { setTypedRating(e.target.value); setBadge({ rating: e.target.value }); }}
+                  onBlur={() => setTypedRating(null)}
+                  className={`${INPUT} h-7`}
+                />
               </label>
               <label>
                 <span className="mb-1 block text-2xs text-uiFg3">Reviews</span>
