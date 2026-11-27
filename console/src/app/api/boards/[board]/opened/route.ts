@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isBoard, newSince, type BoardOpened } from '@/lib/boardOpened';
 import { boardOpenedConfigured, markBoardOpened, readBoardOpened } from '@/lib/boardOpenedStore';
+import { sampleMode, sampleStore } from '@/lib/ticketSamples';
 
 /**
  * A board's last-opened stamp (see lib/boardOpened.ts).
@@ -18,6 +19,8 @@ type Ctx = { params: { board: string } };
 
 async function respond(board: string, read: (b: 'leads' | 'tickets' | 'clients') => Promise<number | null>) {
   if (!isBoard(board)) return NextResponse.json({ error: 'Unknown board.' }, { status: 404 });
+  // Sample tickets (lib/ticketSamples): a fixed stamp, and the real one in KV is never moved.
+  if (board === 'tickets' && sampleMode()) return NextResponse.json({ since: sampleStore().boardSince } satisfies BoardOpened);
   if (!boardOpenedConfigured()) return NextResponse.json({ since: null, error: 'KV not configured.' });
   try {
     const body: BoardOpened = { since: newSince(await read(board)) };

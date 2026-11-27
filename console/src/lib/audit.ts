@@ -63,6 +63,8 @@ export type AuditAction =
   | 'ticket.status'
   | 'ticket.reply'
   | 'ticket.delete'
+  | 'ticket.note'
+  | 'ticket.follow-up'
   // A2P registration: the step id and a SID-only summary, never a field value.
   | 'a2p.step'
   | 'a2p.intake'
