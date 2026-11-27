@@ -3,7 +3,7 @@
  * jdd-ops/onboard.js — provisioning orchestrator.
  *
  * Usage:
- *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published]
+ *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published] [--email portal-addr]
  *
  * Plan behavior (since 2026-11-24 there are four plans; read the names from PLAN_LABELS, never
  * from the id: `website` is shown as "Starter", `starter` as "Starter + AI Receptionist"):
@@ -266,7 +266,7 @@ function parseArgs(argv) {
       i++;
     } else if (argv[i] === '--help' || argv[i] === '-h') {
       console.log('Usage:');
-      console.log('  npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published]');
+      console.log('  npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published] [--email portal-addr]');
       console.log('  npm run onboard -- --slug {slug} --link-portal [--email addr] [--test-portal]');
       process.exit(0);
     }
@@ -3546,7 +3546,9 @@ async function main() {
 
   // Resolved once, up front: every site of a client attaches to the same portal account, and
   // knowing the address before the loop lets each site link as soon as it is done.
-  const { email: portalEmail, useTestLogin } = resolvePortalIdentity(intake, baseSlug);
+  // `--email` names the portal account when it isn't the site's own public address: the trade
+  // mockups show a placeholder (hello@example.com) but their form leads belong in JDD's portal.
+  const { email: portalEmail, useTestLogin } = resolvePortalIdentity(intake, baseSlug, args.email);
 
   for (let i = 0; i < intake.sites.length; i++) {
     const site = intake.sites[i];

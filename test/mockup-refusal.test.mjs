@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,4 +86,9 @@ test('sync-env reads the same refusal from the real site.ts', async () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a normal run takes --email for the portal account (the mockups show a reserved address)', () => {
+  const src = readFileSync(join(ROOT, 'onboard.js'), 'utf8');
+  assert.match(src, /resolvePortalIdentity\(intake, baseSlug, args\.email\)/);
 });
