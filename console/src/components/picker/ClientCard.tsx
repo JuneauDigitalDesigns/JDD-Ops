@@ -15,6 +15,8 @@ import type { ClientHealth } from '@/lib/health';
 import type { AttentionItem } from '@/lib/attention';
 import PhaseMeter from '@/components/PhaseMeter';
 import { toolHref, type ClientTool } from '@/lib/buildSteps';
+import { SITE_BUILD } from '@/lib/site-build-copy';
+import { tradeLabel, verticalOfMockupSlug } from '@/lib/mockups';
 
 /**
  * One client, as a card.
@@ -33,8 +35,16 @@ import { toolHref, type ClientTool } from '@/lib/buildSteps';
  * because a full meter reading "12/12" is stale trivia on a site that shipped months ago.
  */
 export default function ClientCard({
-  ctx, clientState, config, health, lastTouched, attention, onSelect, highlight, readiness,
+  ctx, clientState, config, health, lastTouched, attention, onSelect, highlight, readiness, unpaid = null, onRemoved,
 }: {
+  /**
+   * A client promoted before payment (site builds, 2026-11-27): where its order stands, from
+   * /api/clients/unpaid. Awaiting payment while it waits; Payment cancelled, with Remove, once the
+   * order was cancelled or expired.
+   */
+  unpaid?: { status: string | null; updatedAt: number | null; since: string; mockup: string } | null;
+  /** The card's client folder was removed (Remove, P21). */
+  onRemoved?: (slug: string) => void;
   /** Present only for a client closed on a call (from `/api/sales/readiness`). */
   readiness?: {
     orderId: string;
@@ -70,7 +80,10 @@ export default function ClientCard({
   const isLive = status === 'live';
 
   const accent = ctx.sites[0]?.accent ?? null;
-  const band = attention
+  const cancelled = unpaid?.status === 'cancelled' || unpaid?.status === 'expired';
+  const band = unpaid
+    ? cancelled ? 'var(--danger)' : 'var(--warn)'
+    : attention
     ? attention.kind === 'down'
       ? 'var(--danger)'
       : 'var(--warn)'
@@ -118,6 +131,15 @@ export default function ClientCard({
               Test
             </span>
           )}
+          {unpaid && (
+            <span
+              data-unpaid-chip=""
+              className="rounded-full px-2 text-2xs font-semibold leading-[18px]"
+              style={cancelled ? { background: 'var(--danger-glow)', color: 'var(--danger)' } : { background: 'var(--warn-glow)', color: 'var(--warn)' }}
+            >
+              {cancelled ? SITE_BUILD.paymentCancelled : SITE_BUILD.awaitingPayment}
+            </span>
+          )}
           <span className="meta">{PLAN_LABEL[ctx.plan]}</span>
           <span aria-hidden className="text-fg3">·</span>
           <span className="text-xs font-medium" style={{ color: STATUS_COLOR[status] }}>
@@ -160,6 +182,9 @@ export default function ClientCard({
               <span title={absoluteTime(lastTouched)}>touched {relativeTime(lastTouched)}</span>
             )}
           </div>
+
+          {unpaid && <UnpaidLine unpaid={unpaid} cancelled={cancelled} />}
+          {unpaid && cancelled && <RemoveUnpaid slug={ctx.slug} business={ctx.brandName} onRemoved={onRemoved} />}
 
           {attention && (
             <p
@@ -243,5 +268,73 @@ function ToolLink({
     >
       {icon} {label}
     </Link>
+  );
+}
+
+const day = (v: string | number | null | undefined) => {
+  if (v === null || v === undefined || v === '') return '';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+/** P18 while the order waits, P20 once it was cancelled or expired. */
+function UnpaidLine({ unpaid, cancelled }: { unpaid: NonNullable<Parameters<typeof ClientCard>[0]['unpaid']>; cancelled: boolean }) {
+  const vertical = verticalOfMockupSlug(unpaid.mockup);
+  const trade = vertical ? tradeLabel(vertical) : unpaid.mockup;
+  const text = cancelled
+    ? unpaid.status === 'expired' ? SITE_BUILD.expiredLine(day(unpaid.updatedAt)) : SITE_BUILD.cancelledLine(day(unpaid.updatedAt))
+    : SITE_BUILD.promotedFromLine(trade, day(unpaid.since), day(unpaid.updatedAt ?? unpaid.since));
+  return <p className="text-2xs text-fg3">{text}</p>;
+}
+
+/** Remove (P21), confirmed first (P23, P24): deletes the unpaid client's folder only. */
+function RemoveUnpaid({ slug, business, onRemoved }: { slug: string; business: string; onRemoved?: (slug: string) => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/clients/${encodeURIComponent(slug)}/remove-unpaid`, { method: 'POST' });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) {
+        setConfirm(false);
+        onRemoved?.(slug);
+        return;
+      }
+      setError(data.error ?? `HTTP ${res.status}`);
+    } catch {
+      setError("Couldn't reach the console server.");
+    }
+    setBusy(false);
+  }
+  return (
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <button type="button" className="btn btn-xs" onClick={() => setConfirm(true)}>{SITE_BUILD.remove}</button>
+      {confirm && (
+        <div
+          className="fixed inset-0 z-[130] grid place-items-center px-4"
+          style={{ background: 'rgba(20,18,12,0.42)' }}
+          onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setConfirm(false); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`remove-${slug}`}
+            className="flex w-full max-w-[370px] flex-col gap-3 rounded-[14px] border border-rule p-[18px] text-left"
+            style={{ background: 'var(--panel)', boxShadow: '0 30px 60px -20px rgba(20,18,12,0.5)' }}
+          >
+            <h2 id={`remove-${slug}`} className="font-display text-[21px] font-bold leading-[1.08] text-fg">{SITE_BUILD.removeTitle(business)}</h2>
+            <p className="text-[13px] text-fg2">{SITE_BUILD.removeBody}</p>
+            {error && <p className="text-[12.5px] font-medium" style={{ color: 'var(--danger)' }}>{error}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn btn-sm" style={{ borderColor: 'transparent' }} disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
+              <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={remove}>{SITE_BUILD.remove}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

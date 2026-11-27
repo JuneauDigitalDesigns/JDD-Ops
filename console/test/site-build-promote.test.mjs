@@ -98,3 +98,19 @@ test('a lead held by a mockup closes there; a promoted client stays buildable; n
   assert.ok(runbook.indexOf('provisioningRefusal(') < runbook.indexOf("const args = ['run', 'onboard'"), 'refused before the spawn');
   assert.match(read('app/c/[slug]/build/BuildWizard.tsx'), /awaitingPaymentOf\(seed\)\s*\?\s*\{ enabled: false, reason: SITE_BUILD\.onboardAfterPayment \}/);
 });
+
+test('the top bar\'s Site build chip and the client board\'s unpaid states', () => {
+  const chip = read('components/shell/SiteBuildChip.tsx');
+  assert.match(chip, /if \(!tile\?\.holder\) return null;/, 'nothing at rest or on a client');
+  assert.match(chip, /fetch\(`\/api\/mockups\/\$\{encodeURIComponent\(tile\.slug\)\}\/clear`, \{ method: 'POST' \}\)/);
+  assert.match(chip, /waiting \? BOARD\.mockupWaitingOnPayment : SITE_BUILD\.clearBody/, 'D3: no clear while waiting on payment');
+  assert.match(read('components/shell/ClientReadout.tsx'), /<SiteBuildChip \/>/);
+  const card = read('components/picker/ClientCard.tsx');
+  assert.match(card, /\{cancelled \? SITE_BUILD\.paymentCancelled : SITE_BUILD\.awaitingPayment\}/);
+  assert.match(card, /\{unpaid && cancelled && <RemoveUnpaid /, 'Remove only once the order was cancelled or expired');
+  const remove = read('app/api/clients/[slug]/remove-unpaid/route.ts');
+  assert.match(remove, /if \(!flag\) return/, 'only a client promoted before payment');
+  assert.match(remove, /parsed\.data\.status !== 'cancelled' && parsed\.data\.status !== 'expired'/, 'the agency must say the order is over');
+  assert.match(remove, /existsSync\(resolve\(dir, 'repo'\)\) \|\| existsSync\(resolve\(dir, '\.env\.local'\)\)/, 'never a provisioned client');
+  assert.match(read('components/picker/ClientIndex.tsx'), /\(!unpaidOnly \|\| Boolean\(c\.awaitingPayment\)\)/);
+});

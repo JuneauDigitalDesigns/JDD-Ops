@@ -1,6 +1,7 @@
 'use client';
 
 import { PLAN_LABELS } from '@jdd/schema';
+import { SITE_BUILD } from '@/lib/site-build-copy';
 import { Flask, MagnifyingGlass, Warning } from '@phosphor-icons/react';
 import type { Plan } from '@/lib/types';
 import { rosterCountLabel } from '@/lib/rosterCount';
@@ -34,6 +35,7 @@ export default function IndexControls({
   plans, onTogglePlan,
   attentionOnly, onToggleAttentionOnly,
   attentionCount,
+  unpaidOnly = false, onToggleUnpaidOnly, unpaidCount = 0,
   showFixtures, onToggleFixtures,
   shown, total, hiddenTest = 0,
 }: {
@@ -46,6 +48,10 @@ export default function IndexControls({
   attentionOnly: boolean;
   onToggleAttentionOnly: () => void;
   attentionCount: number;
+  /** Clients promoted before payment (site builds, 2026-11-27): the Awaiting payment filter, P17. */
+  unpaidOnly?: boolean;
+  onToggleUnpaidOnly?: () => void;
+  unpaidCount?: number;
   showFixtures: boolean;
   onToggleFixtures: () => void;
   shown: number;
@@ -143,6 +149,20 @@ export default function IndexControls({
           <Warning size={12} weight="fill" /> Needs attention
           {attentionCount > 0 ? ` · ${attentionCount}` : ''}
         </button>
+
+        {/* Awaiting payment (P17): shown only while a client is promoted and unpaid. */}
+        {unpaidCount > 0 && onToggleUnpaidOnly && (
+          <button
+            type="button"
+            data-filter-unpaid=""
+            onClick={onToggleUnpaidOnly}
+            aria-pressed={unpaidOnly}
+            className="btn btn-xs"
+            style={unpaidOnly ? { background: 'var(--warn-glow)', color: 'var(--warn)', borderColor: 'var(--warn)' } : undefined}
+          >
+            {SITE_BUILD.awaitingPaymentFilter(unpaidCount)}
+          </button>
+        )}
 
         {/* Off by default: the only `_`-prefixed folder left in clients/ is the permanent test
             client (_e2e_test_growth, "Your HVAC Co."), kept so there is always something safe to

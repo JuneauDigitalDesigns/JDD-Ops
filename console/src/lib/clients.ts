@@ -1,4 +1,5 @@
 import 'server-only';
+import { awaitingPaymentOf } from './mockups';
 import { cache } from 'react';
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -125,6 +126,7 @@ export async function getClientContext(baseSlug: string): Promise<ClientContext 
     // The website plan states the receptionist by being the plan, so it is never "unverified".
     receptionistModeVerified: mode != null || plan === 'website',
     externalManaged,
+    awaitingPayment: awaitingPaymentOf(intake.sites[0]),
   };
 }
 
