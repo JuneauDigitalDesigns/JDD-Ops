@@ -347,7 +347,7 @@ export function buildPageSeo(content: unknown, pages: SeoPageRef[], vertical: st
 
 /** The client repo's src/data/seo-pages.ts. Data only (JSON), "<" escaped so no value can ever
  *  close a script tag where PageJsonLd inlines it. */
-export function seoPagesSource(pages: Record<string, PageSeo>, business: Json | null): string {
+export function seoPagesSource(pages: Record<string, PageSeo>, business: Json | null, opts: { noindex?: boolean } = {}): string {
   const lit = (v: unknown) => JSON.stringify(v, null, 2).replace(/</g, '\\u003c');
   return [
     '// Written by the JDD console on every export (lib/pageSeo.ts). Do not edit: it is regenerated.',
@@ -366,6 +366,10 @@ export function seoPagesSource(pages: Record<string, PageSeo>, business: Json | 
     `export const PAGE_SEO: Record<string, PageSeo> = ${lit(pages)};`,
     '',
     `export const BUSINESS_JSONLD: Record<string, unknown> | null = ${lit(business)};`,
+    '',
+    '// True only on a trade mockup holding a lead\'s site build (console lib/mockups.ts noindexWhileHeld).',
+    '// Read by name (lib/pageMetadata.ts, app/sitemap.ts, app/privacy/page.tsx).',
+    `export const NOINDEX: boolean = ${opts.noindex === true};`,
     '',
   ].join('\n');
 }

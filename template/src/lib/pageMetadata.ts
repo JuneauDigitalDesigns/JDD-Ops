@@ -8,6 +8,11 @@
 import type { Metadata } from 'next';
 import { CONTENT } from '@/data/site';
 import { PAGE_SEO } from '@/data/seo-pages';
+import * as SEO_DATA from '@/data/seo-pages';
+
+/** A trade mockup holding a lead's site build (written at export). Read by name, so a repo whose
+ *  seo-pages.ts predates the field still builds, and stays indexed. */
+const NOINDEX = (SEO_DATA as Record<string, unknown>).NOINDEX === true;
 
 export function pageMetadata(route: string): Metadata {
   const page = PAGE_SEO[route];
@@ -22,7 +27,7 @@ export function pageMetadata(route: string): Metadata {
     title,
     description,
     alternates: { canonical: canonical ?? null },
-    robots: { index: true, follow: true },
+    robots: NOINDEX ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: { title, description, url: canonical, siteName: brand, type: 'website', ...(images ? { images } : {}) },
     twitter: { card: 'summary_large_image', title, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
   };

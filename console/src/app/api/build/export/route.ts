@@ -62,7 +62,7 @@ import { resolveDeployTarget, readSyncState, runGit, type GitResult } from '@/li
 import { loadGithubToken } from '@/lib/opsSecrets';
 import { deleteDraft } from '@/lib/draft';
 import { DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
-import { isMockupSlug, mockupOf, previewOf, sessionMismatch } from '@/lib/mockups';
+import { isMockupSlug, mockupOf, noindexWhileHeld, previewOf, sessionMismatch } from '@/lib/mockups';
 import { writeExportSession } from '@/lib/mockupStore';
 import { beginStagedExport, type StagedExport } from '@/lib/stagedExport';
 import { lockedReason } from '@/lib/onboardingGate';
@@ -224,6 +224,8 @@ export async function POST(req: Request) {
        *  for every other client. A mockup is not a client site: no Search Console, no search or
        *  call profile, and the build page reads its export back only for this session. */
       let mockupSession: string | null | undefined;
+      /** A trade mockup holding a lead: its pages ship noindexed (lib/mockups.ts noindexWhileHeld). */
+      let noindex = false;
 
       try {
         if (!slug) throw new Error('Choose or name a client first.');
@@ -245,6 +247,7 @@ export async function POST(req: Request) {
           if (drift) throw new Error(drift);
           if (sessionMismatch(current?.sites?.[0] ?? null, body.previewSession)) throw new Error(DRAFT_CONFLICT_TEXT.message);
           mockupSession = isMockupSlug(slug) && mockupOf(current?.sites?.[0]) ? previewOf(current?.sites?.[0])?.session ?? null : undefined;
+          noindex = noindexWhileHeld(slug, current?.sites?.[0] ?? null);
         }
         /**
          * Structural validation of the composition, SERVER-SIDE, before anything is written.
@@ -765,7 +768,8 @@ export async function POST(req: Request) {
         if (shippedSeo) {
           const { pages, business } = shippedSeo as { pages: Record<string, PageSeo>; business: Record<string, unknown> };
           step(`Writing titles, canonicals and structured data for ${Object.keys(pages).length} page(s), and the sitemap…`);
-          writePageSeo(repoRoot, slug, pages, business);
+          if (noindex) step('This mockup holds a lead: its pages ship marked noindex, and the sitemap ships empty.');
+          writePageSeo(repoRoot, slug, pages, business, noindex);
         }
 
         // 4. Install dependencies (already done by the confirmed @jdd/ui install, when there was one).

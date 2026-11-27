@@ -17,3 +17,7 @@ export interface PageSeo {
 export const PAGE_SEO: Record<string, PageSeo> = {};
 
 export const BUSINESS_JSONLD: Record<string, unknown> | null = null;
+
+// True only on a trade mockup holding a lead's site build (console lib/mockups.ts noindexWhileHeld).
+// Read by name (lib/pageMetadata.ts, app/sitemap.ts, app/privacy/page.tsx).
+export const NOINDEX: boolean = false;

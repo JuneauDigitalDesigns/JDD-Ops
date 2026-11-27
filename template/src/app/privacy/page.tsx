@@ -4,8 +4,11 @@
 // client was provisioned with.
 import type { Metadata } from 'next';
 import { CONTENT } from '@/data/site';
+import * as SEO_DATA from '@/data/seo-pages';
 import PrivacyPolicy from './PrivacyPolicy';
 
+// A trade mockup holding a lead's site build (written at export, read by name).
+const NOINDEX = (SEO_DATA as Record<string, unknown>).NOINDEX === true;
 const home = CONTENT.seo.canonical?.trim();
 let canonical: string | null = null;
 try {
@@ -17,7 +20,7 @@ try {
 export const metadata: Metadata = {
   title: `Privacy Policy | ${CONTENT.brand.name}`,
   alternates: { canonical },
-  robots: { index: true, follow: true },
+  robots: NOINDEX ? { index: false, follow: false } : { index: true, follow: true },
 };
 
 export default function Page() {
