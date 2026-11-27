@@ -22,14 +22,19 @@ export const BUILD_STEPS = [
   { id: 'intake', label: 'Intake' },
   { id: 'studio', label: 'Studio' },
   { id: 'onboard', label: 'Onboard' },
+  // A trade mockup's fourth step (Site Build and Promote, approved 2026-11-27, P1). On a mockup,
+  // Onboard is the close wizard's Order, Terms and Payment, and Promote its Setup, SMS and Done.
+  // Every other client has three steps: buildPills leaves this out.
+  { id: 'promote', label: 'Promote' },
 ] as const;
 export type BuildStepId = (typeof BUILD_STEPS)[number]['id'];
 /** The step Intake or Studio: the part of Build that edits the site. */
-export type SiteStepId = Exclude<BuildStepId, 'onboard'>;
+export type SiteStepId = Exclude<BuildStepId, 'onboard' | 'promote'>;
 
 export const INTAKE_STEP = BUILD_STEPS.findIndex((s) => s.id === 'intake');
 export const STUDIO_STEP = BUILD_STEPS.findIndex((s) => s.id === 'studio');
 export const ONBOARD_STEP = BUILD_STEPS.findIndex((s) => s.id === 'onboard');
+export const PROMOTE_STEP = BUILD_STEPS.findIndex((s) => s.id === 'promote');
 
 /** The query that opens Build on its Onboard step. */
 export const STEP_PARAM = 'step';
@@ -64,6 +69,21 @@ export function onboardHref(slug: string, query?: Query): string {
   const out = new URLSearchParams({ [STEP_PARAM]: 'onboard' });
   p.forEach((v, k) => out.append(k, v));
   return withQuery(`/c/${slug}/build`, out);
+}
+
+/** A trade mockup's Promote step. */
+export function promoteHref(slug: string, query?: Query): string {
+  const p = toParams(query);
+  p.delete(STEP_PARAM);
+  p.delete(PHASE_PARAM);
+  const out = new URLSearchParams({ [STEP_PARAM]: 'promote' });
+  p.forEach((v, k) => out.append(k, v));
+  return withQuery(`/c/${slug}/build`, out);
+}
+
+/** Whether the URL asks for a mockup's Promote step. */
+export function asksForPromote(query: Query): boolean {
+  return toParams(query).get(STEP_PARAM) === 'promote';
 }
 
 /** The same Build URL with the Onboard step and its phase taken out. */
@@ -116,23 +136,27 @@ export interface Pill {
  * opens only when that is Studio: going back to where you were, never past the approval.
  */
 export function buildPills({
-  active, siteStep, onboard,
+  active, siteStep, onboard, promote = null,
 }: {
   active: BuildStepId;
   siteStep: SiteStepId;
   onboard: { enabled: boolean; reason: string | null };
+  /** A trade mockup's Promote step; null (every other client) leaves the pill out. */
+  promote?: { enabled: boolean; reason: string | null } | null;
 }): Pill[] {
   const at = BUILD_STEPS.findIndex((s) => s.id === active);
-  return BUILD_STEPS.map((s, i): Pill => {
+  const steps = promote ? BUILD_STEPS : BUILD_STEPS.filter((s) => s.id !== 'promote');
+  return steps.map((s, i): Pill => {
     if (i === at) return { id: s.id, label: s.label, look: 'active', clickable: false };
-    if (s.id === 'onboard') {
-      return onboard.enabled
+    const gate = s.id === 'onboard' ? onboard : s.id === 'promote' ? promote : null;
+    if (gate) {
+      return gate.enabled
         ? { id: s.id, label: s.label, look: 'open', clickable: true }
-        : { id: s.id, label: s.label, look: 'todo', clickable: false, ...(onboard.reason ? { title: onboard.reason } : {}) };
+        : { id: s.id, label: s.label, look: 'todo', clickable: false, ...(gate.reason ? { title: gate.reason } : {}) };
     }
     if (s.id === 'intake') return { id: s.id, label: s.label, look: 'done', clickable: true };
-    // Studio, from Intake (ahead: only "Approve · open Studio" opens it) or from Onboard.
-    const back = active === 'onboard' && siteStep === 'studio';
+    // Studio, from Intake (ahead: only "Approve · open Studio" opens it) or from Onboard/Promote.
+    const back = (active === 'onboard' || active === 'promote') && siteStep === 'studio';
     return { id: s.id, label: s.label, look: back ? 'done' : 'todo', clickable: back };
   });
 }

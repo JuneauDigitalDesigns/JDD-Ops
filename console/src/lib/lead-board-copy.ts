@@ -55,6 +55,23 @@ export const BOARD = {
   sitePreviewPick: 'Pick a lead',
   sitePreviewEmpty: 'Pick a lead on the left to scan its site, enter its reviews and choose its photos.',
   sitePreviewSearch: 'Find a lead',
+  // Site builds (Leads Board v5, https://claude.ai/artifact/42XZaJCdfDPtFqd1GU85iK): M1 to M17,
+  // approved word for word by Xander on 2026-11-27. M4 and M5 were not used.
+  siteBuilds: 'Site builds', // M1
+  siteBuildsHint: 'Drop a lead on a trade to build its site.', // M2
+  tileReady: 'Ready', // M3
+  buildOnMockup: (trade: string) => `Build on the ${trade} mockup`, // M6
+  askBuild: (business: string, trade: string) => `Build a site for ${business} on the ${trade} mockup?`, // M7
+  openMockup: 'Open mockup', // M8
+  itsTradeIs: (trade: string) => `Its trade is ${trade}.`, // M9
+  mockupHolds: (trade: string, business: string) => `The ${trade} mockup holds ${business}.`, // M10
+  mockupHeldSince: (date: string) => `Started ${date}. Clearing it puts the sample site back on its live link.`, // M11
+  clearAndStart: 'Clear and start', // M12
+  mockupWaitingOnPayment: 'Waiting on payment. The mockup clears once the order is paid, promoted or cancelled.', // M13
+  siteBuildChip: (trade: string) => `Site build · ${trade}`, // M14
+  readyToPromote: 'Ready to promote', // M15
+  siteBuildStarted: (trade: string) => `Site build started on ${trade}`, // M16
+  promotedAwaitingPayment: (siteId: string) => `Promoted to ${siteId}, awaiting payment`, // M17
   clientCards: 'Client Lead Cards', // L27, L35
   countLeads: (n: number) => plural(n, 'lead', 'leads'), // L36
   countClients: (n: number) => plural(n, 'client', 'clients'), // L37

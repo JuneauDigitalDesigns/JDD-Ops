@@ -28,8 +28,14 @@ const OPEN = { enabled: true, reason: null };
 const SHUT = { enabled: false, reason: 'No readable site.ts yet. Build or import an intake first.' };
 const view = (pills) => pills.map((p) => `${p.id}:${p.look}${p.clickable ? '+' : ''}`);
 
-test('three pills, in order: Intake, Studio, Onboard', () => {
-  assert.deepEqual(BUILD_STEPS.map((s) => s.label), ['Intake', 'Studio', 'Onboard']);
+test('three pills, in order: Intake, Studio, Onboard (a trade mockup adds Promote)', () => {
+  // Site builds (2026-11-27): Promote is a trade mockup's fourth step; every other client has three.
+  assert.deepEqual(BUILD_STEPS.map((s) => s.label), ['Intake', 'Studio', 'Onboard', 'Promote']);
+  assert.deepEqual(view(buildPills({ active: 'intake', siteStep: 'intake', onboard: OPEN })).map((p) => p.split(':')[0]), ['intake', 'studio', 'onboard']);
+  assert.deepEqual(
+    view(buildPills({ active: 'intake', siteStep: 'intake', onboard: OPEN, promote: { enabled: false, reason: 'Opens once Onboard has saved an order.' } })),
+    ['intake:active', 'studio:todo', 'onboard:open+', 'promote:todo'],
+  );
   assert.equal(BUILD_STEPS[ONBOARD_STEP].id, 'onboard');
   assert.equal(BUILD_STEPS[STUDIO_STEP].id, 'studio');
 });
@@ -116,13 +122,15 @@ test('nothing links to the old route', () => {
 
 test('Build renders the runbook as step 3, in its own chrome, and Studio is reached by id', () => {
   const w = read('src/app/c/[slug]/build/BuildWizard.tsx');
-  assert.match(w, /\{step === 'onboard' && \(\s*<div className="onboard-chrome relative h-full text-fg" data-onboard-step>\s*<div className="dotfield" aria-hidden \/>\s*<OnboardTool slug=\{slug\} phase=\{phaseFrom\(searchParams\)\} onPhaseChange=\{showPhase\} \/>/);
-  assert.match(w, /<NavSlot>\s*\{step === 'onboard' && stepNav\}/, 'the pills sit above the runbook, as above Intake');
-  assert.match(w, /const onOnboard = tools\.onboard\.enabled && asksForOnboard\(searchParams\);/, 'the URL opens it, the shell can keep it shut');
+  // A trade mockup's Onboard is the close wizard instead (site builds, 2026-11-27): never the runbook.
+  assert.match(w, /\{step === 'onboard' && !isMockup && \(\s*<div className="onboard-chrome relative h-full text-fg" data-onboard-step>\s*<div className="dotfield" aria-hidden \/>\s*<OnboardTool slug=\{slug\} phase=\{phaseFrom\(searchParams\)\} onPhaseChange=\{showPhase\} \/>/);
+  assert.match(w, /<NavSlot>\s*\{\(step === 'onboard' \|\| step === 'promote'\) && stepNav\}/, 'the pills sit above the runbook, as above Intake');
+  assert.match(w, /const onOnboard = onboardGate\.enabled && asksForOnboard\(searchParams\);/, 'the URL opens it, the shell can keep it shut');
+  assert.match(w, /: tools\.onboard;/, 'every other client keeps the gate from the shell');
   assert.match(w, /useState\(exported \? STUDIO_STEP : INTAKE_STEP\)/, 'Build still opens on Studio when exported, else Intake');
   assert.match(w, /onDone=\{\(\) => go\(STUDIO_STEP\)\}/);
   assert.doesNotMatch(w, /\bSTEPS\.length - 1/, 'Studio is no longer the last step');
-  assert.match(w, /const pills = buildPills\(\{ active: step, siteStep, onboard: tools\.onboard \}\);/);
+  assert.match(w, /const pills = buildPills\(\{ active: step, siteStep, onboard: onboardGate, promote: promoteGate \}\);/);
   assert.match(w, /onClick=\{\(\) => p\.clickable && go\(i\)\}/, 'a pill opens only what buildPills allows');
   // Undo and redo stay Intake and Studio only.
   assert.match(w, /const activeUndo = step === 'studio' \? studioHistory\.undo : step === 'intake' \? intakeHistory\.undo : null;/);

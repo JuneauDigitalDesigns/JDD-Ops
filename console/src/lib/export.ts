@@ -21,6 +21,8 @@ import { REVEAL_CLASS, revealsOnScroll } from '@/lib/revealPolicy';
 import { sectionSlugAttrs } from '@/lib/areaPageSections';
 import { writeRedirects } from '@/lib/redirects';
 import { isValidSlug } from './clientSlug';
+import { spliceSchemaSource } from './intakeSource';
+import { withoutSiteBuildMarks } from './mockups';
 import type { SiteContent, SectionStyle, IntakeEnvelope, ReceptionistMode } from '@jdd/schema';
 import { SITE_TYPES_SOURCE } from '@jdd/schema';
 import { CONTENT } from '@/data/site';
@@ -697,7 +699,10 @@ export function copySiteData(
  */
 export function writeSiteContent(repoRoot: string, slug: string, content: SiteContent): void {
   const { copyBrief: _copyBrief, ...restMeta } = content._meta;
-  const stripped: SiteContent = { ...content, _meta: restMeta };
+  // The site-build marks (lib/mockups.ts) are the console's own bookkeeping, and the repo's
+  // ContentMeta type has no such keys: written into src/data/site.ts they fail the client's
+  // strict build, which is how the first export of a marked trade mockup failed (2026-11-27).
+  const stripped: SiteContent = { ...content, _meta: withoutSiteBuildMarks(restMeta) as SiteContent['_meta'] };
   // Provenance stamp, read by onboard.js (lib/provisioned-fields.js) to decide whether this
   // file is console-authored content it must leave alone. Without it, step 3 of every
   // provisioning run splices clients/{slug}/site.ts over the top and reverts the operator's
@@ -865,13 +870,10 @@ export function rewriteClientSchema(repoRoot: string, slug: string, data: unknow
   if (!isValidSlug(slug)) throw new Error(`Invalid slug "${slug}".`);
   const file = resolve(repoRoot, 'clients', slug, 'site.ts');
   if (!existsSync(file)) return false;
-  const src = readFileSync(file, 'utf8');
   // Match the declaration head only — `export const CONTENT: SiteContent = ` / `export const INTAKE = `.
-  const m = /^export\s+const\s+(INTAKE|CONTENT)\s*(:\s*[A-Za-z_$][\w$]*)?\s*=\s*/m.exec(src);
-  if (!m) return false;
-  const head = src.slice(0, m.index);
-  const decl = `export const ${m[1]}${m[2] ?? ''} = `;
-  writeFileSync(file, `${head}${decl}${JSON.stringify(data, null, 2)};\n`, 'utf8');
+  const next = spliceSchemaSource(readFileSync(file, 'utf8'), data);
+  if (next === null) return false;
+  writeFileSync(file, next, 'utf8');
   return true;
 }
 

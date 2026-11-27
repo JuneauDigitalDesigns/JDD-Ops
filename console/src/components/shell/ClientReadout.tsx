@@ -3,6 +3,7 @@
 import { useClient } from '@/components/client/ClientProvider';
 import { ReadoutSlot } from './slots';
 import LifecycleSpine from '@/components/client/LifecycleSpine';
+import SiteBuildChip from './SiteBuildChip';
 
 /**
  * The CONTEXT zone: which client you're working on, stated once and never again.
@@ -33,6 +34,10 @@ export default function ClientReadout() {
 
   return (
     <ReadoutSlot>
+      {/* The one exception to "inert": a trade mockup holding a lead shows its Site build chip
+          here, which opens the live link, the lead and Clear mockup (approved 2026-11-27). It
+          renders nothing anywhere else. */}
+      <SiteBuildChip />
       {/* aria-hidden: the bar's <title> and the page heading already name the client, and
           a screen reader announcing "arthur-plumbing growth live" on every navigation is
           noise. This is a visual convenience. */}

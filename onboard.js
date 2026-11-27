@@ -3,7 +3,7 @@
  * jdd-ops/onboard.js — provisioning orchestrator.
  *
  * Usage:
- *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published]
+ *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published] [--email portal-addr]
  *
  * Plan behavior (since 2026-11-24 there are four plans; read the names from PLAN_LABELS, never
  * from the id: `website` is shown as "Starter", `starter` as "Starter + AI Receptionist"):
@@ -152,6 +152,7 @@ import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
 import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
+import { intakeProvisioningRefusal } from './lib/mockup-guard.js';
 
 // Hard ceiling on a single AI call, in milliseconds.
 //
@@ -265,7 +266,7 @@ function parseArgs(argv) {
       i++;
     } else if (argv[i] === '--help' || argv[i] === '-h') {
       console.log('Usage:');
-      console.log('  npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published]');
+      console.log('  npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published] [--email portal-addr]');
       console.log('  npm run onboard -- --slug {slug} --link-portal [--email addr] [--test-portal]');
       process.exit(0);
     }
@@ -3510,6 +3511,10 @@ async function main() {
   }
 
   const intake = await loadIntake(args.schema);
+  // A trade mockup holding a lead's site build, or a client promoted before payment, never
+  // reaches provisioning, not even a dry run (lib/mockup-guard.js). Checked before anything else.
+  const notYet = intakeProvisioningRefusal(intake);
+  if (notYet) fail(0, `${notYet} Nothing was created or changed.`);
   // Operator override wins over whatever the intake carried (or didn't). Applied before
   // validation so a --receptionist value is checked against the three allowed modes exactly
   // like an intake-supplied one; a bad flag value fails validation rather than slipping through.
@@ -3541,7 +3546,9 @@ async function main() {
 
   // Resolved once, up front: every site of a client attaches to the same portal account, and
   // knowing the address before the loop lets each site link as soon as it is done.
-  const { email: portalEmail, useTestLogin } = resolvePortalIdentity(intake, baseSlug);
+  // `--email` names the portal account when it isn't the site's own public address: the trade
+  // mockups show a placeholder (hello@example.com) but their form leads belong in JDD's portal.
+  const { email: portalEmail, useTestLogin } = resolvePortalIdentity(intake, baseSlug, args.email);
 
   for (let i = 0; i < intake.sites.length; i++) {
     const site = intake.sites[i];

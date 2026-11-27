@@ -141,7 +141,8 @@ test('the heading: bigger, top left, Back to Leads directly under it; New lead t
   const view = code('components/leads/LeadsView.tsx');
   assert.equal(BOARD.backButton, 'Back');
   assert.match(view, /<h1 className="font-display text-\[34px\] font-semibold leading-none tracking-tightish text-fg">\{BOARD\.live\}<\/h1>\n\s+<div className="mt-3 flex flex-wrap items-center gap-3">\n\s+<Link href="\/leads" data-back="" className="btn btn-sm gap-1\.5">/);
-  assert.match(view, /<div className="flex shrink-0 items-center gap-2">\{live\.length > 0 && sitePreviewButton\}\{newLeadButton\}<\/div>\n\s+<\/header>/);
+  // The Site preview button left the board on 2026-11-27 (Leads Board v5): New lead stands alone.
+  assert.match(view, /<div className="flex shrink-0 items-center gap-2">\{newLeadButton\}<\/div>\n\s+<\/header>/);
   const button = view.slice(view.indexOf('const newLeadButton'), view.indexOf('const removeLead'));
   assert.match(button, /h-10 /, 'bigger than btn-sm');
   assert.match(button, /hover:-translate-y-0\.5/);

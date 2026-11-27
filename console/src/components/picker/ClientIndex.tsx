@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import SiteBuildsStrip from '@/components/leads/SiteBuildsStrip';
+import type { SiteBuildTileView } from '@/lib/siteBuildView';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowsClockwise } from '@phosphor-icons/react';
@@ -122,6 +124,11 @@ export default function ClientIndex() {
   /** Empty = no plan filter. A filter nobody set shouldn't hide anything. */
   const [plans, setPlans] = useState<Set<Plan>>(new Set());
   const [attentionOnly, setAttentionOnly] = useState(false);
+  /** The Awaiting payment filter (site builds, P17) and what each unpaid client's order says. */
+  const [unpaidOnly, setUnpaidOnly] = useState(false);
+  const [unpaid, setUnpaid] = useState<Record<string, React.ComponentProps<typeof ClientCard>['unpaid']>>({});
+  /** The Site builds row (the six trade mockups), the same tiles as the leads board's strip. */
+  const [tiles, setTiles] = useState<SiteBuildTileView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -239,13 +246,26 @@ export default function ClientIndex() {
     }
   }, []);
 
+  /** Unpaid promoted clients and the Site builds row: supplementary, like the readiness lights. */
+  const loadSiteBuilds = useCallback(async () => {
+    fetch('/api/clients/unpaid', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setUnpaid(d.unpaid ?? {}))
+      .catch(() => {});
+    fetch('/api/mockups', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d: { tiles?: SiteBuildTileView[] }) => setTiles(d.tiles ?? []))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!prefsRead) return;
     load();
     loadHealth();
     loadPending();
     loadReadiness();
-  }, [prefsRead, load, loadHealth, loadPending, loadReadiness]);
+    loadSiteBuilds();
+  }, [prefsRead, load, loadHealth, loadPending, loadReadiness, loadSiteBuilds]);
 
   const toggleFixtures = useCallback(() => {
     setShowFixtures((prev) => {
@@ -322,7 +342,7 @@ export default function ClientIndex() {
   }, []);
 
   /** Any filter narrowing the grid. Decides whether "No matches" vs. the empty state shows. */
-  const filtering = query.trim() !== '' || plans.size > 0 || attentionOnly;
+  const filtering = query.trim() !== '' || plans.size > 0 || attentionOnly || unpaidOnly;
 
   /**
    * Every card in the grid, one list.
@@ -344,7 +364,7 @@ export default function ClientIndex() {
   const entries = useMemo((): GridEntry[] => {
     const q = query.trim().toLowerCase();
 
-    const visibleIntakes = attentionOnly
+    const visibleIntakes = attentionOnly || unpaidOnly
       ? []
       : intakes.filter(
           (it) =>
@@ -356,7 +376,7 @@ export default function ClientIndex() {
     // record and its clients/ folder share one slug. The folder is the real client; without
     // this the same client showed twice, once as each.
     const clientSlugs = new Set(clients.map((c) => c.slug));
-    const visiblePending = attentionOnly
+    const visiblePending = attentionOnly || unpaidOnly
       ? []
       : pendingOnboard.filter(
           (p) =>
@@ -369,7 +389,8 @@ export default function ClientIndex() {
       (c) =>
         matchesQuery(c.brandName, c.slug, q) &&
         (plans.size === 0 || plans.has(c.plan)) &&
-        (!attentionOnly || attentionBySlug.has(c.slug)),
+        (!attentionOnly || attentionBySlug.has(c.slug)) &&
+        (!unpaidOnly || Boolean(c.awaitingPayment)),
     );
 
     const intakeEntries: GridEntry[] = visibleIntakes.map((intake) => ({
@@ -401,6 +422,7 @@ export default function ClientIndex() {
     query,
     plans,
     attentionOnly,
+    unpaidOnly,
     intakes,
     pendingOnboard,
     clients,
@@ -476,12 +498,19 @@ export default function ClientIndex() {
               attentionOnly={attentionOnly}
               onToggleAttentionOnly={() => setAttentionOnly((v) => !v)}
               attentionCount={attentionItems.length}
+              unpaidOnly={unpaidOnly}
+              onToggleUnpaidOnly={() => setUnpaidOnly((v) => !v)}
+              unpaidCount={clients.filter((c) => c.awaitingPayment).length}
               showFixtures={showFixtures}
               onToggleFixtures={toggleFixtures}
               shown={entries.length}
               total={clients.length + intakes.length + pendingOnboard.length}
               hiddenTest={hiddenFixtures}
             />
+
+            {/* Site builds (approved 2026-11-27): the six trade mockups, each opening its build.
+                They stay out of the grid below, which hides `_` folders unless asked. */}
+            <SiteBuildsStrip tiles={tiles} dragging={false} overVertical={null} matchVertical={null} droppable={false} />
 
             {intakeError && (
               <p className="meta mb-3" style={{ color: 'var(--warn)' }}>
@@ -520,6 +549,8 @@ export default function ClientIndex() {
                     attention={attentionBySlug.get(c.slug)}
                     highlight={c.slug === highlightSlug}
                     readiness={readiness[c.slug]}
+                    unpaid={c.awaitingPayment ? unpaid[c.slug] ?? { status: null, updatedAt: null, since: c.awaitingPayment.since, mockup: c.awaitingPayment.mockup } : null}
+                    onRemoved={() => { load(); loadSiteBuilds(); }}
                     onSelect={() => router.push(`/c/${c.slug}`)}
                   />
                 );

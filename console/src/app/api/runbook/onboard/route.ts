@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { opsRoot, clientDir } from '@/lib/paths';
 import { lockedReason } from '@/lib/onboardingGate';
+import { loadIntake } from '@/lib/intake';
+import { provisioningRefusal } from '@/lib/mockups';
 
 // Spawn `npm run onboard -- --schema clients/{slug}/site.ts [--dry-run]` in the jdd-ops
 // root, streaming each output line as NDJSON so the UI narrates progress live. Mirrors the
@@ -70,6 +72,16 @@ export async function POST(req: Request) {
       const lockedMsg = await lockedReason(slug);
       if (lockedMsg) {
         send({ type: 'error', message: lockedMsg });
+        controller.close();
+        return;
+      }
+
+      // A trade mockup holding a lead's site build, or a client promoted before payment, never
+      // reaches provisioning (lib/mockups.ts; onboard.js refuses the same, word for word).
+      const intake = await loadIntake(resolve(clientDir(slug), 'site.ts'));
+      const notYet = provisioningRefusal(intake?.sites?.[0] ?? null);
+      if (notYet) {
+        send({ type: 'error', message: notYet });
         controller.close();
         return;
       }

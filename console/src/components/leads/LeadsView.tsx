@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowsClockwise, Browser, CircleNotch, Plus, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsClockwise, CircleNotch, Plus, X } from '@phosphor-icons/react';
 import type { DemoCall, LeadStage, QueuedLead } from '@/lib/leadTypes';
 import { useBoardOpened } from '@/lib/useBoardOpened';
 import { dropAction, inClientCards } from '@/lib/leadStages';
@@ -17,7 +17,10 @@ import WarnBanner from '@/components/shell/WarnBanner';
 import CallsTab from './CallsTab';
 import LeadBoard from './LeadBoard';
 import LeadModal, { type LeadModalTab } from './LeadModal';
-import BoardSitePreview from './BoardSitePreview';
+import SiteBuildDialog from './SiteBuildDialog';
+import { tileForLead, type SiteBuildTileView } from '@/lib/siteBuildView';
+import { chipsFor } from '@/lib/leadTrades';
+import { tradeLabel } from '@/lib/mockups';
 import LeadFiltersBar from './LeadFiltersBar';
 import LeadGrid from './LeadGrid';
 import {
@@ -25,7 +28,6 @@ import {
   type BoardView, type LeadFilters,
 } from '@/lib/leadFilters';
 import { readStoredView, storeView } from '@/lib/leadViewPref';
-import { leadSlugs } from '@/lib/leadSlug';
 
 /**
  * Live Leads (board mockup v4, Xander 2026-11-15): the funnel, and the raw call feed behind it.
@@ -38,13 +40,21 @@ import { leadSlugs } from '@/lib/leadSlug';
  * there is genuinely nothing to show.
  */
 
+/**
+ * The card's site-build chips (Leads Board v5, Mockup E): the trade mockup building its site, and
+ * Ready to promote once that lead's order is paid. From the tiles, so the chip and the strip agree.
+ */
+function siteBuildFor(lead: QueuedLead, tiles: SiteBuildTileView[]): FaceExtras['siteBuild'] {
+  const tile = tileForLead(tiles, lead.id);
+  if (!tile) return null;
+  return { trade: tile.label, readyToPromote: tile.close === 'paid' };
+}
+
 export default function LeadsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [leads, setLeads] = useState<QueuedLead[]>([]);
-  /** Each lead's preview address (/leads/live/{slug}); a name two leads share gets a suffix. */
-  const previewSlugs = useMemo(() => leadSlugs(leads), [leads]);
   const [calls, setCalls] = useState<DemoCall[]>([]);
   const [siteUrl, setSiteUrl] = useState('https://juneaudigitaldesigns.com');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -65,8 +75,10 @@ export default function LeadsView() {
   const [resumable, setResumable] = useState<string[]>([]);
   /** A card dropped on New client, waiting on the one-question dialog. */
   const [askClose, setAskClose] = useState<string | null>(null);
-  /** The board's Site preview window (2026-11-18: it left the sales tool for the board). */
-  const [previewOpen, setPreviewOpen] = useState(false);
+  /** The Site builds tiles (Leads Board v5): the six trade mockups and whose site each holds. */
+  const [tiles, setTiles] = useState<SiteBuildTileView[]>([]);
+  /** A card dropped on a Site builds tile, waiting on the ask. */
+  const [askBuild, setAskBuild] = useState<{ id: string; vertical: string } | null>(null);
   /**
    * The filters and the view (Xander, 2026-11-18, lib/leadFilters.ts). The filters live in the URL
    * query and are read from it; the view is the URL's, then this viewer's last (lib/leadViewPref.ts), then
@@ -123,6 +135,11 @@ export default function LeadsView() {
       setLeads(list);
       if (data.moved?.length) setMoved(data.moved);
       setSignedUp(data.signedUp ?? {});
+      // The Site builds strip: best-effort too; without it the strip just doesn't show.
+      fetch('/api/mockups', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d: { tiles?: SiteBuildTileView[] }) => setTiles(d.tiles ?? []))
+        .catch(() => {});
       // Closes in progress: a separate, best-effort read, so the board never waits on the agency.
       fetch('/api/sales/orders?open=1', { cache: 'no-store' })
         .then((r) => r.json())
@@ -276,6 +293,7 @@ export default function LeadsView() {
   const extrasFor = useCallback(
     (lead: QueuedLead): FaceExtras => ({
       close: closes[lead.id] ?? null,
+      siteBuild: siteBuildFor(lead, tiles),
       signedUp: Boolean(signedUp[lead.id]),
       // The top contender star (2026-11-18): saved on the lead, so it survives a reload and a move,
       // and in its trail (PATCH records it).
@@ -283,7 +301,7 @@ export default function LeadsView() {
       // The starred task on the card face opens the lead on its To do tab.
       onOpenTodo: () => showTodo(lead.id),
     }),
-    [closes, signedUp, patch, showTodo],
+    [closes, signedUp, patch, showTodo, tiles],
   );
 
   /**
@@ -336,11 +354,6 @@ export default function LeadsView() {
     </button>
   );
 
-  const sitePreviewButton = (
-    <button type="button" data-open-site-preview="" onClick={() => setPreviewOpen(true)} className="btn btn-sm">
-      <Browser size={13} /> {BOARD.sitePreview}
-    </button>
-  );
 
   const removeLead = useCallback(
     async (id: string) => {
@@ -430,7 +443,7 @@ export default function LeadsView() {
                   <span className="text-xs text-fg3">{lede}</span>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">{live.length > 0 && sitePreviewButton}{newLeadButton}</div>
+              <div className="flex shrink-0 items-center gap-2">{newLeadButton}</div>
             </header>
 
             {moved.length > 0 && (
@@ -485,6 +498,8 @@ export default function LeadsView() {
                 onOpen={showLead}
                 onPlace={patch}
                 onAskClose={setAskClose}
+                onAskBuild={(id, vertical) => setAskBuild({ id, vertical })}
+                tiles={tiles}
                 extrasFor={extrasFor}
                 lastSeenAt={lastSeenAt}
               />
@@ -517,15 +532,21 @@ export default function LeadsView() {
         </div>
       )}
 
-      {previewOpen && (
-        <BoardSitePreview
-          leads={live}
-          previewSlugs={previewSlugs}
-          onPatch={(id, p) => patch(id, p as Partial<QueuedLead> & Record<string, unknown>)}
-          onReplace={(next) => setLeads((prev) => prev.map((l) => (l.id === next.id ? next : l)))}
-          onClose={() => setPreviewOpen(false)}
-        />
-      )}
+      {askBuild && (() => {
+        const lead = leads.find((l) => l.id === askBuild.id);
+        const tile = tiles.find((t) => t.vertical === askBuild.vertical);
+        if (!lead || !tile) return null;
+        const chip = chipsFor(lead).find((t) => t.kind === 'vertical');
+        return (
+          <SiteBuildDialog
+            leadId={lead.id}
+            business={lead.businessName}
+            leadTrade={chip && chip.kind === 'vertical' ? { id: chip.id, label: tradeLabel(chip.id) } : null}
+            tile={tile}
+            onCancel={() => setAskBuild(null)}
+          />
+        );
+      })()}
 
       {openLead && (
         <LeadModal

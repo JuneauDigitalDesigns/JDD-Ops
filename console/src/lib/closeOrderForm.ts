@@ -23,6 +23,8 @@ export interface OrderFormLead {
   email: string;
   planInterest: 'website' | 'starter' | 'growth' | 'enterprise' | null;
   trade: string | null;
+  /** A site build's address (the trade mockup's site), to start the Order step from. */
+  address?: string;
 }
 
 export interface OrderFormValues {
@@ -53,7 +55,7 @@ export function orderFormValues(
     // A saved order with no DBA was saved with the field empty: keep it empty.
     dba: c ? (c.dba ?? '') : lead.businessName,
     entityType: c?.entityType ?? 'LLC',
-    address: c?.address ?? '',
+    address: c?.address ?? lead.address ?? '',
     vertical:
       order?.vertical ??
       verticals.find((v) => v.id === lead.trade || v.label.toLowerCase() === (lead.trade ?? '').toLowerCase())?.id ??

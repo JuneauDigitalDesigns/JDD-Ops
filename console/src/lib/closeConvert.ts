@@ -7,6 +7,8 @@ import { carryLeadIntoClient } from './leadCarryoverIo';
 import { resolveRepoRoot, seedClientFolder } from './export';
 import { agencyOrders } from './salesOrders';
 import { appendAudit } from './audit';
+import { findMockupHolding, mockupPaths, readSiteFile, writeSiteFile } from './mockupStore';
+import { awaitingPaymentOf } from './mockups';
 
 export interface ConvertStepResult {
   id: 'folder' | 'lead' | 'recorded';
@@ -27,13 +29,25 @@ export interface ConvertStepResult {
  *   - a lead already converted to this slug is left alone;
  *   - the agency keeps its first `convertedAt`.
  */
-export async function convertPaidOrder(order: OperatorOrder): Promise<{ ok: boolean; steps: ConvertStepResult[] }> {
+export async function convertPaidOrder(
+  order: OperatorOrder,
+  opts: { fromPromote?: boolean } = {},
+): Promise<{ ok: boolean; steps: ConvertStepResult[]; heldBy?: string }> {
   const steps: ConvertStepResult[] = [];
   if (!isOrderPaid(order.status)) {
     return { ok: false, steps: [{ id: 'folder', ok: false, detail: 'The order isn’t paid yet.' }] };
   }
   const slug = order.siteSlug;
   const name = order.client.dba || order.client.legalName;
+
+  // Site builds (2026-11-27): a lead whose site a trade mockup still holds becomes a client through
+  // that mockup's Promote step, which creates the folder from the mockup. Converting it here would
+  // seed a preset folder under the same Site ID and leave the built site behind, so the sweep
+  // leaves it alone and the board shows it as ready to promote (D10).
+  if (!opts.fromPromote) {
+    const held = await findMockupHolding(resolveRepoRoot(), order.leadId).catch(() => null);
+    if (held) return { ok: false, heldBy: held.slug, steps: [{ id: 'folder', ok: false, detail: `Ready to promote from the ${held.label} mockup.` }] };
+  }
 
   try {
     // A legacy web-only order (Starter + declined) becomes the website plan (D14); a website order
@@ -51,6 +65,9 @@ export async function convertPaidOrder(order: OperatorOrder): Promise<{ ok: bool
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === 'EXISTS') {
+      // A client promoted before payment (site builds, Promote unpaid) is complete now: its flag
+      // comes off, which lets onboard.js run and clears the client board's Awaiting payment chip.
+      await clearAwaitingPayment(slug, order.id);
       steps.push({ id: 'folder', ok: true, detail: `Site ID ${slug}` });
     } else {
       const message = e instanceof Error ? e.message : 'Could not create the client folder.';
@@ -112,6 +129,21 @@ async function linkLeadToClient(lead: QueuedLead, slug: string, email: string | 
       text: `Converted to client — ${slug}${clientRecordId ? '' : ' (no email on file, record deferred)'}`,
     },
   });
+}
+
+/** Remove `_meta.awaitingPayment` from clients/<slug>/site.ts when it is this order's. */
+async function clearAwaitingPayment(slug: string, orderId: string): Promise<void> {
+  try {
+    const file = mockupPaths(resolveRepoRoot(), slug).siteFile;
+    const read = await readSiteFile(file);
+    const flag = read ? awaitingPaymentOf(read.site) : null;
+    if (!read || !flag || flag.orderId !== orderId) return;
+    const meta = { ...(read.site._meta ?? {}) } as Record<string, unknown>;
+    delete meta.awaitingPayment;
+    writeSiteFile(file, read, { ...read.site, _meta: meta } as typeof read.site);
+  } catch (e) {
+    console.error('[closeConvert] could not clear awaitingPayment', e);
+  }
 }
 
 /** Carryover never blocks a conversion: a failure is logged and the conversion goes on. */

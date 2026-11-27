@@ -1,4 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { resolveRepoRoot } from '@/lib/export';
+import { findMockupHolding } from '@/lib/mockupStore';
 import { closeResumeStep } from '@/lib/closeSteps';
 import { getLead, leadQueueConfigured } from '@/lib/leadQueue';
 import { a2pSummary, readOrderByLead } from '@/lib/salesOrders';
@@ -23,6 +25,11 @@ export default async function CloseOnCallPage({ params }: { params: { id: string
   if (!leadQueueConfigured()) notFound();
   const lead = await getLead(params.id);
   if (!lead) notFound();
+
+  // A lead whose site a trade mockup holds closes in that mockup's Onboard step (D8, 2026-11-27),
+  // so it never has two closes or two sites. Every other lead closes here, as before.
+  const held = await findMockupHolding(resolveRepoRoot(), lead.id).catch(() => null);
+  if (held) redirect(`/c/${held.slug}/build?step=onboard`);
 
   const order = await readOrderByLead(lead.id);
   const activeOrder = order && order.status !== 'cancelled' ? order : null;

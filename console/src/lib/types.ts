@@ -131,6 +131,12 @@ export interface ClientContext {
    * since an externally-deployed site has no local `repo/` to make it look "needs-build".
    */
   externalManaged?: boolean;
+  /**
+   * A client promoted from a trade mockup before payment (site builds, 2026-11-27): the client
+   * board's Awaiting payment chip and filter, and the order to watch. Read from site.ts
+   * `_meta.awaitingPayment`; the conversion removes it when the payment clears.
+   */
+  awaitingPayment?: { orderId: string; since: string; mockup: string } | null;
 }
 
 // ── Durable runbook state (runbook/.state/progress.json) ─────────────────────

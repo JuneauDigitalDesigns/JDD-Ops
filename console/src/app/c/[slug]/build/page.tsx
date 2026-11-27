@@ -5,8 +5,16 @@ import type { SiteContent } from '@/data/site';
 import { getClientCached } from '@/lib/clients';
 import { getOnboardingGate } from '@/lib/onboardingGate';
 import { loadIntake, withPlan } from '@/lib/intake';
-import { clientDir } from '@/lib/paths';
+import { clientDir, opsRoot } from '@/lib/paths';
 import { readDraft } from '@/lib/draft';
+import { isMockupSlug, mockupOf, previewOf, tradeLabel, verticalOfMockupSlug } from '@/lib/mockups';
+import { listMockupTiles, readExportSession } from '@/lib/mockupStore';
+import { getLead, leadQueueConfigured } from '@/lib/leadQueue';
+import { a2pSummary, readOrderByLead } from '@/lib/salesOrders';
+import { loadA2pEnums } from '@/lib/a2pChain';
+import { closeResumeStep } from '@/lib/closeSteps';
+import { VERTICALS } from '@/lib/verticals';
+import type { MockupCloseData } from './BuildWizard';
 import { readStudioComposition, repoPagePath } from '@/lib/studio-readback';
 import { readCompositionManifest, manifestPath } from '@/lib/composition-manifest';
 import { loadProvisionedFields } from '@/lib/provisionedFields';
@@ -66,8 +74,14 @@ export default async function BuildPage({ params }: { params: { slug: string } }
   // manifest existed: it reads only home's page.tsx and cannot represent a second page, so
   // preferring it would keep collapsing multi-page clients to one page on every reopen.
   const repoDir = resolve(clientDir(params.slug), 'repo');
-  const manifest = readCompositionManifest(repoDir);
-  const composition = readStudioComposition(params.slug);
+  // A trade mockup's repo holds whatever was exported last: the previous lead's site, or the
+  // sample. Its read-backs count only when that export is the current lead's (lib/mockupStore.ts
+  // readExportSession); otherwise the build opens on site.ts, which holds this lead's facts.
+  const isMockup = isMockupSlug(params.slug) && Boolean(mockupOf(seed));
+  const previewSession = isMockup ? previewOf(seed)?.session ?? null : null;
+  const repoIsThisBuild = !isMockup || readExportSession(opsRoot(), params.slug) === previewSession;
+  const manifest = repoIsThisBuild ? readCompositionManifest(repoDir) : null;
+  const composition = repoIsThisBuild ? readStudioComposition(params.slug) : null;
   const draftBundle = readDraft(params.slug);
   // The repo itself, independent of whether the console ever exported it. onboard.js
   // provisions a repo the read-backs above can't parse, and that client is still live.
@@ -78,7 +92,7 @@ export default async function BuildPage({ params }: { params: { slug: string } }
 
   // When the repo was last written: the export writes the manifest, onboard.js and older exports
   // write home's page.tsx. A draft saved after this is newer work than the repo (startingBundle).
-  const written = [manifestPath(repoDir), repoPagePath(params.slug)].find((p) => existsSync(p));
+  const written = repoIsThisBuild ? [manifestPath(repoDir), repoPagePath(params.slug)].find((p) => existsSync(p)) : undefined;
   const exportedAt = written ? statSync(written).mtimeMs : null;
 
   return (
@@ -91,6 +105,49 @@ export default async function BuildPage({ params }: { params: { slug: string } }
       hasRepo={hasRepo}
       exportedContent={exportedContent}
       exportedAt={exportedAt}
+      isMockup={isMockup}
+      previewSession={previewSession}
+      mockupClose={isMockup ? await readMockupClose(params.slug, seed) : null}
     />
   );
+}
+
+/**
+ * A trade mockup holding a lead: what its Onboard and Promote steps need (Site Build and Promote,
+ * approved 2026-11-27). The Order step starts from the mockup's site, which holds what was
+ * corrected in Intake, then the lead card. Null at rest, or when the lead queue can't be read.
+ */
+async function readMockupClose(slug: string, seed: SiteContent | null): Promise<MockupCloseData | null> {
+  const holder = previewOf(seed);
+  const vertical = verticalOfMockupSlug(slug);
+  if (!holder || !vertical || !leadQueueConfigured()) return null;
+  const lead = await getLead(holder.leadId).catch(() => null);
+  if (!lead) return null;
+  const order = await readOrderByLead(lead.id).catch(() => null);
+  const activeOrder = order && order.status !== 'cancelled' ? order : null;
+  const a2p = activeOrder ? await a2pSummary(activeOrder.siteSlug).catch(() => ({ status: null })) : { status: null };
+  const resume = closeResumeStep({ order: activeOrder, a2pStatus: a2p.status });
+  const onboardStep = resume === 'order' || resume === 'terms' || resume === 'payment' ? resume : 'payment';
+  const tile = (await listMockupTiles(opsRoot())).find((t) => t.slug === slug);
+  const brand = (seed?.brand ?? {}) as { name?: string; phone?: string; email?: string; address?: string };
+  return {
+    lead: {
+      id: lead.id,
+      name: lead.name,
+      businessName: brand.name || lead.businessName,
+      phone: brand.phone || lead.phone,
+      email: brand.email || lead.email || '',
+      planInterest: lead.planInterest ?? null,
+      trade: vertical,
+      address: brand.address || '',
+    },
+    order: activeOrder,
+    formSeed: order?.status === 'cancelled' ? order : null,
+    verticals: VERTICALS.map((v) => ({ id: v.id, label: v.label })),
+    a2pEnums: await loadA2pEnums().catch(() => null),
+    onboardStep,
+    promoteStep: 'setup',
+    promoteEnabled: Boolean(activeOrder),
+    close: { slug, trade: tradeLabel(vertical), vertical, session: holder.session, liveHost: tile?.liveHost ?? null },
+  };
 }

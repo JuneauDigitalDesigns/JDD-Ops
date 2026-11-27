@@ -25,27 +25,16 @@ import { fillImagePlaceholders, placeholdersFor } from '@/data/image-placeholder
 import { establishedYear, leadFacts, leadSitePatch, reviewComplete } from '@/lib/leadFacts';
 import { LEAD_TRADE_VERTICALS, type LeadTrade, type LeadTradeVertical, type QueuedLead } from '@/lib/leadTypes';
 import { PREVIEW } from '@/lib/lead-sales-ui-copy';
+import { chipsFor } from '@/lib/leadTrades';
 import { primaryCity } from '@/lib/serviceLinks';
 import { PREVIEW_PLACEHOLDER_COPY } from '@/lib/preview-placeholder-copy';
 import { SOCIAL_PLATFORM_LABEL, type SocialPlatform } from '@/lib/leadSocialPages';
 
 export const DEFAULT_PREVIEW_VERTICAL: LeadTradeVertical = 'hvac';
 
-const TRADE_VERTICALS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
 
-/**
- * The trade chips a lead shows: its own, or, for a lead from before chips, its free-text `trade`
- * read as one chip (a template's name or id, else a typed trade). Read only: nothing is saved until
- * the operator changes a chip. The Business tab and the preview both read chips through this, so a
- * lead whose old trade says "Plumbing" shows the Plumbing chip AND previews as plumbing.
- */
-export function chipsFor(lead: Pick<QueuedLead, 'trades' | 'trade'>): LeadTrade[] {
-  if (lead.trades) return lead.trades;
-  const raw = (lead.trade ?? '').trim();
-  if (!raw) return [];
-  const v = TRADE_VERTICALS.find((c) => c.label.toLowerCase() === raw.toLowerCase() || c.id === raw.toLowerCase());
-  return [v ? { kind: 'vertical', id: v.id as LeadTradeVertical } : { kind: 'custom', label: raw }];
-}
+// The card's trade chips live in ./leadTrades (no preview imports there), re-exported here.
+export { chipsFor };
 
 /** The template a lead previews as: the first trade chip that has one, else HVAC (Q3). */
 export function previewVertical(lead: Pick<QueuedLead, 'trades' | 'trade'>): LeadTradeVertical {

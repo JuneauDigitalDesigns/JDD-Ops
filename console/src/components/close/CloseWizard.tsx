@@ -25,6 +25,7 @@ import {
 } from '@/lib/closeOrderForm';
 import { checkSiteId } from '@/lib/siteId';
 import ReadinessStrip from './ReadinessStrip';
+import { SITE_BUILD, promotedFieldWords } from '@/lib/site-build-copy';
 import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } from '@stripe/stripe-js';
 
 /**
@@ -49,6 +50,28 @@ interface LeadInfo {
   email: string;
   planInterest: 'website' | 'starter' | 'growth' | 'enterprise' | null;
   trade: string | null;
+  /** The business address to start the Order step from (a site build's mockup has one). */
+  address?: string;
+}
+
+/**
+ * A trade mockup's build wizard runs this wizard in two halves (Site Build and Promote, approved
+ * 2026-11-27): its Onboard step is Order, Terms and Payment; its Promote step is Setup (the client
+ * created from the mockup), SMS registration and Done. The client's words are unchanged, apart from
+ * the Done screen's fourth line for a promoted client (P9).
+ */
+export interface MockupClose {
+  half: 'onboard' | 'promote';
+  /** The mockup folder, e.g. `_mockup_roofing`. */
+  slug: string;
+  /** "Roofing". */
+  trade: string;
+  /** The trade the order is locked to. */
+  vertical: string;
+  /** The mockup's preview session: Promote refuses any other. */
+  session: string;
+  /** `mockuproofing.vercel.app`, for the Promote unpaid confirmation. */
+  liveHost: string | null;
 }
 
 interface Prices {
@@ -80,10 +103,13 @@ export default function CloseWizard({
   formSeed: initialFormSeed,
   verticals,
   a2pEnums,
+  mockup = null,
 }: {
   lead: LeadInfo;
   initialOrder: OperatorOrder | null;
   initialStep: CloseStep;
+  /** Set when this runs inside a trade mockup's build wizard (see MockupClose). */
+  mockup?: MockupClose | null;
   /** The lead's cancelled order, when there is no live one: the Order step starts from it. */
   formSeed: OperatorOrder | null;
   verticals: { id: string; label: string }[];
@@ -91,6 +117,8 @@ export default function CloseWizard({
 }) {
   const [order, setOrder] = useState<OperatorOrder | null>(initialOrder);
   const [step, setStep] = useState<CloseStep>(initialStep);
+  /** Promote's result (a mockup's Promote step): where Done's Open client goes, and its toast. */
+  const [promoted, setPromoted] = useState<PromotedInfo | null>(null);
   const [terms, setTerms] = useState<TermsView | null>(null);
   const [prices, setPrices] = useState<Prices | null>(null);
   const [formSeed, setFormSeed] = useState<OperatorOrder | null>(initialFormSeed);
@@ -122,6 +150,11 @@ export default function CloseWizard({
         }
         setOrder((cur) => (cur && cur.id === fresh.id && cur.updatedAt >= fresh.updatedAt ? cur : fresh));
         const next = closeResumeStep({ order: fresh, a2pStatus: null });
+        // A mockup's Onboard step ends at Payment: a paid order carries on in its Promote step.
+        if (mockup?.half === 'onboard' && STEP_ORDER.indexOf(next) > STEP_ORDER.indexOf('payment')) {
+          window.location.assign(`/c/${mockup.slug}/build?step=promote`);
+          return;
+        }
         setStep((cur) => (STEP_ORDER.indexOf(next) > STEP_ORDER.indexOf(cur) ? next : cur));
       })
       .catch(() => {});
@@ -158,10 +191,12 @@ export default function CloseWizard({
     planOfOrder(order ?? null) ??
     draftPlan ??
     planOfInterest(lead.planInterest);
-  const steps = useMemo<CloseStep[]>(
-    () => ['order', 'terms', 'payment', 'setup', ...(closeHasSmsStep(plan) ? (['sms'] as CloseStep[]) : []), 'done'],
-    [plan],
-  );
+  const steps = useMemo<CloseStep[]>(() => {
+    const all: CloseStep[] = ['order', 'terms', 'payment', 'setup', ...(closeHasSmsStep(plan) ? (['sms'] as CloseStep[]) : []), 'done'];
+    if (mockup?.half === 'onboard') return all.filter((s) => s === 'order' || s === 'terms' || s === 'payment');
+    if (mockup?.half === 'promote') return all.filter((s) => s === 'setup' || s === 'sms' || s === 'done');
+    return all;
+  }, [plan, mockup?.half]);
 
   const title = order ? order.client.dba || order.client.legalName : lead.businessName;
   const contact = order ? `${order.client.contactName} · ${order.client.phone}` : `${lead.name} · ${lead.phone}`;
@@ -170,7 +205,7 @@ export default function CloseWizard({
     <div className="relative h-full overflow-y-auto">
       <div className="mx-auto flex max-w-[980px] flex-col gap-5 px-7 py-6">
         <div className="flex flex-col gap-1">
-          <Link href="/leads/live" className="text-sm text-fg2 hover:text-fg">← Leads</Link>
+          {!mockup && <Link href="/leads/live" className="text-sm text-fg2 hover:text-fg">← Leads</Link>}
           <h1 className="font-display text-4xl font-bold leading-none text-fg">{title}</h1>
           <div className="text-fg2">{contact}</div>
         </div>
@@ -186,6 +221,7 @@ export default function CloseWizard({
             notice={orderNotice}
             prices={prices}
             verticals={verticals}
+            lockedVertical={mockup?.vertical ?? null}
             onPlanChange={setDraftPlan}
             onStale={(o, text) => {
               setOrder(o);
@@ -211,7 +247,9 @@ export default function CloseWizard({
             onRecordingRunning={() => setStep('terms')}
             onPaid={(o) => {
               setOrder(o);
-              setStep('setup');
+              // Inside a mockup's Onboard step the rest of the close is its Promote step.
+              if (mockup?.half === 'onboard') window.location.assign(`/c/${mockup.slug}/build?step=promote`);
+              else setStep('setup');
             }}
             onCancelled={() => {
               setFormSeed(order);
@@ -225,13 +263,16 @@ export default function CloseWizard({
           <SetupStep
             order={order}
             onOrder={setOrder}
+            mockup={mockup?.half === 'promote' ? mockup : null}
+            businessName={lead.businessName}
+            onPromoted={setPromoted}
             onContinue={() => setStep(closeHasSmsStep(order.plan) ? 'sms' : 'done')}
           />
         )}
         {step === 'sms' && order && (
           <SmsStep order={order} enums={a2pEnums} onContinue={() => setStep('done')} />
         )}
-        {step === 'done' && order && <DoneStep order={order} />}
+        {step === 'done' && order && <DoneStep order={order} promoted={promoted} />}
       </div>
     </div>
   );
@@ -375,12 +416,15 @@ function OrderStep({
   notice,
   prices,
   verticals,
+  lockedVertical = null,
   onPlanChange,
   onStale,
   onSaved,
 }: {
   lead: LeadInfo;
   order: OperatorOrder | null;
+  /** A trade mockup's Onboard step: the trade is the mockup's and can't be changed here. */
+  lockedVertical?: string | null;
   /** A cancelled order to start the fields from when there is no live one. */
   seed: OperatorOrder | null;
   notice: string | null;
@@ -400,7 +444,7 @@ function OrderStep({
   const [dba, setDba] = useState(init.dba);
   const [entityType, setEntityType] = useState(init.entityType);
   const [address, setAddress] = useState(init.address);
-  const [vertical, setVertical] = useState(init.vertical);
+  const [vertical, setVertical] = useState(lockedVertical ?? init.vertical);
   const [contactName, setContactName] = useState(init.contactName);
   const [contactTitle, setContactTitle] = useState(init.contactTitle);
   const [email, setEmail] = useState(init.email);
@@ -485,7 +529,7 @@ function OrderStep({
         </Field>
         <Field label="Business address"><input className="input" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, city, state ZIP" /></Field>
         <Field label="Trade">
-          <select className="input" value={vertical} onChange={(e) => setVertical(e.target.value)}>
+          <select className="input" value={lockedVertical ?? vertical} disabled={Boolean(lockedVertical)} onChange={(e) => setVertical(e.target.value)}>
             {verticals.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
           </select>
         </Field>
@@ -1737,7 +1781,100 @@ interface ConvertResult {
   steps: { id: 'folder' | 'lead' | 'recorded'; ok: boolean; detail: string }[];
 }
 
-function SetupStep({ order, onOrder, onContinue }: { order: OperatorOrder; onOrder: (o: OperatorOrder) => void; onContinue: () => void }) {
+/** What Promote made: the new client, and what its build page's toast says (P10). */
+export interface PromotedInfo {
+  slug: string;
+  trade: string;
+  changed: string[];
+}
+
+/** The new client's build page, with the toast's facts (P10) in the query. */
+export function promotedHref(p: PromotedInfo): string {
+  const q = new URLSearchParams({ promoted: p.trade });
+  const fields = promotedFieldWords(p.changed);
+  if (fields) q.set('changed', fields);
+  return `/c/${encodeURIComponent(p.slug)}/build?${q.toString()}`;
+}
+
+const shortDay = (iso: string | number | undefined) => {
+  const d = iso !== undefined && iso !== '' ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+};
+
+/**
+ * Promote unpaid (Site Build and Promote, Mockups C1 and D1): set apart under "Without waiting",
+ * and confirmed first. The client is created now from the mockup, flagged Awaiting payment, and the
+ * mockup goes back to its sample site. Operator only: the call is over by the time this is used.
+ */
+function PromoteUnpaid({ mockup, businessName }: { mockup: MockupClose; businessName: string }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function promote() {
+    setBusy(true);
+    setError(null);
+    const { ok, data } = await post<{ slug?: string; trade?: string; changed?: string[] }>('/api/build/promote', {
+      slug: mockup.slug,
+      session: mockup.session,
+      unpaid: true,
+    });
+    if (ok && data.slug) {
+      window.location.assign(promotedHref({ slug: data.slug, trade: data.trade ?? mockup.trade, changed: data.changed ?? [] }));
+      return;
+    }
+    setError(data.error ?? 'Could not promote.');
+    setBusy(false);
+  }
+  const violet = { background: '#6a4fa3', borderColor: '#6a4fa3', color: '#fff' };
+  return (
+    <div className="flex flex-col gap-2.5 rounded-[12px] border border-dashed border-[var(--rule-strong)] p-3.5" style={{ background: 'var(--surface)' }}>
+      <span className="mono text-[10.5px] uppercase tracking-[0.12em] text-fg3">{SITE_BUILD.withoutWaiting}</span>
+      <p className="text-[13px] text-fg2">{SITE_BUILD.withoutWaitingBody(mockup.trade)}</p>
+      <div>
+        <button type="button" className="btn btn-sm" style={violet} onClick={() => setConfirm(true)}>
+          {SITE_BUILD.promoteUnpaid}
+        </button>
+      </div>
+      {confirm && (
+        <div
+          className="fixed inset-0 z-[130] grid place-items-center px-4"
+          style={{ background: 'rgba(20,18,12,0.42)' }}
+          onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setConfirm(false); }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="promote-unpaid-title"
+            className="flex w-full max-w-[370px] flex-col gap-3 rounded-[14px] border border-rule p-[18px]"
+            style={{ background: 'var(--panel)', boxShadow: '0 30px 60px -20px rgba(20,18,12,0.5)' }}
+          >
+            <h2 id="promote-unpaid-title" className="font-display text-[21px] font-bold leading-[1.08] text-fg">{SITE_BUILD.confirmUnpaidTitle(businessName)}</h2>
+            <p className="text-[13px] text-fg2">{SITE_BUILD.confirmUnpaidBody(mockup.trade, mockup.liveHost ?? mockup.slug)}</p>
+            <ErrorLine text={error} />
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn btn-sm" style={{ borderColor: 'transparent' }} disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
+              <button type="button" className="btn btn-sm" style={violet} disabled={busy} onClick={promote}>
+                {SITE_BUILD.promoteUnpaid}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SetupStep({
+  order, onOrder, onContinue, mockup = null, businessName = '', onPromoted,
+}: {
+  order: OperatorOrder;
+  onOrder: (o: OperatorOrder) => void;
+  onContinue: () => void;
+  /** A trade mockup's Promote step: the client is created from the mockup (POST /api/build/promote). */
+  mockup?: MockupClose | null;
+  businessName?: string;
+  onPromoted?: (p: PromotedInfo) => void;
+}) {
   const [convert, setConvert] = useState<ConvertResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
@@ -1757,11 +1894,22 @@ function SetupStep({ order, onOrder, onContinue }: { order: OperatorOrder; onOrd
     if (!fulfilled || started.current) return;
     started.current = true;
     (async () => {
+      if (mockup) {
+        // Promote: the client from the mockup, then the close's own conversion, then the mockup reset.
+        const { data } = await post<ConvertResult & { slug?: string; trade?: string; changed?: string[] }>('/api/build/promote', {
+          slug: mockup.slug,
+          session: mockup.session,
+        });
+        if (!data.steps || !data.slug) return setError(data.error ?? 'Could not finish setting up.');
+        setConvert(data as ConvertResult);
+        onPromoted?.({ slug: data.slug, trade: data.trade ?? mockup.trade, changed: data.changed ?? [] });
+        return;
+      }
       const { data } = await post<ConvertResult>(`/api/sales/orders/${order.id}/convert`);
       if (!data.steps) return setError(data.error ?? 'Could not finish setting up.');
       setConvert(data as ConvertResult);
     })();
-  }, [fulfilled, order.id]);
+  }, [fulfilled, order.id, mockup, onPromoted]);
 
   const folder = convert?.steps.find((s) => s.id === 'folder');
   const lead = convert?.steps.find((s) => s.id === 'lead');
@@ -1791,8 +1939,15 @@ function SetupStep({ order, onOrder, onContinue }: { order: OperatorOrder; onOrd
   return (
     <Card>
       <h2 className="text-xl font-semibold text-fg">{done ? `${name} is set up` : `Setting up ${name}…`}</h2>
+      {mockup && order.status === 'awaiting-payment' && order.client.email && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="rounded-full px-2.5 text-[11.5px] font-semibold leading-[20px]" style={{ color: 'var(--ok)', background: 'var(--ok-glow)' }}>Waiting on payment</span>
+          <span className="text-[13px] text-fg2">{SITE_BUILD.linkSent(order.client.email, shortDay(order.updatedAt))}</span>
+        </div>
+      )}
       <Checklist items={items} />
       <ErrorLine text={error} />
+      {mockup && order.status === 'awaiting-payment' && <PromoteUnpaid mockup={mockup} businessName={businessName} />}
       {done && (
         <div className="flex justify-end">
           <button type="button" className="btn btn-primary" onClick={onContinue}>Continue</button>
@@ -1845,7 +2000,7 @@ function SmsStep({ order, enums, onContinue }: { order: OperatorOrder; enums: A2
 
 // ── Done ────────────────────────────────────────────────────────────────────
 
-function DoneStep({ order }: { order: OperatorOrder }) {
+function DoneStep({ order, promoted = null }: { order: OperatorOrder; promoted?: PromotedInfo | null }) {
   const [lights, setLights] = useState<ReadinessLight[] | null>(null);
   const [canResend, setCanResend] = useState(false);
   const [resent, setResent] = useState<string | null>(null);
@@ -1875,7 +2030,12 @@ function DoneStep({ order }: { order: OperatorOrder }) {
     existing
       ? { title: 'Sign in as usual', body: 'Your new site is on the portal login you already have.', done: false }
       : { title: 'Set up your portal login', body: 'Open the welcome email from Juneau Digital Designs and follow the link to choose how you sign in.', done: false, resend: true },
-    { title: 'Complete onboarding in the portal', body: 'Tell us about your brand and services and add your photos. Once it’s in, we start building your site.', done: false },
+    {
+      title: 'Complete onboarding in the portal',
+      // A promoted client's site is started, not finished (P9, approved 2026-11-27).
+      body: promoted ? SITE_BUILD.doneOnboardingPromoted : 'Tell us about your brand and services and add your photos. Once it’s in, we start building your site.',
+      done: false,
+    },
   ];
 
   return (
@@ -1906,7 +2066,7 @@ function DoneStep({ order }: { order: OperatorOrder }) {
         </ol>
       </div>
       <div className="flex justify-end">
-        <Link href={`/c/${order.siteSlug}`} className="btn btn-primary">Open client</Link>
+        <Link href={promoted ? promotedHref(promoted) : `/c/${order.siteSlug}`} className="btn btn-primary">Open client</Link>
       </div>
     </Card>
   );
