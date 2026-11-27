@@ -75,6 +75,14 @@ export interface QueuedLead {
   becameClientAt?: number;
   /** When it left the board for Client Lead Cards, 24 hours after `becameClientAt`. */
   clientCardsAt?: number;
+  /**
+   * The trade mockup building this lead's site (lib/mockups.ts), set when the lead is dropped on a
+   * Site builds tile and cleared by Clear mockup and Promote. The mockup's own `_meta.preview` is
+   * the source of truth; this copy is what the board's card chip reads without opening folders.
+   */
+  siteBuild?: { mockup: string; vertical: string; startedAt: string };
+  /** The client a mockup was promoted to: set by Promote, paid or unpaid. */
+  promotedSlug?: string;
 
   // ── Sales tool (2026-11-14) ─────────────────────────────────────────────────
   // What the operator knows about the business, for the instant preview and, on conversion, the

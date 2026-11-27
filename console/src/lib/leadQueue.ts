@@ -151,6 +151,9 @@ export interface LeadPatch {
   starred?: boolean;
   tasks?: QueuedLead['tasks'];
   todoOpenedAt?: number;
+  /** The mockup building this lead's site; null clears it (Clear mockup, Promote). */
+  siteBuild?: QueuedLead['siteBuild'] | null;
+  promotedSlug?: string;
   /** Appended to the trail. Callers describe the change; this file timestamps it. Accepts one or many. */
   activity?: { kind: string; text: string } | { kind: string; text: string }[];
 }
@@ -207,6 +210,11 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.starred !== undefined) next.starred = patch.starred;
   if (patch.tasks !== undefined) next.tasks = patch.tasks;
   if (patch.todoOpenedAt !== undefined) next.todoOpenedAt = patch.todoOpenedAt;
+  if (patch.siteBuild !== undefined) {
+    if (patch.siteBuild === null) delete next.siteBuild;
+    else next.siteBuild = patch.siteBuild;
+  }
+  if (patch.promotedSlug !== undefined) next.promotedSlug = patch.promotedSlug;
   // Only a valid number is ever written: a missing or blank value leaves the stored one as it is.
   applyGoogleNumbers(next, patch);
   applySocialPages(next, patch);

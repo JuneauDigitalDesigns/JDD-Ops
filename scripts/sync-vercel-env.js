@@ -22,6 +22,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { syncEnvToVercel } from '../lib/vercel-sync.js';
 import { loadIntake } from '../onboard.js';
+import { intakeProvisioningRefusal } from '../lib/mockup-guard.js';
 
 function fail(msg, err) {
   console.error(`sync-vercel-env: ${msg}`);
@@ -61,12 +62,27 @@ export async function readBrandName(schemaPath) {
   }
 }
 
+/** Why this site must not be synced yet (lib/mockup-guard.js), or null; null too when it can't be read. */
+export async function readProvisioningRefusal(schemaPath) {
+  if (!existsSync(schemaPath)) return null;
+  try {
+    return intakeProvisioningRefusal(await loadIntake(schemaPath));
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   const { slug, brand } = parseArgs(process.argv);
   if (!slug) fail('Missing --slug <slug>. Usage: npm run sync-env -- --slug <slug>');
 
   const clientDir = resolve('clients', slug);
   if (!existsSync(clientDir)) fail(`Client directory not found: ${clientDir}`);
+
+  // Same refusal as onboard.js (lib/mockup-guard.js): a trade mockup holding a lead's site build,
+  // or a client promoted before payment. A site.ts that can't be read is readBrandName's to report.
+  const notYet = await readProvisioningRefusal(resolve('clients', slug, 'site.ts'));
+  if (notYet) fail(`${notYet} Nothing was pushed.`);
 
   console.log(`Syncing env vars for "${slug}" → Vercel\n`);
   const brandName = brand?.trim() || (await readBrandName(resolve('clients', slug, 'site.ts')));

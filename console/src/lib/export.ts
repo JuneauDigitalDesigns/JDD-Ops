@@ -21,6 +21,7 @@ import { REVEAL_CLASS, revealsOnScroll } from '@/lib/revealPolicy';
 import { sectionSlugAttrs } from '@/lib/areaPageSections';
 import { writeRedirects } from '@/lib/redirects';
 import { isValidSlug } from './clientSlug';
+import { spliceSchemaSource } from './intakeSource';
 import type { SiteContent, SectionStyle, IntakeEnvelope, ReceptionistMode } from '@jdd/schema';
 import { SITE_TYPES_SOURCE } from '@jdd/schema';
 import { CONTENT } from '@/data/site';
@@ -865,13 +866,10 @@ export function rewriteClientSchema(repoRoot: string, slug: string, data: unknow
   if (!isValidSlug(slug)) throw new Error(`Invalid slug "${slug}".`);
   const file = resolve(repoRoot, 'clients', slug, 'site.ts');
   if (!existsSync(file)) return false;
-  const src = readFileSync(file, 'utf8');
   // Match the declaration head only — `export const CONTENT: SiteContent = ` / `export const INTAKE = `.
-  const m = /^export\s+const\s+(INTAKE|CONTENT)\s*(:\s*[A-Za-z_$][\w$]*)?\s*=\s*/m.exec(src);
-  if (!m) return false;
-  const head = src.slice(0, m.index);
-  const decl = `export const ${m[1]}${m[2] ?? ''} = `;
-  writeFileSync(file, `${head}${decl}${JSON.stringify(data, null, 2)};\n`, 'utf8');
+  const next = spliceSchemaSource(readFileSync(file, 'utf8'), data);
+  if (next === null) return false;
+  writeFileSync(file, next, 'utf8');
   return true;
 }
 

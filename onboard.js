@@ -152,6 +152,7 @@ import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
 import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
+import { intakeProvisioningRefusal } from './lib/mockup-guard.js';
 
 // Hard ceiling on a single AI call, in milliseconds.
 //
@@ -3510,6 +3511,10 @@ async function main() {
   }
 
   const intake = await loadIntake(args.schema);
+  // A trade mockup holding a lead's site build, or a client promoted before payment, never
+  // reaches provisioning, not even a dry run (lib/mockup-guard.js). Checked before anything else.
+  const notYet = intakeProvisioningRefusal(intake);
+  if (notYet) fail(0, `${notYet} Nothing was created or changed.`);
   // Operator override wins over whatever the intake carried (or didn't). Applied before
   // validation so a --receptionist value is checked against the three allowed modes exactly
   // like an intake-supplied one; a bad flag value fails validation rather than slipping through.
