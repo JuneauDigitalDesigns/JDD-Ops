@@ -61,6 +61,9 @@ import { resolveVerticalIds } from '@/lib/verticals-registry';
 import { resolveDeployTarget, readSyncState, runGit, type GitResult } from '@/lib/git-state';
 import { loadGithubToken } from '@/lib/opsSecrets';
 import { deleteDraft } from '@/lib/draft';
+import { DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
+import { isMockupSlug, mockupOf, previewOf, sessionMismatch } from '@/lib/mockups';
+import { writeExportSession } from '@/lib/mockupStore';
 import { beginStagedExport, type StagedExport } from '@/lib/stagedExport';
 import { lockedReason } from '@/lib/onboardingGate';
 import { exportDriftRefusal } from '@/lib/siteDrift';
@@ -152,6 +155,10 @@ type Body = {
    * copy, and the operator hasn't chosen to reload or keep it (Xander, 2026-11-18).
    */
   siteFingerprint?: string;
+  /** On a trade mockup holding a lead, the preview session the Studio's draft belongs to
+   *  (lib/mockups.ts). The export refuses any other, so a tab left on an earlier lead can't deploy
+   *  that lead's site to the link the current lead was sent. */
+  previewSession?: string | null;
 };
 
 export async function POST(req: Request) {
@@ -213,6 +220,10 @@ export async function POST(req: Request) {
       /** The staged copy every write below lands in (lib/stagedExport.ts). Aborted in `finally`
        *  unless committed, so no failure or early return ever leaves the repo half-written. */
       let staging: StagedExport | null = null;
+      /** On a trade mockup, the preview session this export belongs to (null at rest); undefined
+       *  for every other client. A mockup is not a client site: no Search Console, no search or
+       *  call profile, and the build page reads its export back only for this session. */
+      let mockupSession: string | null | undefined;
 
       try {
         if (!slug) throw new Error('Choose or name a client first.');
@@ -232,6 +243,8 @@ export async function POST(req: Request) {
           const current = await loadIntake(resolve(resolveRepoRoot(), 'clients', slug, 'site.ts')).catch(() => null);
           const drift = exportDriftRefusal(body.siteFingerprint, current?.sites?.[0] ?? null, slug);
           if (drift) throw new Error(drift);
+          if (sessionMismatch(current?.sites?.[0] ?? null, body.previewSession)) throw new Error(DRAFT_CONFLICT_TEXT.message);
+          mockupSession = isMockupSlug(slug) && mockupOf(current?.sites?.[0]) ? previewOf(current?.sites?.[0])?.session ?? null : undefined;
         }
         /**
          * Structural validation of the composition, SERVER-SIDE, before anything is written.
@@ -1026,19 +1039,22 @@ export async function POST(req: Request) {
         // L11/L12: a site JDD already verified in Search Console gets its search profile
         // refreshed from what just shipped, so the weekly job sees new towns, hubs and spokes.
         // Silent and best-effort: a KV problem never fails a deploy.
-        if (pushed) await refreshSearchProfileAfterExport(slug).catch(() => null);
+        const clientSite = mockupSession === undefined;
+        if (pushed && clientSite) await refreshSearchProfileAfterExport(slug).catch(() => null);
 
         // D1 (Xander, 2026-11-16): every site is verified in Search Console at go-live, so Google
         // collects its search data from day one. Started, not awaited: it waits for this build to
         // serve the token file (up to 15 minutes), adds no owner, and never fails a deploy.
-        if (pushed) void verifyAfterDeploy(slug).catch(() => null);
+        if (pushed && clientSite) void verifyAfterDeploy(slug).catch(() => null);
 
         // The missed-call reconcile's view of this site (agent, base, clone hook), kept current.
         // Same terms: best-effort, refuses a master base or hook, never fails a deploy.
-        if (pushed) await refreshCallProfileAfterExport(slug).catch(() => null);
+        if (pushed && clientSite) await refreshCallProfileAfterExport(slug).catch(() => null);
 
-        // The repo is now the source of truth; the draft is stale.
+        // The repo is now the source of truth; the draft is stale. On a mockup, record whose
+        // build the repo now holds, so the build page reads it back for this lead only.
         deleteDraft(slug);
+        if (mockupSession !== undefined) writeExportSession(resolveRepoRoot(), slug, mockupSession);
         send({
           type: 'done',
           slug,

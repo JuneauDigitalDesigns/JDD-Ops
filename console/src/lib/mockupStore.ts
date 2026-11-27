@@ -87,6 +87,27 @@ function removeFile(file: string): void {
   }
 }
 
+/**
+ * Which preview session the mockup repo's last export belongs to (`clients/<mockup>/.export-session`,
+ * written by the export on a mockup and cleared by a reset). The build page reads the repo's
+ * exported content only when it is the current session's: otherwise the Studio would open a new
+ * lead's build on the previous lead's exported site.
+ */
+export function readExportSession(repoRoot: string, slug: string): string | null {
+  const file = resolve(mockupPaths(repoRoot, slug).dir, '.export-session');
+  try {
+    return existsSync(file) ? readFileSync(file, 'utf8').trim() || null : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeExportSession(repoRoot: string, slug: string, session: string | null): void {
+  const file = resolve(mockupPaths(repoRoot, slug).dir, '.export-session');
+  if (session) writeFileSync(file, session, 'utf8');
+  else removeFile(file);
+}
+
 export interface DefaultInfo { savedAt: string; repoCommit: string | null }
 
 export function readDefaultInfo(repoRoot: string, slug: string): DefaultInfo | null {

@@ -99,6 +99,31 @@ export function provisioningRefusal(site: unknown): string | null {
 }
 
 /**
+ * Whether a save or an export from a tab belongs to the build the mockup holds now. A tab opened
+ * on an earlier lead (or on the mockup at rest) sends that session, or none; anything but the
+ * current one is refused, so it can't write over or deploy a different lead's site. Not a mockup:
+ * always fine.
+ */
+export function sessionMismatch(site: unknown, sent: unknown): boolean {
+  if (!mockupOf(site)) return false;
+  const current = previewOf(site)?.session ?? null;
+  const given = typeof sent === 'string' && sent ? sent : null;
+  return given !== current;
+}
+
+/**
+ * Whether a saved copy of the Studio's work (this browser's, or the server draft) may open on this
+ * page. On a trade mockup only a copy from the build it holds now: one from an earlier lead, or from
+ * the mockup at rest, is someone else's site. Every other client: any copy.
+ */
+export function bundleFitsBuild(input: { isMockup: boolean; previewSession: string | null }, bundle: unknown): boolean {
+  if (!bundle || typeof bundle !== 'object') return false;
+  if (!input.isMockup) return true;
+  const given = (bundle as { previewSession?: unknown }).previewSession;
+  return (typeof given === 'string' && given ? given : null) === input.previewSession;
+}
+
+/**
  * What a lead card puts into a mockup: the card's facts and scanned photos, never its colour pick
  * or reviews (Xander, 2026-11-27: "colors and reviews are changed/created in the intake/studio").
  * `leadSitePatch` is the conversion's patch; these are the paths a mockup fill leaves out.

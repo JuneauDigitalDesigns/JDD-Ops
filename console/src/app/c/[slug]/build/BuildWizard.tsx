@@ -48,6 +48,7 @@ import {
 import { useHistory, type ContentSnapshot } from '@/lib/useContentHistory';
 import type { StudioReadBack } from '@/lib/studio-readback';
 import { startingBundle, draftBaseOf, DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
+import { bundleFitsBuild } from '@/lib/mockups';
 import { draftLagsSite, draftOnRepoBaseline, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
 import SiteDriftBanner from './SiteDriftBanner';
 import { useHydrationGate } from '@/lib/hydrationGate';
@@ -108,6 +109,12 @@ type WizardBundle = {
    * before this field are judged by their `imported` content instead.
    */
   siteFingerprint?: string | null;
+  /**
+   * On a trade mockup, the preview session this draft belongs to (lib/mockups.ts): null at rest.
+   * A draft from another session is never opened, and the server refuses to save it, so one
+   * lead's work can't come back on another lead's site build.
+   */
+  previewSession?: string | null;
 };
 
 /**
@@ -185,10 +192,12 @@ export default function BuildWizard({
   seed,
   manifest,
   composition,
-  draftBundle,
+  draftBundle: serverDraft,
   hasRepo = false,
   exportedContent = null,
   exportedAt = null,
+  isMockup = false,
+  previewSession = null,
 }: {
   slug: string;
   seed: SiteContent | null;
@@ -220,6 +229,10 @@ export default function BuildWizard({
   /** Epoch ms the repo was last written (its manifest, else home's page.tsx), or null. A draft
    *  saved after this is newer work and opens instead of the repo: see startingBundle. */
   exportedAt?: number | null;
+  /** This folder is a trade mockup (lib/mockups.ts). */
+  isMockup?: boolean;
+  /** The mockup's current preview session: the lead it holds. Null at rest and on every client. */
+  previewSession?: string | null;
 }) {
   const reduce = useReducedMotion();
 
@@ -304,7 +317,7 @@ export default function BuildWizard({
    * saves. Sent with every save; the server refuses one whose draft on disk is newer, so a tab left
    * open can't save old state over newer work (lib/wizardBundle.ts staleDraftSave).
    */
-  const draftBase = useRef<number | null>(draftBaseOf(draftBundle as { savedAt?: number } | null));
+  const draftBase = useRef<number | null>(draftBaseOf(serverDraft as { savedAt?: number } | null));
   /** The server refused a save: the draft changed elsewhere. This tab stops saving until it reloads. */
   const [draftConflict, setDraftConflict] = useState(false);
   const conflictRef = useRef(false);
@@ -489,6 +502,7 @@ export default function BuildWizard({
     const bundle: WizardBundle = {
       vertical, imported, generated, edits, selections, skins, order,
       intakeStage, brief, copyModel, siteComposition, reviewDraft, siteFingerprint: siteFp,
+      ...(isMockup ? { previewSession } : {}),
       savedAt: Date.now(),
     };
     try {
@@ -854,7 +868,12 @@ export default function BuildWizard({
    * storage until the render that shows what it applied.
    */
   useEffect(() => {
-    const saved = readBundle(slug);
+    // On a trade mockup, only a copy from the lead it holds now may open: a browser copy or a
+    // server draft from an earlier lead (or from the mockup at rest) is someone else's site.
+    const fits = (b: unknown) => bundleFitsBuild({ isMockup, previewSession }, b);
+    const savedCopy = readBundle(slug);
+    const saved = fits(savedCopy) ? savedCopy : null;
+    const draftBundle = fits(serverDraft) ? serverDraft : null;
     // A draft saved after the repo was last written opens as saved; only older work loses to the
     // repo (startingBundle). Before 2026-11-12 the repo won on every reload, which threw away the
     // intake's typed facts and the copy run for every onboarded client.
@@ -1095,6 +1114,7 @@ export default function BuildWizard({
                 <PageStudio
                   stepNav={stepNav}
                   siteFingerprint={siteFp}
+                  previewSession={isMockup ? previewSession : null}
                   composition={siteComposition}
                   effective={effective}
                   categories={categories}

@@ -5,8 +5,10 @@ import type { SiteContent } from '@/data/site';
 import { getClientCached } from '@/lib/clients';
 import { getOnboardingGate } from '@/lib/onboardingGate';
 import { loadIntake, withPlan } from '@/lib/intake';
-import { clientDir } from '@/lib/paths';
+import { clientDir, opsRoot } from '@/lib/paths';
 import { readDraft } from '@/lib/draft';
+import { isMockupSlug, mockupOf, previewOf } from '@/lib/mockups';
+import { readExportSession } from '@/lib/mockupStore';
 import { readStudioComposition, repoPagePath } from '@/lib/studio-readback';
 import { readCompositionManifest, manifestPath } from '@/lib/composition-manifest';
 import { loadProvisionedFields } from '@/lib/provisionedFields';
@@ -66,8 +68,14 @@ export default async function BuildPage({ params }: { params: { slug: string } }
   // manifest existed: it reads only home's page.tsx and cannot represent a second page, so
   // preferring it would keep collapsing multi-page clients to one page on every reopen.
   const repoDir = resolve(clientDir(params.slug), 'repo');
-  const manifest = readCompositionManifest(repoDir);
-  const composition = readStudioComposition(params.slug);
+  // A trade mockup's repo holds whatever was exported last: the previous lead's site, or the
+  // sample. Its read-backs count only when that export is the current lead's (lib/mockupStore.ts
+  // readExportSession); otherwise the build opens on site.ts, which holds this lead's facts.
+  const isMockup = isMockupSlug(params.slug) && Boolean(mockupOf(seed));
+  const previewSession = isMockup ? previewOf(seed)?.session ?? null : null;
+  const repoIsThisBuild = !isMockup || readExportSession(opsRoot(), params.slug) === previewSession;
+  const manifest = repoIsThisBuild ? readCompositionManifest(repoDir) : null;
+  const composition = repoIsThisBuild ? readStudioComposition(params.slug) : null;
   const draftBundle = readDraft(params.slug);
   // The repo itself, independent of whether the console ever exported it. onboard.js
   // provisions a repo the read-backs above can't parse, and that client is still live.
@@ -78,7 +86,7 @@ export default async function BuildPage({ params }: { params: { slug: string } }
 
   // When the repo was last written: the export writes the manifest, onboard.js and older exports
   // write home's page.tsx. A draft saved after this is newer work than the repo (startingBundle).
-  const written = [manifestPath(repoDir), repoPagePath(params.slug)].find((p) => existsSync(p));
+  const written = repoIsThisBuild ? [manifestPath(repoDir), repoPagePath(params.slug)].find((p) => existsSync(p)) : undefined;
   const exportedAt = written ? statSync(written).mtimeMs : null;
 
   return (
@@ -91,6 +99,8 @@ export default async function BuildPage({ params }: { params: { slug: string } }
       hasRepo={hasRepo}
       exportedContent={exportedContent}
       exportedAt={exportedAt}
+      isMockup={isMockup}
+      previewSession={previewSession}
     />
   );
 }

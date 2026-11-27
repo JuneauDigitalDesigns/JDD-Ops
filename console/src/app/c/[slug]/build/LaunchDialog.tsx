@@ -27,13 +27,15 @@ type Status =
   | { kind: 'error'; message: string; detail?: string; next?: string; steps: string[] };
 
 export default function LaunchDialog({
-  categories, selections, skins, order, composition, vertical, effective, lockedSlug, onClose, onDeploy, onExported, hasRepo = false, briefFacts = '', servicePicks, siteFingerprint,
+  categories, selections, skins, order, composition, vertical, effective, lockedSlug, onClose, onDeploy, onExported, hasRepo = false, briefFacts = '', servicePicks, siteFingerprint, previewSession,
 }: {
   /** The facts the copy brief gave the copywriter (copy-brief/brief-facts.ts): shown in the SEO
    *  check and posted with the export, so both score against the same text. */
   briefFacts?: string;
   /** The site.ts this draft last agreed with (lib/siteDrift.ts); the export refuses any other. */
   siteFingerprint?: string | null;
+  /** On a trade mockup holding a lead, its preview session (lib/mockups.ts); the export refuses any other. */
+  previewSession?: string | null;
   /** The service names and tags the intake picked (copyRisks.ts), posted and checked the same way. */
   servicePicks?: ServicePicks;
   categories: CategoryEntry[];
@@ -133,6 +135,7 @@ export default function LaunchDialog({
           briefFacts,
           servicePicks,
           siteFingerprint,
+          previewSession,
         }),
       });
     } catch {
