@@ -4,7 +4,9 @@ import { zOperatorOrder } from '@jdd/schema';
 import { agencyOrders } from '@/lib/salesOrders';
 import { canResumeClose, closeChipFor, type CloseChip } from '@/lib/closeSteps';
 import { appendAudit } from '@/lib/audit';
-import { saveRefusal, saveRefusalText, type OrderSaveBody } from '@/lib/closeOrderForm';
+import { saveRefusal, saveRefusalText, type OrderSaveBody, type SaveRefusal } from '@/lib/closeOrderForm';
+import { sampleFieldForLead } from '@/lib/mockupSamples';
+import { opsRoot } from '@/lib/paths';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +21,9 @@ export const dynamic = 'force-dynamic';
  * `saveRefusal`): the form must have been loaded from the draft as stored now (`basedOn`), and
  * no stored value may be replaced by a blank. The stored order is read from the agency, the
  * record's owner, before anything is sent; if it can't be read, nothing is sent.
+ *
+ * And when the lead is held by a trade mockup, a save is refused while any business field still
+ * holds the mockup's sample business (lib/mockupSamples.ts): it would reach the terms and Stripe.
  */
 export async function POST(req: Request) {
   if (!isLoopback(req)) return NextResponse.json({ error: 'Available on localhost only.' }, { status: 403 });
@@ -37,13 +42,15 @@ export async function POST(req: Request) {
   const parsed = current.body.order ? zOperatorOrder.safeParse(current.body.order) : null;
   if (parsed && !parsed.success) return NextResponse.json({ error: "The saved order couldn't be read." }, { status: 502 });
   const stored = parsed?.data ?? null;
-  const refusal = saveRefusal(stored, order, typeof basedOn === 'string' ? basedOn : null);
+  const sample = await sampleFieldForLead(opsRoot(), leadId, order.client);
+  const refusal: SaveRefusal | null =
+    saveRefusal(stored, order, typeof basedOn === 'string' ? basedOn : null) ?? (sample ? { kind: 'sample', field: sample } : null);
   if (refusal) {
     appendAudit({
       slug,
       action: 'close.order',
       ok: false,
-      summary: `Order save refused: ${refusal.kind === 'stale' ? 'form older than the saved order' : `blank ${refusal.field}`}`,
+      summary: `Order save refused: ${refusal.kind === 'stale' ? 'form older than the saved order' : `${refusal.kind === 'sample' ? 'mockup sample in' : 'blank'} ${refusal.field}`}`,
       detail: { step: 'order', plan: String(order.plan ?? '') },
     });
     return NextResponse.json({ error: saveRefusalText(refusal), code: refusal.kind, order: stored }, { status: 409 });

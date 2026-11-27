@@ -9,6 +9,7 @@ import { clientDir, opsRoot } from '@/lib/paths';
 import { readDraft } from '@/lib/draft';
 import { isMockupSlug, mockupOf, previewOf, tradeLabel, verticalOfMockupSlug } from '@/lib/mockups';
 import { listMockupTiles, readExportSession } from '@/lib/mockupStore';
+import { readMockupSamples, realOrBlank } from '@/lib/mockupSamples';
 import { getLead, leadQueueConfigured } from '@/lib/leadQueue';
 import { a2pSummary, readOrderByLead } from '@/lib/salesOrders';
 import { loadA2pEnums } from '@/lib/a2pChain';
@@ -115,7 +116,9 @@ export default async function BuildPage({ params }: { params: { slug: string } }
 /**
  * A trade mockup holding a lead: what its Onboard and Promote steps need (Site Build and Promote,
  * approved 2026-11-27). The Order step starts from the mockup's site, which holds what was
- * corrected in Intake, then the lead card. Null at rest, or when the lead queue can't be read.
+ * corrected in Intake, then the lead card. Never from the mockup's sample business: a value still
+ * equal to the sample is left for the operator (lib/mockupSamples.ts). Null at rest, or when the
+ * lead queue can't be read.
  */
 async function readMockupClose(slug: string, seed: SiteContent | null): Promise<MockupCloseData | null> {
   const holder = previewOf(seed);
@@ -130,16 +133,18 @@ async function readMockupClose(slug: string, seed: SiteContent | null): Promise<
   const onboardStep = resume === 'order' || resume === 'terms' || resume === 'payment' ? resume : 'payment';
   const tile = (await listMockupTiles(opsRoot())).find((t) => t.slug === slug);
   const brand = (seed?.brand ?? {}) as { name?: string; phone?: string; email?: string; address?: string };
+  const samples = await readMockupSamples(opsRoot(), slug);
+  const real = (v: unknown) => realOrBlank(v, samples);
   return {
     lead: {
       id: lead.id,
       name: lead.name,
-      businessName: brand.name || lead.businessName,
-      phone: brand.phone || lead.phone,
-      email: brand.email || lead.email || '',
+      businessName: real(brand.name) || real(lead.businessName),
+      phone: real(brand.phone) || real(lead.phone),
+      email: real(brand.email) || real(lead.email),
       planInterest: lead.planInterest ?? null,
       trade: vertical,
-      address: brand.address || '',
+      address: real(brand.address),
     },
     order: activeOrder,
     formSeed: order?.status === 'cancelled' ? order : null,
