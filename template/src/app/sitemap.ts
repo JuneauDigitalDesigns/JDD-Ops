@@ -1,6 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { CONTENT } from '@/data/site';
 import { PAGE_SEO } from '@/data/seo-pages';
+import * as SEO_DATA from '@/data/seo-pages';
+
+/** A trade mockup holding a lead's site build lists no pages (written at export, read by name). */
+const NOINDEX = (SEO_DATA as Record<string, unknown>).NOINDEX === true;
 
 // Next 14 file convention: serves /sitemap.xml.
 //
@@ -16,6 +20,7 @@ import { PAGE_SEO } from '@/data/seo-pages';
 // export and onboard run, 2026-11-16). It is not part of the page composition, so it is added here,
 // on the same origin as home.
 export default function sitemap(): MetadataRoute.Sitemap {
+  if (NOINDEX) return [];
   const lastModified = new Date(CONTENT._meta?.generated_at || Date.now());
   const urls = Object.values(PAGE_SEO).map((p) => p.canonical).filter((u) => /^https?:\/\//i.test(u));
   if (urls.length) {

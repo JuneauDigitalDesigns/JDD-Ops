@@ -722,10 +722,10 @@ export function writeSiteContent(repoRoot: string, slug: string, content: SiteCo
  * home-only sitemap for good. The readers (lib/pageMetadata.ts, lib/PageJsonLd.tsx,
  * lib/structuredData.ts) arrive with the src/lib refresh.
  */
-export function writePageSeo(repoRoot: string, slug: string, pages: Record<string, PageSeo>, business: Record<string, unknown> | null): void {
+export function writePageSeo(repoRoot: string, slug: string, pages: Record<string, PageSeo>, business: Record<string, unknown> | null, noindex = false): void {
   const repoDir = repoDirFor(repoRoot, slug);
   mkdirSync(resolve(repoDir, 'src', 'data'), { recursive: true });
-  writeFileSync(resolve(repoDir, 'src', 'data', 'seo-pages.ts'), seoPagesSource(pages, business), 'utf8');
+  writeFileSync(resolve(repoDir, 'src', 'data', 'seo-pages.ts'), seoPagesSource(pages, business, { noindex }), 'utf8');
   mkdirSync(resolve(repoDir, 'src', 'app'), { recursive: true });
   copyFileSync(resolve(repoRoot, 'template', 'src', 'app', 'sitemap.ts'), resolve(repoDir, 'src', 'app', 'sitemap.ts'));
 }

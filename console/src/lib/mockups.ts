@@ -71,6 +71,16 @@ export function previewOf(site: unknown): PreviewMark | null {
   return p && typeof p.leadId === 'string' && p.leadId ? p : null;
 }
 
+/**
+ * Whether this site's export is noindexed: a trade mockup HOLDING a lead's site build (2026-11-27,
+ * PR #239's "After merge" step 2). Its live link then shows a real prospect's business before that
+ * business is a client. A mockup at rest is the sample business and stays indexable, as #239 keeps
+ * it. A real client is never a mockup slug, so it is never noindexed, whatever its `_meta` says.
+ */
+export function noindexWhileHeld(slug: string, site: unknown): boolean {
+  return isMockupSlug(slug) && mockupOf(site) !== null && previewOf(site) !== null;
+}
+
 export function awaitingPaymentOf(site: unknown): AwaitingPaymentMark | null {
   return objectAt<AwaitingPaymentMark>(metaOf(site), 'awaitingPayment');
 }
