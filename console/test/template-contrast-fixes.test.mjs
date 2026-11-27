@@ -9,7 +9,8 @@
 //      eyebrow and body text measured 2.4 to 3.2:1. Since the visual upgrade (Xander, 2026-11-21:
 //      "flat Plumbing blue") the band is the plain accent with no glow, so its text is built from
 //      --accent-fg, which the palette keeps readable on any accent.
-//   4. Lawn hero: the selected frequency's "Mar to Oct" (3.7 to 4.0:1) and the "Plan:" chip (4.3:1).
+//   4. Lawn hero: the "Plan:" chip (4.3:1). The selected frequency's subtitle ("Mar to Oct", 3.7 to
+//      4.0:1) was fixed here too, then removed on 2026-11-27 (template-fixes-1127.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -55,14 +56,11 @@ test('3. Plumbing final CTA band: flat accent, every line on it legible for ever
   }
 });
 
-test('4. Lawn hero: the selected frequency subtitle and the Plan chip clear AA for every lawn preset', () => {
+test('4. Lawn hero: the Plan chip clears AA for every lawn preset', () => {
   const s = src('hero/LawnHero.tsx');
-  assert.match(s, /'color-mix\(in srgb, var\(--ink-panel-2\) 82%, var\(--on-ink\)\)'/);
   assert.match(s, /background: 'color-mix\(in srgb, var\(--accent\) 6%, var\(--bg\)\)'/);
   for (const p of presetsForTemplate('lawn-care')) {
     const v = varsFor(p.palette);
-    const sub = cssMix(v['--ink-panel-2'], 82, v['--on-ink']);
-    assert.ok(contrast(sub, v['--on-ink']) >= AA, `${p.id} Mar to Oct ${contrast(sub, v['--on-ink']).toFixed(2)}`);
     const chip = cssMix(p.palette.accent, 6, p.palette.bg);
     assert.ok(contrast(v['--accent-text'], chip) >= AA, `${p.id} Plan chip ${contrast(v['--accent-text'], chip).toFixed(2)}`);
   }

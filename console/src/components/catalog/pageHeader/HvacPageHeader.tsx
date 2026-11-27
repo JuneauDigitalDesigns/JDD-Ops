@@ -7,6 +7,8 @@
 // to its edge, faded into the navy. On a phone the photo is a strip under the title. Copy is per-route:
 // SiteContent.subpages[route].header, passed as `data` by wirePages. Studio sets editPrefix so the
 // fields stay inline-editable. Every colour is a palette token.
+// Desktop size (Xander, 2026-11-27): a long title broke over five or six lines at 1440, so the
+// title tops out at 72px in a 58% column beside a 42% photo. Phones are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -39,14 +41,14 @@ export default function HvacPageHeader({
   return (
     <section id="page-header" className="relative isolate overflow-hidden bg-inkPanel text-onInk">
       <div className="relative mx-auto max-w-[1120px] px-5 py-14 sm:px-6 lg:py-[104px]">
-        <div className={photo ? 'lg:max-w-[50%] lg:pr-10' : ''}>
+        <div className={photo ? 'lg:max-w-[58%] lg:pr-10' : ''}>
           {data.eyebrow ? (
             <p className="mb-5 flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-onInkSoft">
               <span className="accent-bar !h-[3px] !w-[34px]" aria-hidden="true" />
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="max-w-[18ch] font-heading text-[clamp(48px,7vw,104px)] font-semibold leading-[0.98] tracking-[-0.01em] text-onInk [text-wrap:balance]">
+          <h1 className="max-w-[18ch] font-heading text-[clamp(48px,5vw,72px)] font-semibold leading-[0.98] tracking-[-0.01em] text-onInk [text-wrap:balance]">
             {field('title', data.title)}
           </h1>
           {data.sub ? (
@@ -66,8 +68,8 @@ export default function HvacPageHeader({
         </div>
       </div>
       {photo && (
-        <div className="relative isolate h-[240px] overflow-hidden sm:h-[300px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[46%]">
-          <CoverImage url={photo.url} alt={photo.alt} sizes="(min-width: 1024px) 46vw, 100vw" priority />
+        <div className="relative isolate h-[240px] overflow-hidden sm:h-[300px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[42%]">
+          <CoverImage url={photo.url} alt={photo.alt} sizes="(min-width: 1024px) 42vw, 100vw" priority />
           <div className="absolute inset-0 bg-[color:var(--accent-2)] opacity-45 mix-blend-color" aria-hidden="true" />
           <div
             className="absolute inset-0 hidden lg:block"

@@ -36,8 +36,9 @@ const objLit = /FREQUENCY_MESSAGES: Record<string, string> = (\{[\s\S]*?\n\});/.
 const FREQUENCY_MESSAGES = eval(`(${objLit})`);
 
 test('known frequency keys map to their exact prefill text', () => {
-  assert.equal(FREQUENCY_MESSAGES.weekly, 'Weekly mowing, quarter-acre');
-  assert.equal(FREQUENCY_MESSAGES.biweekly, 'Bi-weekly mowing, quarter-acre');
+  // No lot size since 2026-11-27: it was a guess about the visitor's yard.
+  assert.equal(FREQUENCY_MESSAGES.weekly, 'Weekly mowing');
+  assert.equal(FREQUENCY_MESSAGES.biweekly, 'Bi-weekly mowing');
   assert.equal(FREQUENCY_MESSAGES.onetime, 'One-time cleanup');
 });
 
@@ -53,9 +54,9 @@ test('an unmapped or missing key yields undefined, never the raw param echoed', 
 
 test('LeadForm.initialMessage seeds the textarea and the field stays editable', () => {
   const seeded = renderToStaticMarkup(
-    createElement(LeadForm, { withMessage: true, initialMessage: 'Weekly mowing, quarter-acre', submitLabel: 'Go' }),
+    createElement(LeadForm, { withMessage: true, initialMessage: 'Weekly mowing', submitLabel: 'Go' }),
   );
-  assert.ok(seeded.includes('Weekly mowing, quarter-acre'), 'seeded value missing from rendered textarea');
+  assert.ok(seeded.includes('Weekly mowing'), 'seeded value missing from rendered textarea');
   assert.ok(!seeded.includes('readonly'), 'textarea must stay editable, not readOnly');
   assert.ok(seeded.includes('<textarea'), 'withMessage must render a textarea');
 });

@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // PlumbingHero — "a plumbing emergency is a dispatch problem" hero, premium pass (2026-11-09,
 // approved mockup). Still a SPLIT PANEL, not a photo with a scrim: the deep-navy left holds the
-// live-dispatch pill, the headline (emphasis in the editable accent2 light blue), the sub and the
+// headline (emphasis in the editable accent2 light blue), the sub and the
 // reducer pills; the right column is the photo under a navy colour wash with the seam gradient,
 // and the INTAKE CARD sits on it, beside the copy. On a phone the card follows the copy, with the
 // photo behind it fading in from the panel above.
@@ -14,12 +14,13 @@
 // The original mockup's live-dispatch pill read "3 trucks out now · next slot today 2:40pm" — a
 // specific fleet count and a specific time. Shipped verbatim that becomes a fabricated operational
 // claim on every client's site regardless of their actual fleet size (PLAN D4: never invent a fact
-// about the business). This renders the same urgency texture with no invented number instead.
+// about the business). Its replacement, a fixed "Taking calls now" badge with a live dot, made the
+// same kind of claim on every site, so it went too (Xander, 2026-11-27): the hero opens on the headline.
 //
 // LCP: the H1 and sub never animate; the reducer pills take the pure-CSS hero-rise. The form
 // card does not fade in: a form should be usable the moment it is seen.
-// Colours: every one is a palette token (ink-panel-2, on-ink, accent, accent-2), plus the fixed
-// --live semantic for the green dot. Shadow alphas are mixes of ink-panel. Fixed design, no skin.
+// Colours: every one is a palette token (ink-panel-2, on-ink, accent, accent-2). Shadow alphas are
+// mixes of ink-panel. Fixed design, no skin.
 //
 // Visual upgrade (Xander, 2026-11-21, canvas "Plumbing template visual upgrade"): the headline and
 // sub set larger, the reducer pills outlined. The form, its fields and its words are unchanged.
@@ -72,22 +73,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
     <header className="grid grid-cols-1 bg-inkPanel2 text-onInk lg:min-h-[640px] lg:grid-cols-[1.02fr_0.98fr]">
       <div className="flex items-center px-5 pb-10 pt-14 sm:px-6 lg:py-[88px] lg:pl-0 lg:pr-14">
         <div className="w-full max-w-[560px] lg:ml-auto lg:pl-6">
-          <span
-            className="inline-flex items-center gap-[9px] rounded-full border px-[15px] py-[7px] text-[13px] font-bold leading-[1.2] text-onInkSoft"
-            style={{
-              borderColor: 'color-mix(in srgb, var(--on-ink) 22%, transparent)',
-              background: 'color-mix(in srgb, var(--on-ink) 12%, transparent)',
-            }}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--live)]"
-              style={{ boxShadow: '0 0 0 4px color-mix(in srgb, var(--live) 22%, transparent)' }}
-              aria-hidden="true"
-            />
-            Taking calls now
-          </span>
-
-          <h1 className="mt-6 text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
+          <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </h1>
 
