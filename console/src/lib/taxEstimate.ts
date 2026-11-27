@@ -119,7 +119,12 @@ export function estimateTax(inputs: TaxInputs, s: FinanceSettings): TaxEstimate 
   const incomeTaxCents = applyBrackets(taxableIncomeCents, s.brackets);
   const stateTaxCents = r(taxableIncomeCents * s.stateIncomeTaxRate);
 
-  const setAsideCents = seTaxCents + incomeTaxCents + stateTaxCents;
+  const calculatedCents = seTaxCents + incomeTaxCents + stateTaxCents;
+
+  // The method and the cushion change what is held back, never the calculation itself, so the
+  // breakdown above stays visible whichever method the owner prefers.
+  const base = s.setAsideMethod === 'flat' ? r(netCents * (s.flatRate ?? 0)) : calculatedCents;
+  const setAsideCents = r(base * (1 + Math.max(0, s.cushionRate ?? 0)));
 
   return {
     grossCents,
@@ -135,6 +140,7 @@ export function estimateTax(inputs: TaxInputs, s: FinanceSettings): TaxEstimate 
     taxableIncomeCents,
     incomeTaxCents,
     stateTaxCents,
+    calculatedCents,
     setAsideCents,
     setAsidePctOfNet: netCents > 0 ? setAsideCents / netCents : 0,
     setAsidePctOfGross: grossCents > 0 ? setAsideCents / grossCents : 0,

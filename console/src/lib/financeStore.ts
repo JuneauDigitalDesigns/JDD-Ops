@@ -1,5 +1,6 @@
 import 'server-only';
 import { Redis } from '@upstash/redis';
+import { loadKvCredentials } from './opsSecrets';
 import type { LedgerEntry, LedgerKind } from './financeTypes';
 
 /**
@@ -24,20 +25,20 @@ let _redis: Redis | null = null;
 
 /** True when KV creds are present; lets routes degrade gracefully instead of throwing. */
 export function financeStoreConfigured(): boolean {
-  return Boolean(
-    (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL) &&
-      (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN),
-  );
+  // The KV pair lives in jdd-ops/.env (opsSecrets.ts). Loading it here means /finances works
+  // on a freshly started console, not only after some other route happened to load it first.
+  return loadKvCredentials();
 }
 
 function getRedis(): Redis {
   if (!_redis) {
+    loadKvCredentials();
     const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
     const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
     if (!url || !token) {
       throw new Error(
-        'Finance store not configured — set KV_REST_API_URL and KV_REST_API_TOKEN in ' +
-          'console/.env.local (the same pair the lead and intake queues use).',
+        'Finance store not configured: KV_REST_API_URL and KV_REST_API_TOKEN are read from ' +
+          'jdd-ops/.env (the same pair the lead and intake queues use).',
       );
     }
     _redis = new Redis({ url, token });

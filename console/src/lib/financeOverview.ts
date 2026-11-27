@@ -2,17 +2,16 @@ import 'server-only';
 import { getIncomeSnapshot } from './stripeIncome';
 import { getFinanceSettings, financeSettingsConfigured } from './financeSettings';
 import { financeStoreConfigured, listEntries } from './financeStore';
-import { estimateTax, reserveStatus, type ReserveState } from './taxEstimate';
+import { reserveStatus, type ReserveState } from './taxEstimate';
+import { deriveFinanceYear } from './financeDerive';
 import { TY2026_SETTINGS, type LedgerEntry } from './financeTypes';
 
 /**
  * The /finances headline figures, assembled for the briefing's Money panel.
  *
  * This exists so the briefing shows the SAME numbers /finances leads with, rather than a
- * second, hand-rolled derivation free to drift from it. The month/YTD/reserve math mirrors
- * `FinancesView`'s `monthEstimate` / `ytdEstimate` / `reserveStatus` derivations exactly —
- * same inputs (Stripe income + the KV ledgers + settings), same pure functions from
- * `taxEstimate`.
+ * second, hand-rolled derivation free to drift from it. Both call `deriveFinanceYear`
+ * (financeDerive.ts) with the same inputs: Stripe income, the KV ledgers and settings.
  *
  * Every source degrades independently, the same posture as `finances/page.tsx`: a Stripe
  * outage or an unconfigured KV must never break the console's front door. When nothing is
@@ -60,42 +59,35 @@ export async function getFinanceOverview(): Promise<FinanceOverview> {
   const income = await getIncomeSnapshot(taxYear).catch(() => null);
 
   const storeOk = financeStoreConfigured();
-  const [expenses, reserve] = storeOk
+  const [expenses, reserve, taxPayments] = storeOk
     ? await Promise.all([
         listEntries('expense').catch(() => [] as LedgerEntry[]),
         listEntries('reserve').catch(() => [] as LedgerEntry[]),
+        listEntries('taxPayment').catch(() => [] as LedgerEntry[]),
       ])
-    : [[] as LedgerEntry[], [] as LedgerEntry[]];
+    : [[] as LedgerEntry[], [] as LedgerEntry[], [] as LedgerEntry[]];
 
   if (!income && !storeOk) return empty;
 
-  const months = income?.months ?? [];
-  const monthFeesCents = months.find((m) => m.month === month)?.feesCents ?? 0;
-  const monthGrossCents = months.find((m) => m.month === month)?.grossCents ?? 0;
-  const monthExpensesCents = expenses
-    .filter((e) => e.date.startsWith(month))
-    .reduce((s, e) => s + e.amountCents, 0);
-
-  const monthEstimate = estimateTax(
-    { grossCents: monthGrossCents, expensesCents: monthExpensesCents, stripeFeesCents: monthFeesCents },
+  // The same derivation /finances renders (financeDerive.ts), so the two never disagree.
+  const year = deriveFinanceYear({
+    taxYear,
+    thisMonth: month,
+    income: income?.months ?? [],
+    expenses,
+    taxPayments,
     settings,
-  );
+    today: new Date().toISOString().slice(0, 10),
+  });
 
-  const ytdGrossCents = months.reduce((s, m) => s + m.grossCents, 0);
-  const ytdFeesCents = months.reduce((s, m) => s + m.feesCents, 0);
-  const ytdEstimate = estimateTax(
-    { grossCents: ytdGrossCents, expensesCents: sumAmounts(expenses), stripeFeesCents: ytdFeesCents },
-    settings,
-  );
-
-  const status = reserveStatus(sumAmounts(reserve), ytdEstimate.setAsideCents);
+  const status = reserveStatus(sumAmounts(reserve), year.owedYtdCents);
 
   return {
     configured: true,
     month,
-    netThisMonthCents: monthEstimate.netCents,
-    setAsideThisMonthCents: monthEstimate.setAsideCents,
-    netYtdCents: ytdEstimate.netCents,
+    netThisMonthCents: year.month.netCents,
+    setAsideThisMonthCents: year.month.setAsideCents,
+    netYtdCents: year.ytd.netCents,
     reserve: { reservedCents: status.reservedCents, owedCents: status.owedCents, state: status.state },
   };
 }

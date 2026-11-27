@@ -20,8 +20,7 @@ import type { LedgerEntry, LedgerKind } from './financeTypes';
  */
 
 const KV_HINT =
-  'Finances storage not configured — set KV_REST_API_URL and KV_REST_API_TOKEN in ' +
-  'console/.env.local (the same pair the lead queue uses).';
+  'Finances storage not configured: KV_REST_API_URL and KV_REST_API_TOKEN were not found in jdd-ops/.env (the same pair the lead queue uses).';
 
 export function ledgerHandlers(kind: LedgerKind) {
   /** Only expenses carry a category; a draw or reserve transfer has nothing to categorise. */

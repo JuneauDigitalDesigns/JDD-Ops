@@ -5,7 +5,13 @@ import {
   resetFinanceSettings,
   saveFinanceSettings,
 } from '@/lib/financeSettings';
-import { TY2026_SETTINGS, type FinanceSettings, type TaxBracket } from '@/lib/financeTypes';
+import {
+  SCHEDULE_C_LINES,
+  TY2026_SETTINGS,
+  type CategoryMeta,
+  type FinanceSettings,
+  type TaxBracket,
+} from '@/lib/financeTypes';
 import { guardLocal } from '@/lib/financeGuard';
 import { loadStripeKey } from '@/lib/opsSecrets';
 
@@ -13,8 +19,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const KV_HINT =
-  'Finances storage not configured — set KV_REST_API_URL and KV_REST_API_TOKEN in ' +
-  'console/.env.local (the same pair the lead queue uses).';
+  'Finances storage not configured: KV_REST_API_URL and KV_REST_API_TOKEN were not found in jdd-ops/.env (the same pair the lead queue uses).';
 
 /**
  * GET — current settings, plus which Stripe key is in play.
@@ -163,6 +168,56 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Keep at least one category.' }, { status: 400 });
     }
     patch.categories = body.categories as string[];
+  }
+
+  if (body.setAsideMethod !== undefined) {
+    if (body.setAsideMethod !== 'brackets' && body.setAsideMethod !== 'flat') {
+      return NextResponse.json({ error: "setAsideMethod must be 'brackets' or 'flat'." }, { status: 400 });
+    }
+    patch.setAsideMethod = body.setAsideMethod;
+  }
+  for (const f of ['flatRate', 'cushionRate'] as const) {
+    if (body[f] === undefined) continue;
+    if (!validRate(body[f])) {
+      return NextResponse.json(
+        { error: `${f} must be a fraction between 0 and 1 (25% is 0.25, not 25).` },
+        { status: 400 },
+      );
+    }
+    patch[f] = body[f] as number;
+  }
+  if (body.priorYearTaxCents !== undefined) {
+    if (!validCents(body.priorYearTaxCents)) {
+      return NextResponse.json({ error: 'priorYearTaxCents must be a whole number of cents.' }, { status: 400 });
+    }
+    patch.priorYearTaxCents = body.priorYearTaxCents as number;
+  }
+
+  // One or more categories' side and Schedule C line. Merged over what is stored, so a patch for
+  // one category never clears another's.
+  if (body.categoryMeta !== undefined) {
+    const raw = body.categoryMeta;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return NextResponse.json({ error: 'categoryMeta must be an object keyed by category.' }, { status: 400 });
+    }
+    const meta: Record<string, CategoryMeta> = {};
+    for (const [name, v] of Object.entries(raw as Record<string, unknown>)) {
+      const m = v as Partial<CategoryMeta>;
+      if (!name.trim() || (m.countsAs !== 'client' && m.countsAs !== 'business')) {
+        return NextResponse.json(
+          { error: `Category "${name}" needs countsAs of 'client' or 'business'.` },
+          { status: 400 },
+        );
+      }
+      if (m.scheduleCLine !== null && m.scheduleCLine !== undefined && !SCHEDULE_C_LINES.includes(m.scheduleCLine)) {
+        return NextResponse.json(
+          { error: `"${m.scheduleCLine}" is not a Schedule C line this page knows.` },
+          { status: 400 },
+        );
+      }
+      meta[name.trim()] = { countsAs: m.countsAs, scheduleCLine: m.scheduleCLine ?? null };
+    }
+    patch.categoryMeta = meta;
   }
 
   if (body.brackets !== undefined) {
