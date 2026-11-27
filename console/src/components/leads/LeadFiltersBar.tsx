@@ -54,7 +54,7 @@ function FilterButton({ id, on, expanded, onClick, children, pressed }: { id: st
       {...(expanded !== undefined ? { 'aria-expanded': expanded, 'aria-haspopup': true } : {})}
       {...(pressed !== undefined ? { 'aria-pressed': pressed } : {})}
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12.5px] font-medium transition-colors"
+      className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12.5px] font-medium transition-colors"
       style={{
         borderColor: on ? 'var(--accent)' : 'var(--rule)',
         background: on ? 'rgba(31,111,120,0.08)' : 'var(--panel)',
@@ -216,7 +216,7 @@ export default function LeadFiltersBar({
   const set = (patch: Partial<LeadFilters>) => onChange({ ...filters, ...patch });
 
   return (
-    <div data-filters-bar="" className="mb-4 flex flex-col gap-2.5">
+    <div data-filters-bar="" className="mb-2.5 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <Menu id="added" label={FILTER_UI.added} count={filters.added ? 1 : 0} wide>
           <AddedPanel value={filters.added} onChange={(added) => set({ added })} />
@@ -265,7 +265,7 @@ export default function LeadFiltersBar({
         )}
 
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" data-demo-calls="" onClick={onShowCalls} className="inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2 text-[12.5px] text-fg2 hover:text-fg">
+          <button type="button" data-demo-calls="" onClick={onShowCalls} className="inline-flex h-7 items-center gap-1.5 rounded-[8px] px-2 text-[12.5px] text-fg2 hover:text-fg">
             <Phone size={12} /> {FILTER_UI.demoCalls} <span className="text-fg3 tabular-nums">{callCount}</span>
           </button>
           <div role="radiogroup" aria-label={FILTER_UI.viewLabel} data-view-switch="" className="flex rounded-[9px] border border-rule p-0.5" style={{ background: 'var(--panel)' }}>
@@ -277,7 +277,7 @@ export default function LeadFiltersBar({
                 aria-checked={view === id}
                 data-view={id}
                 onClick={() => onView(id)}
-                className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] font-medium transition-colors"
+                className="inline-flex h-6 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] font-medium transition-colors"
                 style={{ background: view === id ? 'var(--fg)' : 'transparent', color: view === id ? 'var(--bg)' : 'var(--fg-2)' }}
               >
                 <Icon size={13} /> {label}

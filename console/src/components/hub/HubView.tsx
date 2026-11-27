@@ -26,19 +26,20 @@ import WarnBanner from '@/components/shell/WarnBanner';
 import BriefingStrip from './BriefingStrip';
 
 /**
- * The console's front door: the briefing as a strip, then one card per section.
+ * The console's front door: one card per section, then the briefing as a strip.
  *
  * History, because each step undid a real problem: the root was the client roster, then a
  * Kanban board, then a tool picker, then the briefing (a triage screen you landed in before
  * deciding what you came to do), then a static card hub with the briefing behind its own card.
- * Now the briefing's two useful parts (Needs attention, Money) sit on top of the cards, so the
- * front door says what needs doing and is still a place to start from (Xander, 2026-11-15).
+ * Then the briefing's two useful parts (Needs attention, Money) sat on top of the cards (Xander,
+ * 2026-11-15). Since 2026-11-27 they sit under them: the cards are the first thing on the page, and
+ * the slower briefing loads in below without pushing them down.
  * /briefing redirects here.
  *
  * Two reads, deliberately separate so neither waits on the other:
  *   - /api/briefing for the strip (cached sweeps, client records, tickets, sources, one Stripe list);
  *   - /api/home/counts for the card badges (two ZCOUNTs and one day of meetings in KV).
- * The cards render at once; only the strip shows "Reading clients…" while it loads.
+ * The cards render at once, at the top; only the strip below them shows "Reading clients…" while it loads.
  *
  * Both re-read when the tab regains focus, at most every 30s — a re-fetch, never a sweep. Sweeping
  * every client is the one expensive action here, so it is the bar's refresh button and never
@@ -235,6 +236,23 @@ export default function HubView() {
           }
         />
 
+        {/* Primary: the four you open daily. */}
+        <div className="mt-2 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {CARDS.filter((c) => c.tier === 'primary').map((c) => (
+            <PrimaryCard key={c.href} card={c} counts={counts} />
+          ))}
+        </div>
+
+        {/* Secondary: reached often, but not where the day starts. */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CARDS.filter((c) => c.tier === 'secondary').map((c) => (
+            <SecondaryCard key={c.href} card={c} />
+          ))}
+        </div>
+
+        {/* The briefing under the cards (Xander, 2026-11-27): the cards paint at once at the top, and
+            the slower briefing (sweep notice, Needs attention, Money) loads in below them. */}
+        <div className="mt-2 flex flex-col gap-4">
         {data && isStale && (
           <div
             className="flex flex-wrap items-center gap-3 rounded-[10px] border p-3"
@@ -281,19 +299,6 @@ export default function HubView() {
             </p>
           </div>
         )}
-
-        {/* Primary: the four you open daily. */}
-        <div className="mt-2 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {CARDS.filter((c) => c.tier === 'primary').map((c) => (
-            <PrimaryCard key={c.href} card={c} counts={counts} />
-          ))}
-        </div>
-
-        {/* Secondary: reached often, but not where the day starts. */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CARDS.filter((c) => c.tier === 'secondary').map((c) => (
-            <SecondaryCard key={c.href} card={c} />
-          ))}
         </div>
       </div>
     </>

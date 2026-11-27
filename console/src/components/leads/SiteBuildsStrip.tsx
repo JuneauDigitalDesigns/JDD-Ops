@@ -4,6 +4,11 @@
 // link; it opens that mockup's build. While a card is dragged the strip lights up, the tile for the
 // card's own trade keeps a faint outline, and the tile under the pointer says which mockup it opens.
 // A drop asks first (SiteBuildDialog); nothing moves.
+//
+// Three layouts, one tile: `slim` is the board's (Xander, 2026-11-27, Live Leads controls mockup A):
+// one line per tile, the hint and the live link in tooltips, so the controls above the columns take
+// half the height; `row` is the full tile side by side; `stack` is the full tile one per line, for
+// the Site builds drawer on /clients.
 
 import Link from 'next/link';
 import { useDroppable } from '@dnd-kit/core';
@@ -16,7 +21,7 @@ const DOT = { ready: 'var(--ok)', held: '#6a4fa3', pay: 'var(--warn)' } as const
 const VIOLET = '#6a4fa3';
 const VIOLET_GLOW = 'rgba(106,79,163,0.12)';
 
-function Tile({ tile, dragging, over, match }: { tile: SiteBuildTileView; dragging: boolean; over: boolean; match: boolean }) {
+function Tile({ tile, dragging, over, match, slim = false }: { tile: SiteBuildTileView; dragging: boolean; over: boolean; match: boolean; slim?: boolean }) {
   const { setNodeRef } = useDroppable({ id: `${BUILD_DROP_PREFIX}${tile.vertical}`, disabled: !tile.ready });
   const dot = !tile.holder ? DOT.ready : tile.close === 'awaiting-payment' ? DOT.pay : DOT.held;
   // A mockup not made yet (no folder) shows its trade only: it takes no drop.
@@ -26,7 +31,29 @@ function Tile({ tile, dragging, over, match }: { tile: SiteBuildTileView; draggi
     : tile.holder && tile.close === 'paid'
       ? BOARD.readyToPromote
       : null;
-  const body = (
+  const body = slim ? (
+    <>
+      <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: dot }} />
+      {over ? (
+        <span className="min-w-0 truncate rounded-full px-2 py-px text-[11.5px] font-semibold text-white" style={{ background: VIOLET }}>
+          {BOARD.buildOnMockup(tile.label)}
+        </span>
+      ) : (
+        <>
+          <span className="shrink-0 text-[12px] font-bold" style={{ color: 'var(--accent)' }}>{tile.label}</span>
+          <span className={`min-w-0 truncate text-[12px] ${tile.holder ? 'text-fg2' : 'text-fg3'}`}>
+            {status}
+            {sub && (
+              <>
+                {' · '}
+                <span className="font-semibold" style={{ color: 'var(--warn)' }}>{sub}</span>
+              </>
+            )}
+          </span>
+        </>
+      )}
+    </>
+  ) : (
     <>
       <span className="flex items-center gap-1.5 text-[12px] font-bold" style={{ color: 'var(--accent)' }}>
         <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: dot }} />
@@ -52,9 +79,16 @@ function Tile({ tile, dragging, over, match }: { tile: SiteBuildTileView; draggi
     boxShadow: over ? `0 0 0 3px ${VIOLET_GLOW}` : undefined,
     opacity: tile.ready ? 1 : 0.5,
   };
-  const cls = `flex min-w-0 flex-col gap-[3px] rounded-[10px] border px-2.5 py-2 ${over ? 'border-[1.5px]' : ''}`;
+  const cls = slim
+    ? `flex h-[30px] min-w-0 items-center gap-1.5 rounded-[8px] border px-2.5 ${over ? 'border-[1.5px]' : ''}`
+    : `flex min-w-0 flex-col gap-[3px] rounded-[10px] border px-2.5 py-2 ${over ? 'border-[1.5px]' : ''}`;
+  // Slim drops the second and third lines: who holds it, when paid or unpaid, and the live link
+  // say themselves in the tooltip.
+  const title = slim
+    ? [tile.holder?.business, tile.liveHost].filter(Boolean).join(' · ') || undefined
+    : undefined;
   return (
-    <div ref={setNodeRef} data-build-tile={tile.vertical} className="min-w-0">
+    <div ref={setNodeRef} data-build-tile={tile.vertical} className="min-w-0" title={title}>
       {tile.holder ? (
         <Link href={`/c/${tile.slug}/build`} className={`${cls} hover:border-[var(--accent)]`} style={style}>
           {body}
@@ -67,7 +101,7 @@ function Tile({ tile, dragging, over, match }: { tile: SiteBuildTileView; draggi
 }
 
 export default function SiteBuildsStrip({
-  tiles, dragging, overVertical, matchVertical, droppable = true,
+  tiles, dragging, overVertical, matchVertical, droppable = true, layout = 'row', bare = false,
 }: {
   tiles: SiteBuildTileView[];
   /** A card is being dragged: the strip lights up. */
@@ -78,24 +112,58 @@ export default function SiteBuildsStrip({
   matchVertical: string | null;
   /** False on /clients, where the strip opens mockups and takes no drops. */
   droppable?: boolean;
+  /** `slim`: one line per tile, in one row (the board). `row`: full tiles side by side. `stack`: one per line (the drawer). */
+  layout?: 'slim' | 'row' | 'stack';
+  /** No dashed frame of its own: the drawer around it is the frame. */
+  bare?: boolean;
 }) {
   if (!tiles.length) return null;
   const live = droppable && dragging;
+  if (layout === 'slim') {
+    return (
+      <section
+        data-site-builds=""
+        data-layout="slim"
+        aria-label={BOARD.siteBuilds}
+        className="mb-2.5 flex items-center gap-2.5 rounded-[12px] border-[1.5px] border-dashed py-[5px] pl-3 pr-1.5"
+        style={{
+          borderColor: live ? VIOLET : 'var(--rule-strong)',
+          background: live ? VIOLET_GLOW : 'var(--surface)',
+        }}
+      >
+        <h2 title={BOARD.siteBuildsHint} className="shrink-0 font-display text-[14px] font-bold tracking-[0.02em] text-fg">
+          {BOARD.siteBuilds}
+        </h2>
+        <span className="sr-only">{BOARD.siteBuildsHint}</span>
+        <div className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 xl:grid-cols-6">
+          {tiles.map((t) => (
+            droppable ? (
+              <Tile key={t.vertical} tile={t} dragging={dragging} over={overVertical === t.vertical} match={matchVertical === t.vertical} slim />
+            ) : (
+              <StaticTile key={t.vertical} tile={t} />
+            )
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       data-site-builds=""
       aria-label={BOARD.siteBuilds}
-      className="mb-3 flex flex-col gap-2 rounded-[14px] border-[1.5px] border-dashed px-3 pb-3 pt-2.5"
-      style={{
+      className={bare ? 'flex flex-col gap-2' : 'mb-3 flex flex-col gap-2 rounded-[14px] border-[1.5px] border-dashed px-3 pb-3 pt-2.5'}
+      style={bare ? undefined : {
         borderColor: live ? VIOLET : 'var(--rule-strong)',
         background: live ? VIOLET_GLOW : 'var(--surface)',
       }}
     >
-      <div className="flex items-baseline gap-2.5">
-        <h2 className="font-display text-[17px] font-bold tracking-[0.02em] text-fg">{BOARD.siteBuilds}</h2>
-        <span className="text-[12px] text-fg3">{BOARD.siteBuildsHint}</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      {!bare && (
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="font-display text-[17px] font-bold tracking-[0.02em] text-fg">{BOARD.siteBuilds}</h2>
+          <span className="text-[12px] text-fg3">{BOARD.siteBuildsHint}</span>
+        </div>
+      )}
+      <div className={layout === 'stack' ? 'flex flex-col gap-2' : 'grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6'}>
         {tiles.map((t) => (
           droppable ? (
             <Tile key={t.vertical} tile={t} dragging={dragging} over={overVertical === t.vertical} match={matchVertical === t.vertical} />

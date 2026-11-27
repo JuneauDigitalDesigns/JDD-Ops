@@ -137,14 +137,17 @@ test('the deep link (?open=) leaves the view and filters in the address', () => 
   assert.ok(!/router\.replace\('\/leads\/live'\);/.test(view));
 });
 
-test('the heading: bigger, top left, Back to Leads directly under it; New lead top right, bigger, with a hover that respects reduced motion', () => {
+test('the heading: one line, Back then the heading and count; New lead at the right, bigger than btn-sm, with a hover that respects reduced motion', () => {
+  // 2026-11-27 (Live Leads controls mockup A): the two-line heading block became one line so the
+  // controls above the columns take about half the height. Before, the 34px heading had Back under it.
   const view = code('components/leads/LeadsView.tsx');
   assert.equal(BOARD.backButton, 'Back');
-  assert.match(view, /<h1 className="font-display text-\[34px\] font-semibold leading-none tracking-tightish text-fg">\{BOARD\.live\}<\/h1>\n\s+<div className="mt-3 flex flex-wrap items-center gap-3">\n\s+<Link href="\/leads" data-back="" className="btn btn-sm gap-1\.5">/);
+  assert.match(view, /<header data-live-header="" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">\n\s+<Link href="\/leads" data-back="" className="btn btn-sm gap-1\.5">/);
+  assert.match(view, /<h1 className="font-display text-\[26px\] font-semibold leading-none tracking-tightish text-fg">\{BOARD\.live\}<\/h1>\n\s+<span className="text-xs text-fg3">\{lede\}<\/span>/);
   // The Site preview button left the board on 2026-11-27 (Leads Board v5): New lead stands alone.
-  assert.match(view, /<div className="flex shrink-0 items-center gap-2">\{newLeadButton\}<\/div>\n\s+<\/header>/);
+  assert.match(view, /<div className="ml-auto flex shrink-0 items-center gap-2">\{newLeadButton\}<\/div>\n\s+<\/header>/);
   const button = view.slice(view.indexOf('const newLeadButton'), view.indexOf('const removeLead'));
-  assert.match(button, /h-10 /, 'bigger than btn-sm');
+  assert.match(button, /h-9 /, 'bigger than btn-sm');
   assert.match(button, /hover:-translate-y-0\.5/);
   assert.match(button, /motion-reduce:transition-none motion-reduce:hover:translate-y-0/);
   assert.match(button, /motion-reduce:hidden/, 'no sheen under reduced motion');

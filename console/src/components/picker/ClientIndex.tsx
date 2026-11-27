@@ -1,12 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import SiteBuildsStrip from '@/components/leads/SiteBuildsStrip';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SiteBuildTileView } from '@/lib/siteBuildView';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowsClockwise } from '@phosphor-icons/react';
-import { STATUS_ORDER, type ClientContext, type OpsConfig, type Plan, type RunbookState } from '@/lib/types';
+import { ArrowsClockwise, Warning } from '@phosphor-icons/react';
+import { STATUS_ORDER, type ClientContext, type OpsConfig, type RunbookState } from '@/lib/types';
+import {
+  countByTab, hitsByTab, searchAcrossTabs, tabFor, tabLabel, visibleTabs,
+  type ClientTab, type SearchHit,
+} from '@/lib/clientTabs';
+import SiteBuildsDrawer, { SiteBuildsToggle, useSiteBuildsDrawer } from './SiteBuildsDrawer';
 import type { ClientHealth } from '@/lib/health';
 import { collectAttention, type AttentionItem } from '@/lib/attention';
 import { effectiveStatus } from '@/lib/kanban';
@@ -87,28 +91,19 @@ function compareCards(
   return a.brandName.localeCompare(b.brandName);
 }
 
-/** Case-insensitive substring match on display name or slug. An empty query matches everything. */
-function matchesQuery(name: string, slug: string, q: string): boolean {
-  if (!q) return true;
-  return name.toLowerCase().includes(q) || slug.toLowerCase().includes(q);
-}
-
-/** 0 = name or slug starts with the query, 1 = it only contains it. Lower ranks higher. */
-function matchRank(name: string, slug: string, q: string): number {
-  const n = name.toLowerCase();
-  const s = slug.toLowerCase();
-  return n.startsWith(q) || s.startsWith(q) ? 0 : 1;
-}
-
 /**
  * One entry in the grid, whichever of the three kinds it is. Searching mixes all three into
- * a single ranked list (see `entries` below) — this is what makes that possible without three
- * parallel arrays and a render order that has to be kept in sync by hand.
+ * a single ranked list (see `allEntries` and `hits` below) — this is what makes that possible without three
+ * parallel arrays and a render order that has to be kept in sync by hand. `plan` and
+ * `receptionistMode` are what files it under a tab (lib/clientTabs.ts).
  */
-type GridEntry =
-  | { kind: 'intake'; key: string; name: string; slug: string; intake: IntakeSummary }
-  | { kind: 'pending'; key: string; name: string; slug: string; item: PendingOnboardSummary }
-  | { kind: 'client'; key: string; name: string; slug: string; ctx: ClientContext };
+type GridEntry = { key: string; name: string; slug: string; plan: string; receptionistMode?: string } & (
+  | { kind: 'intake'; intake: IntakeSummary }
+  | { kind: 'pending'; item: PendingOnboardSummary }
+  | { kind: 'client'; ctx: ClientContext }
+);
+
+const LS_TAB = 'console:clients:tab';
 
 export default function ClientIndex() {
   const router = useRouter();
@@ -121,8 +116,12 @@ export default function ClientIndex() {
   const [health, setHealth] = useState<Record<string, ClientHealth>>({});
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('touched');
-  /** Empty = no plan filter. A filter nobody set shouldn't hide anything. */
-  const [plans, setPlans] = useState<Set<Plan>>(new Set());
+  /**
+   * The open tab (lib/clientTabs.ts): one per plan, then Test clients. Null until this viewer has
+   * picked one, when the first tab with anything in it opens. Remembered per browser.
+   */
+  const [tab, setTabState] = useState<ClientTab | null>(null);
+  const { open: drawerOpen, setOpen: setDrawerOpen } = useSiteBuildsDrawer();
   const [attentionOnly, setAttentionOnly] = useState(false);
   /** The Awaiting payment filter (site builds, P17) and what each unpaid client's order says. */
   const [unpaidOnly, setUnpaidOnly] = useState(false);
@@ -138,15 +137,6 @@ export default function ClientIndex() {
    * stripped straight away, so a refresh doesn't replay the scroll and flash.
    */
   const [highlightSlug, setHighlightSlug] = useState<string | null>(null);
-  /**
-   * `_`-prefixed fixtures are hidden by default — clients/ holds a handful of `_e2e*` folders
-   * the provisioning tests run against, and a front door that is half test data is not a front
-   * door. The toggle lives with the other filters in <IndexControls>, not in the console bar:
-   * it changes what THIS grid shows, and the bar is shared with every other route.
-   */
-  const [showFixtures, setShowFixtures] = useState(false);
-  /** Test-client folders the server left out of this list (0 when the toggle is on). */
-  const [hiddenFixtures, setHiddenFixtures] = useState(0);
   /** Whether we've ever successfully loaded — decides fatal error vs. soft warning. */
   const hasData = useRef(false);
 
@@ -158,32 +148,37 @@ export default function ClientIndex() {
   const [pendingIntake, setPendingIntake] = useState<IntakeSummary | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
 
-  // Read the fixture preference BEFORE the first fetch, so we don't load the list twice on
-  // mount. It can't go in a useState initializer: this component server-renders, and
-  // localStorage doesn't exist there.
-  const [prefsRead, setPrefsRead] = useState(false);
+  // The open tab is a per-viewer convenience. Read after mount: this component server-renders,
+  // and localStorage doesn't exist there.
   useEffect(() => {
     try {
-      setShowFixtures(localStorage.getItem('console:fixtures') === '1');
+      const saved = localStorage.getItem(LS_TAB) as ClientTab | null;
+      if (saved) setTabState(saved);
     } catch {
       /* ignore */
     }
-    setPrefsRead(true);
   }, []);
-
-  const qs = showFixtures ? '?fixtures=1' : '';
+  const setTab = useCallback((t: ClientTab) => {
+    setTabState(t);
+    try {
+      localStorage.setItem(LS_TAB, t);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // A refresh failure must NOT destroy the view — keep the last-known clients and surface a
   // dismissible banner. Hard error only when there is nothing to show.
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await fetch(`/api/runbook/clients${qs}`, { cache: 'no-store' });
+      // Test clients included, always (2026-11-27): they have their own tab rather than a
+      // per-browser toggle that hid them, and trade mockups are filed in the drawer, in no tab.
+      const res = await fetch('/api/runbook/clients?fixtures=1', { cache: 'no-store' });
       const data = (await res.json()) as {
         clients?: ClientContext[];
         config?: OpsConfig;
         activity?: Record<string, string>;
-        hiddenFixtures?: number;
         error?: string;
       };
       const list = data.clients ?? [];
@@ -191,7 +186,6 @@ export default function ClientIndex() {
       hasData.current = list.length > 0;
       setConfig(data.config ?? {});
       setActivity(data.activity ?? {});
-      setHiddenFixtures(data.hiddenFixtures ?? 0);
       if (data.error) {
         if (list.length === 0) setError(data.error);
         else setWarning(data.error);
@@ -207,7 +201,7 @@ export default function ClientIndex() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [qs]);
+  }, []);
 
   /**
    * Live health, fetched SEPARATELY from the client list and never awaited alongside it. The
@@ -216,13 +210,13 @@ export default function ClientIndex() {
    */
   const loadHealth = useCallback(async () => {
     try {
-      const res = await fetch(`/api/manage/roster${qs}`, { cache: 'no-store' });
+      const res = await fetch('/api/manage/roster?fixtures=1', { cache: 'no-store' });
       const data = await res.json();
       setHealth(data.health ?? {});
     } catch {
       /* health is supplementary here — a failure just leaves the cells empty */
     }
-  }, [qs]);
+  }, []);
 
   const loadPending = useCallback(async () => {
     try {
@@ -259,25 +253,12 @@ export default function ClientIndex() {
   }, []);
 
   useEffect(() => {
-    if (!prefsRead) return;
     load();
     loadHealth();
     loadPending();
     loadReadiness();
     loadSiteBuilds();
-  }, [prefsRead, load, loadHealth, loadPending, loadReadiness, loadSiteBuilds]);
-
-  const toggleFixtures = useCallback(() => {
-    setShowFixtures((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('console:fixtures', next ? '1' : '0');
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
+  }, [load, loadHealth, loadPending, loadReadiness, loadSiteBuilds]);
 
   // Read the ?new= param once. window rather than useSearchParams: that hook forces a Suspense
   // boundary around this whole tree for one optional flag.
@@ -291,14 +272,23 @@ export default function ClientIndex() {
   // Scroll to the new card once the grid has it, flash it, then let the flash go. Waits on
   // `loading` because the card can't exist before the roster has loaded. A card hidden by an
   // active filter is simply absent, and the scroll is skipped rather than forced.
+  // The new client may be on another tab: open that one first, and scroll once it has painted.
   useEffect(() => {
     if (!highlightSlug || loading) return;
-    document
-      .getElementById(`client-card-${highlightSlug}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const fresh = clients.find((c) => c.slug === highlightSlug);
+    const freshTab = fresh ? tabFor({ slug: fresh.slug, plan: fresh.plan, receptionistMode: fresh.receptionistMode }) : null;
+    if (freshTab) setTabState(freshTab);
+    const scroll = setTimeout(() => {
+      document
+        .getElementById(`client-card-${highlightSlug}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
     const t = setTimeout(() => setHighlightSlug(null), 2600);
-    return () => clearTimeout(t);
-  }, [highlightSlug, loading]);
+    return () => {
+      clearTimeout(scroll);
+      clearTimeout(t);
+    };
+  }, [highlightSlug, loading, clients]);
 
   /**
    * Claim a signup and reload the roster so its card converts in place.
@@ -332,106 +322,92 @@ export default function ClientIndex() {
     [attentionItems],
   );
 
-  const togglePlan = useCallback((p: Plan) => {
-    setPlans((prev) => {
-      const next = new Set(prev);
-      if (next.has(p)) next.delete(p);
-      else next.add(p);
-      return next;
-    });
-  }, []);
-
   /** Any filter narrowing the grid. Decides whether "No matches" vs. the empty state shows. */
-  const filtering = query.trim() !== '' || plans.size > 0 || attentionOnly || unpaidOnly;
+  const searching = query.trim() !== '';
+  const filtering = searching || attentionOnly || unpaidOnly;
 
   /**
-   * Every card in the grid, one list.
+   * Every roster entry, all three kinds, in grid order, with the attention and awaiting-payment
+   * filters applied. Trade mockups are left out: they live in the Site builds drawer.
    *
    * `attentionOnly` excludes intakes and pending-onboarding entirely: attention is computed
    * from disk state, and neither has any — showing them under a filter that means "things
    * that are wrong" would misreport them as a problem.
    *
-   * Plan and query apply to all three kinds. This is also the fix for a real bug: pending-
-   * onboarding cards used to render unconditionally, so they (and, structurally, intakes)
-   * survived every search and sat pinned ahead of whatever you were actually looking for.
-   *
-   * With no query, the old grouping holds — intakes, then pending, then clients ordered by
-   * the chosen sort (attention rank always wins first). With a query, that grouping is
-   * dropped: a search means "find this client", so all three kinds merge into one list
-   * ranked by match quality (starts-with beats contains), then name. The Sort select resumes
-   * control the moment the box is cleared.
+   * The order is the old grouping — intakes, then pending, then clients ordered by the chosen
+   * sort (attention rank always wins first) — so each tab keeps it and the Sort select works
+   * within the tab. Pending-onboarding cards used to render unconditionally, surviving every
+   * search; they are entries like the rest, so a search or a tab narrows them too.
    */
-  const entries = useMemo((): GridEntry[] => {
-    const q = query.trim().toLowerCase();
-
-    const visibleIntakes = attentionOnly || unpaidOnly
-      ? []
-      : intakes.filter(
-          (it) =>
-            matchesQuery(it.brandName, it.slugGuess, q) &&
-            (plans.size === 0 || plans.has(it.plan)),
-        );
+  const allEntries = useMemo((): GridEntry[] => {
+    const intakeEntries: GridEntry[] = (attentionOnly || unpaidOnly ? [] : intakes).map((intake) => ({
+      kind: 'intake',
+      key: `intake:${intake.id}`,
+      name: intake.brandName,
+      slug: intake.slugGuess,
+      plan: intake.plan,
+      intake,
+    }));
 
     // A client closed on a call keeps its slug from the call onwards, so its pending-onboarding
     // record and its clients/ folder share one slug. The folder is the real client; without
     // this the same client showed twice, once as each.
     const clientSlugs = new Set(clients.map((c) => c.slug));
-    const visiblePending = attentionOnly || unpaidOnly
-      ? []
-      : pendingOnboard.filter(
-          (p) =>
-            !clientSlugs.has(p.slug) &&
-            matchesQuery(p.name, p.slug, q) &&
-            (plans.size === 0 || plans.has(p.plan as Plan)),
-        );
+    const pendingEntries: GridEntry[] = (attentionOnly || unpaidOnly ? [] : pendingOnboard)
+      .filter((p) => !clientSlugs.has(p.slug))
+      .map((item) => ({ kind: 'pending', key: `pending:${item.slug}`, name: item.name, slug: item.slug, plan: item.plan, item }));
 
-    const visibleClients = clients.filter(
-      (c) =>
-        matchesQuery(c.brandName, c.slug, q) &&
-        (plans.size === 0 || plans.has(c.plan)) &&
-        (!attentionOnly || attentionBySlug.has(c.slug)) &&
-        (!unpaidOnly || Boolean(c.awaitingPayment)),
-    );
-
-    const intakeEntries: GridEntry[] = visibleIntakes.map((intake) => ({
-      kind: 'intake',
-      key: `intake:${intake.id}`,
-      name: intake.brandName,
-      slug: intake.slugGuess,
-      intake,
-    }));
-    const pendingEntries: GridEntry[] = visiblePending.map((item) => ({
-      kind: 'pending',
-      key: `pending:${item.slug}`,
-      name: item.name,
-      slug: item.slug,
-      item,
-    }));
-    const clientEntries: GridEntry[] = visibleClients
+    const clientEntries: GridEntry[] = clients
+      .filter(
+        (c) =>
+          (!attentionOnly || attentionBySlug.has(c.slug)) &&
+          (!unpaidOnly || Boolean(c.awaitingPayment)),
+      )
       .sort((a, b) => compareCards(a, b, sort, attentionBySlug, activity, health, state))
-      .map((ctx) => ({ kind: 'client', key: `client:${ctx.slug}`, name: ctx.brandName, slug: ctx.slug, ctx }));
+      .map((ctx) => ({
+        kind: 'client',
+        key: `client:${ctx.slug}`,
+        name: ctx.brandName,
+        slug: ctx.slug,
+        plan: ctx.plan,
+        receptionistMode: ctx.receptionistMode,
+        ctx,
+      }));
 
-    if (!q) {
-      return [...intakeEntries, ...pendingEntries, ...clientEntries];
+    return [...intakeEntries, ...pendingEntries, ...clientEntries].filter((e) => tabFor(e) !== null);
+  }, [attentionOnly, unpaidOnly, intakes, pendingOnboard, clients, attentionBySlug, sort, activity, health, state]);
+
+  const tabCounts = useMemo(() => countByTab(allEntries), [allEntries]);
+  const tabs = visibleTabs(tabCounts);
+  /** The open tab: this viewer's last pick, else the first tab with anything in it. */
+  const activeTab: ClientTab = tab && tabs.includes(tab) ? tab : tabs.find((t) => tabCounts[t] > 0) ?? tabs[0];
+
+  /** Clients needing attention, per tab, for the tab strip's warning mark and the chip's count. */
+  const attentionByTab = useMemo(() => {
+    const out = new Map<ClientTab, number>();
+    for (const c of clients) {
+      if (!attentionBySlug.has(c.slug)) continue;
+      const t = tabFor({ slug: c.slug, plan: c.plan, receptionistMode: c.receptionistMode });
+      if (t) out.set(t, (out.get(t) ?? 0) + 1);
     }
+    return out;
+  }, [clients, attentionBySlug]);
 
-    return [...intakeEntries, ...pendingEntries, ...clientEntries].sort(
-      (a, b) => matchRank(a.name, a.slug, q) - matchRank(b.name, b.slug, q) || a.name.localeCompare(b.name),
-    );
-  }, [
-    query,
-    plans,
-    attentionOnly,
-    unpaidOnly,
-    intakes,
-    pendingOnboard,
-    clients,
-    attentionBySlug,
-    sort,
-    activity,
-    health,
-    state,
-  ]);
+  /**
+   * A search looks in every tab, whichever is open (lib/clientTabs.ts searchAcrossTabs): it drops
+   * the tab and the grouping, ranks every match by match quality (starts-with beats contains), then
+   * name, and labels each card with the tab it is on. The tab and the Sort select resume control
+   * the moment the box is cleared.
+   */
+  const hits = useMemo(() => searchAcrossTabs(allEntries, query), [allEntries, query]);
+  const hitCounts = useMemo(() => hitsByTab(hits), [hits]);
+  const shown: SearchHit<GridEntry>[] = useMemo(
+    () => (searching ? hits : allEntries.filter((e) => tabFor(e) === activeTab).map((entry) => ({ entry, tab: activeTab }))),
+    [searching, hits, allEntries, activeTab],
+  );
+  const attentionShown = searching
+    ? attentionItems.filter((a) => hits.some((h) => h.entry.kind === 'client' && h.entry.slug === a.slug)).length
+    : attentionByTab.get(activeTab) ?? 0;
 
   return (
     <div className="relative z-10 flex h-full flex-col">
@@ -486,31 +462,67 @@ export default function ClientIndex() {
       ) : (
         <div className="no-scrollbar flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1180px] px-6 py-8 md:px-8">
-            <PageHeader title="Clients" lede="Everything under clients/, worst first." />
+            <PageHeader
+              title="Clients"
+              lede="Everything under clients/, worst first."
+              actions={<SiteBuildsToggle tiles={tiles} open={drawerOpen} onToggle={() => setDrawerOpen(!drawerOpen)} />}
+            />
 
             <IndexControls
               query={query}
               onQuery={setQuery}
               sort={sort}
               onSort={setSort}
-              plans={plans}
-              onTogglePlan={togglePlan}
               attentionOnly={attentionOnly}
               onToggleAttentionOnly={() => setAttentionOnly((v) => !v)}
-              attentionCount={attentionItems.length}
+              attentionCount={attentionShown}
               unpaidOnly={unpaidOnly}
               onToggleUnpaidOnly={() => setUnpaidOnly((v) => !v)}
               unpaidCount={clients.filter((c) => c.awaitingPayment).length}
-              showFixtures={showFixtures}
-              onToggleFixtures={toggleFixtures}
-              shown={entries.length}
-              total={clients.length + intakes.length + pendingOnboard.length}
-              hiddenTest={hiddenFixtures}
+              shown={shown.length}
+              total={searching ? allEntries.length : tabCounts[activeTab]}
             />
 
-            {/* Site builds (approved 2026-11-27): the six trade mockups, each opening its build.
-                They stay out of the grid below, which hides `_` folders unless asked. */}
-            <SiteBuildsStrip tiles={tiles} dragging={false} overVertical={null} matchVertical={null} droppable={false} />
+            {/* One tab per plan, named from PLAN_LABELS, then Test clients (lib/clientTabs.ts). While
+                searching, each tab shows how many matches it holds and none is open: the results
+                below come from every tab. Picking a tab clears the search. */}
+            <div role="tablist" aria-label="Plans" data-client-tabs="" className="mb-5 flex flex-wrap items-end gap-1 border-b border-rule">
+              {tabs.map((t) => {
+                const on = !searching && t === activeTab;
+                const count = searching ? hitCounts[t] : tabCounts[t];
+                const warn = (attentionByTab.get(t) ?? 0) > 0;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    data-client-tab={t}
+                    onClick={() => {
+                      setQuery('');
+                      setTab(t);
+                    }}
+                    className="-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium transition-colors"
+                    style={{
+                      borderColor: on ? 'var(--accent)' : 'transparent',
+                      color: on ? 'var(--fg)' : 'var(--fg-2)',
+                      opacity: searching && count === 0 ? 0.55 : 1,
+                    }}
+                  >
+                    {warn && <Warning size={11} weight="fill" style={{ color: 'var(--warn)' }} aria-label="Needs attention" />}
+                    {tabLabel(t)}
+                    <span className="mono rounded-full px-1.5 text-[11px] leading-[18px] tabular-nums" style={{ background: on ? 'var(--surface-2)' : 'transparent', color: 'var(--fg-3)' }}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+              {searching && (
+                <span data-search-scope="" className="meta mb-2 ml-auto text-fg3">
+                  Results from every tab
+                </span>
+              )}
+            </div>
 
             {intakeError && (
               <p className="meta mb-3" style={{ color: 'var(--warn)' }}>
@@ -518,49 +530,57 @@ export default function ClientIndex() {
               </p>
             )}
 
-            {/* One list, three card kinds. With no query: unclaimed signups, then pending
-                onboarding, then clients — new work first, in the one place your eye already
-                goes. A search query drops that grouping (see the `entries` memo) so a match
-                is never buried behind cards that don't match at all. */}
+            {/* One list, three card kinds. With no query: the open tab's unclaimed signups, then
+                pending onboarding, then clients — new work first, in the one place your eye already
+                goes. A search drops the tab and the grouping (see `hits`) so a match is never
+                buried, or hidden on another tab; each result says which tab it is on. */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {entries.map((entry) => {
+              {shown.map(({ entry, tab: entryTab }) => {
+                let card: React.ReactNode;
                 if (entry.kind === 'intake') {
-                  return (
+                  card = (
                     <IntakeCard
-                      key={entry.key}
                       intake={entry.intake}
                       busy={importing === entry.intake.id}
                       onImport={() => setPendingIntake(entry.intake)}
                     />
                   );
+                } else if (entry.kind === 'pending') {
+                  card = <PendingOnboardCard item={entry.item} />;
+                } else {
+                  const c = entry.ctx;
+                  card = (
+                    <ClientCard
+                      ctx={c}
+                      clientState={state[c.slug]}
+                      config={config}
+                      health={health[c.slug]}
+                      lastTouched={activity[c.slug]}
+                      attention={attentionBySlug.get(c.slug)}
+                      highlight={c.slug === highlightSlug}
+                      readiness={readiness[c.slug]}
+                      unpaid={c.awaitingPayment ? unpaid[c.slug] ?? { status: null, updatedAt: null, since: c.awaitingPayment.since, mockup: c.awaitingPayment.mockup } : null}
+                      onRemoved={() => { load(); loadSiteBuilds(); }}
+                      onSelect={() => router.push(`/c/${c.slug}`)}
+                    />
+                  );
                 }
-                if (entry.kind === 'pending') {
-                  return <PendingOnboardCard key={entry.key} item={entry.item} />;
-                }
-                const c = entry.ctx;
+                if (!searching) return <Fragment key={entry.key}>{card}</Fragment>;
                 return (
-                  <ClientCard
-                    key={entry.key}
-                    ctx={c}
-                    clientState={state[c.slug]}
-                    config={config}
-                    health={health[c.slug]}
-                    lastTouched={activity[c.slug]}
-                    attention={attentionBySlug.get(c.slug)}
-                    highlight={c.slug === highlightSlug}
-                    readiness={readiness[c.slug]}
-                    unpaid={c.awaitingPayment ? unpaid[c.slug] ?? { status: null, updatedAt: null, since: c.awaitingPayment.since, mockup: c.awaitingPayment.mockup } : null}
-                    onRemoved={() => { load(); loadSiteBuilds(); }}
-                    onSelect={() => router.push(`/c/${c.slug}`)}
-                  />
+                  <div key={entry.key} data-search-hit={entryTab} className="flex min-w-0 flex-col gap-1.5">
+                    <span className="meta text-fg3">{tabLabel(entryTab)}</span>
+                    {card}
+                  </div>
                 );
               })}
             </div>
 
-            {entries.length === 0 && (
+            {shown.length === 0 && (
               <p className="py-16 text-center text-xs text-fg3">
                 {filtering ? (
                   'No matches.'
+                ) : allEntries.length > 0 ? (
+                  `Nothing in ${tabLabel(activeTab)} yet.`
                 ) : (
                   <>
                     No clients yet. Clients start as leads: convert a won lead from the{' '}
@@ -575,6 +595,9 @@ export default function ClientIndex() {
           </div>
         </div>
       )}
+
+      {/* Site builds (2026-11-27): the trade mockups, in a drawer over the right of the roster. */}
+      <SiteBuildsDrawer tiles={tiles} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       {pendingIntake && (
         <IntakeImportDialog
