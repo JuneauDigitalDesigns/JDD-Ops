@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import * as root from '../../lib/mockup-guard.js';
-import { provisioningRefusal, mockupSlugFor, verticalOfMockupSlug, isMockupSlug, MOCKUP_VERTICALS } from '../src/lib/mockups.ts';
+import { provisioningRefusal, mockupSlugFor, verticalOfMockupSlug, isMockupSlug, MOCKUP_VERTICALS, SITE_BUILD_MARKS } from '../src/lib/mockups.ts';
 
 const cases = [
   null,
@@ -37,4 +37,10 @@ test('the mockup folders are the ones onboard.js made', () => {
   for (const v of MOCKUP_VERTICALS) assert.equal(verticalOfMockupSlug(mockupSlugFor(v)), v);
   assert.equal(isMockupSlug('_e2e_test_starter'), false);
   assert.equal(isMockupSlug('bayside-roofing-co'), false);
+});
+
+test('the console and onboard.js keep the same _meta keys out of a client repo', () => {
+  assert.deepEqual([...SITE_BUILD_MARKS].sort(), [...root.CONSOLE_ONLY_META].sort());
+  const site = { brand: {}, _meta: { selectedPlan: 'website', industry: 'roofing', lead_facts: ['brand.name'], mockup: { vertical: 'roofing' } } };
+  assert.deepEqual(root.withoutConsoleOnlyMeta(site)._meta, { selectedPlan: 'website', industry: 'roofing' });
 });
