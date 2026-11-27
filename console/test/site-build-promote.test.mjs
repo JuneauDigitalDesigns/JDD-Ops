@@ -121,3 +121,10 @@ test('the site-build marks never reach a client repo (the repo\'s ContentMeta ty
   assert.deepEqual(withoutSiteBuildMarks(meta), { selectedPlan: 'website', industry: 'hvac' });
   assert.match(read('lib/export.ts'), /_meta: withoutSiteBuildMarks\(restMeta\)/);
 });
+
+test('a mockup at rest keeps its sample business on export; holding a lead, leftovers are stripped', () => {
+  const exp = read('app/api/build/export/route.ts');
+  const fn = exp.slice(exp.indexOf('const withoutPresetIdentity'), exp.indexOf('const withoutPresetIdentity') + 600);
+  assert.match(fn, /if \(mockupSession === null\) return c;/);
+  assert.ok(exp.indexOf('mockupSession = isMockupSlug(slug)') < exp.indexOf('const withoutPresetIdentity'), 'known before the content is shipped');
+});

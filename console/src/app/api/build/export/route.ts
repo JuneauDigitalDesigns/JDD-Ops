@@ -416,6 +416,10 @@ export async function POST(req: Request) {
          *  each page's title from the client's name, trade and town, and the SEO check reports a
          *  missing description. */
         const withoutPresetIdentity = (c: SiteContent): SiteContent => {
+          // A trade mockup at rest IS a sample business ("Your HVAC Co.", (555) 555-0100): its
+          // identity is its own, approved copy (2026-11-27). Holding a lead, the lead's facts
+          // replace it, and any sample value left over is stripped as for a client.
+          if (mockupSession === null) return c;
           const { content: cleaned, removed } = stripPresetIdentity(c);
           if (removed.length) {
             const paths = [...new Set(removed.map((r) => r.path))];
