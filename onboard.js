@@ -152,7 +152,7 @@ import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
 import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
-import { intakeProvisioningRefusal } from './lib/mockup-guard.js';
+import { intakeProvisioningRefusal, withoutConsoleOnlyMeta } from './lib/mockup-guard.js';
 
 // Hard ceiling on a single AI call, in milliseconds.
 //
@@ -774,7 +774,8 @@ function writeClientSchema(repoDir, content) {
     fail(3, `Could not find "${marker}" in template's site.ts — refusing to overwrite blindly`);
   }
   const typePrefix = original.slice(0, idx);
-  const serialized = JSON.stringify(content, null, 2);
+  // The console's own _meta keys fail the repo's strict ContentMeta type (lib/mockup-guard.js).
+  const serialized = JSON.stringify(withoutConsoleOnlyMeta(content), null, 2);
   const newFile = `${typePrefix}export const CONTENT: SiteContent = ${serialized};\n`;
   writeFileSync(siteFile, newFile, 'utf8');
   console.log(`  Wrote ${siteFile} (${newFile.length.toLocaleString()} chars)`);

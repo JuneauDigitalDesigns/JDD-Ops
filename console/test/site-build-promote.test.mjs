@@ -117,8 +117,15 @@ test('the top bar\'s Site build chip and the client board\'s unpaid states', () 
 
 test('the site-build marks never reach a client repo (the repo\'s ContentMeta type has no such keys)', async () => {
   const { withoutSiteBuildMarks } = await import('../src/lib/mockups.ts');
-  const meta = { selectedPlan: 'website', industry: 'hvac', mockup: { vertical: 'hvac' }, preview: { leadId: 'l' }, promotedFrom: {}, awaitingPayment: {} };
+  const meta = { selectedPlan: 'website', industry: 'hvac', mockup: { vertical: 'hvac' }, preview: { leadId: 'l' }, promotedFrom: {}, awaitingPayment: {}, lead_facts: ['brand.name'] };
   assert.deepEqual(withoutSiteBuildMarks(meta), { selectedPlan: 'website', industry: 'hvac' });
+  // lead_facts too: every client converted from a lead carries it (found 2026-11-28).
+  // Why they must go: the repo's ContentMeta (@jdd/schema SITE_TYPES_SOURCE) declares none of them,
+  // so any one written into src/data/site.ts fails the client's strict build.
+  const { SITE_TYPES_SOURCE } = await import('@jdd/schema');
+  const { SITE_BUILD_MARKS } = await import('../src/lib/mockups.ts');
+  const contentMeta = /export interface ContentMeta \{[\s\S]*?\n\}/.exec(SITE_TYPES_SOURCE)[0];
+  for (const k of SITE_BUILD_MARKS) assert.ok(!new RegExp(`\\b${k}\\??:`).test(contentMeta), `${k} is not a ContentMeta field`);
   assert.match(read('lib/export.ts'), /_meta: withoutSiteBuildMarks\(restMeta\)/);
 });
 
