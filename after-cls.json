@@ -1,0 +1,26 @@
+{
+  "home": {
+    "cls": 0,
+    "moved": [],
+    "appeared": []
+  },
+  "leads": {
+    "cls": 0,
+    "moved": [],
+    "appeared": []
+  },
+  "leads-live": {
+    "cls": 0,
+    "moved": [],
+    "appeared": []
+  },
+  "clients": {
+    "cls": 0.004,
+    "moved": [],
+    "appeared": [
+      "h1",
+      "[data-site-builds]",
+      "[data-client-tabs]"
+    ]
+  }
+}
