@@ -12,6 +12,7 @@ import {
 } from '@/lib/leadFilters';
 import { LEAD_LABEL } from '@/lib/lead-meta';
 import { monthMatrix, todayDay } from '@/lib/meetingTime';
+import Skeleton from '@/components/shell/Skeleton';
 
 const stageLabel = (s: StageFilter) => LEAD_LABEL[s];
 
@@ -192,6 +193,30 @@ function AddedPanel({ value, onChange }: { value: AddedFilter | null; onChange: 
         >
           {FILTER_UI.apply}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── Before the leads load ───────────────────────── */
+
+/**
+ * The bar's place while the leads load: the same row, one placeholder per filter at its button's
+ * width, the view switch on the right. Swapped for the real bar in place, so the board below
+ * doesn't move (2026-11-27).
+ */
+export function FiltersSkeleton() {
+  return (
+    <div data-filters-bar="" aria-hidden className="mb-2.5 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {[72, 58, 82, 104, 80, 66, 66, 82, 74].map((w, i) => (
+          <span key={i} className="inline-flex h-7 items-center rounded-[8px] border border-rule px-2.5" style={{ width: w, background: 'var(--panel)' }}>
+            <Skeleton w="70%" h={8} />
+          </span>
+        ))}
+        <span className="ml-auto inline-flex h-[30px] w-[150px] items-center rounded-[9px] border border-rule px-2" style={{ background: 'var(--panel)' }}>
+          <Skeleton w="100%" h={8} />
+        </span>
       </div>
     </div>
   );

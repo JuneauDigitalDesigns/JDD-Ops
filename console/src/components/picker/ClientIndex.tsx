@@ -10,14 +10,13 @@ import {
   countByTab, hitsByTab, searchAcrossTabs, tabFor, tabLabel, visibleTabs,
   type ClientTab, type SearchHit,
 } from '@/lib/clientTabs';
-import SiteBuildsDrawer, { SiteBuildsToggle, useSiteBuildsDrawer } from './SiteBuildsDrawer';
+import SiteBuildsDrawer, { useSiteBuildsDrawer } from './SiteBuildsDrawer';
 import type { ClientHealth } from '@/lib/health';
 import { collectAttention, type AttentionItem } from '@/lib/attention';
 import { effectiveStatus } from '@/lib/kanban';
 import { useRunbookState } from '@/lib/useRunbookState';
 import { useIntakeQueue, type IntakeSummary } from '@/lib/useIntakeQueue';
 import { useBoardOpened } from '@/lib/useBoardOpened';
-import NavSlot from '@/components/NavSlot';
 import PageHeader from '@/components/shell/PageHeader';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
@@ -411,21 +410,11 @@ export default function ClientIndex() {
 
   return (
     <div className="relative z-10 flex h-full flex-col">
-      {/* The bar used to carry all four of these plus a "Clients" title. Now: the title is a
-          real h1 in the page below, Refresh is an icon in the navbar's utility cluster
-          (where every route's refresh lives), and only the roster-adjacent utilities are left
-          here. Leads and Finances moved to the briefing (/), which is the console's front door
-          and the hub for cross-route navigation. There is deliberately no "New client" button:
-          every client starts as a lead and is created by Convert on /leads. */}
-      <NavSlot>
-        <Link href="/archive" className="btn btn-xs">
-          Archive
-        </Link>
-        <Link href="/sms-consent" className="btn btn-xs">
-          SMS consent
-        </Link>
-      </NavSlot>
-
+      {/* Refresh is an icon in the navbar's utility cluster, where every route's refresh lives.
+          Archive and SMS consent used to fill a bar of their own above the page; since 2026-11-27
+          they sit at the top right of the page's own header, under the navbar. There is
+          deliberately no "New client" button: every client starts as a lead and is created by
+          Convert on /leads. */}
       <RefreshButton onClick={load} busy={refreshing} />
 
       {warning && !error && (
@@ -461,11 +450,23 @@ export default function ClientIndex() {
         </div>
       ) : (
         <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1180px] px-6 py-8 md:px-8">
+          {/* The roster uses the window's width (2026-11-27): no centred 1180px column, a slim gutter,
+              and room on the right for the Mock-up sites tab that hangs on the page's right edge. */}
+          <div data-roster="" className="w-full py-5 pl-5 pr-14 md:pl-7">
             <PageHeader
               title="Clients"
+              size="lg"
               lede="Everything under clients/, worst first."
-              actions={<SiteBuildsToggle tiles={tiles} open={drawerOpen} onToggle={() => setDrawerOpen(!drawerOpen)} />}
+              actions={
+                <>
+                  <Link href="/archive" data-nav-archive="" className="btn btn-sm">
+                    Archive
+                  </Link>
+                  <Link href="/sms-consent" data-nav-sms-consent="" className="btn btn-sm">
+                    SMS consent
+                  </Link>
+                </>
+              }
             />
 
             <IndexControls
@@ -502,7 +503,7 @@ export default function ClientIndex() {
                       setQuery('');
                       setTab(t);
                     }}
-                    className="-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium transition-colors"
+                    className="-mb-px inline-flex h-11 items-center gap-1.5 border-b-2 px-3.5 text-[15px] font-medium transition-colors"
                     style={{
                       borderColor: on ? 'var(--accent)' : 'transparent',
                       color: on ? 'var(--fg)' : 'var(--fg-2)',
@@ -511,7 +512,7 @@ export default function ClientIndex() {
                   >
                     {warn && <Warning size={11} weight="fill" style={{ color: 'var(--warn)' }} aria-label="Needs attention" />}
                     {tabLabel(t)}
-                    <span className="mono rounded-full px-1.5 text-[11px] leading-[18px] tabular-nums" style={{ background: on ? 'var(--surface-2)' : 'transparent', color: 'var(--fg-3)' }}>
+                    <span className="mono rounded-full px-1.5 text-[12px] leading-[20px] tabular-nums" style={{ background: on ? 'var(--surface-2)' : 'transparent', color: 'var(--fg-3)' }}>
                       {count}
                     </span>
                   </button>
@@ -534,7 +535,7 @@ export default function ClientIndex() {
                 pending onboarding, then clients — new work first, in the one place your eye already
                 goes. A search drops the tab and the grouping (see `hits`) so a match is never
                 buried, or hidden on another tab; each result says which tab it is on. */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {shown.map(({ entry, tab: entryTab }) => {
                 let card: React.ReactNode;
                 if (entry.kind === 'intake') {
@@ -568,7 +569,7 @@ export default function ClientIndex() {
                 if (!searching) return <Fragment key={entry.key}>{card}</Fragment>;
                 return (
                   <div key={entry.key} data-search-hit={entryTab} className="flex min-w-0 flex-col gap-1.5">
-                    <span className="meta text-fg3">{tabLabel(entryTab)}</span>
+                    <span className="text-xs font-medium text-fg3">{tabLabel(entryTab)}</span>
                     {card}
                   </div>
                 );
@@ -596,8 +597,9 @@ export default function ClientIndex() {
         </div>
       )}
 
-      {/* Site builds (2026-11-27): the trade mockups, in a drawer over the right of the roster. */}
-      <SiteBuildsDrawer tiles={tiles} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      {/* Mock-up sites (2026-11-27): the trade mockups, in a drawer over the right of the roster,
+          opened and hidden by its tab on the page's right edge. */}
+      <SiteBuildsDrawer tiles={tiles} open={drawerOpen} onToggle={setDrawerOpen} />
 
       {pendingIntake && (
         <IntakeImportDialog

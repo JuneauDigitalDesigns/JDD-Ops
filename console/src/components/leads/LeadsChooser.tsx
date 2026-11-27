@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, CircleNotch, Plus } from '@phosphor-icons/react';
 import PageHeader from '@/components/shell/PageHeader';
+import Skeleton from '@/components/shell/Skeleton';
 import WarnBanner from '@/components/shell/WarnBanner';
 import { isUnseen } from '@/lib/lead-meta';
 import { useBoardOpened } from '@/lib/useBoardOpened';
@@ -76,7 +77,7 @@ export default function LeadsChooser() {
       <span className="flex items-end gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="font-display text-[30px] font-extrabold leading-none text-fg">{title}</span>
-          <span className="flex flex-wrap items-center gap-2 text-[13px] text-fg2">{meta}</span>
+          <span className="flex min-h-[20px] flex-wrap items-center gap-2 text-[13px] text-fg2">{meta}</span>
         </span>
         <ArrowRight size={20} className="mb-0.5 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5" style={{ color: 'var(--accent)' }} />
       </span>
@@ -87,7 +88,10 @@ export default function LeadsChooser() {
   // each (at most four drawn), or a sample when there are none yet.
   const SAMPLE: Record<LeadStage, number> = { new: 3, contacted: 2, scheduled: 2, client: 1, lost: 1 };
   const perStage = Object.fromEntries(LEAD_STAGES.map((s) => [s, live.filter((l) => l.stage === s).length])) as Record<LeadStage, number>;
-  const drawn = live.length > 0 ? perStage : SAMPLE;
+  // Before the leads answer, the columns are drawn empty and fill in place: drawing the sample
+  // first and then the real counts made the picture jump (2026-11-27, no layout shift on load).
+  const EMPTY: Record<LeadStage, number> = { new: 0, contacted: 0, scheduled: 0, client: 0, lost: 0 };
+  const drawn = leads === null ? EMPTY : live.length > 0 ? perStage : SAMPLE;
   const boardArt = (
     <span data-chooser-art="board" className="grid w-full grid-cols-5 gap-1.5">
       {LEAD_STAGES.map((s) => {
@@ -164,7 +168,7 @@ export default function LeadsChooser() {
               'live',
               '/leads/live',
               BOARD.live,
-              leads === null ? <span className="text-fg3">…</span> : (
+              leads === null ? <Skeleton w={64} h={10} /> : (
                 <>
                   <span>{BOARD.countLeads(live.length)}</span>
                   {unseen > 0 && (
@@ -180,7 +184,7 @@ export default function LeadsChooser() {
               'clients',
               '/leads/clients',
               BOARD.clientCards,
-              leads === null ? <span className="text-fg3">…</span> : <span>{BOARD.countClients(clients.length)}</span>,
+              leads === null ? <Skeleton w={64} h={10} /> : <span>{BOARD.countClients(clients.length)}</span>,
               clientArt,
             )}
           </div>

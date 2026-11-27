@@ -15,13 +15,14 @@ import type { FaceExtras } from './LeadCard';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
 import CallsTab from './CallsTab';
-import LeadBoard from './LeadBoard';
+import LeadBoard, { LeadCardSkeleton } from './LeadBoard';
 import LeadModal, { type LeadModalTab } from './LeadModal';
 import SiteBuildDialog from './SiteBuildDialog';
 import { tileForLead, type SiteBuildTileView } from '@/lib/siteBuildView';
 import { chipsFor } from '@/lib/leadTrades';
 import { tradeLabel } from '@/lib/mockups';
-import LeadFiltersBar from './LeadFiltersBar';
+import LeadFiltersBar, { FiltersSkeleton } from './LeadFiltersBar';
+import Skeleton from '@/components/shell/Skeleton';
 import LeadGrid from './LeadGrid';
 import {
   FILTER_UI, applyFilters, filterOptions, filtersToQuery, initialView, parseFilters,
@@ -76,7 +77,7 @@ export default function LeadsView() {
   /** A card dropped on New client, waiting on the one-question dialog. */
   const [askClose, setAskClose] = useState<string | null>(null);
   /** The Site builds tiles (Leads Board v5): the six trade mockups and whose site each holds. */
-  const [tiles, setTiles] = useState<SiteBuildTileView[]>([]);
+  const [tiles, setTiles] = useState<SiteBuildTileView[] | null>(null);
   /** A card dropped on a Site builds tile, waiting on the ask. */
   const [askBuild, setAskBuild] = useState<{ id: string; vertical: string } | null>(null);
   /**
@@ -293,7 +294,7 @@ export default function LeadsView() {
   const extrasFor = useCallback(
     (lead: QueuedLead): FaceExtras => ({
       close: closes[lead.id] ?? null,
-      siteBuild: siteBuildFor(lead, tiles),
+      siteBuild: siteBuildFor(lead, tiles ?? []),
       signedUp: Boolean(signedUp[lead.id]),
       // The top contender star (2026-11-18): saved on the lead, so it survives a reload and a move,
       // and in its trail (PATCH records it).
@@ -407,11 +408,10 @@ export default function LeadsView() {
         />
       )}
 
-      {loading ? (
-        <div className="flex flex-1 items-center justify-center">
-          <p className="meta text-fg3">Reading the lead queue …</p>
-        </div>
-      ) : error ? (
+      {/* No "Reading…" screen (2026-11-27, no layout shift while loading): the page draws its header,
+          filters, Mock-up sites row and columns at once, as placeholders the size of what they hold,
+          and the leads fill those same places. */}
+      {!loading && error ? (
         <div className="flex flex-1 items-start justify-start px-6 py-10 md:px-10">
           <div className="panel max-w-md p-6">
             <h3
@@ -440,7 +440,7 @@ export default function LeadsView() {
                 <ArrowLeft size={13} /> {BOARD.backButton}
               </Link>
               <h1 className="font-display text-[26px] font-semibold leading-none tracking-tightish text-fg">{BOARD.live}</h1>
-              <span className="text-xs text-fg3">{lede}</span>
+              <span className="text-xs text-fg3">{loading ? <Skeleton w={150} h={10} /> : lede}</span>
               <div className="ml-auto flex shrink-0 items-center gap-2">{newLeadButton}</div>
             </header>
 
@@ -452,7 +452,9 @@ export default function LeadsView() {
               </div>
             )}
 
-            {live.length > 0 && (
+            {loading ? (
+              <FiltersSkeleton />
+            ) : live.length > 0 && (
               <LeadFiltersBar
                 filters={filters}
                 onChange={setFilters}
@@ -466,8 +468,26 @@ export default function LeadsView() {
               />
             )}
 
-            <div data-board-area="" className="min-h-0 flex-1">
-            {live.length === 0 ? (
+            <div data-board-area="" aria-busy={loading || undefined} className="min-h-0 flex-1">
+            {loading ? (
+              view === 'grid' || narrow ? (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {[0, 1, 2, 3].map((i) => <LeadCardSkeleton key={i} />)}
+                </div>
+              ) : (
+                <LeadBoard
+                  leads={[]}
+                  loading
+                  onOpen={showLead}
+                  onPlace={patch}
+                  onAskClose={setAskClose}
+                  tiles={[]}
+                  tilesLoading
+                  extrasFor={extrasFor}
+                  lastSeenAt={lastSeenAt}
+                />
+              )
+            ) : live.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-16">
                 <p className="max-w-sm text-center text-xs text-fg3">
                   No leads yet. They arrive from the site&apos;s interest form and from calls to
@@ -497,7 +517,8 @@ export default function LeadsView() {
                 onPlace={patch}
                 onAskClose={setAskClose}
                 onAskBuild={(id, vertical) => setAskBuild({ id, vertical })}
-                tiles={tiles}
+                tiles={tiles ?? []}
+                tilesLoading={tiles === null}
                 extrasFor={extrasFor}
                 lastSeenAt={lastSeenAt}
               />
@@ -532,7 +553,7 @@ export default function LeadsView() {
 
       {askBuild && (() => {
         const lead = leads.find((l) => l.id === askBuild.id);
-        const tile = tiles.find((t) => t.vertical === askBuild.vertical);
+        const tile = (tiles ?? []).find((t) => t.vertical === askBuild.vertical);
         if (!lead || !tile) return null;
         const chip = chipsFor(lead).find((t) => t.kind === 'vertical');
         return (

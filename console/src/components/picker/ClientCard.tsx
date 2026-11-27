@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { ReadinessLight } from '@jdd/schema';
-import ReadinessStrip from '@/components/close/ReadinessStrip';
+import ReadinessChips from './ReadinessChips';
 import { Stack, ClipboardText, Wrench } from '@phosphor-icons/react';
 import type { ClientContext, ClientState, OpsConfig, RunbookState } from '@/lib/types';
 import { buildRunbook, PLAN_LABEL } from '@/lib/runbook-content';
@@ -110,13 +110,13 @@ export default function ClientCard({
           band doing both jobs, because a card can only have one most-important fact. */}
       <span aria-hidden className="h-1 w-full shrink-0" style={{ background: band }} />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-5">
+      <div className="flex min-w-0 flex-1 flex-col gap-3.5 p-6">
         <div className="min-w-0">
           {/* Big, tight, and allowed two lines — a truncated brand name defeats the point. */}
-          <h3 className="font-display text-[26px] font-semibold leading-[1.1] tracking-tightish text-fg">
+          <h3 className="font-display text-[30px] font-semibold leading-[1.08] tracking-tightish text-fg">
             {ctx.brandName}
           </h3>
-          <p className="mono mt-1 truncate text-2xs text-fg3">{ctx.slug}</p>
+          <p className="mono mt-1 truncate text-xs text-fg3">{ctx.slug}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -140,9 +140,9 @@ export default function ClientCard({
               {cancelled ? SITE_BUILD.paymentCancelled : SITE_BUILD.awaitingPayment}
             </span>
           )}
-          <span className="meta">{PLAN_LABEL[ctx.plan]}</span>
+          <span className="text-[13px] text-fg3">{PLAN_LABEL[ctx.plan]}</span>
           <span aria-hidden className="text-fg3">·</span>
-          <span className="text-xs font-medium" style={{ color: STATUS_COLOR[status] }}>
+          <span className="text-[13px] font-medium" style={{ color: STATUS_COLOR[status] }}>
             {STATUS_LABEL[status]}
           </span>
           {ctx.isEnterprise && ctx.sites.length > 1 && (
@@ -155,7 +155,7 @@ export default function ClientCard({
         {/* Life-stage slot */}
         <div className="mt-auto flex flex-col gap-1.5">
           {isLive ? (
-            <span className="mono truncate text-2xs text-fg3" title={health?.liveUrl ?? undefined}>
+            <span className="mono truncate text-xs text-fg3" title={health?.liveUrl ?? undefined}>
               {health?.liveUrl ? health.liveUrl.replace(/^https?:\/\//, '') : '—'}
             </span>
           ) : (
@@ -168,7 +168,7 @@ export default function ClientCard({
             </>
           )}
 
-          <div className="flex items-center gap-2 text-2xs text-fg3">
+          <div className="flex items-center gap-2 text-xs text-fg3">
             {dot && (
               <span className="flex items-center gap-1.5">
                 <span
@@ -199,7 +199,7 @@ export default function ClientCard({
               close still needs something from us. */}
           {readiness && (
             <div className="mt-1 flex flex-col gap-2">
-              <ReadinessStrip lights={readiness.lights} compact />
+              <ReadinessChips lights={readiness.lights} />
               {(readiness.resumeStep || readiness.canResendInvite) && (
                 <div className="flex flex-wrap gap-1.5">
                   {readiness.resumeStep && (

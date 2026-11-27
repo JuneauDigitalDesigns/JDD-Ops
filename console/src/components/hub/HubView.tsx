@@ -23,7 +23,8 @@ import { badgeView, type HomeBadgeKind, type HomeCounts } from '@/lib/homeBadges
 import PageHeader from '@/components/shell/PageHeader';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
-import BriefingStrip from './BriefingStrip';
+import BriefingStrip, { BriefingSkeleton } from './BriefingStrip';
+import Skeleton from '@/components/shell/Skeleton';
 
 /**
  * The console's front door: one card per section, then the briefing as a strip.
@@ -39,7 +40,9 @@ import BriefingStrip from './BriefingStrip';
  * Two reads, deliberately separate so neither waits on the other:
  *   - /api/briefing for the strip (cached sweeps, client records, tickets, sources, one Stripe list);
  *   - /api/home/counts for the card badges (two ZCOUNTs and one day of meetings in KV).
- * The cards render at once, at the top; only the strip below them shows "Reading clients…" while it loads.
+ * The cards render at once, at the top. The status line and the strip below the cards render at
+ * once too, as placeholders the size of what they hold (BriefingSkeleton, Skeleton), and the data
+ * fills those same places, so nothing on the page moves when it arrives (2026-11-27).
  *
  * Both re-read when the tab regains focus, at most every 30s — a re-fetch, never a sweep. Sweeping
  * every client is the one expensive action here, so it is the bar's refresh button and never
@@ -232,7 +235,14 @@ export default function HubView() {
                   <span style={{ color: 'var(--warn)' }}> · never swept</span>
                 )}
               </>
-            ) : undefined
+            ) : error ? (
+              // Holds the line's height, so the page doesn't jump up and back.
+              <span aria-hidden>&nbsp;</span>
+            ) : (
+              // The status line is always there: a bar until the briefing answers, then the words
+              // in the same place. It used to appear late and push the whole page down.
+              <Skeleton w={190} h={10} />
+            )
           }
         />
 
@@ -251,26 +261,8 @@ export default function HubView() {
         </div>
 
         {/* The briefing under the cards (Xander, 2026-11-27): the cards paint at once at the top, and
-            the slower briefing (sweep notice, Needs attention, Money) loads in below them. */}
+            the slower briefing (Needs attention, Money, then the sweep notice) loads in below them. */}
         <div className="mt-2 flex flex-col gap-4">
-        {data && isStale && (
-          <div
-            className="flex flex-wrap items-center gap-3 rounded-[10px] border p-3"
-            style={{ borderColor: 'var(--warn)', background: 'var(--warn-glow)' }}
-          >
-            <WarningCircle size={15} weight="fill" style={{ color: 'var(--warn)', flexShrink: 0 }} />
-            <p className="text-[13px]" style={{ color: 'var(--fg-1)' }}>
-              {data.checkedAt
-                ? `The last sweep was ${relativeTime(new Date(data.checkedAt).toISOString())} — this may be out of date.`
-                : 'No client has ever been swept — nothing on this page has been checked.'}
-            </p>
-            <button type="button" className="btn btn-sm ml-auto shrink-0" onClick={sweepAll} disabled={sweeping}>
-              {sweeping ? <SpinnerGap size={12} className="animate-spin" /> : <ArrowsClockwise size={12} />}
-              {sweeping ? 'Sweeping…' : 'Sweep all'}
-            </button>
-          </div>
-        )}
-
         {warning && (
           <WarnBanner
             message={warning}
@@ -293,10 +285,27 @@ export default function HubView() {
             </button>
           </div>
         ) : (
-          <div className="panel flex min-h-[120px] items-center justify-center p-5">
-            <p className="meta flex items-center gap-2">
-              <SpinnerGap size={13} className="animate-spin" /> Reading clients…
+          <BriefingSkeleton />
+        )}
+
+        {/* Under the strip, not above it: it can only be known once the briefing answers, and above
+            it would push Needs attention and Money down as it arrived. The status line under the
+            title already turns amber when the sweep is stale. */}
+        {data && isStale && (
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-[10px] border p-3"
+            style={{ borderColor: 'var(--warn)', background: 'var(--warn-glow)' }}
+          >
+            <WarningCircle size={15} weight="fill" style={{ color: 'var(--warn)', flexShrink: 0 }} />
+            <p className="text-[13px]" style={{ color: 'var(--fg-1)' }}>
+              {data.checkedAt
+                ? `The last sweep was ${relativeTime(new Date(data.checkedAt).toISOString())} — this may be out of date.`
+                : 'No client has ever been swept — nothing on this page has been checked.'}
             </p>
+            <button type="button" className="btn btn-sm ml-auto shrink-0" onClick={sweepAll} disabled={sweeping}>
+              {sweeping ? <SpinnerGap size={12} className="animate-spin" /> : <ArrowsClockwise size={12} />}
+              {sweeping ? 'Sweeping…' : 'Sweep all'}
+            </button>
           </div>
         )}
         </div>

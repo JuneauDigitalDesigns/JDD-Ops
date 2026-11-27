@@ -45,7 +45,7 @@ test('the board fits the window and each column is full height, scrolling its ow
   const view = code('components/leads/LeadsView.tsx');
   assert.match(view, /<div className="relative z-10 flex h-full flex-col">/);
   assert.match(view, /<div className="flex min-h-0 flex-1 flex-col">\n\s+<div className="flex min-h-0 w-full flex-1 flex-col px-6 pt-6 pb-3 md:px-8">/);
-  assert.match(view, /<div data-board-area="" className="min-h-0 flex-1">/);
+  assert.match(view, /<div data-board-area="" aria-busy=\{loading \|\| undefined\} className="min-h-0 flex-1">/);
 });
 
 test('a card from the bottom of a long column drops into a short one: the droppable under the pointer wins', async () => {

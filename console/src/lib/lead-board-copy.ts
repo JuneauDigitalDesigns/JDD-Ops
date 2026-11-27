@@ -52,7 +52,7 @@ export const BOARD = {
   topContender: 'Top contender',
   // Site builds (Leads Board v5, https://claude.ai/artifact/42XZaJCdfDPtFqd1GU85iK): M1 to M17,
   // approved word for word by Xander on 2026-11-27. M4 and M5 were not used.
-  siteBuilds: 'Site builds', // M1
+  siteBuilds: 'Mock-up sites', // M1 (renamed by Xander 2026-11-27, his spelling; was "Site builds")
   siteBuildsHint: 'Drop a lead on a trade to build its site.', // M2
   tileReady: 'Ready', // M3
   buildOnMockup: (trade: string) => `Build on the ${trade} mockup`, // M6
