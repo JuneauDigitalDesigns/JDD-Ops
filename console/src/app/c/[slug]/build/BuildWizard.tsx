@@ -43,12 +43,14 @@ import OnboardTool from '@/components/client/OnboardTool';
 import { useClient } from '@/components/client/ClientProvider';
 import {
   BUILD_STEPS, INTAKE_STEP, STUDIO_STEP, ONBOARD_STEP, PROMOTE_STEP, asksForOnboard, asksForPromote, promoteHref, phaseFrom, onboardHref, siteStepHref, phaseHref, buildPills,
+  ONBOARD_ALWAYS_OPEN, onboardNotice,
   type BuildStepId, type SiteStepId,
 } from '@/lib/buildSteps';
 import { useHistory, type ContentSnapshot } from '@/lib/useContentHistory';
 import type { StudioReadBack } from '@/lib/studio-readback';
 import { startingBundle, draftBaseOf, DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
-import { awaitingPaymentOf, bundleFitsBuild } from '@/lib/mockups';
+import { bundleFitsBuild, provisioningRefusal, verticalOfMockupSlug } from '@/lib/mockups';
+import MockupLeadPick from '@/components/close/MockupLeadPick';
 import CloseWizard, { type MockupClose } from '@/components/close/CloseWizard';
 import { SITE_BUILD } from '@/lib/site-build-copy';
 import type { OperatorOrder, CloseStep } from '@jdd/schema';
@@ -286,13 +288,12 @@ export default function BuildWizard({
   const { tools } = useClient();
   const pathname = usePathname() ?? `/c/${slug}/build`;
   const searchParams = useSearchParams();
-  // On a trade mockup, Onboard is the close (never the runbook) and opens only while it holds a lead.
-  // A client promoted before payment: provisioning waits for the payment (P22).
-  const onboardGate = isMockup
-    ? { enabled: Boolean(mockupClose), reason: null }
-    : awaitingPaymentOf(seed)
-      ? { enabled: false, reason: SITE_BUILD.onboardAfterPayment }
-      : tools.onboard;
+  // Onboard always opens, from its pill and from the Studio's Next (lib/buildSteps.ts
+  // ONBOARD_ALWAYS_OPEN). On a client it is the onboard.js runbook, with what the runbook will
+  // refuse said inside the step (a client promoted before payment, P22). On a trade mockup it is
+  // the close, or at rest the lead the close is for (MockupLeadPick).
+  const onboardGate = ONBOARD_ALWAYS_OPEN;
+  const onboardMessage = onboardNotice({ isMockup, refusal: provisioningRefusal(seed), tool: tools.onboard });
   // Promote's toast on the new client's build page (P10): its facts ride in the query, once.
   const promotedTrade = searchParams.get('promoted');
   const [promotedToast, setPromotedToast] = useState<string | null>(() =>
@@ -1180,9 +1181,26 @@ export default function BuildWizard({
               </div>
             )}
 
-            {step === 'onboard' && !isMockup && (
-              <div className="onboard-chrome relative h-full text-fg" data-onboard-step>
+            {/* A mockup at rest: the close is a lead's, so the step asks which. */}
+            {step === 'onboard' && isMockup && !mockupClose && (
+              <div className="onboard-chrome relative h-full text-fg" data-mockup-onboard-rest>
                 <div className="dotfield" aria-hidden />
+                {previewSession ? (
+                  <p role="status" className="relative z-10 mx-auto max-w-[560px] px-6 pt-16 text-sm text-fg2">{SITE_BUILD.heldUnreadable}</p>
+                ) : (
+                  <MockupLeadPick slug={slug} vertical={verticalOfMockupSlug(slug) ?? ''} />
+                )}
+              </div>
+            )}
+
+            {step === 'onboard' && !isMockup && (
+              <div className="onboard-chrome relative flex h-full flex-col text-fg" data-onboard-step>
+                <div className="dotfield" aria-hidden />
+                {onboardMessage && (
+                  <p role="status" data-onboard-notice className="relative z-10 mx-auto mt-4 w-full max-w-3xl shrink-0 rounded-[10px] border border-rule bg-panel px-4 py-3 text-sm text-fg2">
+                    {onboardMessage}
+                  </p>
+                )}
                 <OnboardTool slug={slug} phase={phaseFrom(searchParams)} onPhaseChange={showPhase} />
               </div>
             )}
@@ -1191,6 +1209,7 @@ export default function BuildWizard({
               <div className="h-full">
                 <PageStudio
                   stepNav={stepNav}
+                  onNext={() => go(ONBOARD_STEP)}
                   siteFingerprint={siteFp}
                   previewSession={isMockup ? previewSession : null}
                   composition={siteComposition}
