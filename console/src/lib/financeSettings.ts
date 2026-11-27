@@ -1,6 +1,12 @@
 import 'server-only';
 import { Redis } from '@upstash/redis';
-import { TY2026_SETTINGS, type FinanceSettings } from './financeTypes';
+import { loadKvCredentials } from './opsSecrets';
+import {
+  CATEGORIES_VERSION,
+  TY2026_SETTINGS,
+  withSettingsDefaults as withDefaults,
+  type FinanceSettings,
+} from './financeTypes';
 
 /**
  * The tax settings document — one KV key, read on every page load, edited from the Settings tab.
@@ -21,14 +27,14 @@ const SETTINGS_KEY = 'jdd:finances:settings';
 let _redis: Redis | null = null;
 
 export function financeSettingsConfigured(): boolean {
-  return Boolean(
-    (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL) &&
-      (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN),
-  );
+  // The KV pair lives in jdd-ops/.env (opsSecrets.ts). Loading it here means /finances works
+  // on a freshly started console, not only after some other route happened to load it first.
+  return loadKvCredentials();
 }
 
 function getRedis(): Redis {
   if (!_redis) {
+    loadKvCredentials();
     const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
     const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
     if (!url || !token) throw new Error('Finance settings not configured — KV creds missing.');
@@ -37,22 +43,6 @@ function getRedis(): Redis {
   return _redis;
 }
 
-/** Defaults merged under whatever is stored. Brackets and categories replace wholesale. */
-function withDefaults(stored: Partial<FinanceSettings> | null): FinanceSettings {
-  if (!stored) return { ...TY2026_SETTINGS, categories: [...TY2026_SETTINGS.categories] };
-  return {
-    ...TY2026_SETTINGS,
-    ...stored,
-    brackets:
-      Array.isArray(stored.brackets) && stored.brackets.length
-        ? stored.brackets
-        : TY2026_SETTINGS.brackets,
-    categories:
-      Array.isArray(stored.categories) && stored.categories.length
-        ? stored.categories
-        : [...TY2026_SETTINGS.categories],
-  };
-}
 
 /**
  * Current settings. Never throws on a missing document — an install that has never opened the
@@ -75,7 +65,8 @@ export async function saveFinanceSettings(
   patch: Partial<FinanceSettings>,
 ): Promise<FinanceSettings> {
   const current = await getFinanceSettings();
-  const next: FinanceSettings = { ...current, ...patch };
+  const next: FinanceSettings = { ...current, ...patch, categoriesVersion: CATEGORIES_VERSION };
+  if (patch.categoryMeta) next.categoryMeta = { ...current.categoryMeta, ...patch.categoryMeta };
 
   if (patch.brackets) {
     next.brackets = [...patch.brackets].sort((a, b) => a.overCents - b.overCents);
@@ -100,9 +91,17 @@ export async function saveFinanceSettings(
 
 /** Restore the verified defaults for the current tax year. */
 export async function resetFinanceSettings(): Promise<FinanceSettings> {
+  // A reset restores the tax constants. The owner's categories, their sides and lines, and the
+  // set-aside habit are not tax-year constants, so they are kept.
+  const current = await getFinanceSettings();
   const fresh: FinanceSettings = {
     ...TY2026_SETTINGS,
-    categories: [...TY2026_SETTINGS.categories],
+    categories: current.categories,
+    categoryMeta: current.categoryMeta,
+    setAsideMethod: current.setAsideMethod,
+    flatRate: current.flatRate,
+    cushionRate: current.cushionRate,
+    priorYearTaxCents: current.priorYearTaxCents,
   };
   await getRedis().set(SETTINGS_KEY, fresh);
   return fresh;

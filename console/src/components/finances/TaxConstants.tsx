@@ -5,7 +5,8 @@ import type { FinanceSettings } from '@/lib/financeTypes';
 import { money, parseDollarsToCents } from '@/lib/financeFormat';
 
 /**
- * Tax constants and expense categories.
+ * Tax constants, shown under the Taxes tab. Expense categories moved to the Business expenses
+ * tab, where each one also carries its side and Schedule C line.
  *
  * These live in storage rather than in code because every one of them changes annually, and a
  * figure that decides what the owner sends the IRS should be fixable in thirty seconds. The
@@ -26,7 +27,7 @@ interface Props {
   stripeRestricted: boolean;
 }
 
-export default function SettingsTab({
+export default function TaxConstants({
   settings,
   onSaved,
   stripeConfigured,
@@ -35,7 +36,6 @@ export default function SettingsTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [newCategory, setNewCategory] = useState('');
 
   async function save(patch: Partial<FinanceSettings>) {
     setBusy(true);
@@ -59,7 +59,7 @@ export default function SettingsTab({
   }
 
   async function reset() {
-    if (!window.confirm('Restore the verified TY2026 defaults? Your edits will be replaced.')) {
+    if (!window.confirm('Restore the verified TY2026 tax constants? Edits to the constants are replaced; categories and the set-aside method are kept.')) {
       return;
     }
     await save({ action: 'reset' } as unknown as Partial<FinanceSettings>);
@@ -76,14 +76,14 @@ export default function SettingsTab({
 
       <section>
         <div className="mb-1 flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-xl">Tax constants</h2>
+          <h2 className="text-lg">Tax constants</h2>
           <span className="badge badge-accent">Tax year {settings.taxYear}</span>
         </div>
         <p className="mb-5 max-w-2xl text-xs leading-relaxed text-fg3">
           Shipped values were verified against <strong>IRS Rev. Proc. 2025-32</strong> (standard
           deduction §4.14, rate tables §4.01 Table 3, QBI §4.26 and §2.12) and the{' '}
           <strong>SSA 2026 COLA fact sheet</strong> (wage base, Additional Medicare).{' '}
-          <strong>Review these every year</strong> — all of them are inflation-adjusted annually.
+          <strong>Review these every year</strong>: all of them are inflation-adjusted annually.
         </p>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -117,14 +117,14 @@ export default function SettingsTab({
           />
           <MoneyField
             label="QBI minimum deduction"
-            hint="OBBBA §70105. Applies once you clear the eligibility floor."
+            hint="OBBBA §70105. Applies once QBI clears the eligibility floor."
             cents={settings.qbiMinimumCents}
             disabled={busy}
             onSave={(v) => save({ qbiMinimumCents: v })}
           />
           <MoneyField
             label="QBI eligibility floor"
-            hint="Below this much QBI there is no deduction at all — not even the minimum."
+            hint="Below this much QBI there is no deduction at all, not even the minimum."
             cents={settings.qbiEligibilityFloorCents}
             disabled={busy}
             onSave={(v) => save({ qbiEligibilityFloorCents: v })}
@@ -135,7 +135,7 @@ export default function SettingsTab({
         <div className="grid gap-5 sm:grid-cols-2">
           <RateField
             label="SE taxable share of net"
-            hint="92.35% — the statutory stand-in for an employer's half."
+            hint="92.35%, the statutory stand-in for an employer's half."
             rate={settings.seBaseMultiplier}
             disabled={busy}
             onSave={(v) => save({ seBaseMultiplier: v })}
@@ -170,7 +170,7 @@ export default function SettingsTab({
           />
           <RateField
             label="State income tax rate"
-            hint="Florida has none. Only change this if you move."
+            hint="Florida has none. Changes only with a move to a state that taxes income."
             rate={settings.stateIncomeTaxRate}
             disabled={busy}
             onSave={(v) => save({ stateIncomeTaxRate: v })}
@@ -179,9 +179,9 @@ export default function SettingsTab({
       </section>
 
       <section>
-        <h2 className="mb-1 text-xl">Federal brackets</h2>
+        <h2 className="mb-1 text-lg">Federal brackets</h2>
         <p className="mb-4 max-w-2xl text-xs text-fg3">
-          Rev. Proc. 2025-32 §4.01, Table 3 — unmarried individuals. Shown read-only: seven rows
+          Rev. Proc. 2025-32 §4.01, Table 3, unmarried individuals. Shown read-only: seven rows
           of interdependent figures where a typo produces a confidently wrong number rather than
           an error, and the annual update is better done in code where it can be reviewed.
         </p>
@@ -210,64 +210,7 @@ export default function SettingsTab({
       </section>
 
       <section>
-        <h2 className="mb-1 text-xl">Expense categories</h2>
-        <p className="mb-4 text-xs text-fg3">
-          Removing one that&rsquo;s in use leaves those rows tagged with it — they stay visible
-          and keep counting toward your totals.
-        </p>
-        <ul className="mb-3 flex flex-wrap gap-2">
-          {settings.categories.map((c) => (
-            <li
-              key={c}
-              className="flex items-center gap-1.5 rounded border border-rule px-2 py-1 text-xs"
-            >
-              {c}
-              <button
-                type="button"
-                disabled={busy || settings.categories.length <= 1}
-                onClick={() =>
-                  save({ categories: settings.categories.filter((x) => x !== c) })
-                }
-                className="text-fg3 hover:text-danger disabled:opacity-30"
-                aria-label={`Remove ${c}`}
-                title={
-                  settings.categories.length <= 1 ? 'Keep at least one' : `Remove ${c}`
-                }
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex gap-2">
-          <input
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && newCategory.trim()) {
-                void save({ categories: [...settings.categories, newCategory.trim()] });
-                setNewCategory('');
-              }
-            }}
-            placeholder="new category"
-            className="input h-8 w-48 px-2 text-xs"
-          />
-          <button
-            type="button"
-            disabled={busy || !newCategory.trim()}
-            onClick={() => {
-              void save({ categories: [...settings.categories, newCategory.trim()] });
-              setNewCategory('');
-            }}
-            className="btn btn-sm disabled:opacity-50"
-          >
-            Add
-          </button>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl">Stripe</h2>
+        <h2 className="mb-3 text-lg">Stripe</h2>
         <p className="text-xs text-fg2">
           {!stripeConfigured ? (
             <>
@@ -276,16 +219,17 @@ export default function SettingsTab({
             </>
           ) : stripeRestricted ? (
             <>
-              Using a <strong>restricted read-only key</strong> — the right posture for a console
+              Using a <strong>restricted read-only key</strong>, the right posture for a console
               with no login. It needs the{' '}
-              <code className="codechip">balance_transaction:read</code> permission to total your
-              income.
+              <code className="codechip">balance_transaction:read</code> permission to total income,
+              and <code className="codechip">subscription:read</code> and{' '}
+              <code className="codechip">customer:read</code> for the Clients tab.
             </>
           ) : (
             <>
-              Using a <strong>full secret key</strong>. Consider switching to a restricted
-              read-only key (<code className="codechip">STRIPE_READONLY_KEY</code>) — this console
-              has no authentication, and nothing here ever needs to write to Stripe.
+              Using a <strong>full secret key</strong>. A restricted read-only key
+              (<code className="codechip">STRIPE_READONLY_KEY</code>) is the safer choice: this
+              console has no authentication, and nothing here ever writes to Stripe.
             </>
           )}
         </p>
@@ -293,7 +237,7 @@ export default function SettingsTab({
 
       <section className="border-t border-rule pt-6">
         <button type="button" onClick={reset} disabled={busy} className="btn btn-sm">
-          Restore TY2026 defaults
+          Restore TY2026 constants
         </button>
       </section>
     </div>

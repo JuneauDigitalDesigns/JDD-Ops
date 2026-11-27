@@ -202,6 +202,26 @@ export function loadStripeKey(): {
   };
 }
 
+/**
+ * Each plan's monthly Stripe price ids, for telling which plan a subscription is on when its
+ * metadata does not say. Price ids are identifiers, not credentials. Reads
+ * STRIPE_PRICE_{PLAN}_MONTHLY and the comma-separated STRIPE_PRICE_{PLAN}_MONTHLY_LEGACY, the
+ * same names the agency's plans.ts uses.
+ */
+export function loadStripePlanPriceIds(): Partial<Record<'website' | 'starter' | 'growth' | 'enterprise', string[]>> {
+  const ops = parseEnvFile(resolve(opsRoot(), '.env'));
+  const read = (name: string) => process.env[name] ?? ops[name] ?? '';
+  const out: Partial<Record<'website' | 'starter' | 'growth' | 'enterprise', string[]>> = {};
+  for (const plan of ['website', 'starter', 'growth', 'enterprise'] as const) {
+    const up = plan.toUpperCase();
+    const ids = [read(`STRIPE_PRICE_${up}_MONTHLY`), ...read(`STRIPE_PRICE_${up}_MONTHLY_LEGACY`).split(',')]
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (ids.length) out[plan] = ids;
+  }
+  return out;
+}
+
 function stripeMode(key: string | null): 'test' | 'live' | 'unknown' | null {
   if (!key) return null;
   if (/^(sk|rk)_test_/.test(key)) return 'test';

@@ -110,7 +110,7 @@ export default function LedgerTable({
           <thead>
             <tr className="border-b border-rule text-left">
               <Th className="w-[7.5rem]">Date</Th>
-              {usesCategory && <Th className="w-[9rem]">Category</Th>}
+              {usesCategory && <Th className="w-[11rem]">Category</Th>}
               <Th>Note</Th>
               <Th className="w-[8rem] text-right">Amount</Th>
               <Th className="w-10" />
@@ -184,7 +184,7 @@ export default function LedgerTable({
             {/* Stripe's fee line — real, deductible, and not editable because it is derived. */}
             {usesCategory && stripeFeesCents !== undefined && stripeFeesCents > 0 && (
               <tr className="border-b border-rule text-fg2">
-                <Td className="text-xs">—</Td>
+                <Td className="text-xs" />
                 <Td className="text-xs">fees</Td>
                 <Td className="text-xs">
                   Stripe processing fees
@@ -339,7 +339,7 @@ function Row({
             onClick={() => setEditing('note')}
             className="w-full rounded px-1 py-0.5 text-left text-xs text-fg2 hover:bg-[var(--surface-2)]"
           >
-            {entry.note || <span className="text-fg3">—</span>}
+            {entry.note || <span className="text-fg3">Add a note</span>}
           </button>
         )}
       </Td>

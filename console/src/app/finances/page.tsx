@@ -8,6 +8,10 @@ import {
 } from '@/lib/stripeIncome';
 import { TY2026_SETTINGS, type IncomeSnapshot, type LedgerEntry } from '@/lib/financeTypes';
 import { loadStripeKey } from '@/lib/opsSecrets';
+import { getClientsSnapshot, StripeClientsScopeError } from '@/lib/stripeClients';
+import { getCostModel } from '@/lib/financeCostModelStore';
+import { defaultCostModel } from '@/lib/financeCostModel';
+import type { ClientSub } from '@/lib/financeClients';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,28 +45,30 @@ export default async function FinancesPage() {
   let expenses: LedgerEntry[] = [];
   let draws: LedgerEntry[] = [];
   let reserve: LedgerEntry[] = [];
+  let taxPayments: LedgerEntry[] = [];
 
   if (financeStoreConfigured()) {
-    const [e, d, r] = await Promise.all([
+    const [e, d, r, t] = await Promise.all([
       listEntries('expense').catch(() => null),
       listEntries('draw').catch(() => null),
       listEntries('reserve').catch(() => null),
+      listEntries('taxPayment').catch(() => null),
     ]);
-    if (e === null || d === null || r === null) {
+    if (e === null || d === null || r === null || t === null) {
       errors.push('Could not read one or more ledgers from storage. Check the server log.');
     }
     expenses = e ?? [];
     draws = d ?? [];
     reserve = r ?? [];
+    taxPayments = t ?? [];
   } else {
     errors.push(
-      'Finances storage not configured — set KV_REST_API_URL and KV_REST_API_TOKEN in ' +
-        'console/.env.local (the same pair the lead queue uses). Expenses, draws and reserve ' +
-        'transfers cannot be saved until then.',
+      'Finances storage not configured: ' +
+        'KV_REST_API_URL and KV_REST_API_TOKEN were not found in jdd-ops/.env (the same pair the lead queue uses). Expenses, draws, transfers and tax payments cannot be saved until then.',
     );
   }
 
-  const { key, restricted } = loadStripeKey();
+  const { key, restricted, mode } = loadStripeKey();
 
   let income: IncomeSnapshot = {
     taxYear,
@@ -86,6 +92,25 @@ export default async function FinancesPage() {
     }
   }
 
+  // Subscriptions for the Clients tab. Their failure only empties that tab.
+  let subs: ClientSub[] | null = null;
+  let subsError: string | null = null;
+  if (key) {
+    try {
+      subs = (await getClientsSnapshot()).subs;
+    } catch (e) {
+      subsError =
+        e instanceof StripeClientsScopeError ? e.message : 'Could not read subscriptions from Stripe. Check the server log.';
+    }
+  } else {
+    subsError = 'No Stripe key configured.';
+  }
+
+  const costModel = await getCostModel().catch((e) => {
+    console.error('[finances] cost model read failed', e);
+    return defaultCostModel();
+  });
+
   return (
     <FinancesView
       initialSettings={settings}
@@ -93,6 +118,11 @@ export default async function FinancesPage() {
       initialExpenses={expenses}
       initialDraws={draws}
       initialReserve={reserve}
+      initialTaxPayments={taxPayments}
+      initialSubs={subs}
+      initialSubsError={subsError}
+      stripeMode={mode}
+      initialCostModel={costModel}
       initialErrors={errors}
       stripeConfigured={Boolean(key)}
       stripeRestricted={restricted}

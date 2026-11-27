@@ -22,10 +22,16 @@
 /** Money is integer cents everywhere in this feature. Format to dollars only at the render edge. */
 export type Cents = number;
 
-/** The three ledgers. Only expenses affect tax; see the module note above. */
-export type LedgerKind = 'expense' | 'draw' | 'reserve';
+/**
+ * The four ledgers. Only expenses affect tax; see the module note above.
+ *
+ * `taxPayment` is an estimated-tax payment actually sent to the IRS (Form 1040-ES). Like a draw
+ * or a reserve transfer it is not an expense: it settles tax owed on profit, it does not reduce
+ * that profit. It exists so each quarter can show paid against due.
+ */
+export type LedgerKind = 'expense' | 'draw' | 'reserve' | 'taxPayment';
 
-export const LEDGER_KINDS: LedgerKind[] = ['expense', 'draw', 'reserve'];
+export const LEDGER_KINDS: LedgerKind[] = ['expense', 'draw', 'reserve', 'taxPayment'];
 
 export interface LedgerEntry {
   id: string;
@@ -39,6 +45,13 @@ export interface LedgerEntry {
   createdAt: string;
 }
 
+/**
+ * The two categories added with the client-costs split (2026-11-27). Vendor bills that exist only
+ * because clients exist (Retell, Twilio, Vercel, Airtable, Make) go here, so the Overview can show
+ * them as client costs while they stay in the one deductible ledger.
+ */
+export const CLIENT_COST_CATEGORIES: string[] = ['client voice and phone', 'client platform'];
+
 export const DEFAULT_CATEGORIES: string[] = [
   'software',
   'hosting',
@@ -48,7 +61,85 @@ export const DEFAULT_CATEGORIES: string[] = [
   'marketing',
   'office',
   'other',
+  ...CLIENT_COST_CATEGORIES,
 ];
+
+/**
+ * Bumped when DEFAULT_CATEGORIES gains entries an existing install should see. A stored list
+ * older than this has the new defaults appended on read (financeSettings.ts); the next save
+ * stamps the version, so a category the owner later deletes stays deleted.
+ */
+export const CATEGORIES_VERSION = 2;
+
+/**
+ * Which side of gross profit a category's spending lands on. Both sides are deductible and both
+ * reduce taxable profit; this only decides where the Overview shows them.
+ *
+ *   client   → a cost of serving clients (sits between gross income and gross profit)
+ *   business → the owner's own running costs (sits between gross profit and net profit)
+ */
+export type CountsAs = 'client' | 'business';
+
+export interface CategoryMeta {
+  countsAs: CountsAs;
+  /** A Schedule C Part II line from SCHEDULE_C_LINES, or null when not chosen yet. */
+  scheduleCLine: string | null;
+}
+
+/**
+ * Schedule C Part II expense lines, by number, as headed in the IRS instructions for Schedule C
+ * (https://www.irs.gov/instructions/i1040sc). Picking the line is the owner's call; nothing here
+ * assigns one silently except the obvious defaults in DEFAULT_CATEGORY_META.
+ */
+export const SCHEDULE_C_LINES: string[] = [
+  '8 Advertising',
+  '9 Car and truck expenses',
+  '10 Commissions and fees',
+  '11 Contract labor',
+  '13 Depreciation and section 179',
+  '15 Insurance (other than health)',
+  '16b Other interest',
+  '17 Legal and professional services',
+  '18 Office expense',
+  '20a Rent or lease: vehicles, machinery, equipment',
+  '20b Rent or lease: other business property',
+  '21 Repairs and maintenance',
+  '22 Supplies',
+  '23 Taxes and licenses',
+  '24a Travel',
+  '24b Deductible meals',
+  '25 Utilities',
+  '27b Other expenses',
+  '30 Business use of home',
+];
+
+export const DEFAULT_CATEGORY_META: Record<string, CategoryMeta> = {
+  contractors: { countsAs: 'business', scheduleCLine: '11 Contract labor' },
+  fees: { countsAs: 'business', scheduleCLine: '10 Commissions and fees' },
+  marketing: { countsAs: 'business', scheduleCLine: '8 Advertising' },
+  office: { countsAs: 'business', scheduleCLine: '18 Office expense' },
+  'client voice and phone': { countsAs: 'client', scheduleCLine: null },
+  'client platform': { countsAs: 'client', scheduleCLine: null },
+};
+
+/** The meta for one category: stored, else the default, else business with no line. */
+export function categoryMetaFor(
+  category: string | undefined,
+  meta: Record<string, CategoryMeta> | undefined,
+): CategoryMeta {
+  if (!category) return { countsAs: 'business', scheduleCLine: null };
+  const key = category.toLowerCase();
+  const stored = meta ? Object.entries(meta).find(([k]) => k.toLowerCase() === key)?.[1] : undefined;
+  return stored ?? DEFAULT_CATEGORY_META[key] ?? { countsAs: 'business', scheduleCLine: null };
+}
+
+/**
+ * How the set-aside is worked out.
+ *
+ *   brackets → the full calculation below (SE tax, brackets, QBI, state)
+ *   flat     → a fixed share of net profit, for a quick what-if or a preferred habit
+ */
+export type SetAsideMethod = 'brackets' | 'flat';
 
 /**
  * One bracket row, in the IRS's own base-plus-excess form so it can be checked line-for-line
@@ -91,7 +182,20 @@ export interface FinanceSettings {
   qbiRate: number;
   stateIncomeTaxRate: number;
 
+  // How the set-aside is taken (Taxes tab)
+  setAsideMethod: SetAsideMethod;
+  /** Fraction of net profit, used when setAsideMethod is 'flat'. */
+  flatRate: number;
+  /** Extra fraction added on top of either method: 0.1 sets aside 10% more. */
+  cushionRate: number;
+  /** Last year's total tax, for the safe-harbor figure. 0 when not entered. */
+  priorYearTaxCents: Cents;
+
   categories: string[];
+  /** Keyed by category name. A category with no entry takes DEFAULT_CATEGORY_META, else business. */
+  categoryMeta: Record<string, CategoryMeta>;
+  /** See CATEGORIES_VERSION. */
+  categoriesVersion?: number;
 }
 
 /**
@@ -140,8 +244,48 @@ export const TY2026_SETTINGS: FinanceSettings = {
   qbiRate: 0.2,
   stateIncomeTaxRate: 0, // Florida
 
+  setAsideMethod: 'brackets',
+  flatRate: 0.25,
+  cushionRate: 0,
+  priorYearTaxCents: 0,
+
   categories: [...DEFAULT_CATEGORIES],
+  categoryMeta: {},
+  categoriesVersion: CATEGORIES_VERSION,
 };
+
+/**
+ * Defaults merged under whatever is stored. Brackets and categories replace wholesale.
+ *
+ * A category list saved before CATEGORIES_VERSION gets the client-cost categories appended, so
+ * an existing install sees them without anyone re-typing them. The next save stamps the version
+ * (financeSettings.ts saveFinanceSettings), after which a deleted one stays deleted.
+ */
+export function withSettingsDefaults(stored: Partial<FinanceSettings> | null): FinanceSettings {
+  if (!stored) {
+    return { ...TY2026_SETTINGS, categories: [...TY2026_SETTINGS.categories], categoryMeta: {} };
+  }
+  let categories =
+    Array.isArray(stored.categories) && stored.categories.length
+      ? [...stored.categories]
+      : [...TY2026_SETTINGS.categories];
+  if ((stored.categoriesVersion ?? 1) < CATEGORIES_VERSION) {
+    const have = new Set(categories.map((c) => c.toLowerCase()));
+    categories = [...categories, ...CLIENT_COST_CATEGORIES.filter((c) => !have.has(c))];
+  }
+  return {
+    ...TY2026_SETTINGS,
+    ...stored,
+    brackets:
+      Array.isArray(stored.brackets) && stored.brackets.length
+        ? stored.brackets
+        : TY2026_SETTINGS.brackets,
+    categories,
+    categoryMeta:
+      stored.categoryMeta && typeof stored.categoryMeta === 'object' ? { ...stored.categoryMeta } : {},
+    categoriesVersion: CATEGORIES_VERSION,
+  };
+}
 
 /** One calendar month of income, as aggregated from Stripe. */
 export interface MonthIncome {
@@ -180,6 +324,9 @@ export interface TaxEstimate {
   incomeTaxCents: Cents;
   stateTaxCents: Cents;
 
+  /** What the bracket calculation gives (SE + income + state), before method and cushion. */
+  calculatedCents: Cents;
+  /** What to hold back: calculatedCents, or the flat share, plus the cushion. */
   setAsideCents: Cents;
   /**
    * PRIMARY percentage: set-aside over NET PROFIT. This is what the "~20% rule of thumb" means.
