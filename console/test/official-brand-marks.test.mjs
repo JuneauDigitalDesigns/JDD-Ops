@@ -22,7 +22,7 @@ import sharp from 'sharp';
 import { buildData, readOfficialFiles, linkedinVariant } from '../scripts/vendor-official-marks.mjs';
 import { OFFICIAL_MARK_DATA } from '../src/lib/officialMarkData.ts';
 import { GOOGLE_G_PX, GOOGLE_PILL_CLASS, LINKEDIN_BUG_PX, OfficialMark, googleClearSpace, markClearSpace, officialMarkFor, onPill } from '../src/lib/officialMarks.tsx';
-import { buildLeadPreview } from '../src/lib/lead-preview.ts';
+import { presetFor } from '../src/lib/verticals.ts';
 globalThis.React = React;
 
 const at = (rel) => fileURLToPath(new URL(rel, import.meta.url));
@@ -167,17 +167,21 @@ test('every footer draws them through lib/officialMarks, and the export carries 
   }
 });
 
-const lead = (socialPages) => ({
-  id: 'l1', receivedAt: 1, source: 'manual', stage: 'new', name: 'Sam', businessName: 'Sample Roofing Co',
-  phone: '(407) 555-0100', planInterest: null, activity: [], trades: [{ kind: 'vertical', id: 'roofing' }], socialPages,
-});
+/** A site with these social pages as its own profiles (extensions.profiles), which is what every
+ *  footer reads. Built from the roofing preset; the instant preview that used to build it is gone. */
+const PROFILE_KINDS = new Set(['facebook', 'instagram', 'yelp', 'google', 'nextdoor', 'linkedin', 'youtube', 'tiktok', 'x']);
+const profileOf = ({ platform, url }) => (PROFILE_KINDS.has(platform) ? { kind: platform, url } : { kind: 'other', url, label: 'Other' });
+const siteWith = (socialPages) => {
+  const preset = presetFor('roofing');
+  return { content: { ...preset, extensions: { ...(preset.extensions ?? {}), profiles: socialPages.map(profileOf) } } };
+};
 
 test('the trade footers show the G in its white pill, and the LinkedIn bug, beside their names', async () => {
   assert.ok(OFFICIAL_MARK_DATA.google && OFFICIAL_MARK_DATA.linkedin, 'not vendored yet (see the first test)');
-  const { content } = buildLeadPreview(lead([
+  const { content } = siteWith([
     { platform: 'google', url: 'https://g.page/sampleroofing' },
     { platform: 'linkedin', url: 'https://www.linkedin.com/company/sampleroofing' },
-  ]));
+  ]);
   const g = OFFICIAL_MARK_DATA.google.src;
   const li = (OFFICIAL_MARK_DATA.linkedin.white ?? OFFICIAL_MARK_DATA.linkedin.blue).src;
   const pad = googleClearSpace().padding;
@@ -199,7 +203,7 @@ test('the trade footers show the G in its white pill, and the LinkedIn bug, besi
 
 test('the generic footers show them too, named by aria-label', async () => {
   assert.ok(OFFICIAL_MARK_DATA.google && OFFICIAL_MARK_DATA.linkedin, 'not vendored yet (see the first test)');
-  const { content } = buildLeadPreview(lead([]));
+  const { content } = siteWith([]);
   const social = [
     { label: 'Google', href: 'https://g.page/sampleroofing' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/company/sampleroofing' },

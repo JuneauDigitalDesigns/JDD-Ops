@@ -9,7 +9,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PROFILE_KINDS } from '@jdd/schema';
 import { PROFILE_ORDER, profileLinks } from '../src/lib/serviceLinks.ts';
-import { previewProfiles } from '../src/lib/lead-preview.ts';
 
 const NEW = {
   linkedin: { url: 'https://www.linkedin.com/company/sampleroofing', label: 'LinkedIn' },
@@ -47,9 +46,4 @@ test("a link on another platform's address is left out, not published under the 
   }
   // twitter.com is still X.
   assert.equal(profileLinks({ extensions: { profiles: [{ kind: 'x', url: 'https://twitter.com/sampleroofing' }] } })[0]?.kind, 'x');
-});
-
-test("the lead card's platforms become the real kinds in the preview", () => {
-  const socialPages = Object.entries(NEW).map(([platform, { url }]) => ({ platform, url }));
-  assert.deepEqual(previewProfiles({ socialPages }).map((p) => p.kind), Object.keys(NEW));
 });

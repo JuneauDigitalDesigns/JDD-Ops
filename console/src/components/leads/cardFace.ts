@@ -6,7 +6,7 @@
  * CLIENT-SAFE.
  */
 import { leadFacts, leadRestrictedState, restrictedStateIn, type RestrictedState } from '@/lib/leadFacts';
-import { chipsFor, verticalLabel } from '@/lib/lead-preview';
+import { chipsFor, verticalLabel } from '@/lib/leadTrades';
 import { restrictedBanner } from '@/lib/lead-sales-ui-copy';
 import type { QueuedLead } from '@/lib/leadTypes';
 

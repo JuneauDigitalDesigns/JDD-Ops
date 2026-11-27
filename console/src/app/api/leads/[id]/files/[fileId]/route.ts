@@ -4,7 +4,6 @@ import { deleteLeadFile, fileHeaders, isFileId, isLeadId, readLeadFile } from '@
 import { appendAudit } from '@/lib/audit';
 import { getLead, leadQueueConfigured, patchLead } from '@/lib/leadQueue';
 import { ACTIVITY_TEXT } from '@/lib/leadActivity';
-import { previewPhotosActivity, withoutFile } from '@/lib/leadPreviewPhotos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,10 +35,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string; f
   if (leadQueueConfigured()) {
     try {
       const lead = await getLead(params.id);
-      const photos = lead ? withoutFile(lead.previewPhotos, params.fileId) : null;
-      const names = [...(lead?.services ?? []), ...(lead?.scan?.services ?? []).map((s) => s.value)];
-      const cleared = photos && lead ? previewPhotosActivity(lead.previewPhotos, photos, names) : [];
-      await patchLead(params.id, { activity: [{ kind: 'file', text: ACTIVITY_TEXT.fileRemoved }, ...cleared], previewPhotos: photos ?? undefined });
+      await patchLead(params.id, { activity: [{ kind: 'file', text: ACTIVITY_TEXT.fileRemoved }] });
     } catch (e) {
       console.error('[/api/leads/files] trail not written', e instanceof Error ? e.message : 'unknown');
     }

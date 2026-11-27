@@ -19,7 +19,7 @@ import { VERTICALS } from '@/lib/verticals';
 import { leadFacts } from '@/lib/leadFacts';
 import { SALES_FIELD_LABEL } from '@/lib/leadSalesCopy';
 import { CARD } from '@/lib/lead-sales-ui-copy';
-import { chipsFor, previewVertical, verticalLabel } from '@/lib/lead-preview';
+import { chipsFor, previewVertical, verticalLabel } from '@/lib/leadTrades';
 import { LEAD_TRADE_VERTICALS, type LeadSocialPage, type LeadTrade, type QueuedLead } from '@/lib/leadTypes';
 import { SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABEL, SOCIAL_UI, movedPages, normalizeSocialUrl, type SocialPlatform } from '@/lib/leadSocialPages';
 
@@ -40,8 +40,6 @@ export type SalesPatch = {
   googleReviewCount?: number;
   /** The whole list of social pages: the stored list plus one change, never a draft. */
   socialPages?: LeadSocialPage[];
-  /** The board Site preview's section photos: the whole set, never one slot (lib/leadPreviewPhotos.ts). */
-  previewPhotos?: QueuedLead['previewPhotos'];
 };
 
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));

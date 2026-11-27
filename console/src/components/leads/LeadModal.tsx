@@ -31,7 +31,7 @@ import { absoluteTime, relativeTime } from '@/lib/relativeTime';
 import { leadFacts, leadRestrictedState, restrictedStateIn } from '@/lib/leadFacts';
 import { reviewComplete } from '@/lib/leadFacts';
 import { CARD, restrictedBanner } from '@/lib/lead-sales-ui-copy';
-import { previewVertical, verticalLabel } from '@/lib/lead-preview';
+import { previewVertical, verticalLabel } from '@/lib/leadTrades';
 import { SOURCE_ICON } from './LeadCard';
 import SalesTool from './SalesTool';
 import BusinessTab, { type SalesPatch } from './BusinessTab';

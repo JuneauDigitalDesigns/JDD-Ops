@@ -50,11 +50,6 @@ export const BOARD = {
   noWebsite: 'No website',
   // The top contender star's hidden label (internal, 2026-11-18).
   topContender: 'Top contender',
-  // The board's Site preview (2026-11-18): its button and its modal. NEW UI strings.
-  sitePreview: 'Site preview',
-  sitePreviewPick: 'Pick a lead',
-  sitePreviewEmpty: 'Pick a lead on the left to scan its site, enter its reviews and choose its photos.',
-  sitePreviewSearch: 'Find a lead',
   // Site builds (Leads Board v5, https://claude.ai/artifact/42XZaJCdfDPtFqd1GU85iK): M1 to M17,
   // approved word for word by Xander on 2026-11-27. M4 and M5 were not used.
   siteBuilds: 'Site builds', // M1
