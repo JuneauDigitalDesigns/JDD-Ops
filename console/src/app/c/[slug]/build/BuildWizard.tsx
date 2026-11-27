@@ -42,13 +42,17 @@ import NavSlot from '@/components/NavSlot';
 import OnboardTool from '@/components/client/OnboardTool';
 import { useClient } from '@/components/client/ClientProvider';
 import {
-  BUILD_STEPS, INTAKE_STEP, STUDIO_STEP, ONBOARD_STEP, asksForOnboard, phaseFrom, onboardHref, siteStepHref, phaseHref, buildPills,
+  BUILD_STEPS, INTAKE_STEP, STUDIO_STEP, ONBOARD_STEP, PROMOTE_STEP, asksForOnboard, asksForPromote, promoteHref, phaseFrom, onboardHref, siteStepHref, phaseHref, buildPills,
   type BuildStepId, type SiteStepId,
 } from '@/lib/buildSteps';
 import { useHistory, type ContentSnapshot } from '@/lib/useContentHistory';
 import type { StudioReadBack } from '@/lib/studio-readback';
 import { startingBundle, draftBaseOf, DRAFT_CONFLICT_TEXT } from '@/lib/wizardBundle';
-import { bundleFitsBuild } from '@/lib/mockups';
+import { awaitingPaymentOf, bundleFitsBuild } from '@/lib/mockups';
+import CloseWizard, { type MockupClose } from '@/components/close/CloseWizard';
+import { SITE_BUILD } from '@/lib/site-build-copy';
+import type { OperatorOrder, CloseStep } from '@jdd/schema';
+import type { A2pEnums } from '@/lib/a2pChain';
 import { draftLagsSite, draftOnRepoBaseline, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
 import SiteDriftBanner from './SiteDriftBanner';
 import { useHydrationGate } from '@/lib/hydrationGate';
@@ -116,6 +120,22 @@ type WizardBundle = {
    */
   previewSession?: string | null;
 };
+
+/** What a mockup's build page reads for its close (app/c/[slug]/build/page.tsx). */
+export interface MockupCloseData {
+  lead: { id: string; name: string; businessName: string; phone: string; email: string; planInterest: 'website' | 'starter' | 'growth' | 'enterprise' | null; trade: string | null; address?: string };
+  order: OperatorOrder | null;
+  formSeed: OperatorOrder | null;
+  verticals: { id: string; label: string }[];
+  a2pEnums: A2pEnums | null;
+  /** Where Onboard opens: the close's first unfinished step, kept to Order, Terms and Payment. */
+  onboardStep: CloseStep;
+  /** Where Promote opens: Setup until the client is created, then SMS or Done. */
+  promoteStep: CloseStep;
+  /** Promote opens once Onboard has saved an order (P5). */
+  promoteEnabled: boolean;
+  close: Omit<MockupClose, 'half'>;
+}
 
 /**
  * The vertical implied by the client's stated industry, when we can tell.
@@ -198,6 +218,7 @@ export default function BuildWizard({
   exportedAt = null,
   isMockup = false,
   previewSession = null,
+  mockupClose = null,
 }: {
   slug: string;
   seed: SiteContent | null;
@@ -233,6 +254,12 @@ export default function BuildWizard({
   isMockup?: boolean;
   /** The mockup's current preview session: the lead it holds. Null at rest and on every client. */
   previewSession?: string | null;
+  /**
+   * A trade mockup holding a lead: its close (Site Build and Promote, approved 2026-11-27). Onboard
+   * is the close wizard's Order, Terms and Payment, Promote its Setup, SMS and Done. Null at rest,
+   * where both stay shut, and on every client, whose Onboard is the onboard.js runbook.
+   */
+  mockupClose?: MockupCloseData | null;
 }) {
   const reduce = useReducedMotion();
 
@@ -259,8 +286,27 @@ export default function BuildWizard({
   const { tools } = useClient();
   const pathname = usePathname() ?? `/c/${slug}/build`;
   const searchParams = useSearchParams();
-  const onOnboard = tools.onboard.enabled && asksForOnboard(searchParams);
-  const stepIndex = onOnboard ? ONBOARD_STEP : siteIndex;
+  // On a trade mockup, Onboard is the close (never the runbook) and opens only while it holds a lead.
+  // A client promoted before payment: provisioning waits for the payment (P22).
+  const onboardGate = isMockup
+    ? { enabled: Boolean(mockupClose), reason: null }
+    : awaitingPaymentOf(seed)
+      ? { enabled: false, reason: SITE_BUILD.onboardAfterPayment }
+      : tools.onboard;
+  // Promote's toast on the new client's build page (P10): its facts ride in the query, once.
+  const promotedTrade = searchParams.get('promoted');
+  const [promotedToast, setPromotedToast] = useState<string | null>(() =>
+    promotedTrade ? SITE_BUILD.promotedToast(promotedTrade, searchParams.get('changed') ?? '') : null,
+  );
+  useEffect(() => {
+    if (!promotedToast) return;
+    const t = window.setTimeout(() => setPromotedToast(null), 12_000);
+    return () => window.clearTimeout(t);
+  }, [promotedToast]);
+  const promoteGate = isMockup ? { enabled: Boolean(mockupClose?.promoteEnabled), reason: SITE_BUILD.promoteShut } : null;
+  const onOnboard = onboardGate.enabled && asksForOnboard(searchParams);
+  const onPromote = Boolean(promoteGate?.enabled) && asksForPromote(searchParams);
+  const stepIndex = onPromote ? PROMOTE_STEP : onOnboard ? ONBOARD_STEP : siteIndex;
   const step: BuildStepId = BUILD_STEPS[stepIndex].id;
   const siteStep = BUILD_STEPS[siteIndex].id as SiteStepId;
   // Slide direction follows the step, wherever the change came from (a pill, a link, Back).
@@ -944,11 +990,15 @@ export default function BuildWizard({
   function go(nextIndex: number) {
     if (nextIndex < 0 || nextIndex > BUILD_STEPS.length - 1 || nextIndex === stepIndex) return;
     if (nextIndex === ONBOARD_STEP) {
-      if (tools.onboard.enabled) window.history.pushState(null, '', onboardHref(slug, searchParams));
+      if (onboardGate.enabled) window.history.pushState(null, '', onboardHref(slug, searchParams));
+      return;
+    }
+    if (nextIndex === PROMOTE_STEP) {
+      if (promoteGate?.enabled) window.history.pushState(null, '', promoteHref(slug, searchParams));
       return;
     }
     setSiteIndex(nextIndex);
-    if (onOnboard) window.history.pushState(null, '', siteStepHref(pathname, searchParams));
+    if (onOnboard || onPromote) window.history.pushState(null, '', siteStepHref(pathname, searchParams));
   }
   // The runbook's phase, kept in the URL so a reload stays on it.
   const showPhase = useCallback((phaseId: string) => {
@@ -961,7 +1011,7 @@ export default function BuildWizard({
   // on Intake and Onboard (via NavSlot) or the PageStudio toolbar on Studio (via the stepNav
   // prop). Only one branch mounts at a time because `step` is one value, so there is no
   // duplicate-key risk. What each pill shows and opens is buildPills (lib/buildSteps.ts).
-  const pills = buildPills({ active: step, siteStep, onboard: tools.onboard });
+  const pills = buildPills({ active: step, siteStep, onboard: onboardGate, promote: promoteGate });
   const stepNav = (
     <div className="flex shrink-0 items-center gap-1.5" data-build-steps>
       {pills.map((p, i) => (
@@ -1004,11 +1054,22 @@ export default function BuildWizard({
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-uiCanvas">
+      {promotedToast && (
+        <div
+          role="status"
+          data-promoted-toast=""
+          className="fixed bottom-4 right-4 z-[140] max-w-[460px] rounded-[10px] px-3.5 py-2.5 text-[13px]"
+          style={{ background: 'var(--fg)', color: 'var(--bg)', boxShadow: '0 14px 30px -12px rgba(20,18,12,0.5)' }}
+          onClick={() => setPromotedToast(null)}
+        >
+          {promotedToast}
+        </div>
+      )}
       {/* The step pills (Intake · Studio · Onboard). On Intake and Onboard they render in the
           ToolBar strip (below); on the Studio step they are handed to PageStudio and render inline
           in its toolbar, so the 40px strip collapses and the preview gets that height back. */}
       <NavSlot>
-        {step === 'onboard' && stepNav}
+        {(step === 'onboard' || step === 'promote') && stepNav}
         {step === 'intake' && (
           <>
             {stepNav}
@@ -1102,7 +1163,24 @@ export default function BuildWizard({
             {/* The runbook, unchanged, in its own chrome. .onboard-chrome re-asserts the console
                 tokens that .studio-chrome (the build layout) swaps for the client's palette
                 (globals.css), and the dotfield is the one /onboard had. */}
-            {step === 'onboard' && (
+            {/* A trade mockup's close: Onboard is its first half, Promote its second. The client
+                watches these on a screen share, so they render the close wizard's own words. */}
+            {(step === 'onboard' || step === 'promote') && mockupClose && (
+              <div className="onboard-chrome relative h-full text-fg" data-mockup-close={step}>
+                <CloseWizard
+                  key={step}
+                  lead={mockupClose.lead}
+                  initialOrder={mockupClose.order}
+                  initialStep={step === 'promote' ? mockupClose.promoteStep : mockupClose.onboardStep}
+                  formSeed={mockupClose.formSeed}
+                  verticals={mockupClose.verticals}
+                  a2pEnums={mockupClose.a2pEnums}
+                  mockup={{ ...mockupClose.close, half: step === 'promote' ? 'promote' : 'onboard' }}
+                />
+              </div>
+            )}
+
+            {step === 'onboard' && !isMockup && (
               <div className="onboard-chrome relative h-full text-fg" data-onboard-step>
                 <div className="dotfield" aria-hidden />
                 <OnboardTool slug={slug} phase={phaseFrom(searchParams)} onPhaseChange={showPhase} />

@@ -148,6 +148,12 @@ export async function listMockupTiles(repoRoot: string): Promise<MockupTile[]> {
   );
 }
 
+/** The mockup holding this lead's build, if any (read from the six mockups' site.ts). */
+export async function findMockupHolding(repoRoot: string, leadId: string): Promise<MockupTile | null> {
+  const tiles = await listMockupTiles(repoRoot);
+  return tiles.find((t) => t.holder?.leadId === leadId) ?? null;
+}
+
 export interface DefaultInfo { savedAt: string; repoCommit: string | null }
 
 export function readDefaultInfo(repoRoot: string, slug: string): DefaultInfo | null {
@@ -277,6 +283,11 @@ export async function promoteFiles(input: {
   session: string;
   stageDir: string;
   now?: number;
+  /**
+   * The Studio's work when the mockup has no draft: a Deploy deletes the draft, so after one the
+   * mockup repo's export is the work (built by the caller from the repo, for this session only).
+   */
+  fallbackDraft?: Json | null;
 }): Promise<PromoteFilesResult> {
   const { repoRoot, mockupSlug, newSlug } = input;
   const from = mockupPaths(repoRoot, mockupSlug);
@@ -288,7 +299,7 @@ export async function promoteFiles(input: {
   if (!holder || holder.leadId !== input.promote.leadId) throw new MockupError('The mockup no longer holds this lead.', 'held');
   if (holder.session !== input.session) throw new MockupError('This mockup was started again elsewhere. Reload to see it.', 'stale');
 
-  const draft = readJson(from.draftFile);
+  const draft = readJson(from.draftFile) ?? input.fallbackDraft ?? null;
 
   // The mockup's localized photos, restaged as uploads the new client's first export encodes.
   const rename: Record<string, string> = {};

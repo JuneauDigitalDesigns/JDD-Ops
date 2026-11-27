@@ -10,6 +10,19 @@ import {
 } from './clientRecord';
 import { getClientContext } from './clients';
 import type { ClientContext } from './types';
+import { resolve } from 'node:path';
+import { clientDir } from './paths';
+import { loadIntake } from './intake';
+import { promotedFromOf } from './mockups';
+
+async function promotedFromMockup(slug: string): Promise<boolean> {
+  try {
+    const intake = await loadIntake(resolve(clientDir(slug), 'site.ts'));
+    return Boolean(promotedFromOf(intake?.sites?.[0]));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Build and Onboard stay locked until the client has filled out their onboarding on the agency
@@ -23,6 +36,8 @@ import type { ClientContext } from './types';
  *
  * Unlock, in order:
  *   1. The folder is already built or provisioned: real work exists, nothing to protect.
+ *   1b. The folder was promoted from a trade mockup (`_meta.promotedFrom`, site builds,
+ *      2026-11-27): its site was built before the close, so there is real work to keep editing.
  *   2. `jdd:client:onboarded:{slug}` is set: an intake was imported, or we saw the account
  *      onboard once and remembered it.
  *   3. The client record has no `leadId`: it did not come through the funnel, so it was never
@@ -58,6 +73,8 @@ export const getOnboardingGate = cache(async (ctx: GateCtx): Promise<OnboardingG
   // 1: built or provisioned already. `unknown` is a folder we couldn't read, which proves nothing.
   if (ctx.repoBuilt) return OPEN;
   if (ctx.detectedStatus !== 'needs-build' && ctx.detectedStatus !== 'unknown') return OPEN;
+  // 1b: promoted from a trade mockup.
+  if (await promotedFromMockup(ctx.slug)) return OPEN;
 
   if (!clientRecordsConfigured() || !accountStoreConfigured()) return OPEN;
 
