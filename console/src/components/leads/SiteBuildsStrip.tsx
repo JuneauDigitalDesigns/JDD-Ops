@@ -14,6 +14,8 @@ import Link from 'next/link';
 import { useDroppable } from '@dnd-kit/core';
 import { BOARD } from '@/lib/lead-board-copy';
 import type { SiteBuildTileView } from '@/lib/siteBuildView';
+import { MOCKUP_VERTICALS } from '@/lib/mockups';
+import Skeleton from '@/components/shell/Skeleton';
 
 export const BUILD_DROP_PREFIX = 'build:';
 
@@ -101,7 +103,7 @@ function Tile({ tile, dragging, over, match, slim = false }: { tile: SiteBuildTi
 }
 
 export default function SiteBuildsStrip({
-  tiles, dragging, overVertical, matchVertical, droppable = true, layout = 'row', bare = false,
+  tiles, dragging, overVertical, matchVertical, droppable = true, layout = 'row', bare = false, loading = false,
 }: {
   tiles: SiteBuildTileView[];
   /** A card is being dragged: the strip lights up. */
@@ -116,8 +118,11 @@ export default function SiteBuildsStrip({
   layout?: 'slim' | 'row' | 'stack';
   /** No dashed frame of its own: the drawer around it is the frame. */
   bare?: boolean;
+  /** The tiles haven't answered yet: the slim row holds its place with one placeholder per trade. */
+  loading?: boolean;
 }) {
-  if (!tiles.length) return null;
+  const placeholders = loading && !tiles.length && layout === 'slim';
+  if (!tiles.length && !placeholders) return null;
   const live = droppable && dragging;
   if (layout === 'slim') {
     return (
@@ -136,6 +141,12 @@ export default function SiteBuildsStrip({
         </h2>
         <span className="sr-only">{BOARD.siteBuildsHint}</span>
         <div className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 xl:grid-cols-6">
+          {placeholders && MOCKUP_VERTICALS.map((v) => (
+            <div key={v} data-tile-skeleton="" className="flex h-[30px] min-w-0 items-center gap-1.5 rounded-[8px] border border-rule px-2.5" style={{ background: 'var(--panel)' }}>
+              <Skeleton w={7} h={7} />
+              <Skeleton w="70%" h={9} />
+            </div>
+          ))}
           {tiles.map((t) => (
             droppable ? (
               <Tile key={t.vertical} tile={t} dragging={dragging} over={overVertical === t.vertical} match={matchVertical === t.vertical} slim />

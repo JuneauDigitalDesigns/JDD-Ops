@@ -13,7 +13,7 @@ import { tileForLead } from '../src/lib/siteBuildView.ts';
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../src/${rel}`, import.meta.url)), 'utf8');
 
 test('M1 to M17 are the approved words', () => {
-  assert.equal(BOARD.siteBuilds, 'Site builds');
+  assert.equal(BOARD.siteBuilds, 'Mock-up sites', 'renamed by Xander on 2026-11-27 (his spelling)');
   assert.equal(BOARD.siteBuildsHint, 'Drop a lead on a trade to build its site.');
   assert.equal(BOARD.tileReady, 'Ready');
   assert.equal(BOARD.buildOnMockup('Plumbing'), 'Build on the Plumbing mockup');

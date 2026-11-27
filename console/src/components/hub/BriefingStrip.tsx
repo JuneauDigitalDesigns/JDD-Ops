@@ -11,6 +11,7 @@ import type { AttentionRow } from '@/lib/attention/types';
 import { countSeverities, groupAttention, TICKET_ROWS_IN_STRIP, type AttentionGroupView } from '@/lib/attention/groups';
 import { SEVERITY_META } from '@/components/manage/FindingsList';
 import AttentionScroll from './AttentionScroll';
+import Skeleton from '@/components/shell/Skeleton';
 import { todoRowLinkLabel } from '@/lib/attention/sources/leadTodosRule';
 
 /**
@@ -80,6 +81,53 @@ function summarize(rows: readonly AttentionRow[]): string {
     .join(' · ');
 }
 
+/**
+ * The strip's two panels hold at least these heights, loaded or not, so the skeleton and the real
+ * thing take the same room (no layout shift while loading, 2026-11-27). A long list still grows
+ * the panel, as it always did.
+ */
+const ATTENTION_MIN_H = 'min-h-[236px]';
+const MONEY_MIN_H = 'min-h-[236px]';
+
+/**
+ * The briefing before it has loaded: the same grid, the same two panels with their real headings,
+ * and bars where the rows and figures will be. Swapped for BriefingStrip in place.
+ */
+export function BriefingSkeleton() {
+  return (
+    <div data-briefing="" aria-busy="true" aria-label="Loading the briefing" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <section className={`panel flex min-w-0 flex-col gap-1 p-5 ${ATTENTION_MIN_H}`}>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="font-display text-lg font-semibold tracking-tightish text-fg">Needs attention</h2>
+          <Skeleton w={180} h={8} />
+        </div>
+        <div className="flex items-center gap-2 py-2">
+          <Skeleton w={14} h={14} radius={4} />
+          <Skeleton w={120} h={12} />
+        </div>
+        {[72, 58, 66].map((w, i) => (
+          <div key={i} className="flex items-center gap-2.5 py-2 pl-[17px]">
+            <Skeleton w={12} h={12} />
+            <Skeleton w={`${w}%`} h={11} />
+          </div>
+        ))}
+      </section>
+      <section className={`panel flex flex-col gap-2 p-5 ${MONEY_MIN_H}`}>
+        <div className="flex items-center gap-2">
+          <CurrencyDollar size={16} />
+          <h2 className="font-display text-[15px] font-semibold tracking-tightish text-fg">Money</h2>
+        </div>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center justify-between py-1">
+            <Skeleton w={90} h={10} />
+            <Skeleton w={56} h={10} />
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
 export default function BriefingStrip({ data }: { data: BriefingPayload }) {
   const rows = useMemo(() => [...briefingRows(data), ...(data.attention ?? [])], [data]);
   const groups = useMemo(() => groupAttention(rows), [rows]);
@@ -88,8 +136,8 @@ export default function BriefingStrip({ data }: { data: BriefingPayload }) {
   const nothingWrong = groups.length === 0 && tickets.needsAttention.length === 0;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-      <section className="panel flex min-w-0 flex-col gap-1 p-5">
+    <div data-briefing="" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <section className={`panel flex min-w-0 flex-col gap-1 p-5 ${ATTENTION_MIN_H}`}>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="font-display text-lg font-semibold tracking-tightish text-fg">Needs attention</h2>
           {!nothingWrong && (counts.red > 0 || counts.amber > 0 || counts.unknown > 0) && (
@@ -290,7 +338,7 @@ function ReserveLine({ reserve }: { reserve: BriefingPayload['finances']['reserv
 
 function MoneyPanel({ data }: { data: BriefingPayload }) {
   return (
-    <section className="panel flex flex-col gap-2 p-5">
+    <section className={`panel flex flex-col gap-2 p-5 ${MONEY_MIN_H}`}>
       <Link href="/finances" className="group -m-1 flex items-center gap-2 rounded-md p-1">
         <CurrencyDollar size={16} />
         <h2 className="font-display text-[15px] font-semibold tracking-tightish text-fg transition-colors group-hover:text-accent">

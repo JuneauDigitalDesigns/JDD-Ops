@@ -72,7 +72,7 @@ export default function IndexControls({
             // { padding: 0 12px }` outside a @layer, so it beats Tailwind's layered
             // utilities and the placeholder renders under the icon.
             style={{ paddingLeft: 34 }}
-            className="w-full pr-3 text-sm"
+            className="w-full pr-3 text-[15px]"
           />
         </div>
 
@@ -81,7 +81,7 @@ export default function IndexControls({
           <select
             value={sort}
             onChange={(e) => onSort(e.target.value as SortKey)}
-            className="text-sm"
+            className="text-[15px]"
           >
             {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
               <option key={k} value={k}>

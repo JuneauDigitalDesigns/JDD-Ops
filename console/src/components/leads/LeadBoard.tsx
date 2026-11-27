@@ -31,6 +31,7 @@ import LeadCard, { LeadFace, type FaceExtras } from './LeadCard';
 import SiteBuildsStrip, { BUILD_DROP_PREFIX } from './SiteBuildsStrip';
 import { chipsFor } from '@/lib/leadTrades';
 import type { SiteBuildTileView } from '@/lib/siteBuildView';
+import Skeleton from '@/components/shell/Skeleton';
 
 const LS_LOST_OPEN = 'jdd:leads:lost-open';
 
@@ -40,6 +41,21 @@ function EmptyColumn({ stage }: { stage: LeadStage }) {
     <div className="flex flex-col items-center gap-2 rounded-[10px] border border-dashed border-rule px-3 py-[18px] text-center text-[12.5px] text-fg3">
       <Tray size={22} className="opacity-55" />
       {text}
+    </div>
+  );
+}
+
+/** A card's place while the leads load: the card's size, with bars where its lines go. */
+export function LeadCardSkeleton() {
+  return (
+    <div data-card-skeleton="" className="flex h-[136px] shrink-0 flex-col gap-2.5 rounded-[10px] border border-rule p-3.5" style={{ background: 'var(--panel)' }}>
+      <Skeleton w="62%" h={13} />
+      <Skeleton w="34%" h={10} />
+      <Skeleton w={70} h={18} radius={6} />
+      <span className="mt-auto flex justify-between">
+        <Skeleton w="44%" h={9} />
+        <Skeleton w={46} h={9} />
+      </span>
     </div>
   );
 }
@@ -155,7 +171,7 @@ function buildColumns(leads: QueuedLead[]): Record<LeadStage, string[]> {
 }
 
 export default function LeadBoard({
-  leads, onOpen, onPlace, onAskClose, onAskBuild, tiles = [], extrasFor, lastSeenAt = null,
+  leads, onOpen, onPlace, onAskClose, onAskBuild, tiles = [], tilesLoading = false, loading = false, extrasFor, lastSeenAt = null,
 }: {
   leads: QueuedLead[];
   onOpen: (id: string) => void;
@@ -166,6 +182,10 @@ export default function LeadBoard({
   onAskBuild?: (id: string, vertical: string) => void;
   /** The Site builds tiles (GET /api/mockups); none hides the strip. */
   tiles?: SiteBuildTileView[];
+  /** The tiles haven't answered yet: the strip holds its row with placeholders. */
+  tilesLoading?: boolean;
+  /** The leads haven't answered yet: every column holds placeholder cards instead of its empty note. */
+  loading?: boolean;
   extrasFor: (lead: QueuedLead) => FaceExtras;
   /** Epoch-ms of the previous visit, or null on a first-ever one. See isUnseen. */
   lastSeenAt?: number | null;
@@ -348,7 +368,9 @@ export default function LeadBoard({
               />
             );
           })}
-          {ids.length === 0 && <EmptyColumn stage={stage} />}
+          {ids.length === 0 && (loading
+            ? stage !== 'client' && [0, 1].map((i) => <LeadCardSkeleton key={i} />)
+            : <EmptyColumn stage={stage} />)}
         </SortableContext>
       </Column>
     );
@@ -377,6 +399,7 @@ export default function LeadBoard({
             row since 2026-11-27 (Live Leads controls mockup A) so the columns keep the height. */}
         <SiteBuildsStrip
           layout="slim"
+          loading={tilesLoading}
           tiles={tiles}
           dragging={Boolean(activeLead) && activeLead?.stage !== 'client'}
           overVertical={overBuild}

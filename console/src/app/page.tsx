@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic';
 
 export default function Home() {
   return (
-    <div className="onboard-chrome h-full overflow-y-auto">
+    // A stable scrollbar gutter: the page grows past the window once the briefing arrives, and a
+    // scrollbar appearing then would narrow the page and shift the centred column left.
+    <div className="onboard-chrome h-full overflow-y-auto [scrollbar-gutter:stable]">
       <div className="dotfield" aria-hidden />
       <HubView />
     </div>
