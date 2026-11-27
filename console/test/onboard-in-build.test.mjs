@@ -123,10 +123,12 @@ test('nothing links to the old route', () => {
 test('Build renders the runbook as step 3, in its own chrome, and Studio is reached by id', () => {
   const w = read('src/app/c/[slug]/build/BuildWizard.tsx');
   // A trade mockup's Onboard is the close wizard instead (site builds, 2026-11-27): never the runbook.
-  assert.match(w, /\{step === 'onboard' && !isMockup && \(\s*<div className="onboard-chrome relative h-full text-fg" data-onboard-step>\s*<div className="dotfield" aria-hidden \/>\s*<OnboardTool slug=\{slug\} phase=\{phaseFrom\(searchParams\)\} onPhaseChange=\{showPhase\} \/>/);
+  // Above the runbook, what it will refuse (build-next-onboard.test.mjs, 2026-11-27).
+  assert.match(w, /\{step === 'onboard' && !isMockup && \(\s*<div className="onboard-chrome relative flex h-full flex-col text-fg" data-onboard-step>\s*<div className="dotfield" aria-hidden \/>\s*\{onboardMessage && \([\s\S]{0,400}?\)\}\s*<OnboardTool slug=\{slug\} phase=\{phaseFrom\(searchParams\)\} onPhaseChange=\{showPhase\} \/>/);
   assert.match(w, /<NavSlot>\s*\{\(step === 'onboard' \|\| step === 'promote'\) && stepNav\}/, 'the pills sit above the runbook, as above Intake');
-  assert.match(w, /const onOnboard = onboardGate\.enabled && asksForOnboard\(searchParams\);/, 'the URL opens it, the shell can keep it shut');
-  assert.match(w, /: tools\.onboard;/, 'every other client keeps the gate from the shell');
+  assert.match(w, /const onOnboard = onboardGate\.enabled && asksForOnboard\(searchParams\);/, 'the URL opens it');
+  // Onboard is always open since 2026-11-27; the shell's gate is said inside the step instead.
+  assert.match(w, /const onboardGate = ONBOARD_ALWAYS_OPEN;/);
   assert.match(w, /useState\(exported \? STUDIO_STEP : INTAKE_STEP\)/, 'Build still opens on Studio when exported, else Intake');
   assert.match(w, /onDone=\{\(\) => go\(STUDIO_STEP\)\}/);
   assert.doesNotMatch(w, /\bSTEPS\.length - 1/, 'Studio is no longer the last step');

@@ -47,6 +47,11 @@ export const SITE_BUILD = {
   lead: 'Lead', // P25
   openLead: 'Open lead', // P25
   started: (date: string) => `Started ${date}`, // P25
+  // A mockup's Onboard at rest asks which lead the close is for (MockupLeadPick). PENDING APPROVAL
+  // (sent to the orchestrator 2026-11-27): the field is labelled with P25's "Lead".
+  searchLeads: 'Search leads',
+  noLeadMatch: 'No open lead matches.',
+  heldUnreadable: 'The lead this site build holds could not be read.',
 } as const;
 
 /** "business name, phone": the toast's {fields} for the paths the order replaced (P10). */

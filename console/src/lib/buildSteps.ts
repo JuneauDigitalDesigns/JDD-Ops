@@ -12,10 +12,10 @@
  * - Onboard is in the URL, `?step=onboard`, so a link, a reload and the browser's Back button all
  *   land on it. `&phase=<phaseId>` opens a given phase of the runbook.
  *
- * The gates are unchanged:
+ * The gates:
  * - Studio opens from Intake only through "Approve · open Studio". Its pill never skips that.
- * - Onboard opens from its pill at any time, as the Onboard tab did. It stays shut when the shell
- *   says so (no readable site.ts yet, or the client hasn't finished onboarding on the agency site).
+ * - Onboard always opens, from its pill and from the Studio's Next (Xander, 2026-11-27; see
+ *   ONBOARD_ALWAYS_OPEN). What used to keep it shut is said inside the step (onboardNotice).
  */
 
 export const BUILD_STEPS = [
@@ -159,4 +159,36 @@ export function buildPills({
     const back = (active === 'onboard' || active === 'promote') && siteStep === 'studio';
     return { id: s.id, label: s.label, look: back ? 'done' : 'todo', clickable: back };
   });
+}
+
+/**
+ * Onboard always opens (Xander, 2026-11-27): "Moving on to the next step shouldn't be gated by any
+ * kind of action in the studio. I should always be able to move on to the next step. That also goes
+ * for the mock-up ones as well." The Onboard pill and the Studio's Next button both use it, for a
+ * client (the onboard.js runbook) and a trade mockup (the close wizard) alike.
+ *
+ * Nothing is unguarded by it: the runbook route and onboard.js still refuse to provision a client
+ * awaiting payment or a mockup holding a lead (lib/mockups.ts provisioningRefusal). The step says so
+ * inside it instead of keeping its door shut (onboardNotice).
+ */
+export const ONBOARD_ALWAYS_OPEN = { enabled: true, reason: null } as const;
+
+/** The Studio's button to the right of Deploy that moves on to Onboard (Xander's word, 2026-11-27). */
+export const NEXT_LABEL = 'Next';
+
+/**
+ * What a client's Onboard step says above the runbook, or null:
+ * - the provisioning refusal, in the runbook's own words (a client promoted before payment);
+ * - else why the shell would once have kept Onboard shut (no readable site.ts yet, or the client
+ *   hasn't finished onboarding on the agency site).
+ * A trade mockup's Onboard is the close wizard, or at rest the lead it is for: never a notice.
+ */
+export function onboardNotice(input: {
+  isMockup: boolean;
+  refusal: string | null;
+  tool: { enabled: boolean; reason: string | null };
+}): string | null {
+  if (input.isMockup) return null;
+  if (input.refusal) return input.refusal;
+  return input.tool.enabled ? null : input.tool.reason;
 }

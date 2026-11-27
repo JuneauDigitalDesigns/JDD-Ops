@@ -96,7 +96,8 @@ test('a lead held by a mockup closes there; a promoted client stays buildable; n
   assert.match(read('lib/onboardingGate.ts'), /if \(await promotedFromMockup\(ctx\.slug\)\) return OPEN;/);
   const runbook = read('app/api/runbook/onboard/route.ts');
   assert.ok(runbook.indexOf('provisioningRefusal(') < runbook.indexOf("const args = ['run', 'onboard'"), 'refused before the spawn');
-  assert.match(read('app/c/[slug]/build/BuildWizard.tsx'), /awaitingPaymentOf\(seed\)\s*\?\s*\{ enabled: false, reason: SITE_BUILD\.onboardAfterPayment \}/);
+  // Onboard opens for it (2026-11-27), saying in the step what the runbook refuses until it is paid.
+  assert.match(read('app/c/[slug]/build/BuildWizard.tsx'), /onboardNotice\(\{ isMockup, refusal: provisioningRefusal\(seed\), tool: tools\.onboard \}\)/);
 });
 
 test('the top bar\'s Site build chip and the client board\'s unpaid states', () => {

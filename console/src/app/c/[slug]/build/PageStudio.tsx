@@ -3,13 +3,14 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Cards, Rocket, RocketLaunch, CaretLeft, CaretRight,
+  Cards, Rocket, RocketLaunch, CaretLeft, CaretRight, ArrowRight,
   ArrowUUpLeft, ArrowUUpRight, ArrowCounterClockwise, TextAa,
 } from '@phosphor-icons/react';
 import { AnimatePresence } from 'framer-motion';
 import type { SiteContent } from '@/data/site';
 import type { VerticalId } from '@/lib/verticals';
 import type { StudioReverts } from './page-order';
+import { NEXT_LABEL } from '@/lib/buildSteps';
 import type { CategoryEntry } from './categories';
 import type { PageInstance, SiteComposition } from '@/lib/pages';
 import { popoverPosition } from '@/lib/popoverPosition';
@@ -40,7 +41,7 @@ const TEMPLATES_WIDTH = 680;
  * homeLegacyView — they ship the HOME page. Multi-page export replaces this.
  */
 export default function PageStudio({
-  stepNav,
+  stepNav, onNext,
   composition, effective, categories, vertical, slug,
   onApplyVerticalTemplate,
   onSetChrome,
@@ -58,6 +59,8 @@ export default function PageStudio({
   /** The service names and tags the intake picked, for the SEO check (copyRisks.ts). */
   servicePicks?: ServicePicks;
   stepNav?: React.ReactNode;
+  /** Moves on to Onboard. Never gated by anything done here: no export, deploy or save (Xander, 2026-11-27). */
+  onNext?: () => void;
   composition: SiteComposition;
   effective: SiteContent;
   categories: CategoryEntry[];
@@ -226,6 +229,11 @@ export default function PageStudio({
             </button>
             {alreadyDeployed && (
               <button type="button" onClick={() => setDeployOpen(true)} className="btn btn-sm btn-primary"><RocketLaunch size={15} weight="fill" /> Deploy</button>
+            )}
+            {onNext && (
+              <button type="button" onClick={onNext} className="btn btn-sm" data-build-next>
+                {NEXT_LABEL} <ArrowRight size={14} weight="bold" />
+              </button>
             )}
           </div>
         </div>
