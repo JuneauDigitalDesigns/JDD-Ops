@@ -133,7 +133,11 @@ export const ORDER_FIELD_LABELS = {
 } as const;
 export type OrderField = keyof typeof ORDER_FIELD_LABELS;
 
-export type SaveRefusal = { kind: 'stale' } | { kind: 'blank'; field: OrderField };
+/**
+ * `sample`: the field still holds the sample business of the trade mockup holding the lead
+ * (lib/mockupSamples.ts), which is no value at all as far as the order is concerned.
+ */
+export type SaveRefusal = { kind: 'stale' } | { kind: 'blank'; field: OrderField } | { kind: 'sample'; field: OrderField };
 
 /**
  * Whether saving `body` over the lead's `stored` order would lose what is stored (orchestrator,
@@ -179,5 +183,6 @@ export function saveRefusal(stored: OperatorOrder | null, body: OrderSaveBody, b
  * watches the wizard.
  */
 export function saveRefusalText(r: SaveRefusal): string {
+  // A sample value is refused in the blank's words: the field is as good as empty.
   return r.kind === 'stale' ? 'Saved order loaded.' : `${ORDER_FIELD_LABELS[r.field]} is required.`;
 }
