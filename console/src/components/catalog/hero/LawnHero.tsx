@@ -51,10 +51,12 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
+/** The plans alone (Xander, 2026-11-27): "Mar to Oct" was a regional season, and the templates name
+ *  no region; "Year-round" and "Cleanup" went with it. */
 const FREQUENCIES = [
-  { key: 'weekly', label: 'Weekly', sub: 'Mar to Oct' },
-  { key: 'biweekly', label: 'Bi-weekly', sub: 'Year-round' },
-  { key: 'onetime', label: 'One-time', sub: 'Cleanup' },
+  { key: 'weekly', label: 'Weekly' },
+  { key: 'biweekly', label: 'Bi-weekly' },
+  { key: 'onetime', label: 'One-time' },
 ] as const;
 
 /** Headline with the emphasised phrase in the editable accent2 slot (sun gold in the mockup). */
@@ -173,17 +175,6 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
                     style={on ? undefined : { borderColor: 'color-mix(in srgb, var(--on-ink) 22%, transparent)' }}
                   >
                     {f.label}
-                    <small
-                      className="mt-[3px] block text-[11.5px] font-semibold leading-none"
-                      style={{
-                        color: on
-                          // 82%, not 60%: "Mar to Oct" was 3.7 to 4.0:1 on the selected chip (2026-11-15).
-                          ? 'color-mix(in srgb, var(--ink-panel-2) 82%, var(--on-ink))'
-                          : 'var(--on-ink-soft)',
-                      }}
-                    >
-                      {f.sub}
-                    </small>
                   </button>
                 );
               })}
@@ -230,7 +221,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
               key={selected}
               mode={mode}
               withMessage
-              initialMessage={`Mowing frequency: ${plan.label} (${plan.sub})`}
+              initialMessage={`Mowing frequency: ${plan.label}`}
               surface="light"
               className="mt-3.5"
               submitLabel={<E p="hero.cta">{hero.cta}</E>}

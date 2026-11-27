@@ -40,8 +40,9 @@ export const meta = {
  *  so lead-form-prefill.test.mjs can assert the mapping directly, without rendering through
  *  next/navigation's router context (useSearchParams needs one; this plain object doesn't). */
 export const FREQUENCY_MESSAGES: Record<string, string> = {
-  weekly: 'Weekly mowing, quarter-acre',
-  biweekly: 'Bi-weekly mowing, quarter-acre',
+  // No lot size (Xander, 2026-11-27): the old one was a guess about the visitor's yard.
+  weekly: 'Weekly mowing',
+  biweekly: 'Bi-weekly mowing',
   onetime: 'One-time cleanup',
 };
 
