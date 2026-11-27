@@ -135,3 +135,13 @@ export function mockupFillPatch(patch: Record<string, unknown>): Record<string, 
   for (const p of MOCKUP_FILL_SKIPS) delete out[p];
   return out;
 }
+
+/** The `_meta` keys only the console reads: a trade mockup's marks and a promoted client's. */
+export const SITE_BUILD_MARKS = ['mockup', 'preview', 'promotedFrom', 'awaitingPayment'] as const;
+
+/** `_meta` without the site-build marks, for anything written into a client repo. */
+export function withoutSiteBuildMarks<T extends Record<string, unknown>>(meta: T): Omit<T, (typeof SITE_BUILD_MARKS)[number]> {
+  const out: Record<string, unknown> = { ...meta };
+  for (const k of SITE_BUILD_MARKS) delete out[k];
+  return out as Omit<T, (typeof SITE_BUILD_MARKS)[number]>;
+}

@@ -114,3 +114,10 @@ test('the top bar\'s Site build chip and the client board\'s unpaid states', () 
   assert.match(remove, /existsSync\(resolve\(dir, 'repo'\)\) \|\| existsSync\(resolve\(dir, '\.env\.local'\)\)/, 'never a provisioned client');
   assert.match(read('components/picker/ClientIndex.tsx'), /\(!unpaidOnly \|\| Boolean\(c\.awaitingPayment\)\)/);
 });
+
+test('the site-build marks never reach a client repo (the repo\'s ContentMeta type has no such keys)', async () => {
+  const { withoutSiteBuildMarks } = await import('../src/lib/mockups.ts');
+  const meta = { selectedPlan: 'website', industry: 'hvac', mockup: { vertical: 'hvac' }, preview: { leadId: 'l' }, promotedFrom: {}, awaitingPayment: {} };
+  assert.deepEqual(withoutSiteBuildMarks(meta), { selectedPlan: 'website', industry: 'hvac' });
+  assert.match(read('lib/export.ts'), /_meta: withoutSiteBuildMarks\(restMeta\)/);
+});
