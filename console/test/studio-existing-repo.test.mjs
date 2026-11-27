@@ -130,6 +130,13 @@ test('the roster count says how many test clients are hidden', () => {
 
   const route = src('src/app/api/runbook/clients/route.ts');
   assert.match(route, /const hiddenFixtures = includeFixtures \? 0 : countFixtureFolders\(\);/);
-  assert.match(src('src/components/picker/IndexControls.tsx'), /rosterCountLabel\(shown, total, hiddenTest\)/);
-  assert.match(src('src/components/picker/ClientIndex.tsx'), /hiddenTest=\{hiddenFixtures\}/);
+});
+
+test('the roster hides no test client: since 2026-11-27 they have their own tab', () => {
+  // The per-browser "Show test client" toggle hid them silently in a fresh browser. The roster now
+  // always reads them and files them under Test clients, which is always drawn.
+  const index = src('src/components/picker/ClientIndex.tsx');
+  assert.match(index, /fetch\('\/api\/runbook\/clients\?fixtures=1'/);
+  assert.doesNotMatch(index, /console:fixtures/);
+  assert.match(src('src/lib/clientTabs.ts'), /return CLIENT_TABS\.filter\(\(t\) => t !== 'other' \|\| counts\.other > 0\);/);
 });

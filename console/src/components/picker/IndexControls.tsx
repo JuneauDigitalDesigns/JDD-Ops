@@ -1,9 +1,7 @@
 'use client';
 
-import { PLAN_LABELS } from '@jdd/schema';
 import { SITE_BUILD } from '@/lib/site-build-copy';
-import { Flask, MagnifyingGlass, Warning } from '@phosphor-icons/react';
-import type { Plan } from '@/lib/types';
+import { MagnifyingGlass, Warning } from '@phosphor-icons/react';
 import { rosterCountLabel } from '@/lib/rosterCount';
 
 export type SortKey = 'touched' | 'name' | 'status' | 'health';
@@ -15,8 +13,6 @@ export const SORT_LABEL: Record<SortKey, string> = {
   health: 'Health',
 };
 
-const PLANS: Plan[] = ['website', 'starter', 'growth', 'enterprise'];
-
 /**
  * Search, sort and filters for the client grid.
  *
@@ -25,26 +21,22 @@ const PLANS: Plan[] = ['website', 'starter', 'growth', 'enterprise'];
  * rest disappear. (This used to defer to the /pipeline board for stage filtering; that board is
  * gone, and the reasoning stands on its own without it.)
  *
- * The test-client toggle lives here rather than in the console bar. It IS a filter — show the
- * `_`-prefixed test client or don't — and a filter that changes what this grid shows belongs
- * with the other filters, not in chrome shared with every other route.
+ * Plan isn't a filter here any more, and neither is "show the test client": since 2026-11-27 the
+ * roster is tabbed by plan, with the `_e2e_test_*` clients on a Test clients tab of their own
+ * (ClientIndex, lib/clientTabs.ts). The search box looks across every tab.
  */
 export default function IndexControls({
   query, onQuery,
   sort, onSort,
-  plans, onTogglePlan,
   attentionOnly, onToggleAttentionOnly,
   attentionCount,
   unpaidOnly = false, onToggleUnpaidOnly, unpaidCount = 0,
-  showFixtures, onToggleFixtures,
-  shown, total, hiddenTest = 0,
+  shown, total,
 }: {
   query: string;
   onQuery: (v: string) => void;
   sort: SortKey;
   onSort: (v: SortKey) => void;
-  plans: Set<Plan>;
-  onTogglePlan: (p: Plan) => void;
   attentionOnly: boolean;
   onToggleAttentionOnly: () => void;
   attentionCount: number;
@@ -52,12 +44,8 @@ export default function IndexControls({
   unpaidOnly?: boolean;
   onToggleUnpaidOnly?: () => void;
   unpaidCount?: number;
-  showFixtures: boolean;
-  onToggleFixtures: () => void;
   shown: number;
   total: number;
-  /** Test clients the list is hiding; said beside the count so the filter is never invisible. */
-  hiddenTest?: number;
 }) {
   return (
     <div className="mb-6 flex flex-col gap-3">
@@ -78,7 +66,7 @@ export default function IndexControls({
             type="search"
             value={query}
             onChange={(e) => onQuery(e.target.value)}
-            placeholder="Search clients…"
+            placeholder="Search every tab…"
             autoFocus
             // Inline, not `pl-9`: globals.css sets `.onboard-chrome input[type='search']
             // { padding: 0 12px }` outside a @layer, so it beats Tailwind's layered
@@ -105,34 +93,11 @@ export default function IndexControls({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="meta">Plan</span>
-        {PLANS.map((p) => {
-          const on = plans.has(p);
-          return (
-            <button
-              key={p}
-              type="button"
-              onClick={() => onTogglePlan(p)}
-              aria-pressed={on}
-              className="btn btn-xs capitalize"
-              style={
-                on
-                  ? { background: 'var(--surface-2)', color: 'var(--fg)', borderColor: 'var(--rule-strong)' }
-                  : { color: 'var(--fg-3)' }
-              }
-            >
-              {PLAN_LABELS[p].short}
-            </button>
-          );
-        })}
-
-        <span className="mx-1 h-4 w-px shrink-0" style={{ background: 'var(--rule)' }} />
-
         <button
           type="button"
           onClick={onToggleAttentionOnly}
           aria-pressed={attentionOnly}
-          disabled={attentionCount === 0}
+          disabled={attentionCount === 0 && !attentionOnly}
           title={attentionCount === 0 ? 'Nothing needs attention' : undefined}
           className="btn btn-xs"
           style={
@@ -164,27 +129,8 @@ export default function IndexControls({
           </button>
         )}
 
-        {/* Off by default: the only `_`-prefixed folder left in clients/ is the permanent test
-            client (_e2e_test_growth, "Your HVAC Co."), kept so there is always something safe to
-            view and change in production. A front door that shows test data is not a front door,
-            so it stays hidden until you ask for it here. */}
-        <button
-          type="button"
-          onClick={onToggleFixtures}
-          aria-pressed={showFixtures}
-          title="Show the hidden test client (Your HVAC Co.)"
-          className="btn btn-xs"
-          style={
-            showFixtures
-              ? { background: 'var(--surface-2)', color: 'var(--fg)', borderColor: 'var(--rule-strong)' }
-              : { color: 'var(--fg-3)' }
-          }
-        >
-          <Flask size={12} weight="fill" /> Show test client
-        </button>
-
         <span className="meta ml-auto text-fg3">
-          {rosterCountLabel(shown, total, hiddenTest)}
+          {rosterCountLabel(shown, total)}
         </span>
       </div>
     </div>

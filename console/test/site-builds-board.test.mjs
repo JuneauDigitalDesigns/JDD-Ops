@@ -57,3 +57,23 @@ test('the card\'s chip follows the tile that holds its lead', () => {
   assert.equal(tileForLead(tiles, 'a')?.vertical, 'roofing');
   assert.equal(tileForLead(tiles, 'b'), null);
 });
+
+test('the board draws Site builds as one slim row of drop targets; /clients puts them in a drawer', () => {
+  // Live Leads controls, mockup A (Xander, 2026-11-27): the strip is one line per tile above the
+  // columns. Each slim tile is still a dnd-kit drop target with the same id, so a drop still asks.
+  const board = read('components/leads/LeadBoard.tsx');
+  assert.match(board, /<SiteBuildsStrip\n\s+layout="slim"/);
+  const strip = read('components/leads/SiteBuildsStrip.tsx');
+  const slim = strip.slice(strip.indexOf("if (layout === 'slim') {"), strip.indexOf('  return (\n    <section', strip.indexOf("if (layout === 'slim') {")));
+  assert.match(slim, /<Tile key=\{t\.vertical\} tile=\{t\} dragging=\{dragging\} over=\{overVertical === t\.vertical\} match=\{matchVertical === t\.vertical\} slim \/>/);
+  assert.match(strip, /useDroppable\(\{ id: `\$\{BUILD_DROP_PREFIX\}\$\{tile\.vertical\}`, disabled: !tile\.ready \}\)/);
+  // The approved hint is kept, as the heading's tooltip and for screen readers.
+  assert.match(slim, /title=\{BOARD\.siteBuildsHint\}/);
+  assert.match(slim, /<span className="sr-only">\{BOARD\.siteBuildsHint\}<\/span>/);
+  // Over a tile it still says which mockup the drop opens.
+  assert.match(strip, /\{BOARD\.buildOnMockup\(tile\.label\)\}/);
+
+  // /clients: the same strip, stacked, with no drop targets, inside the drawer.
+  const drawer = read('components/picker/SiteBuildsDrawer.tsx');
+  assert.match(drawer, /<SiteBuildsStrip tiles=\{tiles\} dragging=\{false\} overVertical=\{null\} matchVertical=\{null\} droppable=\{false\} layout="stack" bare \/>/);
+});

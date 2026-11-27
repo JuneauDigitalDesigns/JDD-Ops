@@ -330,15 +330,16 @@ export default function LeadsView() {
     }
   }, []);
 
-  // New lead (Xander, 2026-11-18): bigger, in the brand's coral with a soft glow; on hover it lifts,
-  // the glow grows and a sheen crosses it. Still under reduced motion.
+  // New lead (Xander, 2026-11-18): in the brand's coral with a soft glow; on hover it lifts, the glow
+  // grows and a sheen crosses it. Still under reduced motion. A size smaller since 2026-11-27, to sit
+  // in the one-line header (Live Leads controls mockup A).
   const newLeadButton = (
     <button
       type="button"
       data-new-lead=""
       onClick={createLead}
       disabled={creating}
-      className="group relative inline-flex h-10 items-center gap-2 overflow-hidden rounded-[10px] px-5 text-[14.5px] font-semibold tracking-[0.01em] text-[var(--on-accent-2)] shadow-[0_10px_26px_-12px_var(--accent-glow),inset_0_1px_0_rgba(255,255,255,0.22)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-12px_var(--accent-glow),inset_0_1px_0_rgba(255,255,255,0.22)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-2)] disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group relative inline-flex h-9 items-center gap-2 overflow-hidden rounded-[10px] px-4 text-[14px] font-semibold tracking-[0.01em] text-[var(--on-accent-2)] shadow-[0_10px_26px_-12px_var(--accent-glow),inset_0_1px_0_rgba(255,255,255,0.22)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-12px_var(--accent-glow),inset_0_1px_0_rgba(255,255,255,0.22)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-2)] disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ background: 'linear-gradient(135deg, var(--accent-2) 0%, color-mix(in srgb, var(--accent-2) 76%, #000) 100%)' }}
     >
       <span
@@ -431,23 +432,20 @@ export default function LeadsView() {
         // of the height, its columns scrolling their own cards (LeadBoard).
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 w-full flex-1 flex-col px-6 pt-6 pb-3 md:px-8">
-            {/* Top left (Xander, 2026-11-18): the heading, a little bigger, with Back to Leads directly
-                under it. Top right: Site preview and New lead. */}
-            <header data-live-header="" className="mb-5 flex flex-wrap items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-col items-start">
-                <h1 className="font-display text-[34px] font-semibold leading-none tracking-tightish text-fg">{BOARD.live}</h1>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <Link href="/leads" data-back="" className="btn btn-sm gap-1.5">
-                    <ArrowLeft size={13} /> {BOARD.backButton}
-                  </Link>
-                  <span className="text-xs text-fg3">{lede}</span>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">{newLeadButton}</div>
+            {/* One line (Xander, 2026-11-27, Live Leads controls mockup A): Back, the heading and the
+                count on the left, New lead on the right. It was two lines under a 34px heading, and
+                with the filters and the Site builds strip it pushed the columns ~255px down. */}
+            <header data-live-header="" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Link href="/leads" data-back="" className="btn btn-sm gap-1.5">
+                <ArrowLeft size={13} /> {BOARD.backButton}
+              </Link>
+              <h1 className="font-display text-[26px] font-semibold leading-none tracking-tightish text-fg">{BOARD.live}</h1>
+              <span className="text-xs text-fg3">{lede}</span>
+              <div className="ml-auto flex shrink-0 items-center gap-2">{newLeadButton}</div>
             </header>
 
             {moved.length > 0 && (
-              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[10px] border px-3 py-[9px] text-[13px]" style={{ background: 'var(--ok-glow)', borderColor: 'rgba(63,143,92,0.35)' }}>
+              <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded-[10px] border px-3 py-1.5 text-[13px]" style={{ background: 'var(--ok-glow)', borderColor: 'rgba(63,143,92,0.35)' }}>
                 <strong className="font-semibold">{BOARD.moved(moved)}</strong>
                 <Link href="/leads/clients" className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>{BOARD.clientCards}</Link>
                 <button type="button" onClick={() => setMoved([])} aria-label="Dismiss" className="ml-auto text-fg3 hover:text-fg"><X size={13} /></button>

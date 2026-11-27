@@ -373,8 +373,10 @@ export default function LeadBoard({
       }}
     >
       <div className="flex h-full min-h-0 flex-col">
-        {/* Site builds (Leads Board v5): one tile per trade mockup, above the columns. */}
+        {/* Site builds (Leads Board v5): one tile per trade mockup, above the columns, in one slim
+            row since 2026-11-27 (Live Leads controls mockup A) so the columns keep the height. */}
         <SiteBuildsStrip
+          layout="slim"
           tiles={tiles}
           dragging={Boolean(activeLead) && activeLead?.stage !== 'client'}
           overVertical={overBuild}
