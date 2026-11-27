@@ -125,6 +125,7 @@ export default function ClientIndex() {
   /** The Awaiting payment filter (site builds, P17) and what each unpaid client's order says. */
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [unpaid, setUnpaid] = useState<Record<string, React.ComponentProps<typeof ClientCard>['unpaid']>>({});
+  const [forms, setForms] = useState<Record<string, 'waiting' | 'received'>>({});
   /** The Site builds row (the six trade mockups), the same tiles as the leads board's strip. */
   const [tiles, setTiles] = useState<SiteBuildTileView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -244,6 +245,11 @@ export default function ClientIndex() {
     fetch('/api/clients/unpaid', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => setUnpaid(d.unpaid ?? {}))
+      .catch(() => {});
+    // Which funnel clients are still waiting on their onboarding form (lib/onboardingFormState.ts).
+    fetch('/api/clients/onboarding-forms', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setForms(d.forms ?? {}))
       .catch(() => {});
     fetch('/api/mockups', { cache: 'no-store' })
       .then((r) => r.json())
@@ -560,6 +566,7 @@ export default function ClientIndex() {
                       attention={attentionBySlug.get(c.slug)}
                       highlight={c.slug === highlightSlug}
                       readiness={readiness[c.slug]}
+                      formWaiting={forms[c.slug] === 'waiting'}
                       unpaid={c.awaitingPayment ? unpaid[c.slug] ?? { status: null, updatedAt: null, since: c.awaitingPayment.since, mockup: c.awaitingPayment.mockup } : null}
                       onRemoved={() => { load(); loadSiteBuilds(); }}
                       onSelect={() => router.push(`/c/${c.slug}`)}

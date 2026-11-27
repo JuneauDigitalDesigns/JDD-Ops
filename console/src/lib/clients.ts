@@ -1,5 +1,5 @@
 import 'server-only';
-import { awaitingPaymentOf } from './mockups';
+import { awaitingPaymentOf, promotedFromOf } from './mockups';
 import { cache } from 'react';
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -127,6 +127,7 @@ export async function getClientContext(baseSlug: string): Promise<ClientContext 
     receptionistModeVerified: mode != null || plan === 'website',
     externalManaged,
     awaitingPayment: awaitingPaymentOf(intake.sites[0]),
+    promotedFromMockup: Boolean(promotedFromOf(intake.sites[0])),
   };
 }
 

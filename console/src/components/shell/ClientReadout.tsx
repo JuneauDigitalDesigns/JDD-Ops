@@ -1,6 +1,8 @@
 'use client';
 
 import { useClient } from '@/components/client/ClientProvider';
+import { Warning } from '@phosphor-icons/react';
+import { PENDING_ONBOARDING_LABEL, WAITING_ON_FORM } from '@/lib/onboardingFormState';
 import { ReadoutSlot } from './slots';
 import LifecycleSpine from '@/components/client/LifecycleSpine';
 import SiteBuildChip from './SiteBuildChip';
@@ -38,6 +40,21 @@ export default function ClientReadout() {
           here, which opens the live link, the lead and Clear mockup (approved 2026-11-27). It
           renders nothing anywhere else. */}
       <SiteBuildChip />
+      {/* A funnel client whose onboarding form hasn't arrived from the agency site: on every page of
+          the client, Build included (lib/onboardingFormState.ts). It clears itself when the form
+          arrives, and blocks nothing. */}
+      {ctx.onboardingForm === 'waiting' && (
+        <span
+          role="status"
+          data-onboarding-form-chip=""
+          title={WAITING_ON_FORM}
+          className="mr-2 flex shrink-0 items-center gap-1 text-xs font-medium"
+          style={{ color: 'var(--warn)' }}
+        >
+          <Warning size={12} weight="fill" />
+          {PENDING_ONBOARDING_LABEL}
+        </span>
+      )}
       {/* aria-hidden: the bar's <title> and the page heading already name the client, and
           a screen reader announcing "arthur-plumbing growth live" on every navigation is
           noise. This is a visual convenience. */}
