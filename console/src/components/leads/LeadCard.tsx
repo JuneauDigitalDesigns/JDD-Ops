@@ -43,6 +43,8 @@ export interface FaceExtras {
   /** Arrived since the last visit. */
   unseen?: boolean;
   close?: CloseChip | null;
+  /** A trade mockup is building this lead's site (Leads Board v5, M14), paid and not yet promoted (M15). */
+  siteBuild?: { trade: string; readyToPromote: boolean } | null;
   /** The business name matches a client folder: it signed up on its own (a hint, L24). */
   signedUp?: boolean;
   /** Client Lead Cards: the foot says when it became a client instead of the last activity. */
@@ -94,7 +96,13 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
   const fromCall = lead.source === 'call';
   const client = lead.stage === 'client';
   const act = face.lastActivity.text || LEAD_SOURCE_LABEL[lead.source] || '';
-  const borderColor = extras.close?.kind === 'payment' ? 'var(--ok)' : extras.close?.kind === 'started' || stale ? 'var(--warn)' : 'var(--rule)';
+  const borderColor = extras.close?.kind === 'payment'
+    ? 'var(--ok)'
+    : extras.close?.kind === 'started' || stale
+      ? 'var(--warn)'
+      : extras.siteBuild
+        ? 'rgba(106,79,163,0.55)'
+        : 'var(--rule)';
 
   const task = starredTask(lead);
 
@@ -160,7 +168,7 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
         )}
       </div>
 
-      {(face.trades.length > 0 || face.town || face.flag || extras.close || extras.signedUp) && (
+      {(face.trades.length > 0 || face.town || face.flag || extras.close || extras.signedUp || extras.siteBuild) && (
         <div className="flex flex-wrap items-center gap-[5px]">
           {face.trades.map((t) => (
             <span
@@ -190,7 +198,17 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
               {BOARD.closeStarted(extras.close.step)}
             </span>
           )}
-          {extras.close?.kind === 'payment' && (
+          {extras.siteBuild && (
+            <span data-site-build-chip="" className="whitespace-nowrap rounded-full px-[7px] text-[11px] font-semibold leading-[19px]" style={{ background: 'rgba(106,79,163,0.12)', color: '#6a4fa3' }}>
+              {BOARD.siteBuildChip(extras.siteBuild.trade)}
+            </span>
+          )}
+          {extras.siteBuild?.readyToPromote && (
+            <span className="whitespace-nowrap rounded-full px-[7px] text-[11px] font-semibold leading-[19px]" style={{ background: 'var(--warn-glow)', color: '#6b4510' }}>
+              {BOARD.readyToPromote}
+            </span>
+          )}
+          {extras.close?.kind === 'payment' && !extras.siteBuild?.readyToPromote && (
             <span className="whitespace-nowrap rounded-full px-[7px] text-[11px] font-semibold leading-[19px]" style={{ background: 'var(--ok-glow)', color: 'var(--ok)' }}>
               {BOARD.waitingOnPayment}
             </span>

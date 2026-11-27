@@ -38,8 +38,9 @@ test('the board fits the window and each column is full height, scrolling its ow
   assert.match(board, /ref=\{setNodeRef\}\n\s+data-board-column=\{stage\}\n\s+className="flex h-full min-h-0 min-w-\[236px\] flex-1 flex-col/);
   // Its cards scroll inside it.
   assert.match(board, /<div data-col-scroll="" className="no-scrollbar flex min-h-0 flex-1 flex-col gap-\[9px\] overflow-y-auto p-2\.5">/);
-  // The row of columns: the height it is given, scrolling sideways.
-  assert.match(board, /<div ref=\{boardRef\} data-board="" className="flex h-full min-h-0 items-stretch gap-3 overflow-x-auto pb-3">/);
+  // The row of columns: the height left under the Site builds strip (2026-11-27), scrolling sideways.
+  assert.match(board, /<div className="flex h-full min-h-0 flex-col">[\s\S]{0,200}<SiteBuildsStrip/);
+  assert.match(board, /<div ref=\{boardRef\} data-board="" className="flex min-h-0 flex-1 items-stretch gap-3 overflow-x-auto pb-3">/);
   // The page gives the board the window's remaining height: no page scroll around it.
   const view = code('components/leads/LeadsView.tsx');
   assert.match(view, /<div className="relative z-10 flex h-full flex-col">/);

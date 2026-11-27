@@ -17,7 +17,8 @@ import { resolve, extname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { isIntakeSource, parseIntakeSource, spliceSchemaSource, type RawIntake } from './intakeSource';
 import { isValidSlug } from './clientSlug';
-import { previewOf, mockupOf, verticalOfMockupSlug, type PreviewMark } from './mockups';
+import { previewOf, mockupOf, verticalOfMockupSlug, mockupSlugFor, tradeLabel, MOCKUP_VERTICALS, type PreviewMark } from './mockups';
+import { vercelAppHost } from '@jdd/schema';
 import { fillMockupFromLead, localImageRefs, promotedDraft, promotedEnvelope, promotedSite, renameRefs, type PromoteInput } from './mockupFill';
 import type { QueuedLead } from './leadTypes';
 import type { SiteContent } from '@jdd/schema';
@@ -106,6 +107,45 @@ export function writeExportSession(repoRoot: string, slug: string, session: stri
   const file = resolve(mockupPaths(repoRoot, slug).dir, '.export-session');
   if (session) writeFileSync(file, session, 'utf8');
   else removeFile(file);
+}
+
+/** One Site builds tile, as the files say: the order's payment state is the route's to add. */
+export interface MockupTile {
+  vertical: string;
+  label: string;
+  slug: string;
+  /** The folder exists and is marked as a trade mockup. */
+  ready: boolean;
+  holder: PreviewMark | null;
+  /** `mockuproofing.vercel.app`, from the mockup's own Vercel project name. */
+  liveHost: string | null;
+}
+
+function vercelProjectOf(dir: string): string | null {
+  const file = resolve(dir, '.env.local');
+  if (!existsSync(file)) return null;
+  const line = readFileSync(file, 'utf8').split(/\r?\n/).find((l) => l.trim().startsWith('VERCEL_PROJECT_NAME='));
+  const v = line?.slice(line.indexOf('=') + 1).trim();
+  return v || null;
+}
+
+export async function listMockupTiles(repoRoot: string): Promise<MockupTile[]> {
+  return Promise.all(
+    MOCKUP_VERTICALS.map(async (vertical) => {
+      const slug = mockupSlugFor(vertical);
+      const p = mockupPaths(repoRoot, slug);
+      const read = await readSiteFile(p.siteFile);
+      const project = vercelProjectOf(p.dir);
+      return {
+        vertical,
+        label: tradeLabel(vertical),
+        slug,
+        ready: Boolean(read && mockupOf(read.site)),
+        holder: read ? previewOf(read.site) : null,
+        liveHost: project ? `${vercelAppHost(project)}.vercel.app` : null,
+      };
+    }),
+  );
 }
 
 export interface DefaultInfo { savedAt: string; repoCommit: string | null }

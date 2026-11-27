@@ -69,6 +69,12 @@ export type AuditAction =
   // Close on a call: the order action and its outcome, never a card, an email body or an EIN.
   | 'close.order'
   | 'close.convert'
+  // Site builds (2026-11-27): a trade mockup filled from a lead, cleared back to its default, or
+  // promoted to a client; an unpaid promoted client removed. Slugs and lead ids, never the details.
+  | 'mockup.start'
+  | 'mockup.clear'
+  | 'mockup.promote'
+  | 'client.remove-unpaid'
   // A call recording attached to an agreement: the order id only, never the file name.
   | 'agreement.recording'
   // L11: JDD verified a site's Search Console property. The property URL only, never an email.

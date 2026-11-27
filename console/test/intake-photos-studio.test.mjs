@@ -69,7 +69,7 @@ test('an exported client with a server draft opens the draft, even after an expo
 
 test('the Studio decides with startingBundle, reading the server draft, before opening a repo', () => {
   const src = read('src/app/c/[slug]/build/BuildWizard.tsx');
-  const hydration = src.slice(src.indexOf('const saved = readBundle(slug);'), src.indexOf('applyBundle(start.bundle ?? freshBundle(seed));'));
+  const hydration = src.slice(src.indexOf('const savedCopy = readBundle(slug);'), src.indexOf('applyBundle(start.bundle ?? freshBundle(seed));'));
   assert.match(hydration, /startingBundle\(\{\s*saved,\s*server: draftBundle/, 'the server draft is read');
   assert.match(hydration, /if \(start\.from === 'disk'\) \{/, 'the repo (edits: {}) opens only when the rule says so');
   assert.ok(hydration.indexOf('startingBundle(') < hydration.indexOf('edits: {}'));

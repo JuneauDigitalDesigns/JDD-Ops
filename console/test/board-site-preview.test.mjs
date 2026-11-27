@@ -177,13 +177,13 @@ test('the picked lead is highlighted and checked, and its scan, reviews and sect
   assert.match(code('components/leads/BoardSitePreview.tsx'), /onClick=\{\(\) => setSelected\(l\.id\)\}/);
 });
 
-test('the board opens it from a Site preview button, and the sales tool no longer has the tab', () => {
+test('the board no longer opens it, and the sales tool no longer has the tab', () => {
+  // Xander, 2026-11-27 (Leads Board v5): no way into a lead's site stays on the board but the Site
+  // builds strip; colour and reviews are made in the mockup's Intake and Studio.
   const view = code('components/leads/LeadsView.tsx');
-  assert.match(view, /data-open-site-preview="" onClick=\{\(\) => setPreviewOpen\(true\)\}/);
-  assert.match(view, /\{BOARD\.sitePreview\}/);
-  // Top right of the board, beside New lead.
-  assert.match(view, /<div className="flex shrink-0 items-center gap-2">\{live\.length > 0 && sitePreviewButton\}\{newLeadButton\}<\/div>/);
-  assert.match(view, /\{previewOpen && \(\s*<BoardSitePreview\s+leads=\{live\}/);
+  assert.ok(!/data-open-site-preview|setPreviewOpen|<BoardSitePreview|BOARD\.sitePreview/.test(view));
+  assert.match(view, /<div className="flex shrink-0 items-center gap-2">\{newLeadButton\}<\/div>/);
+  assert.match(view, /onAskBuild=\{\(id, vertical\) => setAskBuild\(\{ id, vertical \}\)\}/);
   const tool = code('components/leads/SalesTool.tsx');
   assert.ok(!/SitePreviewTab|'preview'/.test(tool));
   assert.deepEqual(TABS.map((t) => t.label), ['Script', 'Objections', 'System', 'Plans']);

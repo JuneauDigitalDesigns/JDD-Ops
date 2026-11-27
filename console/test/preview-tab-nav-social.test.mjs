@@ -81,7 +81,9 @@ test('"Preview site" opens the tab, and the route resolves the address and is no
   assert.ok(!/LeadSitePreview/.test(modal.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no overlay in the window');
   // The board passes each lead's address, computed over every lead so shared names get suffixes.
   assert.match(modal, /previewSlugs\.get\(lead\.id\)/);
-  assert.match(read('components/leads/LeadsView.tsx'), /<BoardSitePreview\s+leads=\{live\}\s+previewSlugs=\{previewSlugs\}/);
+  // The board stopped mounting the window on 2026-11-27 (Leads Board v5: the Site builds strip
+  // replaced it). The window and the route are what's left; removing them is a separate cleanup.
+  assert.ok(!/<BoardSitePreview/.test(read('components/leads/LeadsView.tsx')));
   const route = read('app/leads/live/[slug]/page.tsx');
   assert.match(route, /resolveLeadSlug\(leads, slug\)/);
   assert.match(route, /if \(match\.kind === 'none'\) notFound\(\);/);

@@ -74,7 +74,9 @@ test('a check that throws counts as not served yet, never as a failure of the de
 
 test('the export starts it after every push, without awaiting it, and the automatic run adds no owner', () => {
   const route = readFileSync(new URL('../src/app/api/build/export/route.ts', import.meta.url), 'utf8');
-  assert.match(route, /if \(pushed\) void verifyAfterDeploy\(slug\)/, 'started after a push, never awaited: a deploy never waits on Google');
+  assert.match(route, /if \(pushed && clientSite\) void verifyAfterDeploy\(slug\)/, 'started after a push, never awaited: a deploy never waits on Google');
+  // A trade mockup is not a client site (2026-11-27): no Search Console property for it.
+  assert.match(route, /const clientSite = mockupSession === undefined;/);
   const setup = readFileSync(new URL('../src/lib/searchConsoleSetup.ts', import.meta.url), 'utf8');
   assert.match(setup, /ownerEmail: null/, 'the automatic setup is invisible to the client: no owner is added, so Google sends them nothing');
 });

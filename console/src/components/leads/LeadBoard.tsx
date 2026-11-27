@@ -28,6 +28,9 @@ import { BOARD_STAGES, dropAction } from '@/lib/leadStages';
 import { BOARD } from '@/lib/lead-board-copy';
 import { LEAD_STAGES, type LeadStage, type QueuedLead } from '@/lib/leadTypes';
 import LeadCard, { LeadFace, type FaceExtras } from './LeadCard';
+import SiteBuildsStrip, { BUILD_DROP_PREFIX } from './SiteBuildsStrip';
+import { chipsFor } from '@/lib/leadTrades';
+import type { SiteBuildTileView } from '@/lib/siteBuildView';
 
 const LS_LOST_OPEN = 'jdd:leads:lost-open';
 
@@ -152,13 +155,17 @@ function buildColumns(leads: QueuedLead[]): Record<LeadStage, string[]> {
 }
 
 export default function LeadBoard({
-  leads, onOpen, onPlace, onAskClose, extrasFor, lastSeenAt = null,
+  leads, onOpen, onPlace, onAskClose, onAskBuild, tiles = [], extrasFor, lastSeenAt = null,
 }: {
   leads: QueuedLead[];
   onOpen: (id: string) => void;
   onPlace: (id: string, next: { stage?: LeadStage; order?: number }) => void;
   /** A card dropped on New client: ask to open the close wizard. Nothing moves. */
   onAskClose: (id: string) => void;
+  /** A card dropped on a Site builds tile: ask to open that trade's mockup. Nothing moves. */
+  onAskBuild?: (id: string, vertical: string) => void;
+  /** The Site builds tiles (GET /api/mockups); none hides the strip. */
+  tiles?: SiteBuildTileView[];
   extrasFor: (lead: QueuedLead) => FaceExtras;
   /** Epoch-ms of the previous visit, or null on a first-ever one. See isUnseen. */
   lastSeenAt?: number | null;
@@ -170,6 +177,8 @@ export default function LeadBoard({
   const [draft, setDraft] = useState<Record<LeadStage, string[]> | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<LeadStage | null>(null);
+  /** The Site builds tile under a dragged card. */
+  const [overBuild, setOverBuild] = useState<string | null>(null);
   const [lostOpen, setLostOpen] = useState(false);
 
   useEffect(() => setDraft(null), [committed]);
@@ -222,6 +231,11 @@ export default function LeadBoard({
     };
   }, [activeId]);
   const activeLead = activeId ? byId.get(activeId) ?? null : null;
+  /** The dragged card's own trade, whose tile keeps an outline during the drag. */
+  const activeTrade = useMemo(() => {
+    const chip = activeLead ? chipsFor(activeLead).find((t) => t.kind === 'vertical') : null;
+    return chip && chip.kind === 'vertical' ? chip.id : null;
+  }, [activeLead]);
 
   const columnOf = useCallback(
     (id: string, source: Record<LeadStage, string[]>): LeadStage | null =>
@@ -233,11 +247,19 @@ export default function LeadBoard({
 
   const onDragOver = (e: DragOverEvent) => {
     const { active, over } = e;
-    if (!over) { setOverStage(null); return; }
+    if (!over) { setOverStage(null); setOverBuild(null); return; }
     const id = String(active.id);
     const source = draft ?? committed;
     const from = columnOf(id, committed);
     const overId = String(over.id);
+    // Over a Site builds tile: it lights up and nothing in the columns moves.
+    if (overId.startsWith(BUILD_DROP_PREFIX)) {
+      setOverStage(null);
+      setOverBuild(from === 'client' ? null : overId.slice(BUILD_DROP_PREFIX.length));
+      if ((draft ?? committed) !== committed) setDraft(null);
+      return;
+    }
+    setOverBuild(null);
     const to = stageOf(overId, source);
     setOverStage(to && to !== from ? to : null);
     const now = columnOf(id, source);
@@ -262,10 +284,17 @@ export default function LeadBoard({
     const id = String(active.id);
     setActiveId(null);
     setOverStage(null);
+    setOverBuild(null);
     if (!over) { setDraft(null); return; }
 
     const source = draft ?? committed;
     const overId = String(over.id);
+    if (overId.startsWith(BUILD_DROP_PREFIX)) {
+      setDraft(null);
+      // A New client already has its client; a site build is for a lead.
+      if (columnOf(id, committed) !== 'client') onAskBuild?.(id, overId.slice(BUILD_DROP_PREFIX.length));
+      return;
+    }
     const to = stageOf(overId, source);
     const from = columnOf(id, committed);
     if (!to || !from) { setDraft(null); return; }
@@ -339,16 +368,26 @@ export default function LeadBoard({
       onDragCancel={() => {
         setActiveId(null);
         setOverStage(null);
+        setOverBuild(null);
         setDraft(null);
       }}
     >
-      {/* The window's height (2026-11-18): every column runs the full height of the board and
-          scrolls its own cards, so any column takes a drop wherever the others are scrolled. */}
-      <div ref={boardRef} data-board="" className="flex h-full min-h-0 items-stretch gap-3 overflow-x-auto pb-3">
-        {BOARD_STAGES.map((stage) => renderColumn(stage))}
-        {lostOpen
-          ? renderColumn('lost', () => toggleLost(false))
-          : <LostRail count={cols.lost.length} hint={Boolean(activeId) && overStage === 'lost'} onOpen={() => toggleLost(true)} />}
+      <div className="flex h-full min-h-0 flex-col">
+        {/* Site builds (Leads Board v5): one tile per trade mockup, above the columns. */}
+        <SiteBuildsStrip
+          tiles={tiles}
+          dragging={Boolean(activeLead) && activeLead?.stage !== 'client'}
+          overVertical={overBuild}
+          matchVertical={activeTrade}
+        />
+        {/* The window's height (2026-11-18): every column runs the full height of the board and
+            scrolls its own cards, so any column takes a drop wherever the others are scrolled. */}
+        <div ref={boardRef} data-board="" className="flex min-h-0 flex-1 items-stretch gap-3 overflow-x-auto pb-3">
+          {BOARD_STAGES.map((stage) => renderColumn(stage))}
+          {lostOpen
+            ? renderColumn('lost', () => toggleLost(false))
+            : <LostRail count={cols.lost.length} hint={Boolean(activeId) && overStage === 'lost'} onOpen={() => toggleLost(true)} />}
+        </div>
       </div>
 
       <DragOverlay dropAnimation={null}>
