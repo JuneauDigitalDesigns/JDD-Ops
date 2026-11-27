@@ -3,6 +3,7 @@ import { getClientCached } from '@/lib/clients';
 import { isManageable, unmanageableReason, SLUG_RE } from '@/lib/manageSites';
 import { findLatestArchiveForSlug } from '@/lib/archive';
 import { getOnboardingGate } from '@/lib/onboardingGate';
+import { onboardingFormFor } from '@/lib/onboardingForm';
 import {
   buildPendingClientContext,
   getPendingOnboardRecord,
@@ -138,6 +139,10 @@ export default async function ClientLayout({
             : 'Opens once this client is provisioned. There’s no billing or usage history before then.',
         },
       };
+
+  // Whether a funnel client's own onboarding form has arrived (lib/onboardingFormState.ts): the top
+  // bar's Pending Onboarding chip. A KV-only pending client has its own card and no folder.
+  if (!pending) ctx = { ...ctx, onboardingForm: await onboardingFormFor(ctx) };
 
   return (
     <ClientProvider ctx={ctx} tools={tools}>

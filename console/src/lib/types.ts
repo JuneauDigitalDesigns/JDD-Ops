@@ -137,6 +137,14 @@ export interface ClientContext {
    * `_meta.awaitingPayment`; the conversion removes it when the payment clears.
    */
   awaitingPayment?: { orderId: string; since: string; mockup: string } | null;
+  /** `_meta.promotedFrom` is on its site.ts: it was created by Promote from a trade mockup. */
+  promotedFromMockup?: boolean;
+  /**
+   * Whether the client's own onboarding form has arrived from the agency site (lib/onboardingFormState.ts),
+   * for a client that came through the funnel; null or absent for every other client. Set at request
+   * time by the client layout, never read off disk.
+   */
+  onboardingForm?: 'waiting' | 'received' | null;
 }
 
 // ── Durable runbook state (runbook/.state/progress.json) ─────────────────────

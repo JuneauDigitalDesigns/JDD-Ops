@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Warning } from '@phosphor-icons/react';
 import { PLAN_LABEL } from '@/lib/runbook-content';
+import { PENDING_ONBOARDING_LABEL } from '@/lib/onboardingFormState';
 import { relativeTime, absoluteTime } from '@/lib/relativeTime';
 import type { Plan } from '@/lib/types';
 
@@ -39,7 +40,7 @@ export default function PendingOnboardCard({ item }: { item: PendingOnboardSumma
           <span aria-hidden className="text-fg3">·</span>
           <span className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--warn)' }}>
             <Warning size={12} weight="fill" />
-            Pending Onboarding
+            {PENDING_ONBOARDING_LABEL}
           </span>
         </div>
 

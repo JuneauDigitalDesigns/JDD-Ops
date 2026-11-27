@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { ReadinessLight } from '@jdd/schema';
 import ReadinessChips from './ReadinessChips';
-import { Stack, ClipboardText, Wrench } from '@phosphor-icons/react';
+import { Stack, ClipboardText, Wrench, Warning } from '@phosphor-icons/react';
+import { PENDING_ONBOARDING_LABEL, WAITING_ON_FORM } from '@/lib/onboardingFormState';
 import type { ClientContext, ClientState, OpsConfig, RunbookState } from '@/lib/types';
 import { buildRunbook, PLAN_LABEL } from '@/lib/runbook-content';
 import { firstIncomplete, flatten, progressOf } from '@/lib/runbook-nav';
@@ -35,8 +36,13 @@ import { tradeLabel, verticalOfMockupSlug } from '@/lib/mockups';
  * because a full meter reading "12/12" is stale trivia on a site that shipped months ago.
  */
 export default function ClientCard({
-  ctx, clientState, config, health, lastTouched, attention, onSelect, highlight, readiness, unpaid = null, onRemoved,
+  ctx, clientState, config, health, lastTouched, attention, onSelect, highlight, readiness, unpaid = null, onRemoved, formWaiting = false,
 }: {
+  /**
+   * A funnel client whose own onboarding form hasn't arrived from the agency site yet
+   * (/api/clients/onboarding-forms). Informs only: nothing on the card is held back by it.
+   */
+  formWaiting?: boolean;
   /**
    * A client promoted before payment (site builds, 2026-11-27): where its order stands, from
    * /api/clients/unpaid. Awaiting payment while it waits; Payment cancelled, with Remove, once the
@@ -138,6 +144,17 @@ export default function ClientCard({
               style={cancelled ? { background: 'var(--danger-glow)', color: 'var(--danger)' } : { background: 'var(--warn-glow)', color: 'var(--warn)' }}
             >
               {cancelled ? SITE_BUILD.paymentCancelled : SITE_BUILD.awaitingPayment}
+            </span>
+          )}
+          {formWaiting && (
+            <span
+              data-onboarding-form-chip=""
+              title={WAITING_ON_FORM}
+              className="flex items-center gap-1 text-xs font-medium"
+              style={{ color: 'var(--warn)' }}
+            >
+              <Warning size={12} weight="fill" />
+              {PENDING_ONBOARDING_LABEL}
             </span>
           )}
           <span className="text-[13px] text-fg3">{PLAN_LABEL[ctx.plan]}</span>
