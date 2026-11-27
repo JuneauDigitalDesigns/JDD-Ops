@@ -18,7 +18,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CONTENT as HVAC } from '../src/data/verticals/hvac.ts';
 import { isInsured } from '../src/lib/insured.ts';
 import { copyRisks } from '../src/lib/copyRisks.ts';
-import { stripClaims } from '../src/lib/lead-preview.ts';
 
 globalThis.React = React;
 
@@ -87,13 +86,6 @@ test('copyRisks: an "insured" claim is supported by the tick, and only by it', (
   assert.equal(claimed(site({ insured: undefined })), true, 'flagged without the tick');
   assert.equal(claimed(site({ insured: false })), true, 'flagged with the tick off');
   assert.equal(claimed(site({ insured: true })), false, 'supported by the tick');
-});
-
-test('lead preview: a preset "insured" sentence is cut even for a lead with a license', () => {
-  const c = site();
-  c.footer.blurb = 'Licensed and insured plumbers. Licensed plumbers on every job.';
-  const out = stripClaims(c, { year: '', town: 'Winter Park', licensed: true });
-  assert.equal(out.footer.blurb, 'Licensed plumbers on every job.');
 });
 
 test('every spot declares what it reads', () => {

@@ -19,7 +19,7 @@ export type {
 } from './leadTypes';
 export { LEAD_STAGES } from './leadTypes';
 
-import type { LeadSocialPage, LeadStockPhoto } from './leadTypes';
+import type { LeadSocialPage } from './leadTypes';
 import type { DemoCall, LeadPhoto, LeadPhotoReject, LeadReview, LeadScan, LeadTrade, PlanInterest, QueuedLead } from './leadTypes';
 import { countsAsNewArrival, dueForClientCards, normaliseStage, stageMoveError, type MovableStage } from './leadStages';
 import { BOARD } from './lead-board-copy';
@@ -138,15 +138,11 @@ export interface LeadPatch {
   scanDismissed?: string[];
   photosRejected?: LeadPhotoReject[];
   colorPreset?: string;
-  /** The preview's stock photo: written only by POST /api/leads/stock-photo (preview only). */
-  stockPhoto?: LeadStockPhoto;
   /** Cold-call script (2026-11-16). Numbers only: there is no clearing value, so no save can blank one. */
   googleRating?: number;
   googleReviewCount?: number;
   /** The whole list (lib/leadSocialPages.ts). Absent leaves the stored pages alone. */
   socialPages?: LeadSocialPage[];
-  /** The whole set of section photos (lib/leadPreviewPhotos.ts), as parsed. Absent leaves them alone. */
-  previewPhotos?: QueuedLead['previewPhotos'];
   /** The top contender star. */
   starred?: boolean;
   tasks?: QueuedLead['tasks'];
@@ -205,8 +201,6 @@ export async function patchLead(id: string, patch: LeadPatch): Promise<QueuedLea
   if (patch.scanDismissed !== undefined) next.scanDismissed = patch.scanDismissed;
   if (patch.photosRejected !== undefined) next.photosRejected = patch.photosRejected;
   if (patch.colorPreset !== undefined) next.colorPreset = patch.colorPreset;
-  if (patch.stockPhoto !== undefined) next.stockPhoto = patch.stockPhoto;
-  if (patch.previewPhotos !== undefined) next.previewPhotos = patch.previewPhotos;
   if (patch.starred !== undefined) next.starred = patch.starred;
   if (patch.tasks !== undefined) next.tasks = patch.tasks;
   if (patch.todoOpenedAt !== undefined) next.todoOpenedAt = patch.todoOpenedAt;

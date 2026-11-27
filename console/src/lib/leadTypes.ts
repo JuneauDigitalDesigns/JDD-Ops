@@ -140,15 +140,6 @@ export interface QueuedLead {
    */
   socialPages?: LeadSocialPage[];
 
-  /**
-   * The preview's stock photo (2026-11-18): an Unsplash photo picked for a lead with no photos of
-   * its own, so the preview looks like their trade. PREVIEW ONLY: never a client's image. It is not
-   * one of `photos`, so leadFacts, the carryover, the close and the Studio never see it. Written only
-   * by POST /api/leads/stock-photo; PATCH /api/leads ignores it.
-   */
-  stockPhoto?: LeadStockPhoto;
-  /** Photos chosen per preview section, by slot (2026-11-18). Preview only. */
-  previewPhotos?: Partial<Record<PreviewPhotoSlot, LeadPreviewPhoto>>;
   /** Marked a top contender on the board (2026-11-18): a visual marker on its card. */
   starred?: boolean;
   /**
@@ -170,43 +161,6 @@ export interface LeadTask {
   doneAt?: number;
   /** The one task shown on the board card. Never set on a done task. */
   starred?: boolean;
-}
-
-/**
- * A photo chosen for one section of a lead's preview (Xander, 2026-11-18): uploaded and kept as one
- * of the lead's files on this machine (lib/leadFiles.ts), or a link typed in. It wins over the
- * lead's scanned photos, the Unsplash pick and the template's placeholders, for its section only.
- * Preview only: never carried over to a client.
- */
-export type LeadPreviewPhoto =
-  | { kind: 'upload'; fileId: string; url: string }
-  | { kind: 'link'; url: string };
-
-/**
- * The preview's photo sections: the hero, the about picture, each service's picture, and the two
- * logos (2026-11-21): the monogram in the nav ('monogram', images.nav.logoImage) and the wordmark in
- * the footer ('logo', images.footer.logoImage), keyed as the intake's Photos step keys them
- * (lib/photo-places.ts).
- */
-export type PreviewPhotoSlot = 'hero' | 'about' | 'monogram' | 'logo' | `service:${string}`;
-
-/** An Unsplash photo shown in a lead's preview, with what its credit needs (lib/stockPhotos.ts). */
-export interface LeadStockPhoto {
-  source: 'unsplash';
-  id: string;
-  /** The hotlinked image (Unsplash requires hotlinking): urls.raw sized for a hero, ixid kept. */
-  url: string;
-  alt: string;
-  width: number;
-  height: number;
-  photographer: string;
-  /** The photographer's Unsplash profile, without UTM parameters (added when shown). */
-  photographerUrl: string;
-  /** The UTM source for the credit links: the Unsplash app's name. */
-  utmSource: string;
-  /** The search it came from: a new search runs only when this changes. */
-  query: string;
-  pickedAt: number;
 }
 
 /** One social page: the platform, picked from a list with Other, and the page's link. */

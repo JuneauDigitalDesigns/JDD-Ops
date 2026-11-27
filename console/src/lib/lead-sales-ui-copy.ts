@@ -156,35 +156,3 @@ export const REVIEW_FORM = {
   remove: 'Remove review',
   sourceLabel: { google: 'Google review', yelp: 'Yelp review', facebook: 'Facebook review', client: 'From the client', other: 'Other' },
 } as const;
-
-/**
- * The full-screen preview. S56 to S62 (the bar: Preview, Theirs, Template, Mark what’s real,
- * Computer, Phone, Close · Esc) and S67 (the "Sample site" line) were retired on 2026-11-15, when
- * Xander made the preview the site alone, filling the window.
- */
-export const PREVIEW = {
-  /** The floating X's hidden label (2026-11-15): the lead card's own X says the same. */
-  closeLabel: 'Close',
-  areas: 'Areas', // S63 (the approved nav label, AREAS_NAV_LABEL)
-  areasWeServe: 'Areas we serve',
-  askAbout: (service: string) => `Ask us about ${service}.`, // S64
-  serviceIntro: (business: string, service: string, town: string, phone: string) =>
-    town
-      ? `${business} offers ${service} in ${town} and nearby towns. Call ${phone} to book.` // S66
-      : `${business} offers ${service}. Call ${phone} to book.`, // S66, no town on file
-  townIntro: (business: string, town: string, phone: string) => `${business} works in ${town}. Call ${phone} to book a visit.`, // S68
-  /** The note on a preview's service-in-town page: the add-on's name alone (Xander, 2026-11-18, approved word for word). He explains the rest on the call. */
-  spokeNote: 'Search Growth:',
-} as const;
-
-/**
- * The preview's own tab, /leads/live/{slug} (2026-11-18). Console only: the operator sees these,
- * never a client. NEW strings, listed in the PR.
- */
-export const PREVIEW_TAB = {
-  notFoundTitle: 'No lead at this address',
-  notFoundBody: 'This preview link doesn’t match any lead. It may have been deleted, or its business name changed.',
-  sharedTitle: (n: number) => `${n} leads share this name`,
-  sharedBody: 'Pick the one you meant. Each has its own preview address.',
-  back: 'Back to Live Leads',
-} as const;

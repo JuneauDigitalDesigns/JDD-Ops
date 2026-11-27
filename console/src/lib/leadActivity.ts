@@ -43,7 +43,6 @@ export const ACTIVITY_TEXT = {
   fileAttached: (kind: string, size: string) => `File attached (${kind}, ${size})`,
   noteImageAdded: (size: string) => `Image added to notes (${size})`,
   fileRemoved: 'File removed',
-  stockPhotoPicked: (query: string) => `Stock photo picked for the preview ("${query}")`,
   starOn: 'Marked as a top contender',
   starOff: 'Top contender mark removed',
   previewImageUploaded: (size: string) => `Photo uploaded for the preview (${size})`,

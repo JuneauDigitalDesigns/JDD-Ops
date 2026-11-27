@@ -10,7 +10,8 @@
 //   whatever the href: a path, a hash, tel:, mailto:, an outside URL;
 // - nothing is stopped: the Studio's handlers (hover to edit, the icon picker) and the site's
 //   (a nav's menu button) still run, and clicks that aren't on a link are left alone;
-// - every preview frame does this unless its host routes the links itself (the lead preview);
+// - every preview frame does this (the lead preview, the one frame that routed its own links, was
+//   removed on 2026-11-27);
 // - the catalog has no way to leave the page except a link, so this covers all of it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -151,14 +152,8 @@ test('every preview frame makes its links inert, unless its host routes them', (
     }
   };
   walk(path.join(CONSOLE, 'src'));
-  assert.ok(frames >= 4, 'the Studio pages, page thumbnails, colour thumbnails and the lead preview');
-  assert.deepEqual(optedOut, ['src/components/leads/preview/LeadSitePreview.tsx']);
-
-  // The one that opts out catches every link in the site itself and cancels it.
-  const lead = read('src/components/leads/preview/LeadSitePreview.tsx');
-  assert.match(lead, /onClickCapture=\{onClickCapture\}/);
-  assert.match(lead, /onSubmitCapture=\{\(e\) => e\.preventDefault\(\)\}/);
-  assert.match(lead, /const a = \(e\.target as HTMLElement\)\.closest\('a'\);\s*if \(!a\) return;\s*const href = a\.getAttribute\('href'\) \?\? '';\s*e\.preventDefault\(\);/);
+  assert.ok(frames >= 3, 'the Studio pages, page thumbnails and colour thumbnails');
+  assert.deepEqual(optedOut, [], 'no frame routes its own links any more');
 });
 
 test('the site has no way to leave the page except a link or a form', () => {

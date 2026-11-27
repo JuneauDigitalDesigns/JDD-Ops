@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BRAND_MARKS, BrandMark, SIMPLE_ICONS_VERSION, brandMarkFor } from '../src/lib/brandMarks.tsx';
 import { SIMPLE_ICONS_VERSION as SCRIPT_VERSION, SLUGS } from '../scripts/vendor-brand-marks.mjs';
 import { SOCIAL_PLATFORMS } from '../src/lib/leadSocialPages.ts';
-import { buildLeadPreview, previewProfiles } from '../src/lib/lead-preview.ts';
+import { presetFor } from '../src/lib/verticals.ts';
 import { profileLinks } from '../src/lib/serviceLinks.ts';
 import { officialMarkFor } from '../src/lib/officialMarks.tsx';
 // tsx compiles JSX to classic React.createElement calls (see brand-chrome.test.mjs).
@@ -70,8 +70,8 @@ test('every platform the lead card offers has its mark, except the pinned few wi
   const missing = [];
   for (const platform of SOCIAL_PLATFORMS) {
     if (platform === 'other') continue;
-    // Through the preview's own mapping to the site's profiles, then the footer's own list.
-    const [profile] = previewProfiles({ socialPages: [{ platform, url: SAMPLE_URL[platform] }] });
+    // As the site's own profile, then through the footer's own list.
+    const profile = profileOf({ platform, url: SAMPLE_URL[platform] });
     const [link] = profileLinks({ extensions: { profiles: [profile] } });
     assert.ok(link, `${platform}: the footer lists it`);
     const mark = brandMarkFor(link) ?? officialMarkFor(link);
@@ -119,18 +119,22 @@ test('all 8 footers draw the marks from lib/brandMarks, never an icon set\'s loo
   }
 });
 
-const lead = (socialPages) => ({
-  id: 'l1', receivedAt: 1, source: 'manual', stage: 'new', name: 'Sam', businessName: 'Sample Roofing Co',
-  phone: '(407) 555-0100', planInterest: null, activity: [], trades: [{ kind: 'vertical', id: 'roofing' }], socialPages,
-});
+/** A site with these social pages as its own profiles (extensions.profiles), which is what every
+ *  footer reads. Built from the roofing preset; the instant preview that used to build it is gone. */
+const PROFILE_KINDS = new Set(['facebook', 'instagram', 'yelp', 'google', 'nextdoor', 'linkedin', 'youtube', 'tiktok', 'x']);
+const profileOf = ({ platform, url }) => (PROFILE_KINDS.has(platform) ? { kind: platform, url } : { kind: 'other', url, label: 'Other' });
+const siteWith = (socialPages) => {
+  const preset = presetFor('roofing');
+  return { content: { ...preset, extensions: { ...(preset.extensions ?? {}), profiles: socialPages.map(profileOf) } } };
+};
 const pages = Object.entries(SAMPLE_URL).map(([platform, url]) => ({ platform, url }));
 const footer = async (name) => {
   const mod = await import(`../src/components/catalog/footer/${name}.tsx`);
   return mod.default?.default ?? mod.default;
 };
 
-test('the preview\'s footer, the template\'s own, shows each brand\'s mark beside its name', async () => {
-  const { content } = buildLeadPreview(lead(pages));
+test('the trade footers show each brand\'s mark beside its name', async () => {
+  const { content } = siteWith(pages);
   for (const name of VERTICAL_FOOTERS) {
     const html = renderToStaticMarkup(React.createElement(await footer(name), { content }));
     for (const id of Object.keys(BRAND_MARKS)) {
@@ -144,7 +148,7 @@ test('the preview\'s footer, the template\'s own, shows each brand\'s mark besid
 });
 
 test('the two generic footers show the marks with their aria-labels; an unknown one keeps its name', async () => {
-  const { content } = buildLeadPreview(lead([]));
+  const { content } = siteWith([]);
   const social = [
     { label: 'Facebook', href: SAMPLE_URL.facebook },
     { label: 'YouTube', href: SAMPLE_URL.youtube },

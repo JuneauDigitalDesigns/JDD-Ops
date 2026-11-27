@@ -8,7 +8,7 @@ import {
   filtersToQuery, hasEmail, hasWebsite, initialView, isFiltered, leadTowns, leadVerticals, matchesFilters, parseAdded,
   parseFilters, SOURCE_FILTERS, sourceLabel, toggled, withoutChip,
 } from '../src/lib/leadFilters.ts';
-import { chipsFor } from '../src/lib/lead-preview.ts';
+import { chipsFor } from '../src/lib/leadTrades.ts';
 import { LEAD_SOURCE_LABEL } from '../src/lib/lead-meta.ts';
 import { readFileSync } from 'node:fs';
 
@@ -77,7 +77,7 @@ test('Plan, Industry, Town, Website, Stage, Starred, Source: each on its own', (
   const typed = lead({ trades: [{ kind: 'custom', label: 'Fencing' }] });
   assert.deepEqual(ids(applyFilters([roof, legacy, typed], f({ verticals: ['roofing'] }), NOW)), ids([roof]));
   assert.deepEqual(ids(applyFilters([roof, legacy, typed], f({ verticals: ['hvac'] }), NOW)), ids([legacy]), 'the older single trade counts');
-  // The filter reads a lead's verticals the way its card and preview do (lib/lead-preview.ts chipsFor).
+  // The filter reads a lead's verticals the way its card does (lib/leadTrades.ts chipsFor).
   for (const l of [roof, legacy, typed, lead()]) {
     assert.deepEqual(leadVerticals(l), chipsFor(l).filter((t) => t.kind === 'vertical').map((t) => t.id));
   }
