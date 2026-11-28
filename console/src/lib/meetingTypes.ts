@@ -51,6 +51,9 @@ export interface Meeting {
 
   /** Optional link back to the originating lead (jdd:lead:item:{id}). Absent for ad-hoc meetings. */
   leadId?: string;
+
+  /** A video meeting's join link, an absolute http(s) URL (calendar upgrade, 2026-11-27). */
+  joinUrl?: string;
 }
 
 /** The subset of a meeting the overlap/time math cares about. */

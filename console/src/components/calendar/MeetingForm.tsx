@@ -15,6 +15,7 @@ import type { Meeting, MeetingKind } from '@/lib/meetingTypes';
 import { MEETING_DURATIONS, MEETING_KINDS, MEETING_TIME_STEP } from '@/lib/meetingTypes';
 import { KIND_COLOR, KIND_LABEL } from '@/lib/meeting-meta';
 import { firstConflict, formatTime } from '@/lib/meetingTime';
+import { CAL } from '@/lib/calendar-copy';
 
 export interface MeetingFormValues {
   /** Present = edit an existing meeting; absent = create. */
@@ -28,6 +29,8 @@ export interface MeetingFormValues {
   trade: string;
   phone: string;
   notes: string;
+  /** A video meeting's join link; '' for none. */
+  joinUrl: string;
   /** Carried through on create so the API links the meeting + writes the lead's activity. */
   leadId?: string;
 }
@@ -205,6 +208,18 @@ export default function MeetingForm({
                 })}
               </div>
             </div>
+
+            {v.kind === 'video' && (
+              <Field label={CAL.joinLink}>
+                <input
+                  type="url"
+                  className="w-full rounded-[8px] border border-rule bg-transparent px-2.5 py-1.5 text-sm"
+                  value={v.joinUrl}
+                  onChange={(e) => set('joinUrl', e.target.value)}
+                  placeholder="https://"
+                />
+              </Field>
+            )}
 
             {/* Notes */}
             <Field label="Notes / agenda">

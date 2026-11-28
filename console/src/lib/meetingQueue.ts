@@ -100,6 +100,10 @@ export interface MeetingPatch {
   trade?: string | null;
   phone?: string | null;
   notes?: string | null;
+  /** null clears. */
+  joinUrl?: string | null;
+  /** Link the meeting to a lead (the calendar's Link a lead), or unlink with null. */
+  leadId?: string | null;
 }
 
 /**
@@ -128,6 +132,8 @@ export async function patchMeeting(id: string, patch: MeetingPatch): Promise<Mee
   if (patch.trade !== undefined) next.trade = patch.trade === null ? undefined : patch.trade;
   if (patch.phone !== undefined) next.phone = patch.phone === null ? undefined : patch.phone;
   if (patch.notes !== undefined) next.notes = patch.notes === null ? undefined : patch.notes;
+  if (patch.joinUrl !== undefined) next.joinUrl = patch.joinUrl === null ? undefined : patch.joinUrl;
+  if (patch.leadId !== undefined) next.leadId = patch.leadId === null ? undefined : patch.leadId;
 
   await redis.set(meetingKey(id), next);
   await redis.zadd(MEETING_INDEX, { score: scoreOf(next.day, next.startMinutes), member: id });

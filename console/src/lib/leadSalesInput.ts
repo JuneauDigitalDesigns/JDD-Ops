@@ -249,7 +249,7 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
   // whole, so two quick changes can't undo each other. Each one is a line in the trail.
   if (body.taskOp !== undefined) {
     const op = parseTaskOp(body.taskOp);
-    if (!op) return { ok: false, error: 'taskOp must be one change to a task: add, edit, check, uncheck, star, unstar or delete, with a task id and up to 200 characters of text.' };
+    if (!op) return { ok: false, error: 'taskOp must be one change to a task: add, edit, check, uncheck, star, unstar, date or delete, with a task id, up to 200 characters of text and any date as YYYY-MM-DD.' };
     const r = applyTaskOp(existing.tasks, op, now);
     if (!r.ok) return { ok: false, error: r.error };
     patch.tasks = r.tasks;

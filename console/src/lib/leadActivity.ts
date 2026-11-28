@@ -16,6 +16,7 @@ import { SOCIAL_PLATFORM_LABEL } from './leadSocialPages';
 import { PLAN_LABELS } from '@jdd/schema';
 import { colorPresetById } from '@/data/palette-presets';
 import { FACT_LABEL } from './lead-sales-ui-copy';
+import { dayLabel } from './meetingTime';
 
 export type ActivityEntry = { kind: string; text: string };
 
@@ -56,6 +57,9 @@ export const ACTIVITY_TEXT = {
   taskReopened: (task: string) => `Task reopened: ${task}`,
   taskStarred: (task: string) => `Task starred: ${task}`,
   taskUnstarred: (task: string) => `Task unstarred: ${task}`,
+  // Follow-up dates (calendar upgrade, 2026-11-27): NEW, waiting on approval.
+  taskDated: (task: string, day: string) => `Follow-up date set: ${task} (${day})`,
+  taskUndated: (task: string) => `Follow-up date cleared: ${task}`,
 } as const;
 
 /** The trail line for one To do change, or null when it changed nothing (lib/leadTasks.ts applyTaskOp). */
@@ -69,6 +73,10 @@ export function taskActivity(op: TaskOp['kind'], before: LeadTask | null, after:
   if (op === 'uncheck') return before.doneAt && !after.doneAt ? line(ACTIVITY_TEXT.taskReopened(after.text)) : null;
   if (op === 'star') return !before.starred && after.starred ? line(ACTIVITY_TEXT.taskStarred(after.text)) : null;
   if (op === 'unstar') return before.starred && !after.starred ? line(ACTIVITY_TEXT.taskUnstarred(after.text)) : null;
+  if (op === 'date') {
+    if (before.dueDay === after.dueDay) return null;
+    return after.dueDay ? line(ACTIVITY_TEXT.taskDated(after.text, dayLabel(after.dueDay))) : line(ACTIVITY_TEXT.taskUndated(after.text));
+  }
   return null;
 }
 

@@ -18,6 +18,7 @@ import {
 } from '@/lib/meetingTypes';
 import { dayLabel, formatTime, isDay } from '@/lib/meetingTime';
 import { KIND_LABEL } from '@/lib/meeting-meta';
+import { cleanJoinUrl } from '@/lib/calendarModel';
 import { getLead, patchLead } from '@/lib/leadQueue';
 import { stageAfterConfirmedEvent } from '@/lib/leadStages';
 import { LEAD_LABEL } from '@/lib/lead-meta';
@@ -59,6 +60,13 @@ interface CreateBody {
   phone?: string | null;
   notes?: string | null;
   leadId?: string;
+  joinUrl?: string | null;
+}
+
+/** A join link as sent: absent, null (clear), or a valid http(s) URL. Returns an error or null. */
+function joinUrlError(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  return cleanJoinUrl(v) ? null : 'joinUrl must be an http(s) link.';
 }
 
 /** Shared slot validation for create + patch. Returns an error string, or null if valid. */
@@ -148,6 +156,10 @@ export async function POST(req: Request) {
   if (body.phone) meeting.phone = body.phone;
   if (body.notes) meeting.notes = body.notes;
   if (body.leadId) meeting.leadId = body.leadId;
+  const joinError = joinUrlError(body.joinUrl);
+  if (joinError) return NextResponse.json({ error: joinError }, { status: 400 });
+  const joinUrl = cleanJoinUrl(body.joinUrl);
+  if (joinUrl) meeting.joinUrl = joinUrl;
 
   try {
     await createMeeting(meeting);
@@ -214,8 +226,17 @@ export async function PATCH(req: Request) {
     }
   }
 
+  const joinError = joinUrlError(body.joinUrl);
+  if (joinError) return NextResponse.json({ error: joinError }, { status: 400 });
+  if (body.leadId !== undefined && body.leadId !== null && (typeof body.leadId !== 'string' || !body.leadId.trim())) {
+    return NextResponse.json({ error: 'leadId must be a lead id or null.' }, { status: 400 });
+  }
+
   const existing = await getMeeting(body.id);
   if (!existing) return NextResponse.json({ error: 'Meeting not found.' }, { status: 404 });
+  if (typeof body.leadId === 'string' && !(await getLead(body.leadId))) {
+    return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
+  }
 
   try {
     const updated = await patchMeeting(body.id, {
@@ -229,6 +250,8 @@ export async function PATCH(req: Request) {
       trade: body.trade,
       phone: body.phone,
       notes: body.notes,
+      joinUrl: body.joinUrl === undefined ? undefined : body.joinUrl === null ? null : cleanJoinUrl(body.joinUrl),
+      leadId: body.leadId,
     });
     if (!updated) return NextResponse.json({ error: 'Meeting not found.' }, { status: 404 });
     return NextResponse.json({ meeting: updated });

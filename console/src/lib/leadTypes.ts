@@ -161,6 +161,11 @@ export interface LeadTask {
   doneAt?: number;
   /** The one task shown on the board card. Never set on a done task. */
   starred?: boolean;
+  /**
+   * The day it is due, strictly 'YYYY-MM-DD' (wall clock, like a meeting's day). Set from the To do
+   * tab or the calendar's call-back task; a dated task shows in that day's Follow-ups row.
+   */
+  dueDay?: string;
 }
 
 /** One social page: the platform, picked from a list with Other, and the page's link. */
