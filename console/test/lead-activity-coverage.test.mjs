@@ -56,6 +56,9 @@ const CHANGES = {
   googleRating: [{ googleRating: 4.8 }, /^Google rating corrected: "4\.5" → "4\.8"$/],
   googleReviewCount: [{ googleReviewCount: 126 }, /^Google reviews corrected: "100" → "126"$/],
   socialPages: [{ socialPages: [{ platform: 'facebook', url: 'https://www.facebook.com/a' }, { platform: 'instagram', url: 'https://www.instagram.com/a' }] }, /^Social page added: Instagram$/],
+  // 2026-11-28: the cold email notes. The line says that one changed, never its words.
+  websiteObservations: [{ websiteObservations: 'Hard to use on a phone' }, /^Website observations updated$/],
+  personalNote: [{ personalNote: 'Saw the new truck' }, /^Something personal \(P\.S\.\) updated$/],
 };
 /** Fields the route accepts that aren't a change to the lead the card makes, and why. */
 const NOT_CARD_CHANGES = {

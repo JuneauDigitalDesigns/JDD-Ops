@@ -158,9 +158,12 @@ export default function LeadsChooser() {
           <PageHeader
             title="Leads"
             actions={
-              <button type="button" onClick={createLead} disabled={creating} className="btn btn-sm btn-primary">
-                {creating ? <CircleNotch size={13} className="animate-spin" /> : <Plus size={13} weight="bold" />} New lead
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/leads/emails" className="btn btn-sm">Cold emails</Link>
+                <button type="button" onClick={createLead} disabled={creating} className="btn btn-sm btn-primary">
+                  {creating ? <CircleNotch size={13} className="animate-spin" /> : <Plus size={13} weight="bold" />} New lead
+                </button>
+              </div>
             }
           />
           <div data-chooser="" className="flex flex-1 flex-wrap content-center items-center justify-center gap-7 py-6">

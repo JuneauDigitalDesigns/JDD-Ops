@@ -46,7 +46,13 @@ export interface SalesBody {
   taskOp?: unknown;
   /** The To do tab was opened: restarts Needs attention's "not opened for" clock. A view, not a change. */
   todoOpened?: unknown;
+  /** Cold email notes (2026-11-28): text, or '' / null to clear. */
+  websiteObservations?: unknown;
+  personalNote?: unknown;
 }
+
+/** The longest a cold email note may be. */
+export const MAX_COLD_NOTE = 1000;
 
 type Out = { ok: true; patch: LeadPatch; activity: { kind: string; text: string }[] } | { ok: false; error: string };
 
@@ -259,6 +265,17 @@ export function parseSalesFields(body: SalesBody, existing: QueuedLead, now = Da
   if (body.todoOpened !== undefined) {
     if (body.todoOpened !== true) return { ok: false, error: 'todoOpened must be true.' };
     patch.todoOpenedAt = now;
+  }
+  // Cold email notes: the words stay out of the trail (they can name people), only that they changed.
+  for (const [key, label] of [['websiteObservations', 'Website observations'], ['personalNote', 'Something personal (P.S.)']] as const) {
+    const v = body[key];
+    if (v === undefined) continue;
+    if (v !== null && typeof v !== 'string') return { ok: false, error: `${key} must be text or null.` };
+    const t = (v ?? '').replace(/\r\n?/g, '\n').trim();
+    if (t.length > MAX_COLD_NOTE) return { ok: false, error: `${label} is over ${MAX_COLD_NOTE} characters.` };
+    if (t === (existing[key] ?? '')) continue;
+    patch[key] = t;
+    activity.push({ kind: 'field', text: t ? `${label} updated` : `${label} cleared` });
   }
   return { ok: true, patch, activity };
 }

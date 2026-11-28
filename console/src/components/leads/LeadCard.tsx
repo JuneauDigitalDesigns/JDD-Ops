@@ -241,6 +241,12 @@ export function LeadFace({ lead, dragging, extras = {} }: { lead: QueuedLead; dr
         </div>
         {/* Bottom right: whether the card's website field has a value, over the plan. */}
         <div data-card-plan="" className="flex shrink-0 flex-col items-end gap-[3px]">
+          {lead.lastColdEmailAt ? (
+            // Cold email (2026-11-28): when this lead was last emailed from its card.
+            <span data-emailed-line="" className="inline-flex items-center gap-1 text-[10.5px] leading-none" style={{ color: 'var(--accent)' }} title={absoluteTime(lead.lastColdEmailAt)}>
+              <EnvelopeSimple size={10} aria-hidden="true" /> Emailed {relativeTime(lead.lastColdEmailAt)}
+            </span>
+          ) : null}
           <span data-website-line="" className="text-[10.5px] leading-none text-fg3">
             {hasWebsite(lead) ? BOARD.website : BOARD.noWebsite}
           </span>

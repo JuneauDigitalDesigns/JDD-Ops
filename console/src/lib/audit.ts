@@ -89,7 +89,17 @@ export type AuditAction =
   // file's name: a name can carry a prospect's name. Logged under the slug "leads".
   | 'lead.file.add'
   | 'lead.file.remove'
-  | 'lead.files.purge';
+  | 'lead.files.purge'
+  // Cold email (2026-11-28, lib/coldEmail). Lead and template ids, versions, the provider's
+  // Message-ID and the recipient's DOMAIN only: never a body, a subject, a full address or a password.
+  | 'coldmail.send'
+  | 'coldmail.test'
+  | 'coldmail.template.save'
+  | 'coldmail.template.archive'
+  | 'coldmail.settings'
+  | 'coldmail.asset'
+  | 'coldmail.suppress'
+  | 'coldmail.unsuppress';
 
 export interface AuditEntry {
   /** ISO timestamp. */

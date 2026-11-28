@@ -882,6 +882,41 @@ every 15 minutes, in the same run as the demo-line reconcile (`/api/cron/reconci
   (`scripts/record-reconcile-fixtures.mjs` in the agency repo). Never replay against a real client's
   hook to test.
 
+## Cold email from a lead card (built 2026-11-28)
+
+Xander sends a cold email to one lead from that lead card's **Email tab**: he picks a template,
+reviews the filled email, and clicks once to send. Templates, Sender setup, Opt-outs and Sent live
+at `/leads/emails`. The code is `console/src/lib/coldEmail/` and `console/src/app/api/coldmail/`.
+
+- **Never through Resend.** Resend's Acceptable Use Policy bans "cold outreach", and the same
+  Resend account carries all the agency's transactional mail.
+- **Sent through Zoho.** It goes out from his own Zoho mailbox, `xander.juneau@juneaudigitaldesigns.com`,
+  over SMTP. The app password is `COLD_EMAIL_SMTP_PASS` in `console/.env.local`. It is never printed,
+  returned or audited.
+- **His words only.**
+  - The four templates (`seed.ts`) and the signature are word for word.
+  - The three footer lines (postal address, opt-out line, the line saying it's an ad) start empty.
+    Nothing sends until he sets them in Sender setup.
+  - Don't reword any of them without his sign-off.
+- **One check list, two callers.** The card's checklist and the send route both run
+  `sendChecks` (`guards.ts`). The route re-runs it with its own readings and claims an
+  idempotency key before sending.
+- **What the checks refuse:**
+  - an address or `@domain` on the opt-out list;
+  - a blank left unfilled, or a blank that isn't a lead field (refused at save too);
+  - a template whose "Fits" says something untrue about the lead;
+  - a Maine/Utah/California lead (block, or warn plus a "Send anyway" tick, per Sender setup);
+  - a missing footer line, flyer or Zoho password;
+  - the daily cap, or the minimum gap since the last send.
+- **What's stored where:**
+  - templates, settings, sends (subject only, no body) and opt-outs: KV under `jdd:coldmail:v1:*`;
+  - the flyer and the monogram: `console/data/cold-email/` ships them, and Replace in Sender setup
+    writes over them in `.state/cold-email/`.
+- **What's audited:** ids, versions, the provider's Message-ID and the recipient's domain only.
+- **The look Xander approved:** plain personal mail, 15px, at most 600px wide, his closing
+  question in bold, and the monogram inline (cid, flattened onto white for dark mode) beside the
+  signature. No tracking, banners or buttons.
+
 ## Terms of Service (v6.0) and exit
 
 The client contract is the month-to-month Terms of Service v6.0. It lives in the agency repo at
