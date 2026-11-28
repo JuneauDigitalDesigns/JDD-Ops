@@ -116,6 +116,16 @@ export const TEMPLATE_COLOR_PRESETS: Record<string, ColorPreset[]> = {
     { id: 'lanes-bronze', name: 'Bronze', palette: { accent: '#9E4E1E', accentFg: '#FFFFFF', accent2: '#D9844A', bg: '#FFFFFF', bgSoft: '#F6F0EB', ink: '#1D1815', inkSoft: '#5C524B', rule: '#E6DCD3' } },
     { id: 'lanes-rosso', name: 'Rosso', palette: { accent: '#B02A30', accentFg: '#FFFFFF', accent2: '#F0646A', bg: '#FFFFFF', bgSoft: '#F4F2F2', ink: '#17181B', inkSoft: '#56585E', rule: '#E1DDDD' } },
   ],
+  // Lawn Plan bar (Xander, 2026-11-28: "Lawn's four"): Lawn Care's own four palettes, the same names
+  // and values, Meadow first. A white page: `accent` is the buttons, the chosen plan and the closing
+  // band (with `accentFg` on it), and (as --accent-text) the emphasis words and links; `bgSoft` is the
+  // form panel and the rating panel. `accent2` has no place on this template.
+  'lawn-planbar': [
+    { id: 'planbar-meadow', name: 'Meadow', palette: { accent: '#2F7A33', accentFg: '#FFFFFF', accent2: '#E8B33A', bg: '#FCFCF8', bgSoft: '#EFF3E9', ink: '#16251A', inkSoft: '#4C5F50', rule: '#D8E2D0' } },
+    { id: 'planbar-sage', name: 'Sage', palette: { accent: '#4A7656', accentFg: '#FFFFFF', accent2: '#E9C46A', bg: '#FBFAF6', bgSoft: '#EEF0E8', ink: '#1F2A22', inkSoft: '#56625A', rule: '#DADFD2' } },
+    { id: 'planbar-harvest', name: 'Harvest', palette: { accent: '#A3501C', accentFg: '#FFFFFF', accent2: '#F2C14E', bg: '#FCFAF5', bgSoft: '#F4EEE2', ink: '#2A2117', inkSoft: '#625544', rule: '#E4DACA' } },
+    { id: 'planbar-pine-sky', name: 'Pine & Sky', palette: { accent: '#1F6B4F', accentFg: '#FFFFFF', accent2: '#9BD3F0', bg: '#FBFCFB', bgSoft: '#EBF3F1', ink: '#12232A', inkSoft: '#4A5E60', rule: '#D5E3DF' } },
+  ],
 };
 
 /** A template's colour presets: its own, else its industry's (a Standard's id is its industry's). */

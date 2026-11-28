@@ -14,7 +14,7 @@ export const AREA_PAGE_SECTIONS: ReadonlySet<string> = new Set<string>([
   'DetailTownHeader', 'DetailTownBody',
   'LawnTownHeader', 'LawnTownBody',
   'PlumbingTownHeader', 'PlumbingTownBody',
-  'RoofingTownHeader', 'RoofingTownBody', 'RoofingHorizonTownHeader', 'RoofingHorizonTownBody',
+  'RoofingTownHeader', 'RoofingTownBody', 'RoofingHorizonTownHeader', 'LawnPlanBarTownHeader', 'RoofingHorizonTownBody', 'LawnPlanBarTownBody',
   'WashTownHeader', 'HvacFrameTownHeader', 'DetailLanesTownHeader', 'WashTownBody', 'HvacFrameTownBody', 'DetailLanesTownBody',
 ]);
 

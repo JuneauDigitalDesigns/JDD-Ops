@@ -14,8 +14,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inflateSync } from 'node:zlib';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { CALL_LOG_FIELDS } from '../lib/call-log-fields.js';
 import { accountScope } from '../lib/account-store.js';
 import {
@@ -184,21 +183,22 @@ test('without an ingest token the scope comes from the portal email; with neithe
   await assert.rejects(readWebLeads({ kvUrl: '', kvToken: 't', siteSlug: 'acme', accountEmail: 'a@b.c', fetchImpl }), /KV credentials not set/);
 });
 
-/** Every string drawn on the PDF's pages, decoded from the content streams. */
+/**
+ * Every string drawn on the PDF's pages, decoded from the content streams.
+ *
+ * Each stream is read by pdf-lib at its declared /Length and decoded by its own filter. It used to be
+ * found by a regex, `stream\r?\n(...)\r?\nendstream`, which ate a compressed stream's last byte
+ * whenever that byte was a carriage return: the stream then failed to inflate, was read as plain,
+ * and the page had no text. The printed date changes the bytes, so the test failed on about one
+ * minute in twelve (CI on master from 2026-11-28, "an empty log and a web-only site say so plainly").
+ */
 async function pdfText(bytes) {
   const doc = await PDFDocument.load(bytes);
-  const raw = Buffer.from(bytes).toString('latin1');
   const out = [];
-  const re = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  let m;
-  while ((m = re.exec(raw))) {
-    let body = Buffer.from(m[1], 'latin1');
-    try {
-      body = inflateSync(body);
-    } catch {
-      /* not compressed */
-    }
-    for (const t of body.toString('latin1').matchAll(/<([0-9A-Fa-f]+)> Tj/g)) out.push(Buffer.from(t[1], 'hex').toString('latin1'));
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream)) continue;
+    const body = Buffer.from(decodePDFRawStream(obj).decode()).toString('latin1');
+    for (const t of body.matchAll(/<([0-9A-Fa-f]+)> Tj/g)) out.push(Buffer.from(t[1], 'hex').toString('latin1'));
   }
   return { pages: doc.getPageCount(), text: out.join('\n') };
 }

@@ -447,6 +447,57 @@ function detailLanesTemplate(): SiteComposition {
   };
 }
 
+/**
+ * Lawn Care, Plan bar (Xander approved the canvas "Lawn Plan bar template mockup" on 2026-11-28):
+ * the second Lawn Care template. Every page opens with the client's photo edge to edge, nothing
+ * printed on it; under it, on white, the headline and Lawn's plan picker set large as one bar of
+ * three square segments, and the lead form in a soft square panel. Everything after is columns split
+ * by thin lines, with no rounded corners; the page closes on the one solid band of the palette. Its
+ * own nav, footer and font (Albert Sans); Lawn Care's four palettes.
+ *
+ * A service page keeps the lead form at the bottom only (Xander, 2026-11-10). Contact keeps its
+ * closing band, as Lawn Standard's does.
+ */
+function lawnPlanBarTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'LawnPlanBarNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'LawnPlanBarFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'lawn-planbar:home', [
+        S('hero', 'LawnPlanBarHero'),
+        S('stats', 'LawnPlanBarStats'),
+        S('services', 'LawnPlanBarServices'),
+        S('trust', 'LawnPlanBarCoverage'),
+        S('testimonials', 'LawnPlanBarReviews'),
+        S('faq', 'LawnPlanBarFaq'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+      page('services', 'lawn-planbar:services', [
+        S('pageHeader', 'LawnPlanBarPageHeader'),
+        S('services', 'LawnPlanBarServices'),
+        S('faq', 'LawnPlanBarFaq'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+      page('about', 'lawn-planbar:about', [
+        S('pageHeader', 'LawnPlanBarPageHeader'),
+        S('about', 'LawnPlanBarAbout'),
+        S('trust', 'LawnPlanBarCoverage'),
+        S('testimonials', 'LawnPlanBarReviews'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+      page('contact', 'lawn-planbar:contact', [
+        S('pageHeader', 'LawnPlanBarPageHeader'),
+        S('contact', 'LawnPlanBarContact'),
+        S('faq', 'LawnPlanBarFaq'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+    ],
+  };
+}
+
 function washTemplate(): SiteComposition {
   return {
     chrome: {
@@ -699,6 +750,16 @@ const OTHER_TEMPLATES: Partial<Record<VerticalId, SiteTemplate[]>> = {
     build: detailLanesTemplate,
     serviceSections: () => [S('pageHeader', 'DetailLanesServiceHeader'), S('services', 'DetailLanesServiceDetail'), S('finalCta', 'DetailLanesFinalCta')],
     ...townPages('DetailLanes'),
+  }],
+  'lawn-care': [{
+    id: 'lawn-planbar',
+    vertical: 'lawn-care',
+    name: 'Plan bar',
+    label: 'Lawn Care — Plan bar',
+    pairingId: 'albert-sans',
+    build: lawnPlanBarTemplate,
+    serviceSections: () => [S('pageHeader', 'LawnPlanBarServiceHeader'), S('services', 'LawnPlanBarServiceDetail'), S('finalCta', 'LawnPlanBarFinalCta')],
+    ...townPages('LawnPlanBar'),
   }],
 };
 
