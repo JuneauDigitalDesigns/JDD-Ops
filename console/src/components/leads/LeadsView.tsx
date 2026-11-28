@@ -441,7 +441,10 @@ export default function LeadsView() {
               </Link>
               <h1 className="font-display text-[26px] font-semibold leading-none tracking-tightish text-fg">{BOARD.live}</h1>
               <span className="text-xs text-fg3">{loading ? <Skeleton w={150} h={10} /> : lede}</span>
-              <div className="ml-auto flex shrink-0 items-center gap-2">{newLeadButton}</div>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <Link href="/leads/emails" data-cold-emails-link="" className="btn btn-sm">Cold emails</Link>
+                {newLeadButton}
+              </div>
             </header>
 
             {moved.length > 0 && (
@@ -583,6 +586,7 @@ export default function LeadsView() {
           // A sales-tool field may be null to clear it (websiteUrl, mainTown), which the lead type
           // spells as absent; the optimistic merge and the server both read it that way.
           onPatch={(p) => patch(openLead.id, p as Partial<QueuedLead> & Record<string, unknown>)}
+          onLeadChanged={(l) => setLeads((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
           onDelete={removeLead}
           onAddToCalendar={() => {
             const p = new URLSearchParams({ create: '1', leadId: openLead.id });

@@ -38,6 +38,7 @@ import BusinessTab, { type SalesPatch } from './BusinessTab';
 import { RATING_UI } from '@/lib/googleRatingInput';
 import GoogleRatingField from './GoogleRatingField';
 import LeadFiles from './LeadFiles';
+import EmailTab from '../coldEmail/EmailTab';
 import TodoTab from './TodoTab';
 import CopyButton from './CopyButton';
 import { COPY_UI } from '@/lib/leadCopy';
@@ -72,7 +73,7 @@ export type ModalPatch = SalesPatch & {
   todoOpened?: true;
 };
 
-export type LeadModalTab = 'overview' | 'todo' | 'business' | 'call' | 'activity';
+export type LeadModalTab = 'overview' | 'todo' | 'business' | 'email' | 'call' | 'activity';
 type Tab = LeadModalTab;
 
 function formatDuration(ms: number | null): string {
@@ -252,7 +253,7 @@ function PlanPills({
 }
 
 export default function LeadModal({
-  lead, call, siteUrl, onClose, onPatch, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false, initialTab,
+  lead, call, siteUrl, onClose, onPatch, onDelete, onAddToCalendar, startEditing, clientCard = false, canResumeClose = false, initialTab, onLeadChanged,
 }: {
   lead: QueuedLead;
   call: DemoCall | null;
@@ -270,6 +271,8 @@ export default function LeadModal({
   canResumeClose?: boolean;
   /** The tab to open on: the board card's task and Needs attention open the To do tab. */
   initialTab?: LeadModalTab;
+  /** A write made outside onPatch (a cold email sent from the Email tab) hands back the saved lead. */
+  onLeadChanged?: (lead: QueuedLead) => void;
 }) {
   /** The editor's HTML, and whether it holds an edit not yet saved (NotesEditor works that out). */
   const [notes, setNotes] = useState(lead.notes ?? '');
@@ -407,6 +410,8 @@ export default function LeadModal({
     { id: 'overview', label: CARD.tabs.overview },
     { id: 'todo', label: TODO_UI.tab, count: openTaskCount(lead) },
     { id: 'business', label: CARD.tabs.business },
+    // Cold email (2026-11-28): not on a client's card, which is past the cold email stage.
+    ...(!clientCard && onLeadChanged ? [{ id: 'email' as const, label: 'Email' }] : []),
     ...(fromCall ? [{ id: 'call' as const, label: CARD.tabs.call }] : []),
     { id: 'activity', label: CARD.tabs.activity, count: lead.activity.length },
   ];
@@ -715,6 +720,8 @@ export default function LeadModal({
             {activeTab === 'todo' && <TodoTab lead={lead} onOp={(op) => onPatch({ taskOp: op })} />}
 
             {activeTab === 'business' && <BusinessTab lead={lead} onPatch={(p) => { void run(p); }} />}
+
+            {activeTab === 'email' && onLeadChanged && <EmailTab lead={lead} onLeadChanged={onLeadChanged} />}
 
             {activeTab === 'call' && (
               <section className="max-w-[560px]">

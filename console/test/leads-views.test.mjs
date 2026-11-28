@@ -144,8 +144,9 @@ test('the heading: one line, Back then the heading and count; New lead at the ri
   assert.equal(BOARD.backButton, 'Back');
   assert.match(view, /<header data-live-header="" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">\n\s+<Link href="\/leads" data-back="" className="btn btn-sm gap-1\.5">/);
   assert.match(view, /<h1 className="font-display text-\[26px\] font-semibold leading-none tracking-tightish text-fg">\{BOARD\.live\}<\/h1>\n\s+<span className="text-xs text-fg3">\{loading \? <Skeleton w=\{150\} h=\{10\} \/> : lede\}<\/span>/);
-  // The Site preview button left the board on 2026-11-27 (Leads Board v5): New lead stands alone.
-  assert.match(view, /<div className="ml-auto flex shrink-0 items-center gap-2">\{newLeadButton\}<\/div>\n\s+<\/header>/);
+  // The Site preview button left the board on 2026-11-27 (Leads Board v5). Since 2026-11-28 a plain
+  // Cold emails link sits before New lead, which stays last and the only coral button.
+  assert.match(view, /<div className="ml-auto flex shrink-0 items-center gap-2">\n\s+<Link href="\/leads\/emails" data-cold-emails-link="" className="btn btn-sm">Cold emails<\/Link>\n\s+\{newLeadButton\}\n\s+<\/div>\n\s+<\/header>/);
   const button = view.slice(view.indexOf('const newLeadButton'), view.indexOf('const removeLead'));
   assert.match(button, /h-9 /, 'bigger than btn-sm');
   assert.match(button, /hover:-translate-y-0\.5/);
