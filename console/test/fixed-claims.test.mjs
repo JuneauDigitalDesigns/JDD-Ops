@@ -95,7 +95,8 @@ export const WIRED_TO_FACT = new Map([
   // otherwise the line says "Licensed". insured-claim.test.mjs renders both sides of each.
   ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
     'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx',
-    'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx', 'footer/DetailLanesFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
+    'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
+    'footer/RoofingHorizonFooter.tsx', 'footer/DetailLanesFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {

@@ -347,6 +347,57 @@ function hvacFrameTemplate(): SiteComposition {
 }
 
 /**
+ * Roofing, Horizon (Xander approved the canvas "Roofing Horizon template mockup" on 2026-11-28): the
+ * second Roofing template. Roofs need sky: every page opens with its words on plain white, then the
+ * client's photo edge to edge with nothing printed on it, then the lead form docked on the photo's
+ * lower edge as one row. The footer is the one dark band. Its own nav, footer, palettes
+ * (palette-presets.ts TEMPLATE_COLOR_PRESETS) and font (Barlow).
+ *
+ * A service page keeps the lead form at the bottom only (Xander, 2026-11-10), so its header docks
+ * none. The contact page has no closing section: its own form is the page's form, and the page
+ * header's docked form steps aside there (RoofingHorizonContact marks the page so).
+ */
+function roofingHorizonTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'RoofingHorizonNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'RoofingHorizonFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'roofing-horizon:home', [
+        S('hero', 'RoofingHorizonHero'),
+        S('stats', 'RoofingHorizonStats'),
+        S('services', 'RoofingHorizonServices'),
+        S('trust', 'RoofingHorizonCoverage'),
+        S('testimonials', 'RoofingHorizonReviews'),
+        S('faq', 'RoofingHorizonFaq'),
+        S('finalCta', 'RoofingHorizonFinalCta'),
+      ]),
+      page('services', 'roofing-horizon:services', [
+        S('pageHeader', 'RoofingHorizonPageHeader'),
+        S('services', 'RoofingHorizonServices'),
+        S('faq', 'RoofingHorizonFaq'),
+        S('finalCta', 'RoofingHorizonFinalCta'),
+      ]),
+      page('about', 'roofing-horizon:about', [
+        S('pageHeader', 'RoofingHorizonPageHeader'),
+        S('about', 'RoofingHorizonAbout'),
+        S('stats', 'RoofingHorizonStats'),
+        S('trust', 'RoofingHorizonCoverage'),
+        S('testimonials', 'RoofingHorizonReviews'),
+        S('finalCta', 'RoofingHorizonFinalCta'),
+      ]),
+      page('contact', 'roofing-horizon:contact', [
+        S('pageHeader', 'RoofingHorizonPageHeader'),
+        S('contact', 'RoofingHorizonContact'),
+        S('faq', 'RoofingHorizonFaq'),
+      ]),
+    ],
+  };
+}
+
+/**
  * Car Detailing, Lanes (Xander approved the canvas "Car detailing Lanes template mockup" on
  * 2026-11-28, with Familjen Grotesk): the second car detailing template. A white page in full-width
  * rows split by hairlines: the hero puts the words, the call and the form straight on the white and
@@ -628,6 +679,16 @@ const OTHER_TEMPLATES: Partial<Record<VerticalId, SiteTemplate[]>> = {
     build: hvacFrameTemplate,
     serviceSections: () => [S('pageHeader', 'HvacFrameServiceHeader'), S('services', 'HvacFrameServiceDetail'), S('finalCta', 'HvacFrameFinalCta')],
     ...townPages('HvacFrame'),
+  }],
+  roofing: [{
+    id: 'roofing-horizon',
+    vertical: 'roofing',
+    name: 'Horizon',
+    label: 'Roofing — Horizon',
+    pairingId: 'barlow',
+    build: roofingHorizonTemplate,
+    serviceSections: () => [S('pageHeader', 'RoofingHorizonServiceHeader'), S('services', 'RoofingHorizonServiceDetail'), S('finalCta', 'RoofingHorizonFinalCta')],
+    ...townPages('RoofingHorizon'),
   }],
   'car-detailing': [{
     id: 'car-detailing-lanes',

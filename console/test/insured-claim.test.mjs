@@ -43,6 +43,7 @@ const SPOTS = [
   'footer/PlumbingFooter.tsx', 'footer/DetailFooter.tsx', 'hero/HvacHero.tsx',
   'footer/WashFooter.tsx', 'hero/WashHero.tsx',
   'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
+  'footer/RoofingHorizonFooter.tsx',
   'footer/DetailLanesFooter.tsx',
 ];
 async function text(rel, content) {

@@ -28,6 +28,7 @@ const archivo    = localFont({ src: [{ path: '../../../template/src/lib/fonts/ar
 const oswald     = localFont({ src: [{ path: '../../../template/src/lib/fonts/oswald.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/oswald.woff2', weight: '700', style: 'normal' }], variable: '--font-oswald', display: 'swap' });
 const inter      = localFont({ src: [{ path: '../../../template/src/lib/fonts/inter.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/inter.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/inter.woff2', weight: '700', style: 'normal' }], variable: '--font-inter', display: 'swap' });
 const outfit     = localFont({ src: [{ path: '../../../template/src/lib/fonts/outfit.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '700', style: 'normal' }], variable: '--font-outfit', display: 'swap' });
+const barlow     = localFont({ src: [{ path: '../../../template/src/lib/fonts/barlow-400.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-500.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-600.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-700.woff2', weight: '700', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-800.woff2', weight: '800', style: 'normal' }], variable: '--font-barlow', display: 'swap' });
 const familjen   = localFont({ src: [{ path: '../../../template/src/lib/fonts/familjen-grotesk.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/familjen-grotesk.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/familjen-grotesk.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/familjen-grotesk.woff2', weight: '700', style: 'normal' }], variable: '--font-familjen', display: 'swap' });
 
 // The CONSOLE loads all of them unconditionally and WITHOUT preload:false, unlike the template's
@@ -35,5 +36,5 @@ const familjen   = localFont({ src: [{ path: '../../../template/src/lib/fonts/fa
 // once and the bytes are an operator-machine cost, not a client-site cost. Do not sync the two.
 export const industryFontVars = [
   instrument.variable, schibsted.variable, bricolage.variable, figtree.variable, archivo.variable,
-  oswald.variable, inter.variable, outfit.variable, familjen.variable,
+  oswald.variable, inter.variable, outfit.variable, barlow.variable, familjen.variable,
 ].join(' ');
