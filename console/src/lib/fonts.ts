@@ -134,6 +134,17 @@ export const FONT_PAIRINGS: FontPairing[] = [
     body: { weight: 400 },
     note: 'Sturdy and plain, with highway-sign bones. Made for type set on white above wide photos.',
   },
+  {
+    // The Lawn Plan bar template (Xander, 2026-11-28): one clean grotesk for headings and body,
+    // which no other template uses.
+    id: 'albert-sans',
+    label: 'Albert Sans',
+    varName: '--font-albert-sans',
+    stack: 'var(--font-albert-sans), system-ui, sans-serif',
+    display: { weight: 800, tracking: '-0.03em', lineHeight: 0.96 },
+    body: { weight: 400 },
+    note: 'Clean and square-shouldered. Made for white pages split by thin lines, with no rounded corners.',
+  },
 ];
 
 export const DEFAULT_PAIRING_ID = 'oswald';

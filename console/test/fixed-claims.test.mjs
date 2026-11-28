@@ -95,7 +95,7 @@ export const WIRED_TO_FACT = new Map([
   ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
     'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx',
     'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
-    'footer/RoofingHorizonFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
+    'footer/RoofingHorizonFooter.tsx', 'footer/LawnPlanBarFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {

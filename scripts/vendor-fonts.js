@@ -56,6 +56,8 @@ const PAIRING_FAMILIES = [
   // The Roofing Horizon template (Xander, 2026-11-28): one family for headings and body. Google
   // serves Barlow as one static file per weight, so it lands as barlow-{weight}.woff2.
   { family: 'Barlow', file: 'barlow', weights: ['400', '500', '600', '700', '800'], license: 'ofl/barlow' },
+  // The Lawn Plan bar template (Xander, 2026-11-28): one family for headings and body.
+  { family: 'Albert Sans', file: 'albert-sans', weights: ['400', '500', '600', '700', '800'], license: 'ofl/albertsans' },
 ];
 
 // The console's own chrome (mirrors the agency site). Next 14's font data only knows the

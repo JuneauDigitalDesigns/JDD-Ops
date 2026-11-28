@@ -158,7 +158,7 @@ const footer = async (name) => {
 };
 
 test('every footer draws them through lib/officialMarks, and the export carries it', () => {
-  assert.equal(FOOTERS.length, 10);
+  assert.equal(FOOTERS.length, 11);
   for (const f of FOOTERS) {
     const src = read(`../src/components/catalog/footer/${f}.tsx`);
     assert.match(src, /import \{[^}]*\bOfficialMark\b[^}]*\bofficialMarkFor\b[^}]*\} from '@\/lib\/officialMarks';/, f);

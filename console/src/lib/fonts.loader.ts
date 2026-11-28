@@ -29,11 +29,12 @@ const oswald     = localFont({ src: [{ path: '../../../template/src/lib/fonts/os
 const inter      = localFont({ src: [{ path: '../../../template/src/lib/fonts/inter.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/inter.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/inter.woff2', weight: '700', style: 'normal' }], variable: '--font-inter', display: 'swap' });
 const outfit     = localFont({ src: [{ path: '../../../template/src/lib/fonts/outfit.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '700', style: 'normal' }], variable: '--font-outfit', display: 'swap' });
 const barlow     = localFont({ src: [{ path: '../../../template/src/lib/fonts/barlow-400.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-500.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-600.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-700.woff2', weight: '700', style: 'normal' }, { path: '../../../template/src/lib/fonts/barlow-800.woff2', weight: '800', style: 'normal' }], variable: '--font-barlow', display: 'swap' });
+const albertSans = localFont({ src: [{ path: '../../../template/src/lib/fonts/albert-sans.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/albert-sans.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/albert-sans.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/albert-sans.woff2', weight: '700', style: 'normal' }, { path: '../../../template/src/lib/fonts/albert-sans.woff2', weight: '800', style: 'normal' }], variable: '--font-albert-sans', display: 'swap' });
 
 // The CONSOLE loads all of them unconditionally and WITHOUT preload:false, unlike the template's
 // twin. It is the pairing picker and the preview surface, so every family has to be resolvable at
 // once and the bytes are an operator-machine cost, not a client-site cost. Do not sync the two.
 export const industryFontVars = [
   instrument.variable, schibsted.variable, bricolage.variable, figtree.variable, archivo.variable,
-  oswald.variable, inter.variable, outfit.variable, barlow.variable,
+  oswald.variable, inter.variable, outfit.variable, barlow.variable, albertSans.variable,
 ].join(' ');
