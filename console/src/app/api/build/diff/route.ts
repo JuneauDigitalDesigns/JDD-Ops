@@ -12,6 +12,11 @@ import {
   type DeployResolution,
 } from '@/lib/git-state';
 import { diffComposition, diffContent, type DeployDiff } from '@/lib/deploy-diff';
+import { readRepoSiteContent, resolveRepoRoot } from '@/lib/export';
+import { loadIntake, readEnvLocal } from '@/lib/intake';
+import { loadProvisionedFields } from '@/lib/provisionedFields';
+import { getPath } from '@/lib/merge';
+import { shipsAs, type ShipsAsInputs } from '@/lib/shipsAs';
 
 /**
  * What would change on the LIVE site if this studio state were deployed.
@@ -62,6 +67,39 @@ export interface DiffResponse {
     skins: Record<string, string>;
     order: string[];
   } | null;
+  /**
+   * What the export decides for itself, so the dialog diffs what will ship rather than the
+   * Studio's content (lib/shipsAs.ts): the repo's provisioned fields, which the export keeps over
+   * the Studio's, and the client's old numbers, which it rewrites in copy to the shipped one.
+   */
+  shipsAs: ShipsAsInputs;
+}
+
+/**
+ * The export's own inputs to its provisioned overlay and copy phone rewrite, read the same way:
+ * the repo's working-tree site.ts (the export snapshots it before writing), the single-site
+ * intake's phone, and CLIENT_FORWARD_PHONE. Best-effort: anything unreadable is left out, which
+ * only means the dialog shows the Studio's value, as it did before.
+ */
+async function readShipsAsInputs(slug: string): Promise<ShipsAsInputs> {
+  const repoRoot = resolveRepoRoot();
+  const provisioned: { path: string; value: unknown }[] = [];
+  try {
+    const pf = await loadProvisionedFields();
+    const repo = readRepoSiteContent(repoRoot, slug, pf.extractContentObject);
+    if (repo) for (const path of pf.PROVISIONED_FIELDS) provisioned.push({ path, value: getPath(repo, path) });
+  } catch {
+    // No provisioned values known: the Studio's stand.
+  }
+  const intake = await loadIntake(resolve(repoRoot, 'clients', slug, 'site.ts')).catch(() => null);
+  const intakePhone = intake?.sites?.length === 1 ? intake.sites[0]?.brand?.phone ?? null : null;
+  let forwardPhone = '';
+  try {
+    forwardPhone = readEnvLocal(resolve(repoRoot, 'clients', slug)).CLIENT_FORWARD_PHONE ?? '';
+  } catch {
+    // No .env.local: nothing to add.
+  }
+  return { provisioned, oldPhones: [intakePhone, forwardPhone] };
 }
 
 export async function POST(req: Request) {
@@ -83,6 +121,7 @@ export async function POST(req: Request) {
       defaultBranch: null,
       baselineContent: null,
       baselineComposition: null,
+      shipsAs: { provisioned: [], oldPhones: [] } as ShipsAsInputs,
     };
 
     if (!target) {
@@ -159,7 +198,8 @@ export async function POST(req: Request) {
           { selections: body.selections ?? {}, skins: body.skins ?? {}, order: body.order ?? [] },
         )
       : [];
-    const content = shippedSite ? diffContent(shippedSite, body.content ?? {}) : [];
+    const shipsAsInputs = await readShipsAsInputs(slug);
+    const content = shippedSite ? diffContent(shippedSite, shipsAs(body.content ?? {}, shipsAsInputs)) : [];
 
     /**
      * `clean` means "pressing Deploy would change nothing on the live site" — which is a
@@ -199,6 +239,7 @@ export async function POST(req: Request) {
             order: shippedComposition.order,
           }
         : null,
+      shipsAs: shipsAsInputs,
     } satisfies DiffResponse);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Could not compute the diff.';

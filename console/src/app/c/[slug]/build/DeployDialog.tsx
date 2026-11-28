@@ -14,6 +14,7 @@ import {
   buildCommitMessage, describeComposition, diffComposition, diffContent, resolveRevert,
   type CompositionChange, type ContentChange, type DeployDiff,
 } from '@/lib/deploy-diff';
+import { shipsAs, type ShipsAsInputs } from '@/lib/shipsAs';
 import {
   DeployProgress, NextStep, SharedLibsPanel, upgradeConfirmation, useSharedLibPlan,
 } from './SharedLibs';
@@ -60,6 +61,8 @@ interface DiffPayload {
     skins: Record<string, string>;
     order: string[];
   } | null;
+  /** What the export decides for itself (lib/shipsAs.ts): the diff is of what ships. */
+  shipsAs?: ShipsAsInputs;
 }
 
 type Status =
@@ -214,8 +217,12 @@ export default function DeployDialog({
     if (payload.baselineContent == null && payload.baselineComposition == null) {
       return payload.diff;
     }
+    // Diffed as the export will write it, not as the Studio holds it: the provisioned phone
+    // fields keep the repo's values and copy quoting an old number takes the shipped one
+    // (lib/shipsAs.ts). Without this the dialog and the commit listed a phone change that the
+    // export never makes (_e2e_test_growth, 2026-11-28).
     const content = payload.baselineContent != null
-      ? diffContent(payload.baselineContent, effective)
+      ? diffContent(payload.baselineContent, shipsAs(effective, payload.shipsAs ?? { provisioned: [], oldPhones: [] }))
       : [];
     const composition = payload.baselineComposition
       ? diffComposition(
