@@ -1,0 +1,385 @@
+'use client';
+// The Colors drawer's "From a logo" tab (Studio only). Xander approved the mockup on 2026-11-28
+// (claude.ai/artifact/6b4tSqxfpZWXu6a9cGdZHS): upload a logo, keep or change the colours measured from
+// it, say what to aim for, and get three palettes for this template from Sonnet, each already
+// contrast-checked and fixed (lib/palette-gen). "Use these colors" goes through the Studio's own
+// palette edit, one undoable step, exactly like picking a preset.
+//
+// The state lives in useFromLogo(), which ColorsDrawer holds, so closing the drawer keeps the logo,
+// the colours and the options.
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { X } from '@phosphor-icons/react';
+import type { Brand } from '@/data/site';
+import { PALETTE_SLOTS, type PresetPalette } from '@/data/palette-presets';
+import { extractColors } from '@/lib/palette-gen/extract';
+import { rgbToHex } from '@/lib/palette-gen/oklch';
+import { NOTE_MAX, type PaletteOption, type PickedColor } from '@/lib/palette-gen/generate';
+import { paletteRolesFor } from '@/lib/palette-gen/roles';
+import { FROM_LOGO as W } from '@/lib/color-presets-copy';
+import { Thumb, type Swatch } from './ColorThumb';
+
+/** The image sent to the model is at most this wide or tall; colours are measured on a smaller copy. */
+const SEND_MAX = 1024;
+const MEASURE_MAX = 240;
+const HEX = /^#?[0-9A-Fa-f]{6}$/;
+
+type Chip = { hex: string; share: number | null; source: PickedColor['source']; background: boolean; on: boolean };
+
+export type FromLogoState = ReturnType<typeof useFromLogo>;
+
+export function useFromLogo() {
+  const [preview, setPreview] = useState<string | null>(null);
+  const [send, setSend] = useState<string | null>(null);
+  const [chips, setChips] = useState<Chip[]>([]);
+  const [note, setNote] = useState('');
+  const [options, setOptions] = useState<PaletteOption[] | null>(null);
+  // The template the options were made for: switching templates hides them (their roles differ).
+  const [forTemplate, setForTemplate] = useState<string | null>(null);
+  const [batch, setBatch] = useState(0);
+  const [avoid, setAvoid] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [applied, setApplied] = useState<string | null>(null);
+  const pickCanvas = useRef<HTMLCanvasElement | null>(null);
+
+  const load = useCallback((file: File) => {
+    setError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const k = Math.min(1, SEND_MAX / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const w = Math.max(1, Math.round((img.naturalWidth || SEND_MAX) * k));
+          const h = Math.max(1, Math.round((img.naturalHeight || SEND_MAX / 2) * k));
+          const big = document.createElement('canvas');
+          big.width = w; big.height = h;
+          big.getContext('2d')!.drawImage(img, 0, 0, w, h);
+          const m = Math.min(1, MEASURE_MAX / Math.max(w, h));
+          const small = document.createElement('canvas');
+          small.width = Math.max(1, Math.round(w * m)); small.height = Math.max(1, Math.round(h * m));
+          const sx = small.getContext('2d', { willReadFrequently: true })!;
+          // Sample pixels, don't average them: a smoothed copy invents in-between colours at every
+          // edge (navy on white measured as a 4% grey-blue that is in no logo).
+          sx.imageSmoothingEnabled = false;
+          sx.drawImage(big, 0, 0, small.width, small.height);
+          const found = extractColors(sx.getImageData(0, 0, small.width, small.height).data, small.width, small.height);
+          const png = big.toDataURL('image/png');
+          pickCanvas.current = big;
+          setPreview(png);
+          setSend(png.slice(png.indexOf(',') + 1));
+          setChips(found.map((c) => ({ ...c, source: 'image', on: !c.background })));
+          setOptions(null);
+          setAvoid([]);
+          setBatch(0);
+        } catch {
+          setError(W.unreadable);
+        }
+      };
+      img.onerror = () => setError(W.unreadable);
+      img.src = reader.result as string;
+    };
+    reader.onerror = () => setError(W.unreadable);
+    reader.readAsDataURL(file);
+  }, []);
+
+  const addHex = useCallback((raw: string, source: PickedColor['source']) => {
+    const v = raw.trim();
+    if (!HEX.test(v)) return false;
+    const hex = (v.startsWith('#') ? v : `#${v}`).toUpperCase();
+    setChips((cs) => (cs.some((c) => c.hex === hex) ? cs : [...cs, { hex, share: null, source, background: false, on: true }]));
+    return true;
+  }, []);
+
+  const pickAt = useCallback((fx: number, fy: number) => {
+    const c = pickCanvas.current;
+    if (!c) return;
+    const d = c.getContext('2d')!.getImageData(Math.floor(fx * c.width), Math.floor(fy * c.height), 1, 1).data;
+    if (d[3] < 128) return;
+    addHex(rgbToHex([d[0], d[1], d[2]]), 'picked');
+  }, [addHex]);
+
+  const generate = useCallback(async (templateId: string) => {
+    if (!send || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/build/palette/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          templateId,
+          image: { mediaType: 'image/png', data: send },
+          colors: chips.filter((c) => c.on).map(({ hex, share, source }) => ({ hex, share, source })),
+          note,
+          avoid,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(json.options)) throw new Error(json.error || `The palette request failed (${res.status}).`);
+      const got = json.options as PaletteOption[];
+      setOptions(got);
+      setForTemplate(templateId);
+      setBatch((b) => b + 1);
+      setAvoid((a) => [...a, ...got.flatMap((o) => [o.palette.accent, o.palette.bgSoft])].slice(-48));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [send, busy, chips, note, avoid]);
+
+  return { preview, chips, setChips, note, setNote, options, forTemplate, batch, busy, error, applied, setApplied, load, addHex, pickAt, generate };
+}
+
+const same = (a: Swatch, b: PresetPalette) => PALETTE_SLOTS.every((s) => (a[s] ?? '').toString().toLowerCase() === b[s].toLowerCase());
+const meta = (c: Chip) => (c.background ? (c.on ? W.backgroundOn : W.background) : c.source === 'hand' ? W.byHand : c.source === 'picked' ? W.picked : '');
+
+export default function FromLogo({
+  state: s, templateId, brand, thumb, currentPalette, onApply,
+}: {
+  state: FromLogoState;
+  templateId: string;
+  brand: Brand;
+  thumb: ReactNode;
+  currentPalette: Swatch;
+  onApply: (palette: PresetPalette) => void;
+}) {
+  const roles = paletteRolesFor(templateId);
+  const [picking, setPicking] = useState(false);
+  const [hexIn, setHexIn] = useState('');
+  const [hexBad, setHexBad] = useState(false);
+  if (!roles) return null;
+  const used = s.chips.filter((c) => c.on).length;
+  const options = s.forTemplate === templateId ? s.options : null;
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+      {/* ── Inputs ── */}
+      <div className="grid gap-4 lg:sticky lg:top-0">
+        <div className="grid gap-2">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.04em] text-fg2">
+            {W.imageLabel}<span className="ml-auto text-xs font-medium normal-case tracking-normal text-fg3">{W.imageHint}</span>
+          </div>
+          <div className={`relative overflow-hidden rounded-[10px] border border-rule bg-white ${picking ? 'cursor-crosshair' : ''}`}>
+            {s.preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={s.preview}
+                alt=""
+                className="block max-h-[200px] w-full object-contain"
+                onClick={(e) => {
+                  if (!picking) return;
+                  const img = e.currentTarget;
+                  const r = img.getBoundingClientRect();
+                  // object-contain: map the click into the drawn image, not the box.
+                  const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                  const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+                  const fx = (e.clientX - r.left - (r.width - dw) / 2) / dw;
+                  const fy = (e.clientY - r.top - (r.height - dh) / 2) / dh;
+                  if (fx >= 0 && fx < 1 && fy >= 0 && fy < 1) s.pickAt(fx, fy);
+                }}
+              />
+            ) : (
+              <label className="grid h-[140px] cursor-pointer place-items-center text-sm font-semibold text-fg2 hover:bg-surface">
+                {W.choose}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) s.load(f); e.target.value = ''; }} />
+              </label>
+            )}
+            {picking && <span className="absolute bottom-2 left-2 rounded-md bg-fg px-2 py-0.5 text-[11.5px] font-semibold text-bg">{W.pickHint}</span>}
+          </div>
+          {s.preview && (
+            <div className="flex flex-wrap gap-2">
+              <label className="btn btn-xs relative cursor-pointer">
+                {W.replace}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPicking(false); s.load(f); } e.target.value = ''; }} />
+              </label>
+              <button type="button" className="btn btn-xs" aria-pressed={picking} onClick={() => setPicking((p) => !p)}>
+                {picking ? W.pickDone : W.pick}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {s.preview && (
+          <div className="grid gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.04em] text-fg2">
+              {W.colorsLabel}<span className="ml-auto text-xs font-medium normal-case tracking-normal text-fg3">{W.colorsHint}</span>
+            </div>
+            <div className="grid gap-1.5">
+              {s.chips.map((c, i) => (
+                <div
+                  key={c.hex}
+                  className={`grid grid-cols-[26px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-lg border px-1.5 py-1 ${c.on ? 'border-rule bg-panel' : 'border-dashed border-rule'} ${c.background ? 'cursor-pointer' : ''}`}
+                  onClick={c.background ? () => s.setChips((cs) => cs.map((x, j) => (j === i ? { ...x, on: !x.on } : x))) : undefined}
+                >
+                  <span className={`block h-[26px] w-[26px] rounded-md ${c.on ? '' : 'opacity-50'}`} style={{ backgroundColor: c.hex, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14)' }} />
+                  <span className="min-w-0">
+                    <span className={`font-mono text-[12.5px] ${c.on ? '' : 'opacity-50'}`}>{c.hex}</span>
+                    {meta(c) && <span className="block text-[11.5px] text-fg3">{meta(c)}</span>}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-fg2">{c.share != null ? `${Math.round(c.share * 100)}%` : ''}</span>
+                  <button
+                    type="button"
+                    aria-label={W.remove(c.hex)}
+                    className="grid h-6 w-6 place-items-center rounded text-fg3 hover:bg-surface hover:text-fg"
+                    onClick={(e) => { e.stopPropagation(); s.setChips((cs) => cs.filter((_, j) => j !== i)); }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <form
+              className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-1.5"
+              onSubmit={(e) => { e.preventDefault(); if (s.addHex(hexIn, 'hand')) { setHexIn(''); setHexBad(false); } else setHexBad(true); }}
+            >
+              <input
+                id="from-logo-hex"
+                className="input font-mono"
+                placeholder="#1C3D5E"
+                maxLength={7}
+                aria-label={W.addLabel}
+                aria-invalid={hexBad || undefined}
+                value={hexIn}
+                onChange={(e) => { setHexIn(e.target.value); setHexBad(false); }}
+              />
+              <button type="submit" className="btn btn-sm">{W.add}</button>
+              <input
+                id="from-logo-color"
+                type="color"
+                aria-label={W.chooseLabel}
+                className="h-[34px] w-[38px] cursor-pointer rounded-md border border-rule bg-panel p-0.5"
+                onChange={(e) => s.addHex(e.target.value, 'hand')}
+              />
+            </form>
+          </div>
+        )}
+
+        {s.preview && (
+          <div className="grid gap-2">
+            <label htmlFor="from-logo-note" className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.04em] text-fg2">
+              {W.noteLabel}<span className="ml-auto text-xs font-medium normal-case tracking-normal text-fg3">{W.noteHint}</span>
+            </label>
+            <textarea
+              id="from-logo-note"
+              className="input min-h-[78px] py-2 leading-snug"
+              maxLength={NOTE_MAX}
+              value={s.note}
+              onChange={(e) => s.setNote(e.target.value)}
+            />
+            <span className="justify-self-end font-mono text-[11.5px] text-fg3">{s.note.length}/{NOTE_MAX}</span>
+          </div>
+        )}
+
+        {s.preview && (
+          <div className="grid gap-1.5">
+            <button type="button" className="btn btn-accent w-full" disabled={used === 0 || s.busy} onClick={() => s.generate(templateId)}>
+              {W.generate(used)}
+            </button>
+            <p className="text-center text-xs text-fg3">{W.cost}</p>
+          </div>
+        )}
+        {s.error && <p role="alert" className="rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">{s.error}</p>}
+      </div>
+
+      {/* ── Options ── */}
+      <div className="min-w-0" aria-live="polite">
+        <div className="mb-3 flex flex-wrap items-center gap-2.5">
+          <h3 className="text-[15px] font-bold">{W.title(roles.name)}</h3>
+          {s.batch > 0 && <span className="text-[12.5px] text-fg3">{W.batch(s.batch)}</span>}
+          {options && (
+            <button type="button" className="btn btn-xs ml-auto" disabled={s.busy || used === 0} onClick={() => s.generate(templateId)}>
+              {W.regenerate}
+            </button>
+          )}
+        </div>
+
+        {s.busy ? (
+          <div className="grid gap-3.5">
+            <p className="flex items-center gap-2 text-sm text-fg2">
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rule border-t-accent motion-reduce:animate-none" aria-hidden="true" />
+              {W.sending(used)}
+            </p>
+            {[0, 1, 2].map((i) => <div key={i} className="h-[170px] animate-pulse rounded-xl border border-rule bg-surface motion-reduce:animate-none" />)}
+          </div>
+        ) : !options ? (
+          <p className="rounded-xl border border-dashed border-rule px-4 py-10 text-center text-sm text-fg3">{W.empty}</p>
+        ) : (
+          <div className="grid gap-3.5">
+            {options.length < 3 && <p className="text-sm text-fg2">{W.short(options.length)}</p>}
+            {options.map((o) => {
+              const on = same(currentPalette, o.palette);
+              const passN = o.pairs.filter((x) => x.pass).length;
+              const from = [...new Set(Object.values(o.sources).filter((v): v is string => !!v && /^#[0-9A-Fa-f]{6}$/.test(v)).map((v) => v.toUpperCase()))];
+              return (
+                <article
+                  key={`${s.batch}-${o.name}`}
+                  data-option={o.name}
+                  className={`grid overflow-hidden rounded-xl border bg-surface xl:grid-cols-[250px_minmax(0,1fr)] ${on ? 'border-accent ring-2 ring-accent' : 'border-rule'}`}
+                >
+                  <span className="border-b border-rule xl:border-b-0 xl:border-r">
+                    <Thumb brand={brand} palette={o.palette}>{thumb}</Thumb>
+                  </span>
+                  <div className="grid min-w-0 content-start gap-2.5 px-3.5 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-[15.5px] font-extrabold">{o.name}</h4>
+                      <span className="rounded-full bg-[rgba(47,122,75,.12)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ok)]">{W.pass(passN, o.pairs.length)}</span>
+                      {o.fixes.length > 0 && <span className="rounded-full bg-[rgba(200,132,42,.14)] px-2 py-0.5 text-[11.5px] font-bold text-fg2">{W.adjusted(o.fixes.length)}</span>}
+                    </div>
+                    {o.why && <p className="text-[13px] text-fg2">{o.why}</p>}
+                    <div className="grid grid-cols-8 gap-1">
+                      {PALETTE_SLOTS.map((slot) => (
+                        <div key={slot} className={`grid min-w-0 gap-1 ${roles.accent2 === 'unused' && slot === 'accent2' ? 'opacity-40' : ''}`}>
+                          <span className="block h-[22px] rounded-[5px]" style={{ backgroundColor: o.palette[slot], boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14)' }} title={`${slot} ${o.palette[slot]}`} />
+                          <span className="text-[10px] leading-tight text-fg3 [overflow-wrap:anywhere]">{roles.slots[slot].label}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {o.fixes.map((f) => (
+                      <p key={f.slot} className="rounded-lg border border-[rgba(200,132,42,.3)] bg-[rgba(200,132,42,.08)] px-2.5 py-1.5 text-[12.5px] text-fg2">
+                        <b>{W.fixedLead}</b>{' '}
+                        {W.fixed(roles.slots[f.slot].label, f.from, f.to, f.pair, f.before.toFixed(2), f.after.toFixed(2))}
+                      </p>
+                    ))}
+                    <details>
+                      <summary className="cursor-pointer text-[12.5px] font-semibold text-fg2">{W.pairs}</summary>
+                      <div className="mt-1.5 overflow-x-auto">
+                        <table className="w-full border-collapse text-xs">
+                          <tbody>
+                            {o.pairs.map((x, i) => (
+                              <tr key={i} className="border-t border-rule">
+                                <td className="px-1.5 py-1">{x.label}</td>
+                                <td className="px-1.5 py-1"><span className="inline-block rounded px-1 text-[10px] font-bold" style={{ background: x.bg, color: x.fg }}>Aa</span></td>
+                                <td className="px-1.5 py-1 text-right font-mono tabular-nums">{x.ratio.toFixed(2)}</td>
+                                <td className="px-1.5 py-1 text-right font-mono tabular-nums">≥ {x.min}</td>
+                                <td className={`px-1.5 py-1 font-bold ${x.pass ? 'text-[var(--ok)]' : 'text-[var(--danger)]'}`}>{x.pass ? W.pairPass : W.pairFail}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </details>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${on ? '' : 'btn-accent'}`}
+                        aria-pressed={on}
+                        onClick={() => { onApply(o.palette); s.setApplied(o.name); }}
+                      >
+                        {on ? W.onSite : W.use}
+                      </button>
+                      {from.length > 0 && <span className="text-xs text-fg3">{W.from} <span className="font-mono">{from.join(', ')}</span></span>}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

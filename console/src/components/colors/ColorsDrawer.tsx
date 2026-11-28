@@ -12,43 +12,17 @@
 // in that preset, so the drawer compares presets by showing them. Picking one recolours the site behind
 // and keeps the drawer open.
 //
-// Presets are chosen as ONE unit: there is no per-slot control here, by design (D1–D3).
-import { useEffect, useRef, type ReactNode } from 'react';
+// Presets are chosen as ONE unit: there is no per-slot control here, by design (D1–D3). In the Studio a
+// second tab, "From a logo" (approved 2026-11-28, FromLogo.tsx), makes three palettes from the client's
+// logo; each is still applied as one unit of all eight slots, checked for this template (D3 as relaxed).
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X, Check } from '@phosphor-icons/react';
 import type { Brand } from '@/data/site';
 import type { ColorPreset, PresetPalette } from '@/data/palette-presets';
-import PreviewFrame from '@/app/c/[slug]/build/PreviewFrame';
-import { COLORS } from '@/lib/color-presets-copy';
-
-type Swatch = Partial<Record<keyof PresetPalette, string | null | undefined>>;
-
-function Dots({ palette, size }: { palette: Swatch; size: number }) {
-  const cs = [palette.accent, palette.accent2 || palette.ink, palette.ink, palette.bgSoft, palette.bg].filter(Boolean) as string[];
-  return (
-    <span className="flex shrink-0" aria-hidden="true">
-      {cs.map((c, i) => (
-        <span
-          key={i}
-          className="block rounded-full ring-2 ring-panel"
-          style={{ width: size, height: size, marginLeft: i ? -4 : 0, backgroundColor: c, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.12)' }}
-        />
-      ))}
-    </span>
-  );
-}
-
-/** A scaled render of the page in one palette, cropped to the top of the page. */
-function Thumb({ brand, palette, children }: { brand: Brand; palette: Swatch; children: ReactNode }) {
-  const b = { ...brand, palette: { ...brand.palette, ...palette } } as Brand;
-  return (
-    // A row on a phone (the thumbnail fills the row's height), a 16:10 card from md up.
-    <span className="pointer-events-none relative block h-full min-h-[84px] w-full overflow-hidden bg-bg md:h-auto md:min-h-0 md:aspect-[16/10]">
-      <PreviewFrame brand={b} mode="scaled" virtualWidth={1280}>
-        {children}
-      </PreviewFrame>
-    </span>
-  );
-}
+import { COLORS, FROM_LOGO } from '@/lib/color-presets-copy';
+import { paletteRolesFor } from '@/lib/palette-gen/roles';
+import { Dots, Thumb, type Swatch } from './ColorThumb';
+import FromLogo, { useFromLogo } from './FromLogo';
 
 export type ColorsDrawerProps = {
   open: boolean;
@@ -71,13 +45,20 @@ export type ColorsDrawerProps = {
   placement: 'fixed' | 'absolute';
   /** z-index of the tab; the scrim and drawer stack above it. */
   zIndex?: number;
+  /** Studio only: the template in use and how to apply a palette, for the "From a logo" tab. */
+  fromLogo?: { templateId: string; onApply: (palette: PresetPalette) => void };
 };
 
 export default function ColorsDrawer({
   open, onOpenChange, presets, selectedId, currentPalette, showCurrent = false,
-  brand, thumb, onPick, footer, placement, zIndex = 30,
+  brand, thumb, onPick, footer, placement, zIndex = 30, fromLogo,
 }: ColorsDrawerProps) {
   const tabRef = useRef<HTMLButtonElement>(null);
+  // Held here, not in the tab, so closing the drawer keeps the logo, its colours and the options.
+  const logo = useFromLogo();
+  const [source, setSource] = useState<'presets' | 'logo'>('presets');
+  const logoTab = !!fromLogo && !!paletteRolesFor(fromLogo.templateId);
+  const onLogo = logoTab && source === 'logo';
   const closeRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(open);
 
@@ -91,6 +72,8 @@ export default function ColorsDrawer({
   if (presets.length === 0) return null;
   const pos = placement === 'fixed' ? 'fixed' : 'absolute';
   const currentCard = showCurrent && selectedId === null;
+  // After "Use these colors", say where it went; a preset picked since then clears it (selectedId).
+  const foot = onLogo ? (logo.applied && selectedId === null ? FROM_LOGO.applied(logo.applied) : null) : footer;
 
   return (
     <>
@@ -135,20 +118,48 @@ export default function ColorsDrawer({
             <div className="flex items-start gap-3 border-b border-rule px-4 pb-3.5 pt-4 md:px-[22px] md:pt-[18px]">
               <div className="min-w-0">
                 <h2 className="font-display text-2xl font-bold uppercase leading-none tracking-[0.02em] text-fg">{COLORS.heading}</h2>
-                <p className="mt-1.5 text-sm text-fg2">{COLORS.line}</p>
+                <p className="mt-1.5 text-sm text-fg2">{onLogo ? FROM_LOGO.line : COLORS.line}</p>
               </div>
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={() => onOpenChange(false)}
-                aria-label={COLORS.close}
-                className="ml-auto rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg"
-              >
-                <X size={18} />
-              </button>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {logoTab && (
+                  <div role="tablist" aria-label={FROM_LOGO.tabsLabel} className="inline-flex rounded-[9px] bg-surface2 p-[3px]">
+                    {(['presets', 'logo'] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={source === k}
+                        onClick={() => setSource(k)}
+                        className={`rounded-[7px] px-3 py-1.5 text-[13px] font-semibold ${source === k ? 'bg-panel text-fg shadow-[0_1px_2px_rgba(20,18,12,.18)]' : 'text-fg2 hover:text-fg'}`}
+                      >
+                        {k === 'presets' ? FROM_LOGO.tabPresets : FROM_LOGO.tabLogo}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button
+                  ref={closeRef}
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  aria-label={COLORS.close}
+                  className="rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5 md:px-[22px] md:py-[18px]">
+              {onLogo && fromLogo ? (
+                <FromLogo
+                  state={logo}
+                  templateId={fromLogo.templateId}
+                  brand={brand}
+                  thumb={thumb}
+                  currentPalette={currentPalette}
+                  onApply={fromLogo.onApply}
+                />
+              ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
                 {currentCard && (
                   <div
@@ -201,12 +212,13 @@ export default function ColorsDrawer({
                   );
                 })}
               </div>
+              )}
             </div>
 
-            {footer && (
+            {foot && (
               <div className="flex items-center gap-2 border-t border-rule px-4 py-3 text-sm text-fg2 md:px-[22px]">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                {footer}
+                {foot}
               </div>
             )}
           </aside>

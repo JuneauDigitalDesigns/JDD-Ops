@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 480 200">
+  <!-- A made-up HVAC logo for the "Colors from a logo" extractor test: navy #1C3D5E, orange #EE7B30,
+       sky #9CCBEA on white. Flat fills, so the measured colours are known exactly. -->
+  <rect width="480" height="200" fill="#FFFFFF"/>
+  <rect x="26" y="30" width="140" height="140" rx="30" fill="#1C3D5E"/>
+  <rect x="46" y="60" width="100" height="56" fill="#EE7B30"/>
+  <rect x="26" y="122" width="140" height="18" fill="#9CCBEA"/>
+  <rect x="190" y="56" width="250" height="48" fill="#1C3D5E"/>
+  <rect x="190" y="120" width="210" height="22" fill="#EE7B30"/>
+</svg>

@@ -288,6 +288,7 @@ export default function PageStudio({
             brand={previewContent.brand}
             thumb={colorThumb}
             onPick={(p) => onApplyColorPreset(p.palette)}
+            fromLogo={appliedTemplate ? { templateId: appliedTemplate, onApply: onApplyColorPreset } : undefined}
           />
         </div>
       </div>

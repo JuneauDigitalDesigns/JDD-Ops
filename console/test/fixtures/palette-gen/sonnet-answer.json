@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-11-28T18:28:28.983Z",
+  "model": "claude-sonnet-5-5",
+  "stopReason": "end_turn",
+  "colors": [
+    {
+      "hex": "#1C3D5E",
+      "share": 0.6392090395480226,
+      "source": "image"
+    },
+    {
+      "hex": "#EE7B30",
+      "share": 0.2887005649717514,
+      "source": "image"
+    },
+    {
+      "hex": "#9CCBEA",
+      "share": 0.07209039548022599,
+      "source": "image"
+    }
+  ],
+  "note": "Navy leads. Orange only on buttons. Bright and clean, not corporate.",
+  "templateId": "hvac",
+  "text": "{\"options\":[{\"name\":\"Navy Lead\",\"why\":\"Deep logo navy carries the structure and text while the logo orange is kept for buttons only.\",\"palette\":{\"accent\":\"#C2540F\",\"accentFg\":\"#FFFFFF\",\"accent2\":\"#1C3D5E\",\"bg\":\"#FFFFFF\",\"bgSoft\":\"#F1F6FA\",\"ink\":\"#13283D\",\"inkSoft\":\"#4A5B6D\",\"rule\":\"#D3E0EA\"},\"sources\":{\"accent\":\"derived\",\"accentFg\":\"derived\",\"accent2\":\"#1C3D5E\",\"bg\":\"derived\",\"bgSoft\":\"derived\",\"ink\":\"derived\",\"inkSoft\":\"derived\",\"rule\":\"derived\"}},{\"name\":\"Fresh Sky\",\"why\":\"The pale logo blue tints the bands and lines for an airy feel, with navy structure and a bright orange button.\",\"palette\":{\"accent\":\"#EE7B30\",\"accentFg\":\"#1A1208\",\"accent2\":\"#1C3D5E\",\"bg\":\"#FFFFFF\",\"bgSoft\":\"#E8F3FB\",\"ink\":\"#10253A\",\"inkSoft\":\"#3F5873\",\"rule\":\"#BFD9EC\"},\"sources\":{\"accent\":\"#EE7B30\",\"accentFg\":\"derived\",\"accent2\":\"#1C3D5E\",\"bg\":\"derived\",\"bgSoft\":\"derived\",\"ink\":\"derived\",\"inkSoft\":\"derived\",\"rule\":\"derived\"}},{\"name\":\"Warm Harbor\",\"why\":\"A deeper navy and burnt orange from the logo, with slightly warm neutrals for a quieter, friendlier look.\",\"palette\":{\"accent\":\"#B84A0C\",\"accentFg\":\"#FFFFFF\",\"accent2\":\"#1A3856\",\"bg\":\"#FFFEFC\",\"bgSoft\":\"#F8F3EE\",\"ink\":\"#1E2630\",\"inkSoft\":\"#5A5650\",\"rule\":\"#E4DACF\"},\"sources\":{\"accent\":\"derived\",\"accentFg\":\"derived\",\"accent2\":\"derived\",\"bg\":\"derived\",\"bgSoft\":\"derived\",\"ink\":\"derived\",\"inkSoft\":\"derived\",\"rule\":\"derived\"}}]}"
+}
