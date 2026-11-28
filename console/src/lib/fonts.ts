@@ -123,6 +123,17 @@ export const FONT_PAIRINGS: FontPairing[] = [
     body: { weight: 400 },
     note: 'Geometric and plain. Made for photo-first pages, where the type sits on solid blocks.',
   },
+  {
+    // The Roofing Horizon template (Xander, 2026-11-28): one sturdy road-sign grotesk for headings
+    // and body, which no other template uses.
+    id: 'barlow',
+    label: 'Barlow',
+    varName: '--font-barlow',
+    stack: 'var(--font-barlow), system-ui, sans-serif',
+    display: { weight: 800, tracking: '-0.015em', lineHeight: 0.96 },
+    body: { weight: 400 },
+    note: 'Sturdy and plain, with highway-sign bones. Made for type set on white above wide photos.',
+  },
 ];
 
 export const DEFAULT_PAIRING_ID = 'oswald';
