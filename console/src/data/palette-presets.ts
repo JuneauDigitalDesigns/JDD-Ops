@@ -96,6 +96,16 @@ export const TEMPLATE_COLOR_PRESETS: Record<string, ColorPreset[]> = {
     { id: 'frame-evergreen', name: 'Evergreen', palette: { accent: '#2E7A4D', accentFg: '#FFFFFF', accent2: '#9ED6B0', bg: '#F6F7F3', bgSoft: '#E8ECE3', ink: '#17332B', inkSoft: '#4F5953', rule: '#D5DBD0' } },
     { id: 'signal-yellow', name: 'Signal Yellow', palette: { accent: '#F0BE2C', accentFg: '#1C1C1C', accent2: '#F5CF5E', bg: '#FAFAF7', bgSoft: '#EEEEE8', ink: '#1C1C1C', inkSoft: '#565656', rule: '#DDDDD6' } },
   ],
+  // Car detailing Lanes (Xander approved the mockup's four on 2026-11-28; Champagne is its default).
+  // Light versions of Detail's own four, named after them: a white ground, `accent` the buttons and
+  // the closing band (accentFg its text), `--accent-text` the emphasis, prices and links; accent2 is
+  // the Standard template's own accent, kept for the palette's name.
+  'car-detailing-lanes': [
+    { id: 'lanes-champagne', name: 'Champagne', palette: { accent: '#86652A', accentFg: '#FFFFFF', accent2: '#C9A14B', bg: '#FFFFFF', bgSoft: '#F5F2EB', ink: '#16171B', inkSoft: '#55575E', rule: '#E2DDD2' } },
+    { id: 'lanes-ice', name: 'Ice', palette: { accent: '#2B5F8A', accentFg: '#FFFFFF', accent2: '#6CA3D0', bg: '#FFFFFF', bgSoft: '#EEF3F7', ink: '#131A22', inkSoft: '#4F5A66', rule: '#D8E1E9' } },
+    { id: 'lanes-bronze', name: 'Bronze', palette: { accent: '#9E4E1E', accentFg: '#FFFFFF', accent2: '#D9844A', bg: '#FFFFFF', bgSoft: '#F6F0EB', ink: '#1D1815', inkSoft: '#5C524B', rule: '#E6DCD3' } },
+    { id: 'lanes-rosso', name: 'Rosso', palette: { accent: '#B02A30', accentFg: '#FFFFFF', accent2: '#F0646A', bg: '#FFFFFF', bgSoft: '#F4F2F2', ink: '#17181B', inkSoft: '#56585E', rule: '#E1DDDD' } },
+  ],
 };
 
 /** A template's colour presets: its own, else its industry's (a Standard's id is its industry's). */

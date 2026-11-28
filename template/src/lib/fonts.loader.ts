@@ -67,6 +67,8 @@ const oswald     = localFont({ src: [{ path: './fonts/oswald.woff2', weight: '60
 const inter      = localFont({ src: [{ path: './fonts/inter.woff2', weight: '400', style: 'normal' }, { path: './fonts/inter.woff2', weight: '600', style: 'normal' }, { path: './fonts/inter.woff2', weight: '700', style: 'normal' }], variable: '--font-inter', display: 'swap', preload: false });
 // The HVAC Full frame template's one family (headings 700, body 400, the rail and labels 500/600).
 const outfit     = localFont({ src: [{ path: './fonts/outfit.woff2', weight: '400', style: 'normal' }, { path: './fonts/outfit.woff2', weight: '500', style: 'normal' }, { path: './fonts/outfit.woff2', weight: '600', style: 'normal' }, { path: './fonts/outfit.woff2', weight: '700', style: 'normal' }], variable: '--font-outfit', display: 'swap', preload: false });
+// The Car detailing Lanes template's one family (headings 700, body 400, labels 500/600).
+const familjen   = localFont({ src: [{ path: './fonts/familjen-grotesk.woff2', weight: '400', style: 'normal' }, { path: './fonts/familjen-grotesk.woff2', weight: '500', style: 'normal' }, { path: './fonts/familjen-grotesk.woff2', weight: '600', style: 'normal' }, { path: './fonts/familjen-grotesk.woff2', weight: '700', style: 'normal' }], variable: '--font-familjen', display: 'swap', preload: false });
 
 /**
  * CSS variable name -> the next/font class that defines it.
@@ -85,6 +87,7 @@ const VAR_TO_CLASS: Record<string, string> = {
   '--font-oswald': oswald.variable,
   '--font-inter': inter.variable,
   '--font-outfit': outfit.variable,
+  '--font-familjen': familjen.variable,
 };
 
 /**

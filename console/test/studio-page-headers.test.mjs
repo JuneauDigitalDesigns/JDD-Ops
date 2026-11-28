@@ -28,9 +28,9 @@ function verticalPageHeaders() {
   return [...new Set([...src.matchAll(/S\('pageHeader', '(\w+PageHeader)'\)/g)].map((m) => m[1]))];
 }
 
-test('every template page header is one of the seven, so the check below covers them all', () => {
+test('every template page header is one of the eight, so the check below covers them all', () => {
   assert.deepEqual(verticalPageHeaders().sort(), [
-    'DetailPageHeader', 'HvacFramePageHeader', 'HvacPageHeader', 'LawnPageHeader', 'PlumbingPageHeader', 'RoofingPageHeader', 'WashPageHeader',
+    'DetailLanesPageHeader', 'DetailPageHeader', 'HvacFramePageHeader', 'HvacPageHeader', 'LawnPageHeader', 'PlumbingPageHeader', 'RoofingPageHeader', 'WashPageHeader',
   ]);
 });
 

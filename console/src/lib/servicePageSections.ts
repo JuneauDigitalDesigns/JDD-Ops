@@ -8,5 +8,5 @@ export const SERVICE_PAGE_SECTIONS: ReadonlySet<string> = new Set([
   'LawnServiceHeader', 'LawnServiceDetail', 'LawnFinalCta',
   'PlumbingServiceHeader', 'PlumbingServiceDetail', 'PlumbingFinalCta',
   'RoofingServiceHeader', 'RoofingServiceDetail', 'RoofingFinalCta',
-  'WashServiceHeader', 'HvacFrameServiceHeader', 'WashServiceDetail', 'HvacFrameServiceDetail', 'WashFinalCta', 'HvacFrameFinalCta',
+  'WashServiceHeader', 'HvacFrameServiceHeader', 'DetailLanesServiceHeader', 'WashServiceDetail', 'HvacFrameServiceDetail', 'DetailLanesServiceDetail', 'WashFinalCta', 'HvacFrameFinalCta', 'DetailLanesFinalCta',
 ]);

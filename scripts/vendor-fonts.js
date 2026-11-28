@@ -53,6 +53,8 @@ const PAIRING_FAMILIES = [
   { family: 'Inter', file: 'inter', weights: ['400', '600', '700'], license: 'ofl/inter' },
   // The HVAC Full frame template (Xander, 2026-11-28): one family for headings and body.
   { family: 'Outfit', file: 'outfit', weights: ['400', '500', '600', '700'], license: 'ofl/outfit' },
+  // The Car detailing Lanes template (Xander, 2026-11-28): one family for headings and body.
+  { family: 'Familjen Grotesk', file: 'familjen-grotesk', weights: ['400', '500', '600', '700'], license: 'ofl/familjengrotesk' },
 ];
 
 // The console's own chrome (mirrors the agency site). Next 14's font data only knows the
