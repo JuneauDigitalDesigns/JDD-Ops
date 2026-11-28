@@ -13,7 +13,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowSquareOut, Copy, Phone, PencilSimple, Star, VideoCamera, X } from '@phosphor-icons/react';
 import type { Meeting, MeetingStatus } from '@/lib/meetingTypes';
-import { MEETING_STATUSES } from '@/lib/meetingTypes';
 import { KIND_LABEL, STATUS_LABEL } from '@/lib/meeting-meta';
 import { dayLabel, endMinutes, formatTime } from '@/lib/meetingTime';
 import { LEAD_LABEL } from '@/lib/lead-meta';
@@ -24,6 +23,9 @@ import { LeadSearch } from './QuickCreate';
 import s from './calendar.module.css';
 
 export type NextStep = 'follow' | 'close' | 'lost' | 'reschedule' | 'task';
+
+/** The outcome pills in the mockup's order. */
+const OUTCOMES: MeetingStatus[] = ['scheduled', 'done', 'no-show', 'cancelled'];
 
 const PLAN_NAME: Record<string, string> = Object.fromEntries(Object.entries(PLAN_LABELS).map(([id, l]) => [id, l.name]));
 
@@ -129,7 +131,7 @@ export default function MeetingDetail({
           {needsOutcome(meeting, today, nowMin) && <span className={`${s.tag} ${s.tagWarn}`}>{CAL.needsOutcome}</span>}
         </div>
         <div className={s.pills}>
-          {MEETING_STATUSES.map((st) => (
+          {OUTCOMES.map((st) => (
             <button
               key={st}
               type="button"

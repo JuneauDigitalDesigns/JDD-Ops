@@ -42,7 +42,7 @@
 .legend { display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--fg-3); }
 .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .primaryKbd { background: transparent; color: var(--on-accent-2); border-color: rgba(244, 236, 216, 0.5); }
-:global(.btn):focus-visible, .seg button:focus-visible, .ev:focus-visible, .rowbtn:focus-visible, .navbtn:focus-visible {
+.page :global(.btn):focus-visible, .seg button:focus-visible, .ev:focus-visible, .rowbtn:focus-visible, .navbtn:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
 
