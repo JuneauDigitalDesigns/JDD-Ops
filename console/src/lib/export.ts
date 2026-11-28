@@ -86,33 +86,33 @@ export const CATALOG: Record<string, readonly string[]> = {
   // fifth bespoke sets (design/EXEC-vertical-templates-v1.md Phases 5-6-8-9), mirrored from
   // design/vertical-templates-v1/home-mockups.html's #roofing, #lawn, #plumbing and #detail
   // panes. Same contract as Hvac*: fixed designs, no skin, composed by VERTICAL_TEMPLATES.
-  nav:          ['NavMinimal', 'NavEmergencyBar', 'HvacNav', 'RoofingNav', 'RoofingHorizonNav', 'LawnNav', 'PlumbingNav', 'DetailNav', 'WashNav', 'HvacFrameNav'],
+  nav:          ['NavMinimal', 'NavEmergencyBar', 'HvacNav', 'RoofingNav', 'RoofingHorizonNav', 'LawnNav', 'PlumbingNav', 'DetailNav', 'WashNav', 'HvacFrameNav', 'DetailLanesNav'],
   // v2.2: the lightweight header that opens a non-home page. Reads its copy from
   // SiteContent.subpages[route].header, not a global CONTENT import.
-  pageHeader:   ['PageHeaderSimple', 'PageHeaderEditorial', 'PageHeaderOverlap', 'PageHeaderMinimal', 'HvacPageHeader', 'RoofingPageHeader', 'RoofingHorizonPageHeader', 'LawnPageHeader', 'PlumbingPageHeader', 'DetailPageHeader', 'WashPageHeader', 'HvacFramePageHeader',
+  pageHeader:   ['PageHeaderSimple', 'PageHeaderEditorial', 'PageHeaderOverlap', 'PageHeaderMinimal', 'HvacPageHeader', 'RoofingPageHeader', 'RoofingHorizonPageHeader', 'LawnPageHeader', 'PlumbingPageHeader', 'DetailPageHeader', 'WashPageHeader', 'HvacFramePageHeader', 'DetailLanesPageHeader',
                  // Per-service pages (service-page-spec.md, Xander 2026-11-10): one header per vertical.
-                 'HvacServiceHeader', 'DetailServiceHeader', 'LawnServiceHeader', 'PlumbingServiceHeader', 'RoofingServiceHeader', 'RoofingHorizonServiceHeader', 'WashServiceHeader', 'HvacFrameServiceHeader',
+                 'HvacServiceHeader', 'DetailServiceHeader', 'LawnServiceHeader', 'PlumbingServiceHeader', 'RoofingServiceHeader', 'RoofingHorizonServiceHeader', 'WashServiceHeader', 'HvacFrameServiceHeader', 'DetailLanesServiceHeader',
                  // Town pages, town + service pages and the /areas index (local SEO, Xander 2026-11-12).
-                 'HvacTownHeader', 'DetailTownHeader', 'LawnTownHeader', 'PlumbingTownHeader', 'RoofingTownHeader', 'RoofingHorizonTownHeader', 'WashTownHeader', 'HvacFrameTownHeader'],
-  hero:         ['HeroSplit', 'HeroFormFocus', 'HeroOverlap', 'HvacHero', 'RoofingHero', 'RoofingHorizonHero', 'LawnHero', 'PlumbingHero', 'DetailHero', 'WashHero', 'HvacFrameHero'],
-  trust:        ['TrustBadges', 'TrustReviewsAggregate', 'ServiceArea', 'HvacServiceArea', 'RoofingTrust', 'RoofingHorizonCoverage', 'LawnTrust', 'PlumbingTrust', 'DetailTrust', 'WashTrust', 'WashServiceArea', 'HvacFrameServiceArea',
+                 'HvacTownHeader', 'DetailTownHeader', 'LawnTownHeader', 'PlumbingTownHeader', 'RoofingTownHeader', 'RoofingHorizonTownHeader', 'WashTownHeader', 'HvacFrameTownHeader', 'DetailLanesTownHeader'],
+  hero:         ['HeroSplit', 'HeroFormFocus', 'HeroOverlap', 'HvacHero', 'RoofingHero', 'RoofingHorizonHero', 'LawnHero', 'PlumbingHero', 'DetailHero', 'WashHero', 'HvacFrameHero', 'DetailLanesHero'],
+  trust:        ['TrustBadges', 'TrustReviewsAggregate', 'ServiceArea', 'HvacServiceArea', 'RoofingTrust', 'RoofingHorizonCoverage', 'LawnTrust', 'PlumbingTrust', 'DetailTrust', 'WashTrust', 'WashServiceArea', 'HvacFrameServiceArea', 'DetailLanesServiceArea',
                  // The body of a town page, a town + service page and the /areas index, one per vertical.
-                 'HvacTownBody', 'DetailTownBody', 'LawnTownBody', 'PlumbingTownBody', 'RoofingTownBody', 'RoofingHorizonTownBody', 'WashTownBody', 'HvacFrameTownBody'],
+                 'HvacTownBody', 'DetailTownBody', 'LawnTownBody', 'PlumbingTownBody', 'RoofingTownBody', 'RoofingHorizonTownBody', 'WashTownBody', 'HvacFrameTownBody', 'DetailLanesTownBody'],
   // New section category (decision 18). Reads about.pillars; no new schema field.
   differentiators: ['DifferentiatorsIndex', 'DifferentiatorsPanels', 'DifferentiatorsRail'],
-  about:        ['AboutFeature', 'AboutStory', 'AboutSticky', 'HvacAbout', 'RoofingAbout', 'RoofingHorizonAbout', 'LawnAbout', 'PlumbingAbout', 'DetailAbout', 'WashAbout', 'HvacFrameAbout'],
-  services:     ['ServicesGrid', 'ServicesAccordion', 'ServicesPanel', 'ServicesShowcase', 'ServicesSpotlight', 'HvacServices', 'RoofingServices', 'RoofingHorizonServices', 'LawnServices', 'PlumbingServices', 'DetailServices', 'WashServices', 'HvacFrameServices',
+  about:        ['AboutFeature', 'AboutStory', 'AboutSticky', 'HvacAbout', 'RoofingAbout', 'RoofingHorizonAbout', 'LawnAbout', 'PlumbingAbout', 'DetailAbout', 'WashAbout', 'HvacFrameAbout', 'DetailLanesAbout'],
+  services:     ['ServicesGrid', 'ServicesAccordion', 'ServicesPanel', 'ServicesShowcase', 'ServicesSpotlight', 'HvacServices', 'RoofingServices', 'RoofingHorizonServices', 'LawnServices', 'PlumbingServices', 'DetailServices', 'WashServices', 'HvacFrameServices', 'DetailLanesServices',
                  // The body of a per-service page, blocks 4–12, one per vertical.
-                 'HvacServiceDetail', 'DetailServiceDetail', 'LawnServiceDetail', 'PlumbingServiceDetail', 'RoofingServiceDetail', 'RoofingHorizonServiceDetail', 'WashServiceDetail', 'HvacFrameServiceDetail'],
+                 'HvacServiceDetail', 'DetailServiceDetail', 'LawnServiceDetail', 'PlumbingServiceDetail', 'RoofingServiceDetail', 'RoofingHorizonServiceDetail', 'WashServiceDetail', 'HvacFrameServiceDetail', 'DetailLanesServiceDetail'],
   // Reframed from portfolio to recent jobs: a trades client has jobs nearby, not a portfolio.
   work:         ['RecentJobsGrid', 'BeforeAfter', 'WorkSpotlight', 'WorkMasonry', 'WashWork', 'HvacFrameWork'],
   // New section category (decision 18). Reads about.stats; StatsBand is the one count-up.
-  stats:        ['StatsBand', 'StatsLedger', 'HvacStatBand', 'RoofingStats', 'RoofingHorizonStats', 'LawnStats', 'PlumbingStats', 'DetailStats', 'WashStats', 'HvacFrameStats'],
-  faq:          ['FaqAccordion', 'FaqStickyAside', 'FaqIndex', 'HvacFaq', 'RoofingFaq', 'RoofingHorizonFaq', 'LawnFaq', 'PlumbingFaq', 'DetailFaq', 'WashFaq', 'HvacFrameFaq'],
-  testimonials: ['TestimonialsGrid', 'TestimonialsCarousel', 'TestimonialsMarquee', 'HvacReviews', 'RoofingReviews', 'RoofingHorizonReviews', 'LawnReviews', 'PlumbingReviews', 'DetailReviews', 'WashReviews', 'HvacFrameReviews'],
-  finalCta:     ['FinalCtaBanner', 'FinalCtaSimple', 'FinalCtaSplit', 'HvacFinalCta', 'RoofingFinalCta', 'RoofingHorizonFinalCta', 'LawnFinalCta', 'PlumbingFinalCta', 'DetailFinalCta', 'WashFinalCta', 'HvacFrameFinalCta'],
-  contact:      ['ContactSplit', 'ContactCardOverlap', 'ContactInlineStrip', 'HvacContact', 'RoofingContact', 'RoofingHorizonContact', 'LawnContact', 'PlumbingContact', 'DetailContact', 'WashContact', 'HvacFrameContact'],
-  footer:       ['FooterColumns', 'FooterMinimal', 'HvacFooter', 'RoofingFooter', 'RoofingHorizonFooter', 'LawnFooter', 'PlumbingFooter', 'DetailFooter', 'WashFooter', 'HvacFrameFooter'],
+  stats:        ['StatsBand', 'StatsLedger', 'HvacStatBand', 'RoofingStats', 'RoofingHorizonStats', 'LawnStats', 'PlumbingStats', 'DetailStats', 'WashStats', 'HvacFrameStats', 'DetailLanesStats'],
+  faq:          ['FaqAccordion', 'FaqStickyAside', 'FaqIndex', 'HvacFaq', 'RoofingFaq', 'RoofingHorizonFaq', 'LawnFaq', 'PlumbingFaq', 'DetailFaq', 'WashFaq', 'HvacFrameFaq', 'DetailLanesFaq'],
+  testimonials: ['TestimonialsGrid', 'TestimonialsCarousel', 'TestimonialsMarquee', 'HvacReviews', 'RoofingReviews', 'RoofingHorizonReviews', 'LawnReviews', 'PlumbingReviews', 'DetailReviews', 'WashReviews', 'HvacFrameReviews', 'DetailLanesReviews'],
+  finalCta:     ['FinalCtaBanner', 'FinalCtaSimple', 'FinalCtaSplit', 'HvacFinalCta', 'RoofingFinalCta', 'RoofingHorizonFinalCta', 'LawnFinalCta', 'PlumbingFinalCta', 'DetailFinalCta', 'WashFinalCta', 'HvacFrameFinalCta', 'DetailLanesFinalCta'],
+  contact:      ['ContactSplit', 'ContactCardOverlap', 'ContactInlineStrip', 'HvacContact', 'RoofingContact', 'RoofingHorizonContact', 'LawnContact', 'PlumbingContact', 'DetailContact', 'WashContact', 'HvacFrameContact', 'DetailLanesContact'],
+  footer:       ['FooterColumns', 'FooterMinimal', 'HvacFooter', 'RoofingFooter', 'RoofingHorizonFooter', 'LawnFooter', 'PlumbingFooter', 'DetailFooter', 'WashFooter', 'HvacFrameFooter', 'DetailLanesFooter'],
   seo:          ['SeoDefault', 'SeoLocalBusiness'],
 };
 
@@ -523,7 +523,7 @@ function skinAttr(ref: { name: string; skin?: string }): string {
  * case" from "the general rule", so the comparison just grew into a hardcoded string instead of
  * a set. A set is the version that scales to the remaining three without another rewrite.
  */
-const VERTICAL_NAVS = new Set(['HvacNav', 'RoofingNav', 'RoofingHorizonNav', 'LawnNav', 'PlumbingNav', 'DetailNav', 'WashNav', 'HvacFrameNav']);
+const VERTICAL_NAVS = new Set(['HvacNav', 'RoofingNav', 'RoofingHorizonNav', 'LawnNav', 'PlumbingNav', 'DetailNav', 'WashNav', 'HvacFrameNav', 'DetailLanesNav']);
 
 /** The neutral header baked into a subpage when SiteContent.subpages[route] is absent, so a
  *  page whose header copy hasn't been generated still builds and renders. */

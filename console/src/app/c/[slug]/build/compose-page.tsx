@@ -21,6 +21,7 @@ import PlumbingPageHeader from '@/components/catalog/pageHeader/PlumbingPageHead
 import DetailPageHeader from '@/components/catalog/pageHeader/DetailPageHeader';
 import WashPageHeader from '@/components/catalog/pageHeader/WashPageHeader';
 import HvacFramePageHeader from '@/components/catalog/pageHeader/HvacFramePageHeader';
+import DetailLanesPageHeader from '@/components/catalog/pageHeader/DetailLanesPageHeader';
 import RoofingHorizonPageHeader from '@/components/catalog/pageHeader/RoofingHorizonPageHeader';
 import HvacNav from '@/components/catalog/nav/HvacNav';
 import HvacServiceHeader from '@/components/catalog/pageHeader/HvacServiceHeader';
@@ -47,14 +48,19 @@ import DetailTownHeader from '@/components/catalog/pageHeader/DetailTownHeader';
 import DetailTownBody from '@/components/catalog/trust/DetailTownBody';
 import WashServiceHeader from '@/components/catalog/pageHeader/WashServiceHeader';
 import HvacFrameServiceHeader from '@/components/catalog/pageHeader/HvacFrameServiceHeader';
+import DetailLanesServiceHeader from '@/components/catalog/pageHeader/DetailLanesServiceHeader';
 import WashServiceDetail from '@/components/catalog/services/WashServiceDetail';
 import HvacFrameServiceDetail from '@/components/catalog/services/HvacFrameServiceDetail';
+import DetailLanesServiceDetail from '@/components/catalog/services/DetailLanesServiceDetail';
 import WashFinalCta from '@/components/catalog/finalCta/WashFinalCta';
 import HvacFrameFinalCta from '@/components/catalog/finalCta/HvacFrameFinalCta';
+import DetailLanesFinalCta from '@/components/catalog/finalCta/DetailLanesFinalCta';
 import WashTownHeader from '@/components/catalog/pageHeader/WashTownHeader';
 import HvacFrameTownHeader from '@/components/catalog/pageHeader/HvacFrameTownHeader';
+import DetailLanesTownHeader from '@/components/catalog/pageHeader/DetailLanesTownHeader';
 import WashTownBody from '@/components/catalog/trust/WashTownBody';
 import HvacFrameTownBody from '@/components/catalog/trust/HvacFrameTownBody';
+import DetailLanesTownBody from '@/components/catalog/trust/DetailLanesTownBody';
 import LawnTownHeader from '@/components/catalog/pageHeader/LawnTownHeader';
 import LawnTownBody from '@/components/catalog/trust/LawnTownBody';
 import PlumbingTownHeader from '@/components/catalog/pageHeader/PlumbingTownHeader';
@@ -93,10 +99,13 @@ const SERVICE_RENDER: Record<string, (p: { content: SiteContent; serviceSlug: st
   RoofingHorizonFinalCta: (p) => <RoofingHorizonFinalCta {...p} />,
   WashServiceHeader: (p) => <WashServiceHeader {...p} />,
   HvacFrameServiceHeader: (p) => <HvacFrameServiceHeader {...p} />,
+  DetailLanesServiceHeader: (p) => <DetailLanesServiceHeader {...p} />,
   WashServiceDetail: (p) => <WashServiceDetail {...p} />,
   HvacFrameServiceDetail: (p) => <HvacFrameServiceDetail {...p} />,
+  DetailLanesServiceDetail: (p) => <DetailLanesServiceDetail {...p} />,
   WashFinalCta: (p) => <WashFinalCta {...p} />,
   HvacFrameFinalCta: (p) => <HvacFrameFinalCta {...p} />,
+  DetailLanesFinalCta: (p) => <DetailLanesFinalCta {...p} />,
 };
 
 /** The town page sections, by name. Kept in step with AREA_PAGE_SECTIONS (lib/areaPageSections.ts),
@@ -117,8 +126,10 @@ const AREA_RENDER: Record<string, (p: AreaProps) => ReactNode> = {
   RoofingHorizonTownBody: (p) => <RoofingHorizonTownBody {...p} />,
   WashTownHeader: (p) => <WashTownHeader {...p} />,
   HvacFrameTownHeader: (p) => <HvacFrameTownHeader {...p} />,
+  DetailLanesTownHeader: (p) => <DetailLanesTownHeader {...p} />,
   WashTownBody: (p) => <WashTownBody {...p} />,
   HvacFrameTownBody: (p) => <HvacFrameTownBody {...p} />,
+  DetailLanesTownBody: (p) => <DetailLanesTownBody {...p} />,
 };
 
 /** The slugs a town page section gets on its page: exactly what sectionSlugAttrs gives it at export. */
@@ -140,6 +151,7 @@ const TRADE_PAGE_HEADERS: Record<string, (p: { data: PageHeaderContent; editPref
   DetailPageHeader,
   WashPageHeader,
   HvacFramePageHeader,
+  DetailLanesPageHeader,
   RoofingHorizonPageHeader,
 };
 

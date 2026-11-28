@@ -41,13 +41,13 @@ export const PLACE_PATH: Record<PhotoPlaceId, string> = {
 /** The catalog sections that show each place's photo, by component name. Kept equal to the
  *  components' own `consumes` by the test. Service photos have no entry: service pages show them. */
 export const SECTIONS_SHOWING: Record<Exclude<PhotoPlaceId, 'services'>, readonly string[]> = {
-  hero: ['DetailHero', 'DetailPageHeader', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'LawnPageHeader', 'PlumbingHero', 'PlumbingPageHeader', 'RoofingFinalCta', 'RoofingHero', 'RoofingPageHeader', 'WashHero', 'HvacFrameHero', 'HvacFrameFinalCta', 'WashPageHeader', 'HvacFramePageHeader', 'RoofingHorizonHero', 'RoofingHorizonPageHeader', 'RoofingHorizonFinalCta', 'RoofingHorizonCoverage'],
+  hero: ['DetailHero', 'DetailPageHeader', 'HeroOverlap', 'HeroSplit', 'HvacHero', 'HvacPageHeader', 'LawnHero', 'LawnPageHeader', 'PlumbingHero', 'PlumbingPageHeader', 'RoofingFinalCta', 'RoofingHero', 'RoofingPageHeader', 'WashHero', 'HvacFrameHero', 'DetailLanesHero', 'HvacFrameFinalCta', 'WashPageHeader', 'HvacFramePageHeader', 'DetailLanesPageHeader', 'RoofingHorizonHero', 'RoofingHorizonPageHeader', 'RoofingHorizonFinalCta', 'RoofingHorizonCoverage'],
   // Since 2026-11-19 the navs show the monogram (images.nav.logoImage) and the footers the wordmark
   // (images.footer.logoImage, place 'logo'). A footer with no wordmark shows the monogram beside
   // the name, so the footers read the monogram too (Xander's fallbacks).
-  monogram: ['DetailFooter', 'DetailNav', 'FooterColumns', 'HvacFooter', 'HvacNav', 'LawnFooter', 'LawnNav', 'NavEmergencyBar', 'NavMinimal', 'PlumbingFooter', 'PlumbingNav', 'RoofingFooter', 'RoofingNav', 'WashFooter', 'HvacFrameFooter', 'WashNav', 'HvacFrameNav', 'RoofingHorizonNav', 'RoofingHorizonFooter'],
-  logo: ['DetailFooter', 'FooterColumns', 'HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'WashFooter', 'HvacFrameFooter', 'RoofingHorizonFooter'],
-  about: ['AboutFeature', 'DetailAbout', 'HvacAbout', 'LawnAbout', 'PlumbingAbout', 'RoofingAbout', 'WashAbout', 'HvacFrameAbout', 'RoofingHorizonAbout', 'RoofingHorizonCoverage'],
+  monogram: ['DetailFooter', 'DetailNav', 'FooterColumns', 'HvacFooter', 'HvacNav', 'LawnFooter', 'LawnNav', 'NavEmergencyBar', 'NavMinimal', 'PlumbingFooter', 'PlumbingNav', 'RoofingFooter', 'RoofingNav', 'WashFooter', 'HvacFrameFooter', 'DetailLanesFooter', 'WashNav', 'HvacFrameNav', 'DetailLanesNav', 'RoofingHorizonNav', 'RoofingHorizonFooter'],
+  logo: ['DetailFooter', 'FooterColumns', 'HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'WashFooter', 'HvacFrameFooter', 'DetailLanesFooter', 'RoofingHorizonFooter'],
+  about: ['AboutFeature', 'DetailAbout', 'HvacAbout', 'LawnAbout', 'PlumbingAbout', 'RoofingAbout', 'WashAbout', 'HvacFrameAbout', 'DetailLanesAbout', 'RoofingHorizonAbout', 'RoofingHorizonCoverage'],
   reviews: ['DetailReviews', 'LawnReviews', 'TestimonialsGrid'],
 };
 

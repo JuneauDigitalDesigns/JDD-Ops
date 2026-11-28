@@ -18,9 +18,11 @@ const CATALOG_DIR = path.join(ROOT, 'src/components/catalog');
 
 const VERTICAL_PREFIXES = ['Roofing', 'Plumbing', 'Detail', 'Wash'];
 
-/** The one documented non-/contact conversion-area CTA (PLAN D16): DetailHero's "See packages"
- *  browse action. Scoped to this exact file + href so a stray /services elsewhere still fails. */
-const D16_EXCEPTION = { file: 'DetailHero.tsx', href: '/services' };
+/** The one documented non-/contact conversion-area CTA (PLAN D16): the car detailing heroes' "See
+ *  packages" browse action, DetailHero's and the Lanes template's (Xander approved the canvas "Car
+ *  detailing Lanes template mockup" with it on 2026-11-28). Scoped to those exact files + href so a
+ *  stray /services elsewhere still fails. */
+const D16_EXCEPTION = { files: new Set(['DetailHero.tsx', 'DetailLanesHero.tsx']), href: '/services' };
 
 /** Every <Prefix>*.tsx file across all catalog categories, for every prefix in VERTICAL_PREFIXES. */
 function verticalFiles() {
@@ -54,13 +56,13 @@ const ALLOWED_LITERAL_NON_CONVERSION = new Set(['/']); // logo links, etc.
  *  navigation, not sales buttons: the breadcrumb's "Services" (it must match the BreadcrumbList
  *  structured data), the "Pricing"/"Questions" jump links, and "Ask for a quote", which jumps to
  *  the page's one form in its final CTA (#cta). Scoped to those files and those hrefs only. */
-const SERVICE_PAGE_FILE = /^(Roofing|RoofingHorizon|Plumbing|Detail|Wash)Service(Header|Detail)\.tsx$/;
+const SERVICE_PAGE_FILE = /^(Roofing|RoofingHorizon|Plumbing|Detail|DetailLanes|Wash)Service(Header|Detail)\.tsx$/;
 const SERVICE_PAGE_NAV = new Set(['/services', '#pricing', '#questions', '#cta']);
 const isServicePageNav = (base, href) => SERVICE_PAGE_FILE.test(base) && SERVICE_PAGE_NAV.has(href);
 
 /** Every site's footer links its privacy policy (Terms of Service 7.2, 2026-11-16): navigation to a
  *  legal page, not a sales button. Scoped to the footers and that one href. */
-const isFooterPrivacyLink = (base, href) => /^(Roofing|RoofingHorizon|Plumbing|Detail|Wash)Footer\.tsx$/.test(base) && href === '/privacy';
+const isFooterPrivacyLink = (base, href) => /^(Roofing|RoofingHorizon|Plumbing|Detail|DetailLanes|Wash)Footer\.tsx$/.test(base) && href === '/privacy';
 
 /** A town page's breadcrumb links to /areas as navigation, as lib/TownPage's shared header does.
  *  Horizon draws its own town header (white ground), so that link sits in the catalog file. */
@@ -86,7 +88,7 @@ test('every literal non-phone, non-mailto Roofing*/Plumbing*/Detail* CTA href is
       if (a.href === null) continue; // dynamic/expression hrefs (data-driven nav/footer links)
       if (a.href.startsWith('tel:') || a.href.startsWith('mailto:')) continue;
       if (ALLOWED_LITERAL_NON_CONVERSION.has(a.href)) continue;
-      if (base === D16_EXCEPTION.file && a.href === D16_EXCEPTION.href) continue;
+      if (D16_EXCEPTION.files.has(base) && a.href === D16_EXCEPTION.href) continue;
       if (isServicePageNav(base, a.href)) continue;
       if (isFooterPrivacyLink(base, a.href)) continue;
       if (isTownPageNav(base, a.href)) continue;
@@ -106,10 +108,10 @@ test('DetailHero carries the D16 "See packages" -> /services exception, and nowh
     // a CTA; D16 is about a sales-area button, so those files are out of its scope.
     if (SERVICE_PAGE_FILE.test(base)) continue;
     const hasServicesHref = anchors(src).some((a) => a.href === '/services');
-    if (base === D16_EXCEPTION.file) {
+    if (D16_EXCEPTION.files.has(base)) {
       assert.ok(hasServicesHref, `${base} should carry the D16 /services exception but does not`);
     } else {
-      assert.ok(!hasServicesHref, `${base} has a literal /services href — only ${D16_EXCEPTION.file} is allowlisted`);
+      assert.ok(!hasServicesHref, `${base} has a literal /services href — only ${[...D16_EXCEPTION.files].join(' and ')} are allowlisted`);
     }
   }
 });
