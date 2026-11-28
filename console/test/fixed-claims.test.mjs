@@ -93,7 +93,8 @@ export const WIRED_TO_FACT = new Map([
   // Rendered only when isInsured(content), the intake's insured tick (lib/insured.ts, 2026-11-14);
   // otherwise the line says "Licensed". insured-claim.test.mjs renders both sides of each.
   ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
-    'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
+    'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx',
+    'footer/RoofingHorizonFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {

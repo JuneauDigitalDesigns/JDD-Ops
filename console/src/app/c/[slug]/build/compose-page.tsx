@@ -34,8 +34,11 @@ import PlumbingServiceHeader from '@/components/catalog/pageHeader/PlumbingServi
 import PlumbingServiceDetail from '@/components/catalog/services/PlumbingServiceDetail';
 import PlumbingFinalCta from '@/components/catalog/finalCta/PlumbingFinalCta';
 import RoofingServiceHeader from '@/components/catalog/pageHeader/RoofingServiceHeader';
+import RoofingHorizonServiceHeader from '@/components/catalog/pageHeader/RoofingHorizonServiceHeader';
 import RoofingServiceDetail from '@/components/catalog/services/RoofingServiceDetail';
+import RoofingHorizonServiceDetail from '@/components/catalog/services/RoofingHorizonServiceDetail';
 import RoofingFinalCta from '@/components/catalog/finalCta/RoofingFinalCta';
+import RoofingHorizonFinalCta from '@/components/catalog/finalCta/RoofingHorizonFinalCta';
 import HvacTownHeader from '@/components/catalog/pageHeader/HvacTownHeader';
 import HvacTownBody from '@/components/catalog/trust/HvacTownBody';
 import DetailTownHeader from '@/components/catalog/pageHeader/DetailTownHeader';
@@ -50,7 +53,9 @@ import LawnTownBody from '@/components/catalog/trust/LawnTownBody';
 import PlumbingTownHeader from '@/components/catalog/pageHeader/PlumbingTownHeader';
 import PlumbingTownBody from '@/components/catalog/trust/PlumbingTownBody';
 import RoofingTownHeader from '@/components/catalog/pageHeader/RoofingTownHeader';
+import RoofingHorizonTownHeader from '@/components/catalog/pageHeader/RoofingHorizonTownHeader';
 import RoofingTownBody from '@/components/catalog/trust/RoofingTownBody';
+import RoofingHorizonTownBody from '@/components/catalog/trust/RoofingHorizonTownBody';
 import { SERVICE_PAGE_SECTIONS } from '@/lib/servicePageSections';
 import { AREA_PAGE_SECTIONS } from '@/lib/areaPageSections';
 import type { CategoryEntry } from './categories';
@@ -74,8 +79,11 @@ const SERVICE_RENDER: Record<string, (p: { content: SiteContent; serviceSlug: st
   PlumbingServiceDetail: (p) => <PlumbingServiceDetail {...p} />,
   PlumbingFinalCta: (p) => <PlumbingFinalCta {...p} />,
   RoofingServiceHeader: (p) => <RoofingServiceHeader {...p} />,
+  RoofingHorizonServiceHeader: (p) => <RoofingHorizonServiceHeader {...p} />,
   RoofingServiceDetail: (p) => <RoofingServiceDetail {...p} />,
+  RoofingHorizonServiceDetail: (p) => <RoofingHorizonServiceDetail {...p} />,
   RoofingFinalCta: (p) => <RoofingFinalCta {...p} />,
+  RoofingHorizonFinalCta: (p) => <RoofingHorizonFinalCta {...p} />,
   WashServiceHeader: (p) => <WashServiceHeader {...p} />,
   WashServiceDetail: (p) => <WashServiceDetail {...p} />,
   WashFinalCta: (p) => <WashFinalCta {...p} />,
@@ -94,7 +102,9 @@ const AREA_RENDER: Record<string, (p: AreaProps) => ReactNode> = {
   PlumbingTownHeader: (p) => <PlumbingTownHeader {...p} />,
   PlumbingTownBody: (p) => <PlumbingTownBody {...p} />,
   RoofingTownHeader: (p) => <RoofingTownHeader {...p} />,
+  RoofingHorizonTownHeader: (p) => <RoofingHorizonTownHeader {...p} />,
   RoofingTownBody: (p) => <RoofingTownBody {...p} />,
+  RoofingHorizonTownBody: (p) => <RoofingHorizonTownBody {...p} />,
   WashTownHeader: (p) => <WashTownHeader {...p} />,
   WashTownBody: (p) => <WashTownBody {...p} />,
 };
