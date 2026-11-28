@@ -397,6 +397,56 @@ function roofingHorizonTemplate(): SiteComposition {
   };
 }
 
+/**
+ * Car Detailing, Lanes (Xander approved the canvas "Car detailing Lanes template mockup" on
+ * 2026-11-28, with Familjen Grotesk): the second car detailing template. A white page in full-width
+ * rows split by hairlines: the hero puts the words, the call and the form straight on the white and
+ * stacks the first three services as wide photos beside them, each a link with its starting price;
+ * services, reviews and questions below are rows; one soft band carries the stats and the service
+ * area, and every page closes on the one solid accent band. Its own nav, footer, palettes
+ * (palette-presets.ts TEMPLATE_COLOR_PRESETS) and font (Familjen Grotesk).
+ *
+ * The contact page has no closing section: its own form is the page's form.
+ */
+function detailLanesTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'DetailLanesNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'DetailLanesFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'car-detailing-lanes:home', [
+        S('hero', 'DetailLanesHero'),
+        S('stats', 'DetailLanesStats'),
+        S('services', 'DetailLanesServices'),
+        S('trust', 'DetailLanesServiceArea'),
+        S('testimonials', 'DetailLanesReviews'),
+        S('faq', 'DetailLanesFaq'),
+        S('finalCta', 'DetailLanesFinalCta'),
+      ]),
+      page('services', 'car-detailing-lanes:services', [
+        S('pageHeader', 'DetailLanesPageHeader'),
+        S('services', 'DetailLanesServices'),
+        S('faq', 'DetailLanesFaq'),
+        S('finalCta', 'DetailLanesFinalCta'),
+      ]),
+      page('about', 'car-detailing-lanes:about', [
+        S('pageHeader', 'DetailLanesPageHeader'),
+        S('about', 'DetailLanesAbout'),
+        S('stats', 'DetailLanesStats'),
+        S('testimonials', 'DetailLanesReviews'),
+        S('finalCta', 'DetailLanesFinalCta'),
+      ]),
+      page('contact', 'car-detailing-lanes:contact', [
+        S('pageHeader', 'DetailLanesPageHeader'),
+        S('contact', 'DetailLanesContact'),
+        S('faq', 'DetailLanesFaq'),
+      ]),
+    ],
+  };
+}
+
 function washTemplate(): SiteComposition {
   return {
     chrome: {
@@ -639,6 +689,16 @@ const OTHER_TEMPLATES: Partial<Record<VerticalId, SiteTemplate[]>> = {
     build: roofingHorizonTemplate,
     serviceSections: () => [S('pageHeader', 'RoofingHorizonServiceHeader'), S('services', 'RoofingHorizonServiceDetail'), S('finalCta', 'RoofingHorizonFinalCta')],
     ...townPages('RoofingHorizon'),
+  }],
+  'car-detailing': [{
+    id: 'car-detailing-lanes',
+    vertical: 'car-detailing',
+    name: 'Lanes',
+    label: 'Car Detailing — Lanes',
+    pairingId: 'familjen',
+    build: detailLanesTemplate,
+    serviceSections: () => [S('pageHeader', 'DetailLanesServiceHeader'), S('services', 'DetailLanesServiceDetail'), S('finalCta', 'DetailLanesFinalCta')],
+    ...townPages('DetailLanes'),
   }],
 };
 

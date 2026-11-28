@@ -134,6 +134,17 @@ export const FONT_PAIRINGS: FontPairing[] = [
     body: { weight: 400 },
     note: 'Sturdy and plain, with highway-sign bones. Made for type set on white above wide photos.',
   },
+  {
+    // The Car detailing Lanes template (Xander, 2026-11-28, picked from the font options page): one
+    // sharp grotesk for headings and body, which no other template uses.
+    id: 'familjen',
+    label: 'Familjen Grotesk',
+    varName: '--font-familjen',
+    stack: 'var(--font-familjen), system-ui, sans-serif',
+    display: { weight: 700, tracking: '-0.03em', lineHeight: 1.04 },
+    body: { weight: 400 },
+    note: 'Sharp and compact, with sturdy numerals. Made for pages of rows and prices.',
+  },
 ];
 
 export const DEFAULT_PAIRING_ID = 'oswald';

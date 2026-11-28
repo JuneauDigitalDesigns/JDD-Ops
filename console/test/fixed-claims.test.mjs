@@ -85,6 +85,7 @@ export const WIRED_TO_FACT = new Map([
   // Rendered only inside `radius ?`, i.e. when the client gave extensions.serviceRadiusMiles: a
   // mobile-service radius is the fact that "we come to you" states.
   ['trust/DetailTrust.tsx|We come to you,', 'extensions.serviceRadiusMiles'],
+  ['trust/DetailLanesServiceArea.tsx|We come to you,', 'extensions.serviceRadiusMiles'],
   // Rendered only inside `allHours &&`, i.e. when the client's own hours say 24/7
   // (lib/openAllHours.ts). plumbing-no-invented-247.test.mjs renders both sides.
   ['trust/PlumbingTrust.tsx|24/7', 'extensions.hours'],
@@ -95,7 +96,7 @@ export const WIRED_TO_FACT = new Map([
   ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
     'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx',
     'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
-    'footer/RoofingHorizonFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
+    'footer/RoofingHorizonFooter.tsx', 'footer/DetailLanesFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {
