@@ -149,6 +149,14 @@ export interface QueuedLead {
   tasks?: LeadTask[];
   /** When the To do tab was last opened: Needs attention's "not opened for" clock (lib/attention/sources/leadTodosRule.ts). */
   todoOpenedAt?: number;
+
+  // ── Cold email (2026-11-28, lib/coldEmail) ─────────────────────────────────────────────────
+  /** What the operator noticed on the business's website: fills `{{websiteObservations}}`. */
+  websiteObservations?: string;
+  /** Something personal about the business: fills the P.S. (`{{personalNote}}`). */
+  personalNote?: string;
+  /** Set by a send, for the board card's chip. The sends themselves live in the cold email store. */
+  lastColdEmailAt?: number;
 }
 
 /** One task on a lead's To do list. */

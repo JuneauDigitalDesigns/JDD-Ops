@@ -40,6 +40,9 @@ export type SalesPatch = {
   googleReviewCount?: number;
   /** The whole list of social pages: the stored list plus one change, never a draft. */
   socialPages?: LeadSocialPage[];
+  /** Cold email notes (2026-11-28): '' clears one. */
+  websiteObservations?: string;
+  personalNote?: string;
 };
 
 const TRADE_CHIPS = VERTICALS.filter((v) => (LEAD_TRADE_VERTICALS as readonly string[]).includes(v.id));
@@ -461,6 +464,48 @@ export default function BusinessTab({ lead, onPatch }: { lead: QueuedLead; onPat
           </div>
         </section>
       </div>
+
+      <ColdEmailNotes lead={lead} onPatch={onPatch} />
     </div>
+  );
+}
+
+/**
+ * For cold emails (2026-11-28): two notes typed while building the card, which fill the blanks Xander's
+ * templates leave for him. Saved on blur, like the website field. Typing one at send time saves it here too.
+ */
+function ColdEmailNotes({ lead, onPatch }: { lead: QueuedLead; onPatch: (p: SalesPatch) => void }) {
+  const [obs, setObs] = useState(lead.websiteObservations ?? '');
+  const [ps, setPs] = useState(lead.personalNote ?? '');
+  useEffect(() => setObs(lead.websiteObservations ?? ''), [lead.websiteObservations]);
+  useEffect(() => setPs(lead.personalNote ?? ''), [lead.personalNote]);
+  const box = 'min-h-[76px] w-full rounded-[7px] border border-rule bg-transparent px-2 py-1.5 text-xs leading-relaxed';
+  return (
+    <section data-cold-notes="" className="col-span-2 mt-5 border-t border-rule pt-4">
+      <h3 className="meta mb-1">For cold emails</h3>
+      <p className="mb-3 text-2xs text-fg3">They fill the blanks in your cold email templates. Typing one in while sending saves it here too.</p>
+      <div className="grid grid-cols-2 gap-x-5">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-2xs text-fg2">Website observations <span className="text-fg3">· used by “A few ideas for … website”</span></span>
+          <textarea
+            value={obs}
+            onChange={(e) => setObs(e.target.value)}
+            onBlur={() => { const v = obs.trim(); if (v !== (lead.websiteObservations ?? '')) onPatch({ websiteObservations: v }); }}
+            placeholder="What you noticed on their website"
+            className={box}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-2xs text-fg2">Something personal (P.S.) <span className="text-fg3">· used by every P.S. line</span></span>
+          <textarea
+            value={ps}
+            onChange={(e) => setPs(e.target.value)}
+            onBlur={() => { const v = ps.trim(); if (v !== (lead.personalNote ?? '')) onPatch({ personalNote: v }); }}
+            placeholder="Something about their business, recent work, or a service"
+            className={box}
+          />
+        </label>
+      </div>
+    </section>
   );
 }

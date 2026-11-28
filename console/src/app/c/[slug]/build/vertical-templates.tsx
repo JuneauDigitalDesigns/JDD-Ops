@@ -449,6 +449,107 @@ function roofingHorizonTemplate(): SiteComposition {
   };
 }
 
+/**
+ * Car Detailing, Lanes (Xander approved the canvas "Car detailing Lanes template mockup" on
+ * 2026-11-28, with Familjen Grotesk): the second car detailing template. A white page in full-width
+ * rows split by hairlines: the hero puts the words, the call and the form straight on the white and
+ * stacks the first three services as wide photos beside them, each a link with its starting price;
+ * services, reviews and questions below are rows; one soft band carries the stats and the service
+ * area, and every page closes on the one solid accent band. Its own nav, footer, palettes
+ * (palette-presets.ts TEMPLATE_COLOR_PRESETS) and font (Familjen Grotesk).
+ *
+ * The contact page has no closing section: its own form is the page's form.
+ */
+function detailLanesTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'DetailLanesNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'DetailLanesFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'car-detailing-lanes:home', [
+        S('hero', 'DetailLanesHero'),
+        S('stats', 'DetailLanesStats'),
+        S('services', 'DetailLanesServices'),
+        S('trust', 'DetailLanesServiceArea'),
+        S('testimonials', 'DetailLanesReviews'),
+        S('faq', 'DetailLanesFaq'),
+        S('finalCta', 'DetailLanesFinalCta'),
+      ]),
+      page('services', 'car-detailing-lanes:services', [
+        S('pageHeader', 'DetailLanesPageHeader'),
+        S('services', 'DetailLanesServices'),
+        S('faq', 'DetailLanesFaq'),
+        S('finalCta', 'DetailLanesFinalCta'),
+      ]),
+      page('about', 'car-detailing-lanes:about', [
+        S('pageHeader', 'DetailLanesPageHeader'),
+        S('about', 'DetailLanesAbout'),
+        S('stats', 'DetailLanesStats'),
+        S('testimonials', 'DetailLanesReviews'),
+        S('finalCta', 'DetailLanesFinalCta'),
+      ]),
+      page('contact', 'car-detailing-lanes:contact', [
+        S('pageHeader', 'DetailLanesPageHeader'),
+        S('contact', 'DetailLanesContact'),
+        S('faq', 'DetailLanesFaq'),
+      ]),
+    ],
+  };
+}
+
+/**
+ * Lawn Care, Plan bar (Xander approved the canvas "Lawn Plan bar template mockup" on 2026-11-28):
+ * the second Lawn Care template. Every page opens with the client's photo edge to edge, nothing
+ * printed on it; under it, on white, the headline and Lawn's plan picker set large as one bar of
+ * three square segments, and the lead form in a soft square panel. Everything after is columns split
+ * by thin lines, with no rounded corners; the page closes on the one solid band of the palette. Its
+ * own nav, footer and font (Albert Sans); Lawn Care's four palettes.
+ *
+ * A service page keeps the lead form at the bottom only (Xander, 2026-11-10). Contact keeps its
+ * closing band, as Lawn Standard's does.
+ */
+function lawnPlanBarTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'LawnPlanBarNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'LawnPlanBarFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'lawn-planbar:home', [
+        S('hero', 'LawnPlanBarHero'),
+        S('stats', 'LawnPlanBarStats'),
+        S('services', 'LawnPlanBarServices'),
+        S('trust', 'LawnPlanBarCoverage'),
+        S('testimonials', 'LawnPlanBarReviews'),
+        S('faq', 'LawnPlanBarFaq'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+      page('services', 'lawn-planbar:services', [
+        S('pageHeader', 'LawnPlanBarPageHeader'),
+        S('services', 'LawnPlanBarServices'),
+        S('faq', 'LawnPlanBarFaq'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+      page('about', 'lawn-planbar:about', [
+        S('pageHeader', 'LawnPlanBarPageHeader'),
+        S('about', 'LawnPlanBarAbout'),
+        S('trust', 'LawnPlanBarCoverage'),
+        S('testimonials', 'LawnPlanBarReviews'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+      page('contact', 'lawn-planbar:contact', [
+        S('pageHeader', 'LawnPlanBarPageHeader'),
+        S('contact', 'LawnPlanBarContact'),
+        S('faq', 'LawnPlanBarFaq'),
+        S('finalCta', 'LawnPlanBarFinalCta'),
+      ]),
+    ],
+  };
+}
+
 function washTemplate(): SiteComposition {
   return {
     chrome: {
@@ -701,6 +802,26 @@ const OTHER_TEMPLATES: Partial<Record<VerticalId, SiteTemplate[]>> = {
     build: plumbingDeskTemplate,
     serviceSections: () => [S('pageHeader', 'PlumbingDeskServiceHeader'), S('services', 'PlumbingDeskServiceDetail'), S('finalCta', 'PlumbingDeskFinalCta')],
     ...townPages('PlumbingDesk'),
+  }],
+  'car-detailing': [{
+    id: 'car-detailing-lanes',
+    vertical: 'car-detailing',
+    name: 'Lanes',
+    label: 'Car Detailing — Lanes',
+    pairingId: 'familjen',
+    build: detailLanesTemplate,
+    serviceSections: () => [S('pageHeader', 'DetailLanesServiceHeader'), S('services', 'DetailLanesServiceDetail'), S('finalCta', 'DetailLanesFinalCta')],
+    ...townPages('DetailLanes'),
+  }],
+  'lawn-care': [{
+    id: 'lawn-planbar',
+    vertical: 'lawn-care',
+    name: 'Plan bar',
+    label: 'Lawn Care — Plan bar',
+    pairingId: 'albert-sans',
+    build: lawnPlanBarTemplate,
+    serviceSections: () => [S('pageHeader', 'LawnPlanBarServiceHeader'), S('services', 'LawnPlanBarServiceDetail'), S('finalCta', 'LawnPlanBarFinalCta')],
+    ...townPages('LawnPlanBar'),
   }],
 };
 

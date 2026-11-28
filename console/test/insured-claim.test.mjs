@@ -45,6 +45,8 @@ const SPOTS = [
   'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
   'footer/RoofingHorizonFooter.tsx',
   'footer/PlumbingDeskFooter.tsx',
+  'footer/LawnPlanBarFooter.tsx',
+  'footer/DetailLanesFooter.tsx',
 ];
 async function text(rel, content) {
   const mod = await import(`../src/components/catalog/${rel}`);
