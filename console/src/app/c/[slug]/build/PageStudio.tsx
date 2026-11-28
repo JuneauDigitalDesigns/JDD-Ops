@@ -19,7 +19,8 @@ import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
 import { EditProvider } from '@/lib/editable';
-import { VERTICAL_TEMPLATES, templateIdFor } from './vertical-templates';
+import { TEMPLATES, templatesFor, templateIdFor, verticalOfTemplate, type TemplateId } from './vertical-templates';
+import { VERTICALS } from '@/lib/verticals';
 import { renderSection } from './compose-page';
 import { pageNodes } from './page-nodes';
 import { studioPreviewContent } from './studio-preview';
@@ -66,7 +67,7 @@ export default function PageStudio({
   categories: CategoryEntry[];
   vertical: VerticalId;
   slug: string;
-  onApplyVerticalTemplate: (id: VerticalId) => void;
+  onApplyVerticalTemplate: (id: TemplateId) => void;
   onSetChrome: (categoryId: 'nav' | 'footer' | 'seo', name: string, skin?: SkinId) => void;
   /** The Colors drawer's pick: the whole palette as one undo step (lib/colorPresetEdits.ts). */
   onApplyColorPreset: (palette: PresetPalette) => void;
@@ -95,12 +96,15 @@ export default function PageStudio({
   const templatesBtnRef = useRef<HTMLButtonElement>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [templatesPos, setTemplatesPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  // Industry first, then its templates (Xander, 2026-11-28). Opens on the applied template's industry.
+  const [templatesIndustry, setTemplatesIndustry] = useState<VerticalId>(vertical);
   const placeTemplates = useCallback(() => {
     const r = templatesBtnRef.current?.getBoundingClientRect();
     if (r) setTemplatesPos(popoverPosition(r, document.documentElement.clientWidth, TEMPLATES_WIDTH));
   }, []);
   const openTemplates = () => {
     placeTemplates();
+    setTemplatesIndustry(verticalOfTemplate(templateIdFor(composition)) ?? vertical);
     setTemplatesOpen(true);
   };
   useEffect(() => {
@@ -300,8 +304,25 @@ export default function PageStudio({
               Templates
               <span className="normal-case tracking-normal text-fg3">· each applies to the whole site</span>
             </div>
+            {/* The industries that have templates; the applied one's industry is open first. */}
+            <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Industry">
+              {VERTICALS.filter((v) => TEMPLATES.some((t) => t.vertical === v.id)).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setTemplatesIndustry(v.id)}
+                  aria-pressed={v.id === templatesIndustry}
+                  className={[
+                    'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
+                    v.id === templatesIndustry ? 'border-accent bg-accent text-[var(--accent-ink)]' : 'border-rule bg-surface/50 text-fg2 hover:border-accent/50',
+                  ].join(' ')}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
             <div className="flex flex-wrap gap-2">
-              {(Object.entries(VERTICAL_TEMPLATES) as [VerticalId, { label: string }][]).map(([id, tmpl]) => (
+              {templatesFor(templatesIndustry).map((tmpl) => ({ id: tmpl.id, tmpl })).map(({ id, tmpl }) => (
                 <button
                   key={id}
                   type="button"
@@ -321,7 +342,7 @@ export default function PageStudio({
                     <Cards size={20} weight="bold" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-fg">{tmpl.label}</span>
+                    <span className="block text-sm font-semibold text-fg">{tmpl.name}</span>
                     <span className="block text-xs text-fg3">
                       {id === appliedTemplate ? 'Applied · layout · colors · type' : 'Layout · colors · type'}
                     </span>

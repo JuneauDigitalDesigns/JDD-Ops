@@ -20,6 +20,7 @@ import LawnPageHeader from '@/components/catalog/pageHeader/LawnPageHeader';
 import PlumbingPageHeader from '@/components/catalog/pageHeader/PlumbingPageHeader';
 import DetailPageHeader from '@/components/catalog/pageHeader/DetailPageHeader';
 import WashPageHeader from '@/components/catalog/pageHeader/WashPageHeader';
+import HvacFramePageHeader from '@/components/catalog/pageHeader/HvacFramePageHeader';
 import HvacNav from '@/components/catalog/nav/HvacNav';
 import HvacServiceHeader from '@/components/catalog/pageHeader/HvacServiceHeader';
 import HvacServiceDetail from '@/components/catalog/services/HvacServiceDetail';
@@ -41,10 +42,15 @@ import HvacTownBody from '@/components/catalog/trust/HvacTownBody';
 import DetailTownHeader from '@/components/catalog/pageHeader/DetailTownHeader';
 import DetailTownBody from '@/components/catalog/trust/DetailTownBody';
 import WashServiceHeader from '@/components/catalog/pageHeader/WashServiceHeader';
+import HvacFrameServiceHeader from '@/components/catalog/pageHeader/HvacFrameServiceHeader';
 import WashServiceDetail from '@/components/catalog/services/WashServiceDetail';
+import HvacFrameServiceDetail from '@/components/catalog/services/HvacFrameServiceDetail';
 import WashFinalCta from '@/components/catalog/finalCta/WashFinalCta';
+import HvacFrameFinalCta from '@/components/catalog/finalCta/HvacFrameFinalCta';
 import WashTownHeader from '@/components/catalog/pageHeader/WashTownHeader';
+import HvacFrameTownHeader from '@/components/catalog/pageHeader/HvacFrameTownHeader';
 import WashTownBody from '@/components/catalog/trust/WashTownBody';
+import HvacFrameTownBody from '@/components/catalog/trust/HvacFrameTownBody';
 import LawnTownHeader from '@/components/catalog/pageHeader/LawnTownHeader';
 import LawnTownBody from '@/components/catalog/trust/LawnTownBody';
 import PlumbingTownHeader from '@/components/catalog/pageHeader/PlumbingTownHeader';
@@ -77,8 +83,11 @@ const SERVICE_RENDER: Record<string, (p: { content: SiteContent; serviceSlug: st
   RoofingServiceDetail: (p) => <RoofingServiceDetail {...p} />,
   RoofingFinalCta: (p) => <RoofingFinalCta {...p} />,
   WashServiceHeader: (p) => <WashServiceHeader {...p} />,
+  HvacFrameServiceHeader: (p) => <HvacFrameServiceHeader {...p} />,
   WashServiceDetail: (p) => <WashServiceDetail {...p} />,
+  HvacFrameServiceDetail: (p) => <HvacFrameServiceDetail {...p} />,
   WashFinalCta: (p) => <WashFinalCta {...p} />,
+  HvacFrameFinalCta: (p) => <HvacFrameFinalCta {...p} />,
 };
 
 /** The town page sections, by name. Kept in step with AREA_PAGE_SECTIONS (lib/areaPageSections.ts),
@@ -96,7 +105,9 @@ const AREA_RENDER: Record<string, (p: AreaProps) => ReactNode> = {
   RoofingTownHeader: (p) => <RoofingTownHeader {...p} />,
   RoofingTownBody: (p) => <RoofingTownBody {...p} />,
   WashTownHeader: (p) => <WashTownHeader {...p} />,
+  HvacFrameTownHeader: (p) => <HvacFrameTownHeader {...p} />,
   WashTownBody: (p) => <WashTownBody {...p} />,
+  HvacFrameTownBody: (p) => <HvacFrameTownBody {...p} />,
 };
 
 /** The slugs a town page section gets on its page: exactly what sectionSlugAttrs gives it at export. */
@@ -117,6 +128,7 @@ const TRADE_PAGE_HEADERS: Record<string, (p: { data: PageHeaderContent; editPref
   PlumbingPageHeader,
   DetailPageHeader,
   WashPageHeader,
+  HvacFramePageHeader,
 };
 
 /** A neutral header used when a subpage has no generated header copy yet. */

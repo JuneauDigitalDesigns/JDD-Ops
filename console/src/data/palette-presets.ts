@@ -79,8 +79,29 @@ export const COLOR_PRESETS: Partial<Record<VerticalId, ColorPreset[]>> = {
 };
 
 /** The presets for one trade template, or [] when it has none (health, a custom vertical). */
+/**
+ * Palettes that belong to a second template of an industry, keyed by the template's id (the
+ * Studio's Colors drawer reads them for that template). Kept apart from COLOR_PRESETS on purpose:
+ * those are also what a lead picks in the sales preview, per industry, and a template's own
+ * palettes are not offered there (colorPresetById does not find them).
+ *
+ * HVAC Full frame (Xander approved the mockup's four on 2026-11-28; Copper Coil is its default).
+ * `ink` is the solid block every headline sits on (--ink-panel) and the body text; `accent2` is
+ * the emphasis on those blocks, so it is light; `accent` is the buttons.
+ */
+export const TEMPLATE_COLOR_PRESETS: Record<string, ColorPreset[]> = {
+  'hvac-frame': [
+    { id: 'copper-coil', name: 'Copper Coil', palette: { accent: '#B44A26', accentFg: '#FFFFFF', accent2: '#F0A27F', bg: '#F7F5F2', bgSoft: '#ECE8E2', ink: '#1E2B2F', inkSoft: '#535A5F', rule: '#D9D3CA' } },
+    { id: 'glacier-blue', name: 'Glacier Blue', palette: { accent: '#1C6FD1', accentFg: '#FFFFFF', accent2: '#8DBDF5', bg: '#F5F8FB', bgSoft: '#E6EDF3', ink: '#0F2A45', inkSoft: '#4A5866', rule: '#D2DCE5' } },
+    { id: 'frame-evergreen', name: 'Evergreen', palette: { accent: '#2E7A4D', accentFg: '#FFFFFF', accent2: '#9ED6B0', bg: '#F6F7F3', bgSoft: '#E8ECE3', ink: '#17332B', inkSoft: '#4F5953', rule: '#D5DBD0' } },
+    { id: 'signal-yellow', name: 'Signal Yellow', palette: { accent: '#F0BE2C', accentFg: '#1C1C1C', accent2: '#F5CF5E', bg: '#FAFAF7', bgSoft: '#EEEEE8', ink: '#1C1C1C', inkSoft: '#565656', rule: '#DDDDD6' } },
+  ],
+};
+
+/** A template's colour presets: its own, else its industry's (a Standard's id is its industry's). */
 export function presetsForTemplate(vertical: VerticalId | string | null | undefined): ColorPreset[] {
-  return (vertical && COLOR_PRESETS[vertical as VerticalId]) || [];
+  if (!vertical) return [];
+  return TEMPLATE_COLOR_PRESETS[vertical] ?? COLOR_PRESETS[vertical as VerticalId] ?? [];
 }
 
 /** The template default (the approved template palette), or null when the trade has no presets. */

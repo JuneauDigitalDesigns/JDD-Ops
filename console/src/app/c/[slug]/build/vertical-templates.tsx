@@ -18,7 +18,9 @@
  * defaultCompositionFor() and are offered no template card yet.
  */
 import { newSectionId, type PageInstance, type PageTypeId, type SectionRef, type SiteComposition } from '@/lib/pages';
-import type { VerticalId } from '@/lib/verticals';
+import { presetFor, type VerticalId } from '@/lib/verticals';
+import { presetsForTemplate } from '@/data/palette-presets';
+import { typographyFor } from '@/lib/fonts';
 
 /** A section ref with a freshly minted stable id and no rhythm (see file header). */
 const S = (categoryId: string, name: string): SectionRef => ({ id: newSectionId(), categoryId, name });
@@ -292,6 +294,58 @@ function detailTemplate(): SiteComposition {
  * proof strip, the services, about, the numbers, real job photos, real reviews, the FAQ, the areas
  * served and the closing quote form. Every section that shows client facts hides until there are some.
  */
+/**
+ * HVAC, Full frame (Xander approved the canvas "HVAC Full frame template mockup" on 2026-11-28): the
+ * second HVAC template. Photo first: every headline sits on a solid block anchored to a photo's
+ * corner, and on desktop the form rides a rail down the right side of the page (lib/FrameRail.tsx,
+ * mounted by the hero and the page, service and town headers). Its own nav, footer, palettes
+ * (palette-presets.ts TEMPLATE_COLOR_PRESETS) and font (Outfit).
+ *
+ * The contact page has no closing section: its own form is the page's form, and the rail stays off
+ * there (HvacFrameContact marks the page so).
+ */
+function hvacFrameTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'HvacFrameNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'HvacFrameFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'hvac-frame:home', [
+        S('hero', 'HvacFrameHero'),
+        S('stats', 'HvacFrameStats'),
+        S('services', 'HvacFrameServices'),
+        S('about', 'HvacFrameAbout'),
+        S('testimonials', 'HvacFrameReviews'),
+        S('work', 'HvacFrameWork'),
+        S('trust', 'HvacFrameServiceArea'),
+        S('faq', 'HvacFrameFaq'),
+        S('finalCta', 'HvacFrameFinalCta'),
+      ]),
+      page('services', 'hvac-frame:services', [
+        S('pageHeader', 'HvacFramePageHeader'),
+        S('services', 'HvacFrameServices'),
+        S('faq', 'HvacFrameFaq'),
+        S('finalCta', 'HvacFrameFinalCta'),
+      ]),
+      page('about', 'hvac-frame:about', [
+        S('pageHeader', 'HvacFramePageHeader'),
+        S('about', 'HvacFrameAbout'),
+        S('stats', 'HvacFrameStats'),
+        S('trust', 'HvacFrameServiceArea'),
+        S('testimonials', 'HvacFrameReviews'),
+        S('finalCta', 'HvacFrameFinalCta'),
+      ]),
+      page('contact', 'hvac-frame:contact', [
+        S('pageHeader', 'HvacFramePageHeader'),
+        S('contact', 'HvacFrameContact'),
+        S('faq', 'HvacFrameFaq'),
+      ]),
+    ],
+  };
+}
+
 function washTemplate(): SiteComposition {
   return {
     chrome: {
@@ -336,7 +390,7 @@ function washTemplate(): SiteComposition {
 }
 
 export type VerticalTemplate = {
-  /** Operator-facing name shown on the Studio's single template card. */
+  /** Operator-facing name, industry included ("HVAC — Standard"). */
   label: string;
   /** Builds a fresh 4-page composition with minted section ids. */
   build: () => SiteComposition;
@@ -358,10 +412,10 @@ export type VerticalTemplate = {
 /** One per-service page for a vertical: route `services/<slug>`, nav-hidden (linked from the
  *  Services menu, the cards and the footer instead), labelled with the service's own name. Null
  *  when the vertical has no service page yet. */
-export function verticalServicePage(vertical: VerticalId, slug: string, label: string): PageInstance | null {
-  const sections = verticalTemplateFor(vertical)?.serviceSections?.();
+export function verticalServicePage(template: TemplateId, slug: string, label: string): PageInstance | null {
+  const sections = verticalTemplateFor(template)?.serviceSections?.();
   if (!sections) return null;
-  return { route: `services/${slug}`, pageType: 'service', label, templateId: `${vertical}:service`, navVisible: false, sections };
+  return { route: `services/${slug}`, pageType: 'service', label, templateId: `${template}:service`, navVisible: false, sections };
 }
 
 /**
@@ -452,7 +506,28 @@ export function servicePageSlugs(comp: SiteComposition): string[] {
 const townSections = (P: string) => () => [S('pageHeader', `${P}TownHeader`), S('trust', `${P}TownBody`), S('finalCta', `${P}FinalCta`)];
 const townPages = (P: string) => ({ areaSections: townSections(P), spokeSections: townSections(P), areasIndexSections: townSections(P) });
 
-export const VERTICAL_TEMPLATES: Partial<Record<VerticalId, VerticalTemplate>> = {
+/**
+ * Several templates per industry (Xander, 2026-11-28: one menu of the industries, two templates in
+ * each, one of them the Standard already built). A template's id is what a composition's page ids
+ * start with ('hvac:area') and what its colour presets are found by, so each Standard keeps its
+ * industry's id and nothing saved changes meaning. Another template has its own id.
+ */
+export type TemplateId = string;
+
+/** The name the Studio shows inside an industry. */
+export const STANDARD_NAME = 'Standard';
+
+export type SiteTemplate = VerticalTemplate & {
+  id: TemplateId;
+  vertical: VerticalId;
+  /** The name inside its industry: "Standard", "Full frame". */
+  name: string;
+  /** Set when the template has its own font; the Standard ones use their industry's. */
+  pairingId?: string;
+};
+
+/** Each industry's Standard template, keyed by the industry. */
+const STANDARDS: Partial<Record<VerticalId, VerticalTemplate>> = {
   hvac: {
     label: 'HVAC — Standard',
     build: hvacTemplate,
@@ -491,9 +566,69 @@ export const VERTICAL_TEMPLATES: Partial<Record<VerticalId, VerticalTemplate>> =
   },
 };
 
-/** The template for a vertical, or null when none is built yet. */
-export function verticalTemplateFor(vertical: VerticalId): VerticalTemplate | null {
-  return VERTICAL_TEMPLATES[vertical] ?? null;
+/** Every template, in menu order: each industry's Standard first, then its others. */
+export const TEMPLATES: SiteTemplate[] = [
+  ...(Object.entries(STANDARDS) as [VerticalId, VerticalTemplate][]).flatMap(([vertical, t]) => [
+    { ...t, id: vertical, vertical, name: STANDARD_NAME },
+    ...(vertical === 'hvac'
+      ? [{
+          id: 'hvac-frame',
+          vertical: 'hvac' as VerticalId,
+          name: 'Full frame',
+          label: 'HVAC — Full frame',
+          pairingId: 'outfit',
+          build: hvacFrameTemplate,
+          serviceSections: () => [S('pageHeader', 'HvacFrameServiceHeader'), S('services', 'HvacFrameServiceDetail'), S('finalCta', 'HvacFrameFinalCta')],
+          ...townPages('HvacFrame'),
+        }]
+      : []),
+  ]),
+];
+
+/** Each industry's Standard template, keyed by the industry: the default for a new site. */
+export const VERTICAL_TEMPLATES: Partial<Record<VerticalId, SiteTemplate>> = Object.fromEntries(
+  TEMPLATES.filter((t) => t.id === t.vertical).map((t) => [t.vertical, t]),
+);
+
+/** A template by its id, or null. */
+export function templateById(id: TemplateId | null | undefined): SiteTemplate | null {
+  return TEMPLATES.find((t) => t.id === id) ?? null;
+}
+
+/** An industry's templates, Standard first. */
+export function templatesFor(vertical: VerticalId): SiteTemplate[] {
+  return TEMPLATES.filter((t) => t.vertical === vertical);
+}
+
+/** The industry a template belongs to, or null for an unknown id. */
+export function verticalOfTemplate(id: TemplateId | null | undefined): VerticalId | null {
+  return templateById(id)?.vertical ?? null;
+}
+
+/**
+ * A template by id, or null when none is built yet. A Standard's id is its industry's, so an
+ * industry id finds its Standard, as it always did.
+ */
+export function verticalTemplateFor(id: TemplateId): SiteTemplate | null {
+  return templateById(id);
+}
+
+/**
+ * The palette and type a template brings with it. A Standard brings its industry preset's (as
+ * applying a template always did); another template its own first palette and its own font.
+ */
+type Look = { palette: ReturnType<typeof presetFor>['brand']['palette']; typography: ReturnType<typeof presetFor>['brand']['typography'] };
+
+export function templateLook(id: TemplateId): Look {
+  const t = templateById(id);
+  const vertical = t?.vertical ?? (id as VerticalId);
+  const preset = presetFor(vertical);
+  if (!t || t.id === t.vertical) return { palette: preset.brand.palette, typography: preset.brand.typography };
+  const own = presetsForTemplate(t.id)[0]?.palette;
+  return {
+    palette: own ? { ...preset.brand.palette, ...own } : preset.brand.palette,
+    typography: t.pairingId ? typographyFor(t.pairingId) : preset.brand.typography,
+  };
 }
 
 /**
@@ -503,18 +638,22 @@ export function verticalTemplateFor(vertical: VerticalId): VerticalTemplate | nu
  * The Templates popover used to highlight the INTAKE vertical instead, so after applying another
  * vertical's template it still marked the intake one as chosen.
  */
-export function templateIdFor(composition: SiteComposition): VerticalId | null {
-  for (const [id, t] of Object.entries(VERTICAL_TEMPLATES)) {
-    if (!t) continue;
+export function templateIdFor(composition: SiteComposition): TemplateId | null {
+  for (const t of TEMPLATES) {
     const { chrome } = t.build();
     if (chrome.nav.name === composition.chrome.nav.name && chrome.footer.name === composition.chrome.footer.name) {
-      return id as VerticalId;
+      return t.id;
     }
   }
   return null;
 }
 
-/** Build the whole-site composition for a vertical, or null when it has no template. */
+/** Build the whole-site composition for a template, or null for an unknown id. */
+export function applyTemplate(id: TemplateId): SiteComposition | null {
+  return templateById(id)?.build() ?? null;
+}
+
+/** Build the whole-site composition for an industry's Standard, or null when it has none. */
 export function applyVerticalTemplate(vertical: VerticalId): SiteComposition | null {
-  return verticalTemplateFor(vertical)?.build() ?? null;
+  return VERTICAL_TEMPLATES[vertical]?.build() ?? null;
 }

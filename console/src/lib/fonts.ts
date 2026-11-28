@@ -112,6 +112,17 @@ export const FONT_PAIRINGS: FontPairing[] = [
     body: { weight: 500 },
     note: 'Tight and industrial. The closest to a trade condensed face without the 2016 register.',
   },
+  {
+    // The HVAC Full frame template (Xander, 2026-11-28): one geometric family for headings and
+    // body, which no other template uses.
+    id: 'outfit',
+    label: 'Outfit',
+    varName: '--font-outfit',
+    stack: 'var(--font-outfit), system-ui, sans-serif',
+    display: { weight: 700, tracking: '-0.025em', lineHeight: 1.0 },
+    body: { weight: 400 },
+    note: 'Geometric and plain. Made for photo-first pages, where the type sits on solid blocks.',
+  },
 ];
 
 export const DEFAULT_PAIRING_ID = 'oswald';

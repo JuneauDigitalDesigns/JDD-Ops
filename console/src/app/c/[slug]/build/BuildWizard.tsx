@@ -29,7 +29,7 @@ import { fillImagePlaceholders } from '@/data/image-placeholders';
 import { photoPlaces } from '@/lib/photo-places';
 import PageStudio from './PageStudio';
 import { defaultCompositionFor } from './page-templates';
-import { applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages } from './vertical-templates';
+import { applyTemplate, applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages, templateLook, type TemplateId } from './vertical-templates';
 import { chosenServicePages } from './service-page-sync';
 import { chosenAreaPages, chosenSpokePages, keptSpokes, type ApprovedSpoke } from './area-page-sync';
 import { studioPreviewContent } from './studio-preview';
@@ -788,20 +788,21 @@ export default function BuildWizard({
   // ── Page composition setters (multi-page studio) ─────────────────────────
   // Apply the whole-site vertical template. Defaults to the current intake vertical; pass an
   // explicit id to apply any vertical's template (used by the "show all" QA mode in PageStudio).
-  const applyVertical = useCallback((id?: VerticalId) => {
+  const applyVertical = useCallback((id?: TemplateId) => {
     const target = id ?? vertical;
-    const next = applyVerticalTemplate(target);
+    const next = applyTemplate(target);
     if (!next) return;
     studioCheckpoint();
     setSiteComposition(ensureSectionIds(next));
     // The template owns the palette + type across the whole site: apply the vertical preset's
     // brand.palette/typography and drop any per-section color overrides, so every token-driven
     // surface renders the template's colors (fixes off-template/"pink" section backgrounds).
-    const preset = presetFor(target);
+    // A Standard brings its industry preset's; another template its own palette and font.
+    const look = templateLook(target);
     setEdits((e) => ({
       ...Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith('sectionStyles.'))),
-      'brand.palette': preset.brand.palette,
-      'brand.typography': preset.brand.typography,
+      'brand.palette': look.palette,
+      'brand.typography': look.typography,
     }));
   }, [vertical, studioCheckpoint]);
   /**

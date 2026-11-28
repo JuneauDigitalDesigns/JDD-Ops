@@ -27,11 +27,12 @@ const archivo    = localFont({ src: [{ path: '../../../template/src/lib/fonts/ar
 // Two-family 'oswald' pairing: condensed DISPLAY (Oswald, ships 200–700) + humanist BODY (Inter).
 const oswald     = localFont({ src: [{ path: '../../../template/src/lib/fonts/oswald.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/oswald.woff2', weight: '700', style: 'normal' }], variable: '--font-oswald', display: 'swap' });
 const inter      = localFont({ src: [{ path: '../../../template/src/lib/fonts/inter.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/inter.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/inter.woff2', weight: '700', style: 'normal' }], variable: '--font-inter', display: 'swap' });
+const outfit     = localFont({ src: [{ path: '../../../template/src/lib/fonts/outfit.woff2', weight: '400', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '500', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '600', style: 'normal' }, { path: '../../../template/src/lib/fonts/outfit.woff2', weight: '700', style: 'normal' }], variable: '--font-outfit', display: 'swap' });
 
 // The CONSOLE loads all of them unconditionally and WITHOUT preload:false, unlike the template's
 // twin. It is the pairing picker and the preview surface, so every family has to be resolvable at
 // once and the bytes are an operator-machine cost, not a client-site cost. Do not sync the two.
 export const industryFontVars = [
   instrument.variable, schibsted.variable, bricolage.variable, figtree.variable, archivo.variable,
-  oswald.variable, inter.variable,
+  oswald.variable, inter.variable, outfit.variable,
 ].join(' ');

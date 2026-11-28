@@ -104,11 +104,11 @@ test('a mark is drawn as published: square, unstretched, one colour, decorative'
 });
 
 const FOOTERS = readdirSync(at('../src/components/catalog/footer')).filter((f) => f.endsWith('.tsx')).map((f) => f.replace(/\.tsx$/, ''));
-const VERTICAL_FOOTERS = ['HvacFooter', 'RoofingFooter', 'PlumbingFooter', 'LawnFooter', 'DetailFooter', 'WashFooter'];
+const VERTICAL_FOOTERS = ['HvacFooter', 'RoofingFooter', 'PlumbingFooter', 'LawnFooter', 'DetailFooter', 'WashFooter', 'HvacFrameFooter'];
 const BRAND_ICON_NAMES = /\b(FacebookLogo|InstagramLogo|GoogleLogo|LinkedinLogo|YoutubeLogo|TiktokLogo|XLogo|TwitterLogo|Star|Storefront)\b/;
 
-test('all 8 footers draw the marks from lib/brandMarks, never an icon set\'s look-alike, never re-tinted', () => {
-  assert.equal(FOOTERS.length, 8, FOOTERS.join(', '));
+test('all 9 footers draw the marks from lib/brandMarks, never an icon set\'s look-alike, never re-tinted', () => {
+  assert.equal(FOOTERS.length, 9, FOOTERS.join(', '));
   for (const f of FOOTERS) {
     const src = read(`../src/components/catalog/footer/${f}.tsx`);
     assert.ok(src.includes("import { BrandMark, brandMarkFor } from '@/lib/brandMarks';"), f);
