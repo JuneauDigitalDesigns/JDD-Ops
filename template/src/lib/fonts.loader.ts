@@ -65,6 +65,8 @@ const archivo    = localFont({ src: [{ path: './fonts/archivo.woff2', weight: '5
 // Two-family 'oswald' pairing: condensed DISPLAY (Oswald, ships 200–700) + humanist BODY (Inter).
 const oswald     = localFont({ src: [{ path: './fonts/oswald.woff2', weight: '600', style: 'normal' }, { path: './fonts/oswald.woff2', weight: '700', style: 'normal' }], variable: '--font-oswald', display: 'swap', preload: false });
 const inter      = localFont({ src: [{ path: './fonts/inter.woff2', weight: '400', style: 'normal' }, { path: './fonts/inter.woff2', weight: '600', style: 'normal' }, { path: './fonts/inter.woff2', weight: '700', style: 'normal' }], variable: '--font-inter', display: 'swap', preload: false });
+// The HVAC Full frame template's one family (headings 700, body 400, the rail and labels 500/600).
+const outfit     = localFont({ src: [{ path: './fonts/outfit.woff2', weight: '400', style: 'normal' }, { path: './fonts/outfit.woff2', weight: '500', style: 'normal' }, { path: './fonts/outfit.woff2', weight: '600', style: 'normal' }, { path: './fonts/outfit.woff2', weight: '700', style: 'normal' }], variable: '--font-outfit', display: 'swap', preload: false });
 
 /**
  * CSS variable name -> the next/font class that defines it.
@@ -82,6 +84,7 @@ const VAR_TO_CLASS: Record<string, string> = {
   '--font-archivo': archivo.variable,
   '--font-oswald': oswald.variable,
   '--font-inter': inter.variable,
+  '--font-outfit': outfit.variable,
 };
 
 /**
