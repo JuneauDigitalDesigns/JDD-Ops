@@ -96,6 +96,26 @@ export const TEMPLATE_COLOR_PRESETS: Record<string, ColorPreset[]> = {
     { id: 'frame-evergreen', name: 'Evergreen', palette: { accent: '#2E7A4D', accentFg: '#FFFFFF', accent2: '#9ED6B0', bg: '#F6F7F3', bgSoft: '#E8ECE3', ink: '#17332B', inkSoft: '#4F5953', rule: '#D5DBD0' } },
     { id: 'signal-yellow', name: 'Signal Yellow', palette: { accent: '#F0BE2C', accentFg: '#1C1C1C', accent2: '#F5CF5E', bg: '#FAFAF7', bgSoft: '#EEEEE8', ink: '#1C1C1C', inkSoft: '#565656', rule: '#DDDDD6' } },
   ],
+  // Roofing Horizon (Xander approved the mockup's four on 2026-11-28; Brick is its default). A white
+  // ground with wide photos: `accent` is the buttons, the eyebrow bars and (as --accent-text) the
+  // emphasis words and links; `ink` is the text and the source of the footer's panel; `accent2` is the
+  // phone and column heads on that panel, so it is light.
+  'roofing-horizon': [
+    { id: 'horizon-brick', name: 'Brick', palette: { accent: '#A63A24', accentFg: '#FFFFFF', accent2: '#F2B66D', bg: '#FFFFFF', bgSoft: '#F4F1EE', ink: '#1F1B19', inkSoft: '#5A514C', rule: '#E3DCD6' } },
+    { id: 'horizon-storm-blue', name: 'Storm Blue', palette: { accent: '#245A92', accentFg: '#FFFFFF', accent2: '#9CC7F2', bg: '#FFFFFF', bgSoft: '#EEF3F8', ink: '#13202D', inkSoft: '#4B5A69', rule: '#D7E0E9' } },
+    { id: 'horizon-slate-copper', name: 'Slate & Copper', palette: { accent: '#9B4E1C', accentFg: '#FFFFFF', accent2: '#E9B57A', bg: '#FFFDFA', bgSoft: '#F4EEE7', ink: '#24211E', inkSoft: '#5C544C', rule: '#E4DCD2' } },
+    { id: 'horizon-pine', name: 'Pine', palette: { accent: '#2B6B49', accentFg: '#FFFFFF', accent2: '#E7BE62', bg: '#FFFFFF', bgSoft: '#EEF3EF', ink: '#17211B', inkSoft: '#4B5A51', rule: '#D6E0D9' } },
+  ],
+  // Car detailing Lanes (Xander approved the mockup's four on 2026-11-28; Champagne is its default).
+  // Light versions of Detail's own four, named after them: a white ground, `accent` the buttons and
+  // the closing band (accentFg its text), `--accent-text` the emphasis, prices and links; accent2 is
+  // the Standard template's own accent, kept for the palette's name.
+  'car-detailing-lanes': [
+    { id: 'lanes-champagne', name: 'Champagne', palette: { accent: '#86652A', accentFg: '#FFFFFF', accent2: '#C9A14B', bg: '#FFFFFF', bgSoft: '#F5F2EB', ink: '#16171B', inkSoft: '#55575E', rule: '#E2DDD2' } },
+    { id: 'lanes-ice', name: 'Ice', palette: { accent: '#2B5F8A', accentFg: '#FFFFFF', accent2: '#6CA3D0', bg: '#FFFFFF', bgSoft: '#EEF3F7', ink: '#131A22', inkSoft: '#4F5A66', rule: '#D8E1E9' } },
+    { id: 'lanes-bronze', name: 'Bronze', palette: { accent: '#9E4E1E', accentFg: '#FFFFFF', accent2: '#D9844A', bg: '#FFFFFF', bgSoft: '#F6F0EB', ink: '#1D1815', inkSoft: '#5C524B', rule: '#E6DCD3' } },
+    { id: 'lanes-rosso', name: 'Rosso', palette: { accent: '#B02A30', accentFg: '#FFFFFF', accent2: '#F0646A', bg: '#FFFFFF', bgSoft: '#F4F2F2', ink: '#17181B', inkSoft: '#56585E', rule: '#E1DDDD' } },
+  ],
 };
 
 /** A template's colour presets: its own, else its industry's (a Standard's id is its industry's). */

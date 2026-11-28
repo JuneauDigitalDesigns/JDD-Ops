@@ -28,9 +28,11 @@ import {
 } from '@/lib/export';
 import {
   checkRepoFormRoutePairing,
+  decideOverwrite,
   decideUpgrade,
   describeUpgrade,
   planSharedLibUpgrade,
+  templateOwnedChanges,
   type SharedLibUpgrade,
 } from '@/lib/sharedLibs';
 import { loadUiPinRules } from '@/lib/uiPinRules';
@@ -512,9 +514,22 @@ export async function POST(req: Request) {
 
         // 1. Copy (or reuse) the template repo. A confirmed update refreshes the template-owned
         //    files too: the new @jdd/ui is only half an update while src/lib is the old shims.
+        //    An existing repo whose template-owned files are older than template/ gets them
+        //    refreshed too, ticked or not (decideOverwrite says why).
         const existed = staging.existed;
-        const overwrite = overwriteRequested || upgrade !== null;
-        if (existed && !overwrite) {
+        const { overwrite, autoRefresh } = decideOverwrite({
+          existed,
+          requested: overwriteRequested,
+          upgrading: upgrade !== null,
+          staleTemplateFiles: existed
+            ? templateOwnedChanges(resolve(repoRoot, 'template'), repoDirFor(repoRoot, slug))
+            : [],
+        });
+        if (existed && autoRefresh.length > 0) {
+          step(
+            `This repo’s shared libraries are older than the template’s, so ${autoRefresh.length} template file(s) are being refreshed (including ${autoRefresh.slice(0, 3).map((f) => f.path).join(', ')}). The client’s own files are kept.`,
+          );
+        } else if (existed && !overwrite) {
           step(`Found an existing repo at clients/${slug}/repo — reusing it and refreshing components…`);
         } else if (existed && overwrite) {
           step(`Overwriting the existing repo at clients/${slug}/repo with a fresh copy of the template…`);
@@ -717,7 +732,8 @@ export async function POST(req: Request) {
         if (libProblems.length > 0) {
           // Two different faults wear the same symptom, and they have different fixes:
           // either the template genuinely lacks the symbol, or this repo is just carrying an
-          // older copy of the shared libs (which is what `overwrite: false` preserves).
+          // older copy of the shared libs (now refreshed automatically, so only a pin the operator
+          // has not moved yet leaves it stale; see decideOverwrite).
           const stale = libProblems.every((p) => p.staleRepo);
           send({
             type: 'error',

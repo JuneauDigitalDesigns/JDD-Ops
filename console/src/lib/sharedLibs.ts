@@ -208,6 +208,31 @@ export function decideUpgrade(
   return confirmsUpgrade(due, confirmed) ? { kind: 'apply', plan: due } : { kind: 'refuse', plan: due };
 }
 
+/**
+ * Whether an export refreshes the template-owned files (`copyTemplate`'s `overwrite`).
+ *
+ * Always for a confirmed shared-library update, and whenever the operator ticks Overwrite. And,
+ * since 2026-11-28, whenever any template-owned file in an existing repo differs from template/:
+ * a template that adds a shared file (HVAC Full frame's `src/lib/FrameRail.tsx`) otherwise stops
+ * every Re-export of an existing client with "running older shared libraries" until the operator
+ * finds the checkbox, though nothing in those files is the client's. The pin itself never moves
+ * here; that still takes the confirmed update `decideUpgrade` gates, and an unconfirmed one has
+ * already refused before this runs.
+ */
+export function decideOverwrite(opts: {
+  existed: boolean;
+  requested: boolean;
+  upgrading: boolean;
+  staleTemplateFiles: readonly FileChange[];
+}): { overwrite: boolean; autoRefresh: FileChange[] } {
+  const { existed, requested, upgrading, staleTemplateFiles } = opts;
+  if (!existed) return { overwrite: requested || upgrading, autoRefresh: [] };
+  if (requested || upgrading) return { overwrite: true, autoRefresh: [] };
+  return staleTemplateFiles.length > 0
+    ? { overwrite: true, autoRefresh: [...staleTemplateFiles] }
+    : { overwrite: false, autoRefresh: [] };
+}
+
 /** The plan as lines for an error frame's detail, so a refusal says exactly what is pending. */
 export function describeUpgrade(plan: SharedLibUpgrade): string {
   const lines = [
