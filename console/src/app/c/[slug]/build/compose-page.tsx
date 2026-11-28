@@ -22,6 +22,7 @@ import DetailPageHeader from '@/components/catalog/pageHeader/DetailPageHeader';
 import WashPageHeader from '@/components/catalog/pageHeader/WashPageHeader';
 import HvacFramePageHeader from '@/components/catalog/pageHeader/HvacFramePageHeader';
 import RoofingHorizonPageHeader from '@/components/catalog/pageHeader/RoofingHorizonPageHeader';
+import PlumbingDeskPageHeader from '@/components/catalog/pageHeader/PlumbingDeskPageHeader';
 import HvacNav from '@/components/catalog/nav/HvacNav';
 import HvacServiceHeader from '@/components/catalog/pageHeader/HvacServiceHeader';
 import HvacServiceDetail from '@/components/catalog/services/HvacServiceDetail';
@@ -37,10 +38,13 @@ import PlumbingServiceDetail from '@/components/catalog/services/PlumbingService
 import PlumbingFinalCta from '@/components/catalog/finalCta/PlumbingFinalCta';
 import RoofingServiceHeader from '@/components/catalog/pageHeader/RoofingServiceHeader';
 import RoofingHorizonServiceHeader from '@/components/catalog/pageHeader/RoofingHorizonServiceHeader';
+import PlumbingDeskServiceHeader from '@/components/catalog/pageHeader/PlumbingDeskServiceHeader';
 import RoofingServiceDetail from '@/components/catalog/services/RoofingServiceDetail';
 import RoofingHorizonServiceDetail from '@/components/catalog/services/RoofingHorizonServiceDetail';
+import PlumbingDeskServiceDetail from '@/components/catalog/services/PlumbingDeskServiceDetail';
 import RoofingFinalCta from '@/components/catalog/finalCta/RoofingFinalCta';
 import RoofingHorizonFinalCta from '@/components/catalog/finalCta/RoofingHorizonFinalCta';
+import PlumbingDeskFinalCta from '@/components/catalog/finalCta/PlumbingDeskFinalCta';
 import HvacTownHeader from '@/components/catalog/pageHeader/HvacTownHeader';
 import HvacTownBody from '@/components/catalog/trust/HvacTownBody';
 import DetailTownHeader from '@/components/catalog/pageHeader/DetailTownHeader';
@@ -61,8 +65,10 @@ import PlumbingTownHeader from '@/components/catalog/pageHeader/PlumbingTownHead
 import PlumbingTownBody from '@/components/catalog/trust/PlumbingTownBody';
 import RoofingTownHeader from '@/components/catalog/pageHeader/RoofingTownHeader';
 import RoofingHorizonTownHeader from '@/components/catalog/pageHeader/RoofingHorizonTownHeader';
+import PlumbingDeskTownHeader from '@/components/catalog/pageHeader/PlumbingDeskTownHeader';
 import RoofingTownBody from '@/components/catalog/trust/RoofingTownBody';
 import RoofingHorizonTownBody from '@/components/catalog/trust/RoofingHorizonTownBody';
+import PlumbingDeskTownBody from '@/components/catalog/trust/PlumbingDeskTownBody';
 import { SERVICE_PAGE_SECTIONS } from '@/lib/servicePageSections';
 import { AREA_PAGE_SECTIONS } from '@/lib/areaPageSections';
 import type { CategoryEntry } from './categories';
@@ -87,10 +93,13 @@ const SERVICE_RENDER: Record<string, (p: { content: SiteContent; serviceSlug: st
   PlumbingFinalCta: (p) => <PlumbingFinalCta {...p} />,
   RoofingServiceHeader: (p) => <RoofingServiceHeader {...p} />,
   RoofingHorizonServiceHeader: (p) => <RoofingHorizonServiceHeader {...p} />,
+  PlumbingDeskServiceHeader: (p) => <PlumbingDeskServiceHeader {...p} />,
   RoofingServiceDetail: (p) => <RoofingServiceDetail {...p} />,
   RoofingHorizonServiceDetail: (p) => <RoofingHorizonServiceDetail {...p} />,
+  PlumbingDeskServiceDetail: (p) => <PlumbingDeskServiceDetail {...p} />,
   RoofingFinalCta: (p) => <RoofingFinalCta {...p} />,
   RoofingHorizonFinalCta: (p) => <RoofingHorizonFinalCta {...p} />,
+  PlumbingDeskFinalCta: (p) => <PlumbingDeskFinalCta {...p} />,
   WashServiceHeader: (p) => <WashServiceHeader {...p} />,
   HvacFrameServiceHeader: (p) => <HvacFrameServiceHeader {...p} />,
   WashServiceDetail: (p) => <WashServiceDetail {...p} />,
@@ -113,8 +122,10 @@ const AREA_RENDER: Record<string, (p: AreaProps) => ReactNode> = {
   PlumbingTownBody: (p) => <PlumbingTownBody {...p} />,
   RoofingTownHeader: (p) => <RoofingTownHeader {...p} />,
   RoofingHorizonTownHeader: (p) => <RoofingHorizonTownHeader {...p} />,
+  PlumbingDeskTownHeader: (p) => <PlumbingDeskTownHeader {...p} />,
   RoofingTownBody: (p) => <RoofingTownBody {...p} />,
   RoofingHorizonTownBody: (p) => <RoofingHorizonTownBody {...p} />,
+  PlumbingDeskTownBody: (p) => <PlumbingDeskTownBody {...p} />,
   WashTownHeader: (p) => <WashTownHeader {...p} />,
   HvacFrameTownHeader: (p) => <HvacFrameTownHeader {...p} />,
   WashTownBody: (p) => <WashTownBody {...p} />,
@@ -141,6 +152,7 @@ const TRADE_PAGE_HEADERS: Record<string, (p: { data: PageHeaderContent; editPref
   WashPageHeader,
   HvacFramePageHeader,
   RoofingHorizonPageHeader,
+  PlumbingDeskPageHeader,
 };
 
 /** A neutral header used when a subpage has no generated header copy yet. */

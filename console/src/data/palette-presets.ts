@@ -106,6 +106,16 @@ export const TEMPLATE_COLOR_PRESETS: Record<string, ColorPreset[]> = {
     { id: 'horizon-slate-copper', name: 'Slate & Copper', palette: { accent: '#9B4E1C', accentFg: '#FFFFFF', accent2: '#E9B57A', bg: '#FFFDFA', bgSoft: '#F4EEE7', ink: '#24211E', inkSoft: '#5C544C', rule: '#E4DCD2' } },
     { id: 'horizon-pine', name: 'Pine', palette: { accent: '#2B6B49', accentFg: '#FFFFFF', accent2: '#E7BE62', bg: '#FFFFFF', bgSoft: '#EEF3EF', ink: '#17211B', inkSoft: '#4B5A51', rule: '#D6E0D9' } },
   ],
+  // Plumbing Front desk (the mockup Xander approved on 2026-11-28 shows Plumbing's own four; Harbor
+  // is its default). White ground: `accent` is the buttons, the short rules and (as --accent-text)
+  // the emphasis words, eyebrows and links; `bgSoft` is the form's surface and the closing band.
+  // Front desk draws no dark panel, so `accent2` is unused here and kept as Plumbing's.
+  'plumbing-desk': [
+    { id: 'desk-harbor', name: 'Harbor', palette: { accent: '#1E6FA8', accentFg: '#FFFFFF', accent2: '#6FC4F5', bg: '#FFFFFF', bgSoft: '#EEF4F8', ink: '#10212E', inkSoft: '#4C6274', rule: '#D7E3EC' } },
+    { id: 'desk-navy-gold', name: 'Navy & Gold', palette: { accent: '#1E3A8A', accentFg: '#FFFFFF', accent2: '#FBBF24', bg: '#FFFFFF', bgSoft: '#F1F4FA', ink: '#0F172A', inkSoft: '#4B5568', rule: '#DCE3EE' } },
+    { id: 'desk-aqua', name: 'Aqua', palette: { accent: '#0F766E', accentFg: '#FFFFFF', accent2: '#5EEAD4', bg: '#FFFFFF', bgSoft: '#ECF6F4', ink: '#0B2422', inkSoft: '#47605C', rule: '#D3E6E2' } },
+    { id: 'desk-copper-pipe', name: 'Copper Pipe', palette: { accent: '#A8481F', accentFg: '#FFFFFF', accent2: '#F4B183', bg: '#FFFFFF', bgSoft: '#F7F2ED', ink: '#14202B', inkSoft: '#52606B', rule: '#E6DDD4' } },
+  ],
 };
 
 /** A template's colour presets: its own, else its industry's (a Standard's id is its industry's). */

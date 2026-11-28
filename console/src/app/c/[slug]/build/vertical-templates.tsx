@@ -240,6 +240,58 @@ function plumbingTemplate(): SiteComposition {
 }
 
 /**
+ * Plumbing, Front desk (Xander approved the canvas "Plumbing Front desk template mockup" on
+ * 2026-11-28): the second Plumbing template. The form is the front desk: on home and Contact the
+ * client's photo on the left with nothing printed on it and one solid white panel on the right
+ * holding every word, the form and "Or call"; service and town headers turn it round (panel left,
+ * photo right); the About page opens on its words with the About photo as a band under them. Below,
+ * one centred column; the closing is the one soft band. Its own nav, footer, palettes
+ * (palette-presets.ts TEMPLATE_COLOR_PRESETS) and font (Public Sans).
+ *
+ * A service page keeps the lead form at the bottom only (Xander, 2026-11-10). The contact page has
+ * no closing section: its own form is the page's form, and its panel stands in for the page header
+ * (PlumbingDeskContact marks the page so).
+ */
+function plumbingDeskTemplate(): SiteComposition {
+  return {
+    chrome: {
+      nav:    { id: newSectionId(), categoryId: 'nav', name: 'PlumbingDeskNav' },
+      footer: { id: newSectionId(), categoryId: 'footer', name: 'PlumbingDeskFooter' },
+      seo:    { id: newSectionId(), categoryId: 'seo', name: 'SeoLocalBusiness' },
+    },
+    pages: [
+      page('home', 'plumbing-desk:home', [
+        S('hero', 'PlumbingDeskHero'),
+        S('stats', 'PlumbingDeskStats'),
+        S('services', 'PlumbingDeskServices'),
+        S('trust', 'PlumbingDeskCoverage'),
+        S('testimonials', 'PlumbingDeskReviews'),
+        S('faq', 'PlumbingDeskFaq'),
+        S('finalCta', 'PlumbingDeskFinalCta'),
+      ]),
+      page('services', 'plumbing-desk:services', [
+        S('pageHeader', 'PlumbingDeskPageHeader'),
+        S('services', 'PlumbingDeskServices'),
+        S('faq', 'PlumbingDeskFaq'),
+        S('finalCta', 'PlumbingDeskFinalCta'),
+      ]),
+      page('about', 'plumbing-desk:about', [
+        S('pageHeader', 'PlumbingDeskPageHeader'),
+        S('about', 'PlumbingDeskAbout'),
+        S('stats', 'PlumbingDeskStats'),
+        S('testimonials', 'PlumbingDeskReviews'),
+        S('finalCta', 'PlumbingDeskFinalCta'),
+      ]),
+      page('contact', 'plumbing-desk:contact', [
+        S('pageHeader', 'PlumbingDeskPageHeader'),
+        S('contact', 'PlumbingDeskContact'),
+        S('faq', 'PlumbingDeskFaq'),
+      ]),
+    ],
+  };
+}
+
+/**
  * Car Detailing — vertical-templates-v1 Phase 9 (design/EXEC-vertical-templates-v1.md), the last
  * vertical in this programme. The "finish only reads against black" thesis from design/vertical-
  * templates-v1/home-mockups.html's #detail pane: the one dark-first template, champagne accent on
@@ -639,6 +691,16 @@ const OTHER_TEMPLATES: Partial<Record<VerticalId, SiteTemplate[]>> = {
     build: roofingHorizonTemplate,
     serviceSections: () => [S('pageHeader', 'RoofingHorizonServiceHeader'), S('services', 'RoofingHorizonServiceDetail'), S('finalCta', 'RoofingHorizonFinalCta')],
     ...townPages('RoofingHorizon'),
+  }],
+  plumbing: [{
+    id: 'plumbing-desk',
+    vertical: 'plumbing',
+    name: 'Front desk',
+    label: 'Plumbing — Front desk',
+    pairingId: 'public-sans',
+    build: plumbingDeskTemplate,
+    serviceSections: () => [S('pageHeader', 'PlumbingDeskServiceHeader'), S('services', 'PlumbingDeskServiceDetail'), S('finalCta', 'PlumbingDeskFinalCta')],
+    ...townPages('PlumbingDesk'),
   }],
 };
 

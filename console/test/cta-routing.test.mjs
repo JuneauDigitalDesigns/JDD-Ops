@@ -54,17 +54,17 @@ const ALLOWED_LITERAL_NON_CONVERSION = new Set(['/']); // logo links, etc.
  *  navigation, not sales buttons: the breadcrumb's "Services" (it must match the BreadcrumbList
  *  structured data), the "Pricing"/"Questions" jump links, and "Ask for a quote", which jumps to
  *  the page's one form in its final CTA (#cta). Scoped to those files and those hrefs only. */
-const SERVICE_PAGE_FILE = /^(Roofing|RoofingHorizon|Plumbing|Detail|Wash)Service(Header|Detail)\.tsx$/;
+const SERVICE_PAGE_FILE = /^(Roofing|RoofingHorizon|Plumbing|PlumbingDesk|Detail|Wash)Service(Header|Detail)\.tsx$/;
 const SERVICE_PAGE_NAV = new Set(['/services', '#pricing', '#questions', '#cta']);
 const isServicePageNav = (base, href) => SERVICE_PAGE_FILE.test(base) && SERVICE_PAGE_NAV.has(href);
 
 /** Every site's footer links its privacy policy (Terms of Service 7.2, 2026-11-16): navigation to a
  *  legal page, not a sales button. Scoped to the footers and that one href. */
-const isFooterPrivacyLink = (base, href) => /^(Roofing|RoofingHorizon|Plumbing|Detail|Wash)Footer\.tsx$/.test(base) && href === '/privacy';
+const isFooterPrivacyLink = (base, href) => /^(Roofing|RoofingHorizon|Plumbing|PlumbingDesk|Detail|Wash)Footer\.tsx$/.test(base) && href === '/privacy';
 
 /** A town page's breadcrumb links to /areas as navigation, as lib/TownPage's shared header does.
- *  Horizon draws its own town header (white ground), so that link sits in the catalog file. */
-const isTownPageNav = (base, href) => base === 'RoofingHorizonTownHeader.tsx' && href === '/areas';
+ *  Horizon and Front desk draw their own town headers (white ground), so that link sits in the catalog file. */
+const isTownPageNav = (base, href) => (base === 'RoofingHorizonTownHeader.tsx' || base === 'PlumbingDeskTownHeader.tsx') && href === '/areas';
 
 test('every <a> in the Roofing*/Plumbing*/Detail* catalog has an href (no dead CTA links)', () => {
   const bad = [];
