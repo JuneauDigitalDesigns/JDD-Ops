@@ -94,6 +94,7 @@ export const WIRED_TO_FACT = new Map([
   // otherwise the line says "Licensed". insured-claim.test.mjs renders both sides of each.
   ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
     'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx',
+    'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
     'footer/RoofingHorizonFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 

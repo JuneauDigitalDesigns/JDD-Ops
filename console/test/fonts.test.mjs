@@ -115,6 +115,7 @@ test('every pairing requests only weights its family actually ships', () => {
     '--font-archivo': 'Archivo',
     '--font-oswald': 'Oswald',
     '--font-inter': 'Inter',
+    '--font-outfit': 'Outfit',
   };
   for (const p of FONT_PAIRINGS) {
     // The display weight is checked against the DISPLAY family (which differs from the body on a

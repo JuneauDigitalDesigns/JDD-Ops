@@ -38,7 +38,7 @@ export const SELF_ANIMATED: ReadonlySet<string> = new Set([
   'PlumbingServiceDetail',
   'RoofingServiceDetail',
   'RoofingHorizonServiceDetail',
-  'WashServiceDetail',
+  'WashServiceDetail', 'HvacFrameServiceDetail',
   // A town page's body, the same way: each of its blocks carries its own `rv` (lib/TownPage.tsx).
   'HvacTownBody',
   'DetailTownBody',
@@ -46,7 +46,7 @@ export const SELF_ANIMATED: ReadonlySet<string> = new Set([
   'PlumbingTownBody',
   'RoofingTownBody',
   'RoofingHorizonTownBody',
-  'WashTownBody',
+  'WashTownBody', 'HvacFrameTownBody',
   'NavMinimal',
   'RecentJobsGrid',
   'ServicesAccordion',
