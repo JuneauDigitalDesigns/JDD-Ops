@@ -16,7 +16,10 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { paletteVars, contrast } from '@jdd/ui/palette';
 import { presetFor } from '../src/lib/verticals.ts';
-import { ROOFING_HORIZON_PRESETS } from '../src/data/horizon-palettes.ts';
+import { TEMPLATE_COLOR_PRESETS } from '../src/data/palette-presets.ts';
+import { templatesFor, templateLook, applyTemplate, templateIdFor } from '../src/app/c/[slug]/build/vertical-templates.tsx';
+
+const ROOFING_HORIZON_PRESETS = TEMPLATE_COLOR_PRESETS['roofing-horizon'];
 
 globalThis.React = React;
 const CONSOLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -202,4 +205,22 @@ test('the contact form keeps its message box, and the footer keeps the privacy l
   const f = await render('footer/RoofingHorizonFooter', { content: site() });
   assert.match(f, /href="\/privacy"/);
   assert.match(text(f), /Juneau Digital Designs/);
+});
+
+// ── The registry ───────────────────────────────────────────────────────────────
+
+test('Roofing lists Standard then Horizon; Horizon brings its own palette and Barlow, and a saved site is recognised', () => {
+  assert.deepEqual(templatesFor('roofing').map((t) => [t.id, t.name, t.label]), [['roofing', 'Standard', 'Roofing — Standard'], ['roofing-horizon', 'Horizon', 'Roofing — Horizon']]);
+  const look = templateLook('roofing-horizon');
+  assert.deepEqual(look.palette, ROOFING_HORIZON_PRESETS[0].palette, 'Brick by default');
+  assert.match(look.typography.fontHeading, /--font-barlow/);
+  assert.match(look.typography.fontSans, /--font-barlow/);
+  const comp = applyTemplate('roofing-horizon');
+  assert.equal(templateIdFor(comp), 'roofing-horizon');
+  assert.deepEqual(comp.pages.map((p) => p.templateId), ['roofing-horizon:home', 'roofing-horizon:services', 'roofing-horizon:about', 'roofing-horizon:contact']);
+  assert.ok(comp.pages.every((p) => p.sections.every((s) => s.name.startsWith('RoofingHorizon'))), 'only Horizon parts');
+  assert.ok(!comp.pages.find((p) => p.route === 'contact').sections.some((s) => s.categoryId === 'finalCta'), 'Contact\'s form is the page\'s form');
+  const t = templatesFor('roofing')[1];
+  assert.deepEqual(t.serviceSections().map((s) => s.name), ['RoofingHorizonServiceHeader', 'RoofingHorizonServiceDetail', 'RoofingHorizonFinalCta']);
+  assert.deepEqual(t.areaSections().map((s) => s.name), ['RoofingHorizonTownHeader', 'RoofingHorizonTownBody', 'RoofingHorizonFinalCta']);
 });

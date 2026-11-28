@@ -21,6 +21,7 @@ import PlumbingPageHeader from '@/components/catalog/pageHeader/PlumbingPageHead
 import DetailPageHeader from '@/components/catalog/pageHeader/DetailPageHeader';
 import WashPageHeader from '@/components/catalog/pageHeader/WashPageHeader';
 import HvacFramePageHeader from '@/components/catalog/pageHeader/HvacFramePageHeader';
+import RoofingHorizonPageHeader from '@/components/catalog/pageHeader/RoofingHorizonPageHeader';
 import HvacNav from '@/components/catalog/nav/HvacNav';
 import HvacServiceHeader from '@/components/catalog/pageHeader/HvacServiceHeader';
 import HvacServiceDetail from '@/components/catalog/services/HvacServiceDetail';
@@ -139,6 +140,7 @@ const TRADE_PAGE_HEADERS: Record<string, (p: { data: PageHeaderContent; editPref
   DetailPageHeader,
   WashPageHeader,
   HvacFramePageHeader,
+  RoofingHorizonPageHeader,
 };
 
 /** A neutral header used when a subpage has no generated header copy yet. */
