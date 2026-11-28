@@ -2,59 +2,87 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowsClockwise, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { ArrowsClockwise, CalendarBlank, CaretLeft, CaretRight, Plus } from '@phosphor-icons/react';
 import type { Meeting, MeetingStatus } from '@/lib/meetingTypes';
+import { firstConflict, formatTime, monthLabel, todayDay } from '@/lib/meetingTime';
 import {
-  RANGE_END, RANGE_START, firstConflict, formatTime, monthLabel, monthsInRange, shiftMonth, todayDay,
-} from '@/lib/meetingTime';
+  addDays, addMonths, followUpsFrom, leadSummary, rangeLabel, readyToBook, shortDay, weekStartOf,
+  type CalendarLead, type FollowUp,
+} from '@/lib/calendarModel';
+import { CAL } from '@/lib/calendar-copy';
+import type { QueuedLead } from '@/lib/leadTypes';
 import RefreshButton from '@/components/shell/RefreshButton';
 import WarnBanner from '@/components/shell/WarnBanner';
+import WeekGrid from './WeekGrid';
 import MonthGrid from './MonthGrid';
+import AgendaList, { AGENDA_DAYS } from './AgendaList';
+import TodayRail, { ReadyList } from './TodayRail';
+import MeetingDetail, { type NextStep } from './MeetingDetail';
+import QuickCreate, { type QuickCreateInit, type QuickCreateValues } from './QuickCreate';
 import MeetingForm, { type MeetingFormValues } from './MeetingForm';
-import MeetingModal from './MeetingModal';
+import { nameOf } from './bits';
+import s from './calendar.module.css';
 
 /**
- * The calendar screen.
+ * The calendar screen (calendar upgrade, 2026-11-27; mockup approved by Xander, "Build it").
  *
- * Error discipline is copied deliberately from LeadsView, the console's house rule: a failed
- * refresh must NEVER replace the view. You keep the last-known meetings and get a dismissible
- * banner; a hard error only when there is genuinely nothing to show. Writes are optimistic — a bar
- * that snaps back for 200ms after every drop feels broken — and the next refresh reconciles.
+ * Week first, with month and agenda one key away; a rail that shows Today (Up next, Needs an
+ * outcome, Ready to book) or the open meeting with what its lead card knows. One read,
+ * /api/calendar, brings meetings and live lead summaries; writes go where they always did
+ * (/api/meetings, PATCH /api/leads).
+ *
+ * Error discipline is LeadsView's, as before: a failed refresh never replaces the view. You keep
+ * the last-known calendar and get a dismissible banner; a hard error only when there is nothing to
+ * show. Writes are optimistic and the next refresh reconciles.
  */
 
-/** Current month, clamped into the default range for the initial view (nav may still page beyond). */
-function defaultMonth(): string {
-  const ym = todayDay().slice(0, 7);
-  if (ym < RANGE_START) return RANGE_START;
-  if (ym > RANGE_END) return RANGE_END;
-  return ym;
-}
+type View = 'week' | 'month' | 'agenda';
+const VIEWS: View[] = ['week', 'month', 'agenda'];
+const VIEW_KEY = 'jdd:calendar:view';
 
-type FormState = { initial: MeetingFormValues } | null;
-
-/** The mutable subset a PATCH may carry — mirrors the server's MeetingPatch (which is
- *  server-only and can't be imported here). Optional text fields accept null to clear. */
-type MeetingWrite = {
-  day?: string;
-  startMinutes?: number;
-  durationMinutes?: number;
-  kind?: Meeting['kind'];
-  status?: MeetingStatus;
-  businessName?: string;
+/** The mutable subset a PATCH may carry, mirroring the server's MeetingPatch (server-only). */
+type MeetingWrite = Partial<Pick<Meeting, 'day' | 'startMinutes' | 'durationMinutes' | 'kind' | 'status' | 'businessName'>> & {
   contactName?: string | null;
   trade?: string | null;
   phone?: string | null;
   notes?: string | null;
+  joinUrl?: string | null;
+  leadId?: string | null;
 };
+
+function readView(): View {
+  try {
+    const v = window.localStorage.getItem(VIEW_KEY);
+    return VIEWS.includes(v as View) ? (v as View) : 'week';
+  } catch {
+    return 'week';
+  }
+}
+function storeView(v: View) {
+  try { window.localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked: the view just isn't remembered */ }
+}
+
+function nowMinutes(): number {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
 
 export default function CalendarView() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [meetings, setMeetings] = useState<Meeting[]>([]);
-  const [ym, setYm] = useState(defaultMonth);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [form, setForm] = useState<FormState>(null);
+  const [leadList, setLeadList] = useState<CalendarLead[]>([]);
+  const [view, setView] = useState<View>('week');
+  const [today, setToday] = useState(todayDay);
+  const [nowMin, setNowMin] = useState(nowMinutes);
+  const [anchor, setAnchor] = useState(todayDay);
+  const [selId, setSelId] = useState<string | null>(null);
+  const [nextFor, setNextFor] = useState<string | null>(null);
+  const [quick, setQuick] = useState<QuickCreateInit | null>(null);
+  const [form, setForm] = useState<MeetingFormValues | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; n: number } | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,61 +91,69 @@ export default function CalendarView() {
   const [busy, setBusy] = useState(false);
   const hasData = useRef(false);
   const prefillRead = useRef(false);
+  const railRef = useRef<HTMLElement | null>(null);
+
+  const leads = useMemo(() => new Map(leadList.map((l) => [l.id, l])), [leadList]);
+  const followUps = useMemo(() => followUpsFrom(leadList), [leadList]);
+  const ready = useMemo(() => readyToBook(leadList, meetings, today), [leadList, meetings, today]);
+
+  useEffect(() => { setView(readView()); }, []);
+  // The clock: the now line, Up next and Needs an outcome keep up while the page is open.
+  useEffect(() => {
+    const t = setInterval(() => { setNowMin(nowMinutes()); setToday(todayDay()); }, 30_000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const say = useCallback((msg: string) => setToast((p) => ({ msg, n: (p?.n ?? 0) + 1 })), []);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await fetch('/api/meetings', { cache: 'no-store' });
-      const data = (await res.json()) as { meetings?: Meeting[]; error?: string };
+      const res = await fetch('/api/calendar', { cache: 'no-store' });
+      const data = (await res.json()) as { meetings?: Meeting[]; leads?: CalendarLead[]; error?: string };
       const list = data.meetings ?? [];
       setMeetings(list);
+      setLeadList(data.leads ?? []);
       hasData.current = list.length > 0;
       if (data.error) {
-        if (list.length === 0) setError(data.error);
+        if (list.length === 0 && !(data.leads ?? []).length) setError(data.error);
         else setWarning(data.error);
       } else {
         setError(null);
         setWarning(null);
       }
     } catch {
-      const msg = "Couldn't reach the console dev server (is it still running?).";
-      if (hasData.current) setWarning(msg);
-      else setError(msg);
+      if (hasData.current) setWarning(CAL.unreachable);
+      else setError(CAL.unreachable);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
-  // Open the create form prefilled when we arrived from a lead's "Add to calendar". One-shot: the
-  // ref guard survives StrictMode's double-mount, and we strip the query so closing + refreshing
+  // "Add to calendar" on a lead card lands here with ?create=1&leadId=…: quick create opens with the
+  // lead picked, once the leads have loaded. One-shot, and the query is stripped so a refresh
   // doesn't reopen it.
   useEffect(() => {
-    if (prefillRead.current) return;
+    if (loading || prefillRead.current) return;
     if (searchParams.get('create') !== '1') return;
     prefillRead.current = true;
-    setForm({
-      initial: {
-        day: todayDay(),
-        startMinutes: 9 * 60,
-        durationMinutes: 30,
-        kind: 'call',
-        businessName: searchParams.get('business') ?? '',
-        contactName: searchParams.get('name') ?? '',
-        trade: searchParams.get('trade') ?? '',
-        phone: searchParams.get('phone') ?? '',
-        notes: '',
-        leadId: searchParams.get('leadId') ?? undefined,
-      },
-    });
+    const leadId = searchParams.get('leadId') ?? undefined;
+    setQuick({ day: todayDay(), startMinutes: 9 * 60, leadId });
     router.replace('/calendar');
-  }, [searchParams, router]);
+  }, [loading, searchParams, router]);
 
-  /** Optimistic field update for one meeting, mirroring LeadsView.patch. */
+  const chooseView = useCallback((v: View) => { setView(v); storeView(v); }, []);
+
+  /* ── Writes ── */
+
   const patch = useCallback(async (id: string, next: MeetingWrite) => {
     setMeetings((prev) => prev.map((m) => (m.id === id ? ({ ...m, ...next } as Meeting) : m)));
     try {
@@ -126,281 +162,406 @@ export default function CalendarView() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, ...next }),
       });
-      if (!res.ok) {
-        setWarning("That change didn't save.");
-        return;
-      }
+      if (!res.ok) { setWarning(CAL.didNotSave); return; }
       const data = (await res.json()) as { meeting?: Meeting };
       if (data.meeting) setMeetings((prev) => prev.map((m) => (m.id === id ? data.meeting! : m)));
     } catch {
-      setWarning("That change didn't save.");
+      setWarning(CAL.didNotSave);
     }
   }, []);
 
-  /** Create (not optimistic — the server owns id/createdAt, like LeadsView.createLead). */
-  const createMeeting = useCallback(
-    async (values: MeetingFormValues) => {
-      setBusy(true);
-      try {
-        const res = await fetch('/api/meetings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            day: values.day,
-            startMinutes: values.startMinutes,
-            durationMinutes: values.durationMinutes,
-            kind: values.kind,
-            businessName: values.businessName.trim(),
-            contactName: values.contactName.trim() || undefined,
-            trade: values.trade.trim() || undefined,
-            phone: values.phone.trim() || undefined,
-            notes: values.notes.trim() || undefined,
-            leadId: values.leadId,
-          }),
-        });
-        const data = (await res.json().catch(() => ({}))) as { meeting?: Meeting; error?: string };
-        if (!res.ok || !data.meeting) {
-          setWarning(data.error ?? "That meeting couldn't be created.");
-          return;
-        }
-        setMeetings((prev) => [...prev, data.meeting!]);
-        setYm(values.day.slice(0, 7)); // jump to the month it landed in
-        setForm(null);
-      } catch {
-        setWarning("That meeting couldn't be created.");
-      } finally {
-        setBusy(false);
+  /** A change to a lead through PATCH /api/leads; its summary is replaced from the answer. */
+  const patchLead = useCallback(async (id: string, body: Record<string, unknown>): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, ...body }),
+      });
+      if (!res.ok) { setWarning(CAL.didNotSave); return false; }
+      const data = (await res.json()) as { lead?: QueuedLead };
+      if (data.lead) {
+        const sum = leadSummary(data.lead);
+        setLeadList((prev) => prev.map((l) => (l.id === id ? sum : l)));
       }
-    },
-    [],
-  );
-
-  /** Edit an existing meeting from the form. Empty optionals clear to null. */
-  const editMeeting = useCallback(
-    async (values: MeetingFormValues) => {
-      if (!values.id) return;
-      setBusy(true);
-      try {
-        await patch(values.id, {
-          day: values.day,
-          startMinutes: values.startMinutes,
-          durationMinutes: values.durationMinutes,
-          kind: values.kind,
-          businessName: values.businessName.trim(),
-          contactName: values.contactName.trim() || null,
-          trade: values.trade.trim() || null,
-          phone: values.phone.trim() || null,
-          notes: values.notes.trim() || null,
-        });
-      } finally {
-        setBusy(false);
-        setForm(null);
-      }
-    },
-    [patch],
-  );
-
-  const removeMeeting = useCallback(
-    async (id: string) => {
-      setMeetings((prev) => prev.filter((m) => m.id !== id));
-      setOpenId(null);
-      try {
-        const res = await fetch('/api/meetings', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id }),
-        });
-        if (!res.ok) {
-          setWarning("That meeting couldn't be deleted.");
-          load();
-        }
-      } catch {
-        setWarning("That meeting couldn't be deleted.");
-        load();
-      }
-    },
-    [load],
-  );
-
-  /** A bar was dragged to a new day. Keep its time; warn (non-blocking) on a clash. */
-  const onMove = useCallback(
-    (id: string, targetDay: string) => {
-      const m = meetings.find((x) => x.id === id);
-      if (!m) return;
-      const clash = firstConflict(
-        { day: targetDay, startMinutes: m.startMinutes, durationMinutes: m.durationMinutes },
-        meetings,
-        id,
-      );
-      if (clash) {
-        setWarning(
-          `Moved onto ${clash.businessName} at ${formatTime(clash.startMinutes)} — they now overlap.`,
-        );
-      }
-      patch(id, { day: targetDay });
-    },
-    [meetings, patch],
-  );
-
-  const openMeeting = meetings.find((m) => m.id === openId) ?? null;
-
-  const monthOptions = useMemo(() => {
-    const opts = monthsInRange();
-    if (!opts.includes(ym)) {
-      opts.push(ym);
-      opts.sort();
+      return true;
+    } catch {
+      setWarning(CAL.didNotSave);
+      return false;
     }
-    return opts;
-  }, [ym]);
+  }, []);
 
-  const lede =
-    meetings.length === 0
-      ? 'No meetings scheduled yet'
-      : `${meetings.length} meeting${meetings.length !== 1 ? 's' : ''} scheduled`;
+  const create = useCallback(async (v: QuickCreateValues) => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/meetings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(v),
+      });
+      const data = (await res.json().catch(() => ({}))) as { meeting?: Meeting; error?: string };
+      if (!res.ok || !data.meeting) { setWarning(data.error ?? CAL.createFailed); return; }
+      const mtg = data.meeting;
+      setMeetings((prev) => [...prev, mtg]);
+      const lead = v.leadId ? leads.get(v.leadId) : undefined;
+      // The route moves a lead to Scheduled on a confirmed event, never a client or one already there.
+      const moved = Boolean(lead && !lead.client && (lead.stage === 'new' || lead.stage === 'contacted'));
+      if (moved) setLeadList((prev) => prev.map((l) => (l.id === lead!.id ? { ...l, stage: 'scheduled' } : l)));
+      setQuick(null);
+      setSelId(mtg.id);
+      setNextFor(null);
+      setAnchor(mtg.day);
+      say(CAL.booked(shortDay(mtg.day), formatTime(mtg.startMinutes), moved));
+    } catch {
+      setWarning(CAL.createFailed);
+    } finally {
+      setBusy(false);
+    }
+  }, [leads, say]);
+
+  const remove = useCallback(async (id: string) => {
+    setMeetings((prev) => prev.filter((m) => m.id !== id));
+    setSelId(null);
+    try {
+      const res = await fetch('/api/meetings', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) { setWarning(CAL.deleteFailed); load(); }
+    } catch {
+      setWarning(CAL.deleteFailed);
+      load();
+    }
+  }, [load]);
+
+  const move = useCallback((id: string, day: string, startMinutes?: number) => {
+    const m = meetings.find((x) => x.id === id);
+    if (!m) return;
+    const start = startMinutes ?? m.startMinutes;
+    const clash = firstConflict({ day, startMinutes: start, durationMinutes: m.durationMinutes }, meetings.filter((x) => x.status !== 'cancelled'), id);
+    patch(id, startMinutes === undefined ? { day } : { day, startMinutes: start });
+    setSelId(id);
+    say(CAL.moved(shortDay(day), formatTime(start), clash ? nameOf(clash, leads) : null));
+  }, [meetings, patch, say, leads]);
+
+  const setStatus = useCallback((id: string, status: MeetingStatus) => {
+    const m = meetings.find((x) => x.id === id);
+    patch(id, { status });
+    setSelId(id);
+    setNextFor((status === 'done' || status === 'no-show') && m?.leadId ? id : null);
+  }, [meetings, patch]);
+
+  const toggleFollowUp = useCallback(async (f: FollowUp) => {
+    setLeadList((prev) => prev.map((l) => (l.id !== f.leadId ? l : {
+      ...l, datedTasks: l.datedTasks.map((t) => (t.id === f.taskId ? { ...t, done: !f.done } : t)),
+    })));
+    const ok = await patchLead(f.leadId, { taskOp: { kind: f.done ? 'uncheck' : 'check', id: f.taskId } });
+    if (ok) say(f.done ? CAL.reopened(f.text) : CAL.checkedOff(f.text));
+    else load();
+  }, [patchLead, say, load]);
+
+  const copy = useCallback((value: string) => {
+    navigator.clipboard?.writeText(value).then(() => say(CAL.copied(value)), () => {});
+  }, [say]);
+
+  const near = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left - 380, y: r.top };
+  };
+
+  const nextStep = useCallback(async (m: Meeting, step: NextStep, el: HTMLElement) => {
+    setNextFor(null);
+    if (!m.leadId) return;
+    if (step === 'follow' || step === 'reschedule') {
+      setQuick({ day: addDays(m.day, 2), startMinutes: m.startMinutes, durationMinutes: m.durationMinutes, kind: m.kind, leadId: m.leadId, ...near(el) });
+      return;
+    }
+    if (step === 'close') {
+      router.push(`/leads/${encodeURIComponent(m.leadId)}/close`);
+      return;
+    }
+    const name = nameOf(m, leads);
+    if (step === 'lost') {
+      if (await patchLead(m.leadId, { stage: 'lost' })) say(CAL.movedToLost(name));
+      return;
+    }
+    // A call-back task, due tomorrow, on the lead's To do list.
+    const due = addDays(today, 1);
+    const ok = await patchLead(m.leadId, {
+      taskOp: { kind: 'add', id: globalThis.crypto.randomUUID(), text: CAL.callBackText(name), dueDay: due },
+    });
+    if (ok) say(CAL.callBackAdded(shortDay(due)));
+  }, [leads, patchLead, router, say, today]);
+
+  /* ── Navigation and keys ── */
+
+  const shift = useCallback((dir: 1 | -1) => {
+    setAnchor((a) => (view === 'week' ? addDays(a, 7 * dir) : view === 'agenda' ? addDays(a, AGENDA_DAYS * dir) : addMonths(a, dir)));
+  }, [view]);
+
+  const openNew = useCallback((init?: Partial<QuickCreateInit>) => {
+    setQuick({ day: init?.day ?? (anchor >= today ? anchor : today), startMinutes: init?.startMinutes ?? 10 * 60, ...init });
+  }, [anchor, today]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const tag = el?.tagName?.toLowerCase();
+      if (quick || form) return; // their own dialogs own the keys
+      if (e.key === 'Escape') {
+        if (keysOpen) setKeysOpen(false);
+        else if (selId) setSelId(null);
+        return;
+      }
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '?') { setKeysOpen((o) => !o); return; }
+      if (keysOpen) return;
+      const k = e.key.toLowerCase();
+      if (k === 't') setAnchor(today);
+      else if (k === 'j' || e.key === 'ArrowRight') shift(1);
+      else if (k === 'k' || e.key === 'ArrowLeft') shift(-1);
+      else if (k === 'w') chooseView('week');
+      else if (k === 'm') chooseView('month');
+      else if (k === 'a') chooseView('agenda');
+      else if (k === 'c') { e.preventDefault(); openNew(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [quick, form, keysOpen, selId, today, shift, chooseView, openNew]);
+
+  // On a narrow screen the rail sits under the grid: bring an opened meeting into view.
+  useEffect(() => {
+    if (selId && typeof window !== 'undefined' && window.innerWidth < 1000) railRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [selId]);
+
+  const ws = weekStartOf(anchor);
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(ws, i)), [ws]);
+  const range =
+    view === 'week' ? rangeLabel(days[0], days[6])
+      : view === 'month' ? monthLabel(anchor.slice(0, 7))
+        : rangeLabel(anchor, addDays(anchor, AGENDA_DAYS - 1));
+
+  const selected = selId ? meetings.find((m) => m.id === selId) ?? null : null;
+
+  const emptyWeek = (
+    <div className={s.empty}>
+      <div className={`panel ${s.emptyCard}`}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <CalendarBlank size={18} />
+          <h3>{CAL.emptyWeekTitle}</h3>
+        </div>
+        <p>{CAL.emptyWeekBody}</p>
+        <div className={s.acts}>
+          <button type="button" className="btn btn-primary" onClick={() => openNew({ day: days.find((d) => d >= today) ?? days[0] })}>
+            <Plus size={13} /> {CAL.newMeeting} <span className={`${s.kbd} ${s.primaryKbd}`}>C</span>
+          </button>
+        </div>
+        <div>
+          <div className={s.lbl}>{CAL.readyToBook}</div>
+          <ReadyList ready={ready} onBook={(l, el) => openNew({ leadId: l.id, day: addDays(today, 1), ...near(el) })} />
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="relative z-10 flex h-full flex-col">
+    <div className={s.page}>
       <RefreshButton onClick={load} busy={refreshing} />
 
-      {warning && !error && (
-        <WarnBanner
-          message={warning}
-          onRetry={load}
-          onDismiss={() => setWarning(null)}
-          busy={refreshing}
-        />
-      )}
+      {warning && !error && <WarnBanner message={warning} onRetry={load} onDismiss={() => setWarning(null)} busy={refreshing} />}
 
       {loading ? (
-        <div className="flex flex-1 items-center justify-center">
-          <p className="meta text-fg3">Reading the calendar …</p>
-        </div>
+        <div className="flex flex-1 items-center justify-center"><p className="meta text-fg3">{CAL.loading}</p></div>
       ) : error ? (
         <div className="flex flex-1 items-start justify-start px-6 py-10 md:px-10">
           <div className="panel max-w-md p-6">
-            <h3 className="mb-1 font-display text-base font-medium" style={{ color: 'var(--danger)' }}>
-              Couldn&apos;t load the calendar
-            </h3>
+            <h3 className="mb-1 font-display text-base font-medium" style={{ color: 'var(--danger)' }}>{CAL.loadFailed}</h3>
             <p className="text-xs text-fg2">{error}</p>
             <button type="button" onClick={load} className="btn btn-sm mt-3" disabled={refreshing}>
-              <ArrowsClockwise size={13} className={refreshing ? 'animate-spin' : undefined} /> Try again
+              <ArrowsClockwise size={13} className={refreshing ? 'animate-spin' : undefined} /> {CAL.tryAgain}
             </button>
           </div>
         </div>
       ) : (
-        <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="w-full px-6 py-6 md:px-8">
-            {/* Month nav — the only header (no PageHeader, by request). */}
-            <div className="mb-5 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setYm((p) => shiftMonth(p, -1))}
-                aria-label="Previous month"
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-rule-strong text-fg2 hover:border-[var(--accent)] hover:text-accent"
-              >
-                <CaretLeft size={14} />
-              </button>
-              <h1 className="min-w-[168px] font-display text-xl font-semibold tracking-tightish text-fg">
-                {monthLabel(ym)}
-              </h1>
-              <button
-                type="button"
-                onClick={() => setYm((p) => shiftMonth(p, 1))}
-                aria-label="Next month"
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-rule-strong text-fg2 hover:border-[var(--accent)] hover:text-accent"
-              >
-                <CaretRight size={14} />
-              </button>
-              <select
-                value={ym}
-                onChange={(e) => setYm(e.target.value)}
-                className="rounded-[8px] border border-rule-strong bg-transparent px-2.5 py-1.5 text-sm"
-                aria-label="Jump to month"
-              >
-                {monthOptions.map((m) => (
-                  <option key={m} value={m}>
-                    {monthLabel(m)}
-                  </option>
+        <div className={`no-scrollbar ${s.scroll}`}>
+          <div className={s.frame}>
+            <div className={s.tools}>
+              <button type="button" className={s.navbtn} onClick={() => shift(-1)} aria-label={CAL.previous}><CaretLeft size={14} /></button>
+              <button type="button" className={s.navbtn} onClick={() => shift(1)} aria-label={CAL.next}><CaretRight size={14} /></button>
+              <h1 className={s.range}>{range}</h1>
+              <button type="button" className="btn btn-sm" onClick={() => setAnchor(today)}>{CAL.today} <span className={s.kbd}>T</span></button>
+              <span className={s.seg} role="group" aria-label={CAL.viewGroup}>
+                {VIEWS.map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => chooseView(v)}>
+                    {CAL.views[v]} <span className={s.kbd}>{v[0].toUpperCase()}</span>
+                  </button>
                 ))}
-              </select>
-              <button type="button" onClick={() => setYm(defaultMonth())} className="btn btn-sm">
-                Today
+              </span>
+              <span className={s.spacer} />
+              <span className={s.legend} aria-label={CAL.colourKey}>
+                <span><i className={s.swatch} style={{ background: 'var(--accent)' }} />{CAL.who.lead}</span>
+                <span><i className={s.swatch} style={{ background: 'var(--ok)' }} />{CAL.who.client}</span>
+                <span><i className={s.swatch} style={{ background: 'var(--fg-3)' }} />{CAL.who.other}</span>
+              </span>
+              <button type="button" className="btn btn-sm" style={{ borderColor: 'transparent', background: 'transparent' }} onClick={() => setKeysOpen(true)} aria-label={CAL.shortcuts}>
+                <span className={s.kbd}>?</span>
               </button>
-
-              {/* Legend + count */}
-              <div className="ml-auto flex items-center gap-4 text-xs text-fg3">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-[9px] w-[9px] rounded-[3px]" style={{ background: 'var(--accent)' }} /> Call
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-[9px] w-[9px] rounded-[3px]" style={{ background: 'var(--ok)' }} /> Video
-                </span>
-                <span>{lede}</span>
-              </div>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => openNew()}>
+                <Plus size={13} /> {CAL.newMeeting} <span className={`${s.kbd} ${s.primaryKbd}`}>C</span>
+              </button>
             </div>
 
-            <MonthGrid
-              ym={ym}
-              meetings={meetings}
-              onOpenMeeting={setOpenId}
-              onCreate={(day) =>
-                setForm({
-                  initial: {
-                    day,
-                    startMinutes: 9 * 60,
-                    durationMinutes: 30,
-                    kind: 'call',
-                    businessName: '',
-                    contactName: '',
-                    trade: '',
-                    phone: '',
-                    notes: '',
-                  },
-                })
-              }
-              onMove={onMove}
-            />
+            <div className={s.stage}>
+              <div className={s.main}>
+                {view === 'week' && (
+                  <WeekGrid
+                    days={days}
+                    meetings={meetings}
+                    leads={leads}
+                    followUps={followUps}
+                    today={today}
+                    nowMin={nowMin}
+                    selId={selId}
+                    empty={emptyWeek}
+                    onOpen={(id) => { setSelId(id); setNextFor(null); }}
+                    onCreateAt={(day, startMinutes, x, y) => openNew({ day, startMinutes, x, y })}
+                    onMove={(id, day, start) => move(id, day, start)}
+                    onToggleFollowUp={toggleFollowUp}
+                  />
+                )}
+                {view === 'month' && (
+                  <MonthGrid
+                    ym={anchor.slice(0, 7)}
+                    meetings={meetings}
+                    leads={leads}
+                    followUps={followUps}
+                    today={today}
+                    nowMin={nowMin}
+                    onOpen={(id) => { setSelId(id); setNextFor(null); }}
+                    onCreate={(day, x, y) => openNew({ day, startMinutes: 10 * 60, x, y })}
+                    onMove={(id, day) => move(id, day)}
+                    onShowWeek={(day) => { setAnchor(day); chooseView('week'); }}
+                  />
+                )}
+                {view === 'agenda' && (
+                  <AgendaList
+                    from={anchor}
+                    meetings={meetings}
+                    leads={leads}
+                    followUps={followUps}
+                    today={today}
+                    nowMin={nowMin}
+                    onOpen={(id) => { setSelId(id); setNextFor(null); }}
+                    onToggleFollowUp={toggleFollowUp}
+                  />
+                )}
+              </div>
+
+              <aside className={s.rail} aria-label={CAL.railLabel} ref={railRef}>
+                {selected ? (
+                  <MeetingDetail
+                    meeting={selected}
+                    leads={leads}
+                    allLeads={leadList}
+                    today={today}
+                    nowMin={nowMin}
+                    showNext={nextFor === selected.id}
+                    busy={busy}
+                    onClose={() => setSelId(null)}
+                    onStatus={(st) => setStatus(selected.id, st)}
+                    onNext={(step, el) => nextStep(selected, step, el)}
+                    onDismissNext={() => setNextFor(null)}
+                    onNotes={(notes) => patch(selected.id, { notes })}
+                    onDelete={() => remove(selected.id)}
+                    onEdit={() => setForm({
+                      id: selected.id,
+                      day: selected.day,
+                      startMinutes: selected.startMinutes,
+                      durationMinutes: selected.durationMinutes,
+                      kind: selected.kind,
+                      businessName: selected.businessName,
+                      contactName: selected.contactName ?? '',
+                      trade: selected.trade ?? '',
+                      phone: selected.phone ?? '',
+                      notes: selected.notes ?? '',
+                      joinUrl: selected.joinUrl ?? '',
+                      leadId: selected.leadId,
+                    })}
+                    onLink={(leadId) => patch(selected.id, { leadId })}
+                    onCopy={copy}
+                  />
+                ) : (
+                  <TodayRail
+                    meetings={meetings}
+                    leads={leads}
+                    ready={ready}
+                    today={today}
+                    nowMin={nowMin}
+                    onOpen={(id) => { setSelId(id); setNextFor(null); }}
+                    onOutcome={setStatus}
+                    onBook={(l, el) => openNew({ leadId: l.id, day: addDays(today, 1), ...near(el) })}
+                    onCopy={copy}
+                  />
+                )}
+              </aside>
+            </div>
           </div>
         </div>
       )}
 
+      {quick && (
+        <QuickCreate init={quick} leads={leadList} meetings={meetings} busy={busy} onCancel={() => setQuick(null)} onCreate={create} />
+      )}
+
       {form && (
         <MeetingForm
-          initial={form.initial}
+          initial={form}
           allMeetings={meetings}
           busy={busy}
           onCancel={() => setForm(null)}
-          onSubmit={(values) => (values.id ? editMeeting(values) : createMeeting(values))}
+          onSubmit={async (v) => {
+            if (!v.id) return;
+            setBusy(true);
+            try {
+              await patch(v.id, {
+                day: v.day,
+                startMinutes: v.startMinutes,
+                durationMinutes: v.durationMinutes,
+                kind: v.kind,
+                businessName: v.businessName.trim(),
+                contactName: v.contactName.trim() || null,
+                trade: v.trade.trim() || null,
+                phone: v.phone.trim() || null,
+                notes: v.notes.trim() || null,
+                joinUrl: v.kind === 'video' && v.joinUrl.trim() ? v.joinUrl.trim() : null,
+              });
+            } finally {
+              setBusy(false);
+              setForm(null);
+            }
+          }}
         />
       )}
 
-      {openMeeting && !form && (
-        <MeetingModal
-          meeting={openMeeting}
-          busy={busy}
-          onClose={() => setOpenId(null)}
-          onPatch={(p) => patch(openMeeting.id, p)}
-          onDelete={removeMeeting}
-          onEdit={() =>
-            setForm({
-              initial: {
-                id: openMeeting.id,
-                day: openMeeting.day,
-                startMinutes: openMeeting.startMinutes,
-                durationMinutes: openMeeting.durationMinutes,
-                kind: openMeeting.kind,
-                businessName: openMeeting.businessName,
-                contactName: openMeeting.contactName ?? '',
-                trade: openMeeting.trade ?? '',
-                phone: openMeeting.phone ?? '',
-                notes: openMeeting.notes ?? '',
-                leadId: openMeeting.leadId,
-              },
-            })
-          }
-          onViewLead={(leadId) => router.push(`/leads?open=${encodeURIComponent(leadId)}`)}
-        />
+      {keysOpen && (
+        <>
+          <div className={s.scrim} onClick={() => setKeysOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-label={CAL.shortcuts} className={`panel ${s.keys}`}>
+            <h3>{CAL.shortcuts}</h3>
+            <dl>
+              {CAL.keys.map(([keys, what]) => (
+                <div key={what + keys.join()} style={{ display: 'contents' }}>
+                  <dt>{keys.map((k) => <span key={k} className={s.kbd}>{k}</span>)}</dt>
+                  <dd>{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </>
       )}
+
+      {toast && <div key={toast.n} className={s.toast} role="status">{toast.msg}</div>}
     </div>
   );
 }

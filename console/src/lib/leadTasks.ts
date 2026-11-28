@@ -37,6 +37,8 @@ export const TODO_UI = {
   remove: 'Delete task',
   checkOff: (task: string) => `Check off: ${task}`,
   reopen: (task: string) => `Reopen: ${task}`,
+  // Calendar upgrade (2026-11-27): NEW, waiting on approval. A dated task shows on the calendar.
+  followUpDate: 'Follow-up date',
 } as const;
 
 /* ───────────────────────────── Reading a list ───────────────────────────── */
@@ -94,16 +96,26 @@ export function taskMeta(task: Pick<LeadTask, 'createdAt' | 'doneAt'>, now: numb
 /* ───────────────────────────── Changes ───────────────────────────── */
 
 export type TaskOp =
-  | { kind: 'add'; id: string; text: string }
+  | { kind: 'add'; id: string; text: string; dueDay?: string }
   | { kind: 'edit'; id: string; text: string }
   | { kind: 'check'; id: string }
   | { kind: 'uncheck'; id: string }
   | { kind: 'star'; id: string }
   | { kind: 'unstar'; id: string }
-  | { kind: 'delete'; id: string };
+  | { kind: 'delete'; id: string }
+  /** Set a follow-up date (calendar upgrade, 2026-11-27), or clear it with null. */
+  | { kind: 'date'; id: string; dueDay: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KINDS = ['add', 'edit', 'check', 'uncheck', 'star', 'unstar', 'delete'] as const;
+const KINDS = ['add', 'edit', 'check', 'uncheck', 'star', 'unstar', 'delete', 'date'] as const;
+
+/** A real calendar day, strictly 'YYYY-MM-DD' (Feb 30 is refused). */
+export function isDueDay(v: unknown): v is string {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
 
 /** A task's text as saved: one line, spaces collapsed, 1 to TASK_MAX characters; else null. */
 export function cleanTaskText(v: unknown): string | null {
@@ -118,11 +130,21 @@ export function parseTaskOp(v: unknown): TaskOp | null {
   const o = v as Record<string, unknown>;
   if (!(KINDS as readonly unknown[]).includes(o.kind) || typeof o.id !== 'string' || !UUID.test(o.id)) return null;
   const id = o.id.toLowerCase();
-  if (o.kind === 'add' || o.kind === 'edit') {
+  if (o.kind === 'add') {
     const text = cleanTaskText(o.text);
-    return text ? { kind: o.kind, id, text } : null;
+    if (!text) return null;
+    if (o.dueDay === undefined) return { kind: 'add', id, text };
+    return isDueDay(o.dueDay) ? { kind: 'add', id, text, dueDay: o.dueDay } : null;
   }
-  return { kind: o.kind as Exclude<TaskOp['kind'], 'add' | 'edit'>, id };
+  if (o.kind === 'edit') {
+    const text = cleanTaskText(o.text);
+    return text ? { kind: 'edit', id, text } : null;
+  }
+  if (o.kind === 'date') {
+    if (o.dueDay === null) return { kind: 'date', id, dueDay: null };
+    return isDueDay(o.dueDay) ? { kind: 'date', id, dueDay: o.dueDay } : null;
+  }
+  return { kind: o.kind as Exclude<TaskOp['kind'], 'add' | 'edit' | 'date'>, id };
 }
 
 export type TaskResult =
@@ -140,7 +162,7 @@ export function applyTaskOp(tasks: readonly LeadTask[] | undefined, op: TaskOp, 
   if (op.kind === 'add') {
     if (at >= 0) return { ok: false, error: 'That task already exists.' };
     if (list.length >= TASKS_MAX) return { ok: false, error: `A lead keeps at most ${TASKS_MAX} tasks.` };
-    const task: LeadTask = { id: op.id, text: op.text, createdAt: now };
+    const task: LeadTask = { id: op.id, text: op.text, createdAt: now, ...(op.dueDay ? { dueDay: op.dueDay } : {}) };
     return { ok: true, tasks: [...list, task], before: null, after: task };
   }
   if (at < 0) return { ok: false, error: 'That task is no longer on this lead.' };
@@ -148,6 +170,10 @@ export function applyTaskOp(tasks: readonly LeadTask[] | undefined, op: TaskOp, 
   if (op.kind === 'delete') return { ok: true, tasks: list.filter((t) => t.id !== op.id), before, after: null };
   let after: LeadTask = before;
   if (op.kind === 'edit') after = { ...before, text: op.text };
+  if (op.kind === 'date') {
+    const { dueDay: _due, ...rest } = before;
+    after = op.dueDay ? { ...rest, dueDay: op.dueDay } : rest;
+  }
   if (op.kind === 'check' && !before.doneAt) {
     // Checked off: done, and no longer starred. Nothing else is promoted onto the card.
     const { starred: _s, ...rest } = before;

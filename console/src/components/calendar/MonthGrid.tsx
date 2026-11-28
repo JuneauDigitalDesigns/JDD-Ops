@@ -1,107 +1,48 @@
 'use client';
-// The month as a drag-and-drop grid.
+// The month as a drag-and-drop grid (redrawn for the calendar upgrade, 2026-11-27).
 //
-// Structurally the leads board's cousin: one DndContext, cells are droppables, bars are
-// draggables, and the same PointerSensor(distance:5) lets a sub-5px press fall through to a click
-// instead of starting a drag. The difference is the axis — a lead moves between five stage columns
-// and reorders within one; a meeting moves between day cells and is NEVER hand-reordered within a
-// day (bars are always sorted by start time). So there is no SortableContext and no order maths
-// here: dropping a bar on a different day changes only its `day`, keeping its time (the conflict
-// check + optimistic write live in CalendarView, which holds every meeting).
+// Cells are dnd-kit droppables and bars are draggables, with the leads board's PointerSensor
+// (distance 5), so a press under 5px is a click. Dropping a bar on another day changes only its day
+// and keeps its time; CalendarView checks for overlap and saves. A cell shows three meetings, then
+// "+N more", which opens that week. Its open dated follow-ups are counted in the corner.
 
 import { useMemo, useState } from 'react';
 import {
-  DndContext, DragOverlay, PointerSensor, pointerWithin, useDroppable, useSensor, useSensors,
-  type DragEndEvent, type DragStartEvent,
+  DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
+  type DragEndEvent,
 } from '@dnd-kit/core';
 import type { Meeting } from '@/lib/meetingTypes';
-import { compareByStart, monthMatrix, todayDay } from '@/lib/meetingTime';
-import MeetingBar, { MeetingFace } from './MeetingBar';
+import { compareByStart, formatTime, monthMatrix } from '@/lib/meetingTime';
+import type { FollowUp } from '@/lib/calendarModel';
+import { CAL } from '@/lib/calendar-copy';
+import { colorOf, nameOf, stateClass, type Leads } from './bits';
+import s from './calendar.module.css';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function DayCell({
-  day, inMonth, dayNum, meetings, onOpenMeeting, onCreate,
-}: {
-  day: string;
-  inMonth: boolean;
-  dayNum: number;
-  meetings: Meeting[];
-  onOpenMeeting: (id: string) => void;
-  onCreate: (day: string) => void;
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id: day });
-  const today = todayDay();
-  const isToday = day === today;
-  const isPast = day < today;
-
-  return (
-    <div
-      ref={setNodeRef}
-      onClick={() => onCreate(day)}
-      className="group relative flex h-[132px] flex-col border-b border-r border-rule px-1.5 pb-1 pt-1.5 transition-colors last:border-r-0"
-      style={{
-        background: isOver
-          ? 'var(--accent-glow)'
-          : isToday
-            ? 'transparent'
-            : inMonth
-              ? 'transparent'
-              : 'var(--surface)',
-        opacity: isPast && inMonth ? 0.56 : inMonth ? 1 : 0.82,
-        boxShadow: isToday ? 'inset 0 0 0 2px var(--accent)' : undefined,
-      }}
-    >
-      <div className="flex items-center justify-between px-0.5 pb-1">
-        <span
-          className="text-xs font-semibold"
-          style={{ color: isToday ? 'var(--accent)' : inMonth ? 'var(--fg-2)' : 'var(--fg-3)' }}
-        >
-          {dayNum}
-        </span>
-        {isToday ? (
-          <span className="meta" style={{ color: 'var(--accent)', fontSize: '9px' }}>
-            Today
-          </span>
-        ) : (
-          <span className="hidden text-fg3 group-hover:inline" aria-hidden>
-            +
-          </span>
-        )}
-      </div>
-
-      {/* The scroll zone: a crowded day scrolls here on hover rather than growing the row. Clicks
-          on empty space bubble to the cell (create); a bar stops its own click (see MeetingBar). */}
-      <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-px">
-        {meetings.map((m) => (
-          <MeetingBar key={m.id} meeting={m} onOpen={() => onOpenMeeting(m.id)} />
-        ))}
-      </div>
-    </div>
-  );
-}
+const SHOWN = 3;
 
 export default function MonthGrid({
-  ym, meetings, onOpenMeeting, onCreate, onMove,
+  ym, meetings, leads, followUps, today, nowMin, onOpen, onCreate, onMove, onShowWeek,
 }: {
   /** The shown month, 'YYYY-MM'. */
   ym: string;
   meetings: Meeting[];
-  onOpenMeeting: (id: string) => void;
-  onCreate: (day: string) => void;
-  /** A bar was dropped on a different day. CalendarView checks conflicts + persists. */
-  onMove: (id: string, targetDay: string) => void;
+  leads: Leads;
+  followUps: FollowUp[];
+  today: string;
+  nowMin: number;
+  onOpen: (id: string) => void;
+  onCreate: (day: string, x: number, y: number) => void;
+  onMove: (id: string, day: string) => void;
+  onShowWeek: (day: string) => void;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
-
-  const [year, month0] = useMemo(() => {
-    const [y, m] = ym.split('-').map(Number);
-    return [y, m - 1] as const;
+  const [y, m0] = useMemo(() => {
+    const [yy, mm] = ym.split('-').map(Number);
+    return [yy, mm - 1] as const;
   }, [ym]);
+  const weeks = useMemo(() => monthMatrix(y, m0), [y, m0]);
 
-  const weeks = useMemo(() => monthMatrix(year, month0), [year, month0]);
-
-  // day → meetings on that day, each list sorted earliest-first.
   const byDay = useMemo(() => {
     const map = new Map<string, Meeting[]>();
     for (const m of meetings) {
@@ -112,71 +53,129 @@ export default function MonthGrid({
     for (const arr of map.values()) arr.sort(compareByStart);
     return map;
   }, [meetings]);
+  const openFollowUps = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const f of followUps) if (!f.done) map.set(f.day, (map.get(f.day) ?? 0) + 1);
+    return map;
+  }, [followUps]);
 
-  const byId = useMemo(() => new Map(meetings.map((m) => [m.id, m])), [meetings]);
-  const activeMeeting = activeId ? byId.get(activeId) ?? null : null;
-
+  const active = activeId ? meetings.find((m) => m.id === activeId) ?? null : null;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const onDragEnd = (e: DragEndEvent) => {
-    const { active, over } = e;
     setActiveId(null);
-    if (!over) return;
-    const id = String(active.id);
-    const targetDay = String(over.id);
-    const meeting = byId.get(id);
-    if (!meeting || meeting.day === targetDay) return;
-    onMove(id, targetDay);
+    if (!e.over) return;
+    const id = String(e.active.id);
+    const day = String(e.over.id);
+    const m = meetings.find((x) => x.id === id);
+    if (m && m.day !== day) onMove(id, day);
   };
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
-      onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))}
+      onDragStart={(e) => setActiveId(String(e.active.id))}
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
-      <div className="overflow-x-auto">
-        <div className="min-w-[760px] overflow-hidden rounded-[14px] border border-rule" style={{ background: 'var(--panel)' }}>
-          {/* Weekday header */}
-          <div
-            className="grid grid-cols-7 border-b border-rule"
-            style={{ background: 'var(--panel-2)' }}
-          >
-            {DOW.map((d) => (
-              <div key={d} className="meta px-2.5 py-2" style={{ fontSize: '10.5px' }}>
-                {d}
-              </div>
-            ))}
+      <div className={s.scrollx}>
+        <div className={s.mo}>
+          <div className={s.moHead}>
+            {DOW.map((d) => <div key={d}>{d}</div>)}
           </div>
-
-          {/* Six week rows */}
           {weeks.map((week, wi) => (
-            <div key={wi} className="grid grid-cols-7">
+            <div key={wi} className={s.moRow}>
               {week.map(({ day, inMonth }) => (
-                <DayCell
+                <Cell
                   key={day}
                   day={day}
                   inMonth={inMonth}
-                  dayNum={Number(day.slice(8))}
-                  meetings={byDay.get(day) ?? []}
-                  onOpenMeeting={onOpenMeeting}
+                  today={today}
+                  nowMin={nowMin}
+                  list={byDay.get(day) ?? []}
+                  followUps={openFollowUps.get(day) ?? 0}
+                  leads={leads}
+                  onOpen={onOpen}
                   onCreate={onCreate}
+                  onShowWeek={onShowWeek}
                 />
               ))}
             </div>
           ))}
         </div>
       </div>
-
       <DragOverlay dropAnimation={null}>
-        {activeMeeting && (
-          <div className="w-[200px] cursor-grabbing">
-            <MeetingFace meeting={activeMeeting} dragging />
+        {active && (
+          <div style={{ width: 180 }}>
+            <BarFace m={active} leads={leads} today={today} nowMin={nowMin} />
           </div>
         )}
       </DragOverlay>
     </DndContext>
+  );
+}
+
+function Cell({
+  day, inMonth, today, nowMin, list, followUps, leads, onOpen, onCreate, onShowWeek,
+}: {
+  day: string;
+  inMonth: boolean;
+  today: string;
+  nowMin: number;
+  list: Meeting[];
+  followUps: number;
+  leads: Leads;
+  onOpen: (id: string) => void;
+  onCreate: (day: string, x: number, y: number) => void;
+  onShowWeek: (day: string) => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: day });
+  const cls = [s.cell, inMonth ? '' : s.cellOut, day === today ? s.cellToday : '', isOver ? s.cellOver : ''].join(' ');
+  return (
+    <div ref={setNodeRef} className={cls} onClick={(e) => onCreate(day, e.clientX, e.clientY)}>
+      <div className={s.cellTop}>
+        <span className={s.dn}>{Number(day.slice(8))}</span>
+        {followUps > 0 && <span className={s.fuc}>{CAL.followUpCount(followUps)}</span>}
+      </div>
+      {list.slice(0, SHOWN).map((m) => (
+        <Bar key={m.id} m={m} leads={leads} today={today} nowMin={nowMin} onOpen={() => onOpen(m.id)} />
+      ))}
+      {list.length > SHOWN && (
+        <button type="button" className={s.more} onClick={(e) => { e.stopPropagation(); onShowWeek(day); }}>
+          {CAL.more(list.length - SHOWN)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function BarFace({ m, leads, today, nowMin }: { m: Meeting; leads: Leads; today: string; nowMin: number }) {
+  return (
+    <span className={`${s.bar} ${stateClass(m, today, nowMin)}`} style={{ ['--c' as string]: colorOf(m, leads) }}>
+      <span className={s.t}>{formatTime(m.startMinutes)}</span>
+      <span className={s.n}>{nameOf(m, leads)}</span>
+    </span>
+  );
+}
+
+function Bar({ m, leads, today, nowMin, onOpen }: { m: Meeting; leads: Leads; today: string; nowMin: number; onOpen: () => void }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: m.id });
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      role="button"
+      tabIndex={0}
+      aria-label={`${formatTime(m.startMinutes)} ${nameOf(m, leads)}`}
+      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); }
+      }}
+      style={{ opacity: isDragging ? 0.35 : 1, touchAction: 'none' }}
+    >
+      <BarFace m={m} leads={leads} today={today} nowMin={nowMin} />
+    </div>
   );
 }

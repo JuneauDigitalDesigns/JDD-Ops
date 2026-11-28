@@ -169,6 +169,22 @@ function TaskRow({
       </div>
       {task.starred && <span className="mt-0.5 whitespace-nowrap text-[11px] font-semibold" style={{ color: '#8a5a17' }}>{TODO_UI.shownOnCard}</span>}
       {!done && (
+        // Calendar upgrade (2026-11-27): a dated task shows in that day's Follow-ups row on /calendar.
+        <input
+          type="date"
+          data-task-due=""
+          value={task.dueDay ?? ''}
+          onChange={(e) => {
+            const v = e.target.value;
+            if ((v || null) !== (task.dueDay ?? null)) onSend({ kind: 'date', id: task.id, dueDay: v || null });
+          }}
+          aria-label={TODO_UI.followUpDate}
+          title={TODO_UI.followUpDate}
+          className="h-6 shrink-0 rounded-[6px] border border-rule bg-transparent px-1 text-[11.5px]"
+          style={{ color: task.dueDay ? 'var(--fg)' : 'var(--fg-3)', width: 118 }}
+        />
+      )}
+      {!done && (
         <button
           type="button"
           aria-pressed={Boolean(task.starred)}
