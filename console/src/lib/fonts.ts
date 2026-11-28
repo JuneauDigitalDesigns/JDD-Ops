@@ -135,6 +135,17 @@ export const FONT_PAIRINGS: FontPairing[] = [
     note: 'Sturdy and plain, with highway-sign bones. Made for type set on white above wide photos.',
   },
   {
+    // The Plumbing Front desk template (Xander, 2026-11-28): one plain, upright grotesk for headings
+    // and body, which no other template uses.
+    id: 'public-sans',
+    label: 'Public Sans',
+    varName: '--font-public-sans',
+    stack: 'var(--font-public-sans), system-ui, sans-serif',
+    display: { weight: 800, tracking: '-0.03em', lineHeight: 1.02 },
+    body: { weight: 400 },
+    note: 'Plain and upright, like a dependable utility. Made for a centred page built around the form.',
+  },
+  {
     // The Car detailing Lanes template (Xander, 2026-11-28, picked from the font options page): one
     // sharp grotesk for headings and body, which no other template uses.
     id: 'familjen',

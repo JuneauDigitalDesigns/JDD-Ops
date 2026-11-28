@@ -91,12 +91,14 @@ export const WIRED_TO_FACT = new Map([
   ['trust/PlumbingTrust.tsx|24/7', 'extensions.hours'],
   // Its headline, a claim since "every hour" counts as 24/7 (2026-11-14), sits in the same branch.
   ['trust/PlumbingTrust.tsx|Someone answers, every hour of', 'extensions.hours'],
+  // Plumbing Front desk keeps the same words in the same `allHours` branch (PlumbingDeskCoverage).
+  ['trust/PlumbingDeskCoverage.tsx|Someone answers, every hour of', 'extensions.hours'],
   // Rendered only when isInsured(content), the intake's insured tick (lib/insured.ts, 2026-11-14);
   // otherwise the line says "Licensed". insured-claim.test.mjs renders both sides of each.
   ...['footer/HvacFooter.tsx', 'footer/RoofingFooter.tsx', 'footer/LawnFooter.tsx', 'footer/PlumbingFooter.tsx',
     'footer/DetailFooter.tsx', 'hero/HvacHero.tsx', 'footer/WashFooter.tsx', 'hero/WashHero.tsx',
     'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
-    'footer/RoofingHorizonFooter.tsx', 'footer/LawnPlanBarFooter.tsx', 'footer/DetailLanesFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
+    'footer/RoofingHorizonFooter.tsx', 'footer/PlumbingDeskFooter.tsx', 'footer/LawnPlanBarFooter.tsx', 'footer/DetailLanesFooter.tsx'].map((f) => [`${f}|Licensed & insured`, 'extensions.insured']),
 ]);
 
 test('no catalog component makes a hard-coded claim beyond the pending list', () => {

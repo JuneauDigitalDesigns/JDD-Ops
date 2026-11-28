@@ -23,6 +23,7 @@ import WashPageHeader from '@/components/catalog/pageHeader/WashPageHeader';
 import HvacFramePageHeader from '@/components/catalog/pageHeader/HvacFramePageHeader';
 import DetailLanesPageHeader from '@/components/catalog/pageHeader/DetailLanesPageHeader';
 import RoofingHorizonPageHeader from '@/components/catalog/pageHeader/RoofingHorizonPageHeader';
+import PlumbingDeskPageHeader from '@/components/catalog/pageHeader/PlumbingDeskPageHeader';
 import LawnPlanBarPageHeader from '@/components/catalog/pageHeader/LawnPlanBarPageHeader';
 import HvacNav from '@/components/catalog/nav/HvacNav';
 import HvacServiceHeader from '@/components/catalog/pageHeader/HvacServiceHeader';
@@ -39,12 +40,15 @@ import PlumbingServiceDetail from '@/components/catalog/services/PlumbingService
 import PlumbingFinalCta from '@/components/catalog/finalCta/PlumbingFinalCta';
 import RoofingServiceHeader from '@/components/catalog/pageHeader/RoofingServiceHeader';
 import RoofingHorizonServiceHeader from '@/components/catalog/pageHeader/RoofingHorizonServiceHeader';
+import PlumbingDeskServiceHeader from '@/components/catalog/pageHeader/PlumbingDeskServiceHeader';
 import LawnPlanBarServiceHeader from '@/components/catalog/pageHeader/LawnPlanBarServiceHeader';
 import RoofingServiceDetail from '@/components/catalog/services/RoofingServiceDetail';
 import RoofingHorizonServiceDetail from '@/components/catalog/services/RoofingHorizonServiceDetail';
+import PlumbingDeskServiceDetail from '@/components/catalog/services/PlumbingDeskServiceDetail';
 import LawnPlanBarServiceDetail from '@/components/catalog/services/LawnPlanBarServiceDetail';
 import RoofingFinalCta from '@/components/catalog/finalCta/RoofingFinalCta';
 import RoofingHorizonFinalCta from '@/components/catalog/finalCta/RoofingHorizonFinalCta';
+import PlumbingDeskFinalCta from '@/components/catalog/finalCta/PlumbingDeskFinalCta';
 import LawnPlanBarFinalCta from '@/components/catalog/finalCta/LawnPlanBarFinalCta';
 import HvacTownHeader from '@/components/catalog/pageHeader/HvacTownHeader';
 import HvacTownBody from '@/components/catalog/trust/HvacTownBody';
@@ -71,9 +75,11 @@ import PlumbingTownHeader from '@/components/catalog/pageHeader/PlumbingTownHead
 import PlumbingTownBody from '@/components/catalog/trust/PlumbingTownBody';
 import RoofingTownHeader from '@/components/catalog/pageHeader/RoofingTownHeader';
 import RoofingHorizonTownHeader from '@/components/catalog/pageHeader/RoofingHorizonTownHeader';
+import PlumbingDeskTownHeader from '@/components/catalog/pageHeader/PlumbingDeskTownHeader';
 import LawnPlanBarTownHeader from '@/components/catalog/pageHeader/LawnPlanBarTownHeader';
 import RoofingTownBody from '@/components/catalog/trust/RoofingTownBody';
 import RoofingHorizonTownBody from '@/components/catalog/trust/RoofingHorizonTownBody';
+import PlumbingDeskTownBody from '@/components/catalog/trust/PlumbingDeskTownBody';
 import LawnPlanBarTownBody from '@/components/catalog/trust/LawnPlanBarTownBody';
 import { SERVICE_PAGE_SECTIONS } from '@/lib/servicePageSections';
 import { AREA_PAGE_SECTIONS } from '@/lib/areaPageSections';
@@ -99,12 +105,15 @@ const SERVICE_RENDER: Record<string, (p: { content: SiteContent; serviceSlug: st
   PlumbingFinalCta: (p) => <PlumbingFinalCta {...p} />,
   RoofingServiceHeader: (p) => <RoofingServiceHeader {...p} />,
   RoofingHorizonServiceHeader: (p) => <RoofingHorizonServiceHeader {...p} />,
+  PlumbingDeskServiceHeader: (p) => <PlumbingDeskServiceHeader {...p} />,
   LawnPlanBarServiceHeader: (p) => <LawnPlanBarServiceHeader {...p} />,
   RoofingServiceDetail: (p) => <RoofingServiceDetail {...p} />,
   RoofingHorizonServiceDetail: (p) => <RoofingHorizonServiceDetail {...p} />,
+  PlumbingDeskServiceDetail: (p) => <PlumbingDeskServiceDetail {...p} />,
   LawnPlanBarServiceDetail: (p) => <LawnPlanBarServiceDetail {...p} />,
   RoofingFinalCta: (p) => <RoofingFinalCta {...p} />,
   RoofingHorizonFinalCta: (p) => <RoofingHorizonFinalCta {...p} />,
+  PlumbingDeskFinalCta: (p) => <PlumbingDeskFinalCta {...p} />,
   LawnPlanBarFinalCta: (p) => <LawnPlanBarFinalCta {...p} />,
   WashServiceHeader: (p) => <WashServiceHeader {...p} />,
   HvacFrameServiceHeader: (p) => <HvacFrameServiceHeader {...p} />,
@@ -131,9 +140,11 @@ const AREA_RENDER: Record<string, (p: AreaProps) => ReactNode> = {
   PlumbingTownBody: (p) => <PlumbingTownBody {...p} />,
   RoofingTownHeader: (p) => <RoofingTownHeader {...p} />,
   RoofingHorizonTownHeader: (p) => <RoofingHorizonTownHeader {...p} />,
+  PlumbingDeskTownHeader: (p) => <PlumbingDeskTownHeader {...p} />,
   LawnPlanBarTownHeader: (p) => <LawnPlanBarTownHeader {...p} />,
   RoofingTownBody: (p) => <RoofingTownBody {...p} />,
   RoofingHorizonTownBody: (p) => <RoofingHorizonTownBody {...p} />,
+  PlumbingDeskTownBody: (p) => <PlumbingDeskTownBody {...p} />,
   LawnPlanBarTownBody: (p) => <LawnPlanBarTownBody {...p} />,
   WashTownHeader: (p) => <WashTownHeader {...p} />,
   HvacFrameTownHeader: (p) => <HvacFrameTownHeader {...p} />,
@@ -164,6 +175,7 @@ const TRADE_PAGE_HEADERS: Record<string, (p: { data: PageHeaderContent; editPref
   HvacFramePageHeader,
   DetailLanesPageHeader,
   RoofingHorizonPageHeader,
+  PlumbingDeskPageHeader,
   LawnPlanBarPageHeader,
 };
 

@@ -117,6 +117,7 @@ test('every pairing requests only weights its family actually ships', () => {
     '--font-inter': 'Inter',
     '--font-outfit': 'Outfit',
     '--font-barlow': 'Barlow',
+    '--font-public-sans': 'Public Sans',
     '--font-familjen': 'Familjen Grotesk',
     '--font-albert-sans': 'Albert Sans',
   };

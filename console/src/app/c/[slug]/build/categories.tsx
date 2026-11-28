@@ -74,9 +74,11 @@ import PlumbingServiceHeader, { meta as plumbingServiceHeaderMeta } from '@/comp
 import PlumbingServiceDetail, { meta as plumbingServiceDetailMeta } from '@/components/catalog/services/PlumbingServiceDetail';
 import RoofingServiceHeader, { meta as roofingServiceHeaderMeta } from '@/components/catalog/pageHeader/RoofingServiceHeader';
 import RoofingHorizonServiceHeader, { meta as roofingHorizonServiceHeaderMeta } from '@/components/catalog/pageHeader/RoofingHorizonServiceHeader';
+import PlumbingDeskServiceHeader, { meta as plumbingDeskServiceHeaderMeta } from '@/components/catalog/pageHeader/PlumbingDeskServiceHeader';
 import LawnPlanBarServiceHeader, { meta as lawnPlanBarServiceHeaderMeta } from '@/components/catalog/pageHeader/LawnPlanBarServiceHeader';
 import RoofingServiceDetail, { meta as roofingServiceDetailMeta } from '@/components/catalog/services/RoofingServiceDetail';
 import RoofingHorizonServiceDetail, { meta as roofingHorizonServiceDetailMeta } from '@/components/catalog/services/RoofingHorizonServiceDetail';
+import PlumbingDeskServiceDetail, { meta as plumbingDeskServiceDetailMeta } from '@/components/catalog/services/PlumbingDeskServiceDetail';
 import LawnPlanBarServiceDetail, { meta as lawnPlanBarServiceDetailMeta } from '@/components/catalog/services/LawnPlanBarServiceDetail';
 import HvacAbout, { meta as hvacAboutMeta } from '@/components/catalog/about/HvacAbout';
 import HvacContact, { meta as hvacContactMeta } from '@/components/catalog/contact/HvacContact';
@@ -84,39 +86,51 @@ import HvacContact, { meta as hvacContactMeta } from '@/components/catalog/conta
 // as the Hvac* set above: fixed designs, no skin, composed by VERTICAL_TEMPLATES.
 import RoofingNav, { meta as roofingNavMeta } from '@/components/catalog/nav/RoofingNav';
 import RoofingHorizonNav, { meta as roofingHorizonNavMeta } from '@/components/catalog/nav/RoofingHorizonNav';
+import PlumbingDeskNav, { meta as plumbingDeskNavMeta } from '@/components/catalog/nav/PlumbingDeskNav';
 import LawnPlanBarNav, { meta as lawnPlanBarNavMeta } from '@/components/catalog/nav/LawnPlanBarNav';
 import RoofingHero, { meta as roofingHeroMeta } from '@/components/catalog/hero/RoofingHero';
 import RoofingHorizonHero, { meta as roofingHorizonHeroMeta } from '@/components/catalog/hero/RoofingHorizonHero';
+import PlumbingDeskHero, { meta as plumbingDeskHeroMeta } from '@/components/catalog/hero/PlumbingDeskHero';
 import LawnPlanBarHero, { meta as lawnPlanBarHeroMeta } from '@/components/catalog/hero/LawnPlanBarHero';
 import RoofingStats, { meta as roofingStatsMeta } from '@/components/catalog/stats/RoofingStats';
 import RoofingHorizonStats, { meta as roofingHorizonStatsMeta } from '@/components/catalog/stats/RoofingHorizonStats';
+import PlumbingDeskStats, { meta as plumbingDeskStatsMeta } from '@/components/catalog/stats/PlumbingDeskStats';
 import LawnPlanBarStats, { meta as lawnPlanBarStatsMeta } from '@/components/catalog/stats/LawnPlanBarStats';
 import RoofingServices, { meta as roofingServicesMeta } from '@/components/catalog/services/RoofingServices';
 import RoofingHorizonServices, { meta as roofingHorizonServicesMeta } from '@/components/catalog/services/RoofingHorizonServices';
+import PlumbingDeskServices, { meta as plumbingDeskServicesMeta } from '@/components/catalog/services/PlumbingDeskServices';
 import LawnPlanBarServices, { meta as lawnPlanBarServicesMeta } from '@/components/catalog/services/LawnPlanBarServices';
 import RoofingTrust, { meta as roofingTrustMeta } from '@/components/catalog/trust/RoofingTrust';
 import RoofingHorizonCoverage, { meta as roofingHorizonCoverageMeta } from '@/components/catalog/trust/RoofingHorizonCoverage';
+import PlumbingDeskCoverage, { meta as plumbingDeskCoverageMeta } from '@/components/catalog/trust/PlumbingDeskCoverage';
 import LawnPlanBarCoverage, { meta as lawnPlanBarCoverageMeta } from '@/components/catalog/trust/LawnPlanBarCoverage';
 import RoofingFaq, { meta as roofingFaqMeta } from '@/components/catalog/faq/RoofingFaq';
 import RoofingHorizonFaq, { meta as roofingHorizonFaqMeta } from '@/components/catalog/faq/RoofingHorizonFaq';
+import PlumbingDeskFaq, { meta as plumbingDeskFaqMeta } from '@/components/catalog/faq/PlumbingDeskFaq';
 import LawnPlanBarFaq, { meta as lawnPlanBarFaqMeta } from '@/components/catalog/faq/LawnPlanBarFaq';
 import RoofingReviews, { meta as roofingReviewsMeta } from '@/components/catalog/testimonials/RoofingReviews';
 import RoofingHorizonReviews, { meta as roofingHorizonReviewsMeta } from '@/components/catalog/testimonials/RoofingHorizonReviews';
+import PlumbingDeskReviews, { meta as plumbingDeskReviewsMeta } from '@/components/catalog/testimonials/PlumbingDeskReviews';
 import LawnPlanBarReviews, { meta as lawnPlanBarReviewsMeta } from '@/components/catalog/testimonials/LawnPlanBarReviews';
 import RoofingFinalCta, { meta as roofingFinalCtaMeta } from '@/components/catalog/finalCta/RoofingFinalCta';
 import RoofingHorizonFinalCta, { meta as roofingHorizonFinalCtaMeta } from '@/components/catalog/finalCta/RoofingHorizonFinalCta';
+import PlumbingDeskFinalCta, { meta as plumbingDeskFinalCtaMeta } from '@/components/catalog/finalCta/PlumbingDeskFinalCta';
 import LawnPlanBarFinalCta, { meta as lawnPlanBarFinalCtaMeta } from '@/components/catalog/finalCta/LawnPlanBarFinalCta';
 import RoofingFooter, { meta as roofingFooterMeta } from '@/components/catalog/footer/RoofingFooter';
 import RoofingHorizonFooter, { meta as roofingHorizonFooterMeta } from '@/components/catalog/footer/RoofingHorizonFooter';
+import PlumbingDeskFooter, { meta as plumbingDeskFooterMeta } from '@/components/catalog/footer/PlumbingDeskFooter';
 import LawnPlanBarFooter, { meta as lawnPlanBarFooterMeta } from '@/components/catalog/footer/LawnPlanBarFooter';
 import RoofingPageHeader, { meta as roofingPageHeaderMeta } from '@/components/catalog/pageHeader/RoofingPageHeader';
 import RoofingHorizonPageHeader, { meta as roofingHorizonPageHeaderMeta } from '@/components/catalog/pageHeader/RoofingHorizonPageHeader';
+import PlumbingDeskPageHeader, { meta as plumbingDeskPageHeaderMeta } from '@/components/catalog/pageHeader/PlumbingDeskPageHeader';
 import LawnPlanBarPageHeader, { meta as lawnPlanBarPageHeaderMeta } from '@/components/catalog/pageHeader/LawnPlanBarPageHeader';
 import RoofingAbout, { meta as roofingAboutMeta } from '@/components/catalog/about/RoofingAbout';
 import RoofingHorizonAbout, { meta as roofingHorizonAboutMeta } from '@/components/catalog/about/RoofingHorizonAbout';
+import PlumbingDeskAbout, { meta as plumbingDeskAboutMeta } from '@/components/catalog/about/PlumbingDeskAbout';
 import LawnPlanBarAbout, { meta as lawnPlanBarAboutMeta } from '@/components/catalog/about/LawnPlanBarAbout';
 import RoofingContact, { meta as roofingContactMeta } from '@/components/catalog/contact/RoofingContact';
 import RoofingHorizonContact, { meta as roofingHorizonContactMeta } from '@/components/catalog/contact/RoofingHorizonContact';
+import PlumbingDeskContact, { meta as plumbingDeskContactMeta } from '@/components/catalog/contact/PlumbingDeskContact';
 import LawnPlanBarContact, { meta as lawnPlanBarContactMeta } from '@/components/catalog/contact/LawnPlanBarContact';
 // Bespoke Lawn Care vertical-template components (vertical-templates-v1 Phase 6). Same
 // contract as Hvac*/Roofing*: fixed designs, no skin, composed by VERTICAL_TEMPLATES.
@@ -167,9 +181,11 @@ import HvacTownHeader, { meta as hvacTownHeaderMeta } from '@/components/catalog
 import HvacTownBody, { meta as hvacTownBodyMeta } from '@/components/catalog/trust/HvacTownBody';
 import RoofingTownHeader, { meta as roofingTownHeaderMeta } from '@/components/catalog/pageHeader/RoofingTownHeader';
 import RoofingHorizonTownHeader, { meta as roofingHorizonTownHeaderMeta } from '@/components/catalog/pageHeader/RoofingHorizonTownHeader';
+import PlumbingDeskTownHeader, { meta as plumbingDeskTownHeaderMeta } from '@/components/catalog/pageHeader/PlumbingDeskTownHeader';
 import LawnPlanBarTownHeader, { meta as lawnPlanBarTownHeaderMeta } from '@/components/catalog/pageHeader/LawnPlanBarTownHeader';
 import RoofingTownBody, { meta as roofingTownBodyMeta } from '@/components/catalog/trust/RoofingTownBody';
 import RoofingHorizonTownBody, { meta as roofingHorizonTownBodyMeta } from '@/components/catalog/trust/RoofingHorizonTownBody';
+import PlumbingDeskTownBody, { meta as plumbingDeskTownBodyMeta } from '@/components/catalog/trust/PlumbingDeskTownBody';
 import LawnPlanBarTownBody, { meta as lawnPlanBarTownBodyMeta } from '@/components/catalog/trust/LawnPlanBarTownBody';
 import LawnTownHeader, { meta as lawnTownHeaderMeta } from '@/components/catalog/pageHeader/LawnTownHeader';
 import LawnTownBody, { meta as lawnTownBodyMeta } from '@/components/catalog/trust/LawnTownBody';
@@ -278,6 +294,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacNav',            id: hvacNavMeta.id,         label: hvacNavMeta.label,         skins: skinsFor('HvacNav'),         render: () => <HvacNav content={effective} /> },
         { name: 'RoofingNav',         id: roofingNavMeta.id,      label: roofingNavMeta.label,      skins: skinsFor('RoofingNav'),      render: () => <RoofingNav content={effective} /> },
         { name: 'RoofingHorizonNav',         id: roofingHorizonNavMeta.id,      label: roofingHorizonNavMeta.label,      skins: skinsFor('RoofingHorizonNav'),      render: () => <RoofingHorizonNav content={effective} /> },
+        { name: 'PlumbingDeskNav',         id: plumbingDeskNavMeta.id,      label: plumbingDeskNavMeta.label,      skins: skinsFor('PlumbingDeskNav'),      render: () => <PlumbingDeskNav content={effective} /> },
         { name: 'LawnPlanBarNav',         id: lawnPlanBarNavMeta.id,      label: lawnPlanBarNavMeta.label,      skins: skinsFor('LawnPlanBarNav'),      render: () => <LawnPlanBarNav content={effective} /> },
         { name: 'LawnNav',            id: lawnNavMeta.id,         label: lawnNavMeta.label,         skins: skinsFor('LawnNav'),         render: () => <LawnNav content={effective} /> },
         { name: 'PlumbingNav',        id: plumbingNavMeta.id,     label: plumbingNavMeta.label,     skins: skinsFor('PlumbingNav'),     render: () => <PlumbingNav content={effective} /> },
@@ -318,9 +335,11 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'PlumbingServiceHeader', id: plumbingServiceHeaderMeta.id, label: plumbingServiceHeaderMeta.label, skins: skinsFor('PlumbingServiceHeader'), render: () => <PlumbingServiceHeader content={effective} /> },
         { name: 'RoofingServiceHeader', id: roofingServiceHeaderMeta.id, label: roofingServiceHeaderMeta.label, skins: skinsFor('RoofingServiceHeader'), render: () => <RoofingServiceHeader content={effective} /> },
         { name: 'RoofingHorizonServiceHeader', id: roofingHorizonServiceHeaderMeta.id, label: roofingHorizonServiceHeaderMeta.label, skins: skinsFor('RoofingHorizonServiceHeader'), render: () => <RoofingHorizonServiceHeader content={effective} /> },
+        { name: 'PlumbingDeskServiceHeader', id: plumbingDeskServiceHeaderMeta.id, label: plumbingDeskServiceHeaderMeta.label, skins: skinsFor('PlumbingDeskServiceHeader'), render: () => <PlumbingDeskServiceHeader content={effective} /> },
         { name: 'LawnPlanBarServiceHeader', id: lawnPlanBarServiceHeaderMeta.id, label: lawnPlanBarServiceHeaderMeta.label, skins: skinsFor('LawnPlanBarServiceHeader'), render: () => <LawnPlanBarServiceHeader content={effective} /> },
         { name: 'RoofingPageHeader', id: roofingPageHeaderMeta.id, label: roofingPageHeaderMeta.label, skins: skinsFor('RoofingPageHeader'), render: () => <RoofingPageHeader data={{ eyebrow: 'Page', title: 'Page title', sub: 'A lightweight header that opens a page.', cta: null }} /> },
         { name: 'RoofingHorizonPageHeader', id: roofingHorizonPageHeaderMeta.id, label: roofingHorizonPageHeaderMeta.label, skins: skinsFor('RoofingHorizonPageHeader'), render: () => <RoofingHorizonPageHeader data={{ eyebrow: 'Page', title: 'Page title', sub: 'A lightweight header that opens a page.', cta: null }} /> },
+        { name: 'PlumbingDeskPageHeader', id: plumbingDeskPageHeaderMeta.id, label: plumbingDeskPageHeaderMeta.label, skins: skinsFor('PlumbingDeskPageHeader'), render: () => <PlumbingDeskPageHeader data={{ eyebrow: 'Page', title: 'Page title', sub: 'A lightweight header that opens a page.', cta: null }} /> },
         { name: 'LawnPlanBarPageHeader', id: lawnPlanBarPageHeaderMeta.id, label: lawnPlanBarPageHeaderMeta.label, skins: skinsFor('LawnPlanBarPageHeader'), render: () => <LawnPlanBarPageHeader data={{ eyebrow: 'Page', title: 'Page title', sub: 'A lightweight header that opens a page.', cta: null }} /> },
         { name: 'LawnPageHeader', id: lawnPageHeaderMeta.id, label: lawnPageHeaderMeta.label, skins: skinsFor('LawnPageHeader'), render: () => <LawnPageHeader data={{ eyebrow: 'Page', title: 'Page title', sub: 'A lightweight header that opens a page.', cta: null }} /> },
         { name: 'PlumbingPageHeader', id: plumbingPageHeaderMeta.id, label: plumbingPageHeaderMeta.label, skins: skinsFor('PlumbingPageHeader'), render: () => <PlumbingPageHeader data={{ eyebrow: 'Page', title: 'Page title', sub: 'A lightweight header that opens a page.', cta: null }} /> },
@@ -331,6 +350,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacTownHeader', id: hvacTownHeaderMeta.id, label: hvacTownHeaderMeta.label, skins: skinsFor('HvacTownHeader'), render: () => <HvacTownHeader content={effective} /> },
         { name: 'RoofingTownHeader', id: roofingTownHeaderMeta.id, label: roofingTownHeaderMeta.label, skins: skinsFor('RoofingTownHeader'), render: () => <RoofingTownHeader content={effective} /> },
         { name: 'RoofingHorizonTownHeader', id: roofingHorizonTownHeaderMeta.id, label: roofingHorizonTownHeaderMeta.label, skins: skinsFor('RoofingHorizonTownHeader'), render: () => <RoofingHorizonTownHeader content={effective} /> },
+        { name: 'PlumbingDeskTownHeader', id: plumbingDeskTownHeaderMeta.id, label: plumbingDeskTownHeaderMeta.label, skins: skinsFor('PlumbingDeskTownHeader'), render: () => <PlumbingDeskTownHeader content={effective} /> },
         { name: 'LawnPlanBarTownHeader', id: lawnPlanBarTownHeaderMeta.id, label: lawnPlanBarTownHeaderMeta.label, skins: skinsFor('LawnPlanBarTownHeader'), render: () => <LawnPlanBarTownHeader content={effective} /> },
         { name: 'LawnTownHeader', id: lawnTownHeaderMeta.id, label: lawnTownHeaderMeta.label, skins: skinsFor('LawnTownHeader'), render: () => <LawnTownHeader content={effective} /> },
         { name: 'PlumbingTownHeader', id: plumbingTownHeaderMeta.id, label: plumbingTownHeaderMeta.label, skins: skinsFor('PlumbingTownHeader'), render: () => <PlumbingTownHeader content={effective} /> },
@@ -351,6 +371,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacHero',      id: hvacHeroMeta.id,      label: hvacHeroMeta.label,      skins: skinsFor('HvacHero'),      render: () => <HvacHero content={effective} /> },
         { name: 'RoofingHero',   id: roofingHeroMeta.id,   label: roofingHeroMeta.label,   skins: skinsFor('RoofingHero'),   render: () => <RoofingHero content={effective} /> },
         { name: 'RoofingHorizonHero',   id: roofingHorizonHeroMeta.id,   label: roofingHorizonHeroMeta.label,   skins: skinsFor('RoofingHorizonHero'),   render: () => <RoofingHorizonHero content={effective} /> },
+        { name: 'PlumbingDeskHero',   id: plumbingDeskHeroMeta.id,   label: plumbingDeskHeroMeta.label,   skins: skinsFor('PlumbingDeskHero'),   render: () => <PlumbingDeskHero content={effective} /> },
         { name: 'LawnPlanBarHero',   id: lawnPlanBarHeroMeta.id,   label: lawnPlanBarHeroMeta.label,   skins: skinsFor('LawnPlanBarHero'),   render: () => <LawnPlanBarHero content={effective} /> },
         { name: 'LawnHero',      id: lawnHeroMeta.id,      label: lawnHeroMeta.label,      skins: skinsFor('LawnHero'),      render: () => <LawnHero content={effective} /> },
         { name: 'PlumbingHero',  id: plumbingHeroMeta.id,  label: plumbingHeroMeta.label,  skins: skinsFor('PlumbingHero'),  render: () => <PlumbingHero content={effective} /> },
@@ -371,6 +392,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacServiceArea', id: hvacServiceAreaMeta.id, label: hvacServiceAreaMeta.label, skins: skinsFor('HvacServiceArea'), render: () => <HvacServiceArea content={effective} /> },
         { name: 'RoofingTrust', id: roofingTrustMeta.id, label: roofingTrustMeta.label, skins: skinsFor('RoofingTrust'), render: () => <RoofingTrust content={effective} /> },
         { name: 'RoofingHorizonCoverage', id: roofingHorizonCoverageMeta.id, label: roofingHorizonCoverageMeta.label, skins: skinsFor('RoofingHorizonCoverage'), render: () => <RoofingHorizonCoverage content={effective} /> },
+        { name: 'PlumbingDeskCoverage', id: plumbingDeskCoverageMeta.id, label: plumbingDeskCoverageMeta.label, skins: skinsFor('PlumbingDeskCoverage'), render: () => <PlumbingDeskCoverage content={effective} /> },
         { name: 'LawnPlanBarCoverage', id: lawnPlanBarCoverageMeta.id, label: lawnPlanBarCoverageMeta.label, skins: skinsFor('LawnPlanBarCoverage'), render: () => <LawnPlanBarCoverage content={effective} /> },
         { name: 'LawnTrust', id: lawnTrustMeta.id, label: lawnTrustMeta.label, skins: skinsFor('LawnTrust'), render: () => <LawnTrust content={effective} /> },
         { name: 'PlumbingTrust', id: plumbingTrustMeta.id, label: plumbingTrustMeta.label, skins: skinsFor('PlumbingTrust'), render: () => <PlumbingTrust content={effective} /> },
@@ -382,6 +404,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacTownBody', id: hvacTownBodyMeta.id, label: hvacTownBodyMeta.label, skins: skinsFor('HvacTownBody'), render: () => <HvacTownBody content={effective} /> },
         { name: 'RoofingTownBody', id: roofingTownBodyMeta.id, label: roofingTownBodyMeta.label, skins: skinsFor('RoofingTownBody'), render: () => <RoofingTownBody content={effective} /> },
         { name: 'RoofingHorizonTownBody', id: roofingHorizonTownBodyMeta.id, label: roofingHorizonTownBodyMeta.label, skins: skinsFor('RoofingHorizonTownBody'), render: () => <RoofingHorizonTownBody content={effective} /> },
+        { name: 'PlumbingDeskTownBody', id: plumbingDeskTownBodyMeta.id, label: plumbingDeskTownBodyMeta.label, skins: skinsFor('PlumbingDeskTownBody'), render: () => <PlumbingDeskTownBody content={effective} /> },
         { name: 'LawnPlanBarTownBody', id: lawnPlanBarTownBodyMeta.id, label: lawnPlanBarTownBodyMeta.label, skins: skinsFor('LawnPlanBarTownBody'), render: () => <LawnPlanBarTownBody content={effective} /> },
         { name: 'LawnTownBody', id: lawnTownBodyMeta.id, label: lawnTownBodyMeta.label, skins: skinsFor('LawnTownBody'), render: () => <LawnTownBody content={effective} /> },
         { name: 'PlumbingTownBody', id: plumbingTownBodyMeta.id, label: plumbingTownBodyMeta.label, skins: skinsFor('PlumbingTownBody'), render: () => <PlumbingTownBody content={effective} /> },
@@ -412,6 +435,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacAbout',     id: hvacAboutMeta.id,     label: hvacAboutMeta.label,     skins: skinsFor('HvacAbout'),     render: () => <HvacAbout content={effective} /> },
         { name: 'RoofingAbout',  id: roofingAboutMeta.id,  label: roofingAboutMeta.label,  skins: skinsFor('RoofingAbout'),  render: () => <RoofingAbout content={effective} /> },
         { name: 'RoofingHorizonAbout',  id: roofingHorizonAboutMeta.id,  label: roofingHorizonAboutMeta.label,  skins: skinsFor('RoofingHorizonAbout'),  render: () => <RoofingHorizonAbout content={effective} /> },
+        { name: 'PlumbingDeskAbout',  id: plumbingDeskAboutMeta.id,  label: plumbingDeskAboutMeta.label,  skins: skinsFor('PlumbingDeskAbout'),  render: () => <PlumbingDeskAbout content={effective} /> },
         { name: 'LawnPlanBarAbout',  id: lawnPlanBarAboutMeta.id,  label: lawnPlanBarAboutMeta.label,  skins: skinsFor('LawnPlanBarAbout'),  render: () => <LawnPlanBarAbout content={effective} /> },
         { name: 'LawnAbout',     id: lawnAboutMeta.id,     label: lawnAboutMeta.label,     skins: skinsFor('LawnAbout'),     render: () => <LawnAbout content={effective} /> },
         { name: 'PlumbingAbout', id: plumbingAboutMeta.id, label: plumbingAboutMeta.label, skins: skinsFor('PlumbingAbout'), render: () => <PlumbingAbout content={effective} /> },
@@ -441,9 +465,11 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'PlumbingServiceDetail', id: plumbingServiceDetailMeta.id, label: plumbingServiceDetailMeta.label, skins: skinsFor('PlumbingServiceDetail'), render: () => <PlumbingServiceDetail content={effective} /> },
         { name: 'RoofingServiceDetail', id: roofingServiceDetailMeta.id, label: roofingServiceDetailMeta.label, skins: skinsFor('RoofingServiceDetail'), render: () => <RoofingServiceDetail content={effective} /> },
         { name: 'RoofingHorizonServiceDetail', id: roofingHorizonServiceDetailMeta.id, label: roofingHorizonServiceDetailMeta.label, skins: skinsFor('RoofingHorizonServiceDetail'), render: () => <RoofingHorizonServiceDetail content={effective} /> },
+        { name: 'PlumbingDeskServiceDetail', id: plumbingDeskServiceDetailMeta.id, label: plumbingDeskServiceDetailMeta.label, skins: skinsFor('PlumbingDeskServiceDetail'), render: () => <PlumbingDeskServiceDetail content={effective} /> },
         { name: 'LawnPlanBarServiceDetail', id: lawnPlanBarServiceDetailMeta.id, label: lawnPlanBarServiceDetailMeta.label, skins: skinsFor('LawnPlanBarServiceDetail'), render: () => <LawnPlanBarServiceDetail content={effective} /> },
         { name: 'RoofingServices',   id: roofingServicesMeta.id,   label: roofingServicesMeta.label,   skins: skinsFor('RoofingServices'),   render: () => <RoofingServices content={effective} /> },
         { name: 'RoofingHorizonServices',   id: roofingHorizonServicesMeta.id,   label: roofingHorizonServicesMeta.label,   skins: skinsFor('RoofingHorizonServices'),   render: () => <RoofingHorizonServices content={effective} /> },
+        { name: 'PlumbingDeskServices',   id: plumbingDeskServicesMeta.id,   label: plumbingDeskServicesMeta.label,   skins: skinsFor('PlumbingDeskServices'),   render: () => <PlumbingDeskServices content={effective} /> },
         { name: 'LawnPlanBarServices',   id: lawnPlanBarServicesMeta.id,   label: lawnPlanBarServicesMeta.label,   skins: skinsFor('LawnPlanBarServices'),   render: () => <LawnPlanBarServices content={effective} /> },
         { name: 'LawnServices',      id: lawnServicesMeta.id,      label: lawnServicesMeta.label,      skins: skinsFor('LawnServices'),      render: () => <LawnServices content={effective} /> },
         { name: 'PlumbingServices',  id: plumbingServicesMeta.id,  label: plumbingServicesMeta.label,  skins: skinsFor('PlumbingServices'),  render: () => <PlumbingServices content={effective} /> },
@@ -476,6 +502,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacStatBand', id: hvacStatBandMeta.id, label: hvacStatBandMeta.label, skins: skinsFor('HvacStatBand'), render: () => <HvacStatBand content={effective} /> },
         { name: 'RoofingStats', id: roofingStatsMeta.id, label: roofingStatsMeta.label, skins: skinsFor('RoofingStats'), render: () => <RoofingStats content={effective} /> },
         { name: 'RoofingHorizonStats', id: roofingHorizonStatsMeta.id, label: roofingHorizonStatsMeta.label, skins: skinsFor('RoofingHorizonStats'), render: () => <RoofingHorizonStats content={effective} /> },
+        { name: 'PlumbingDeskStats', id: plumbingDeskStatsMeta.id, label: plumbingDeskStatsMeta.label, skins: skinsFor('PlumbingDeskStats'), render: () => <PlumbingDeskStats content={effective} /> },
         { name: 'LawnPlanBarStats', id: lawnPlanBarStatsMeta.id, label: lawnPlanBarStatsMeta.label, skins: skinsFor('LawnPlanBarStats'), render: () => <LawnPlanBarStats content={effective} /> },
         { name: 'LawnStats', id: lawnStatsMeta.id, label: lawnStatsMeta.label, skins: skinsFor('LawnStats'), render: () => <LawnStats content={effective} /> },
         { name: 'PlumbingStats', id: plumbingStatsMeta.id, label: plumbingStatsMeta.label, skins: skinsFor('PlumbingStats'), render: () => <PlumbingStats content={effective} /> },
@@ -496,6 +523,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacFaq',        id: hvacFaqMeta.id,        label: hvacFaqMeta.label,        skins: skinsFor('HvacFaq'),        render: () => <HvacFaq content={effective} /> },
         { name: 'RoofingFaq',     id: roofingFaqMeta.id,     label: roofingFaqMeta.label,     skins: skinsFor('RoofingFaq'),     render: () => <RoofingFaq content={effective} /> },
         { name: 'RoofingHorizonFaq',     id: roofingHorizonFaqMeta.id,     label: roofingHorizonFaqMeta.label,     skins: skinsFor('RoofingHorizonFaq'),     render: () => <RoofingHorizonFaq content={effective} /> },
+        { name: 'PlumbingDeskFaq',     id: plumbingDeskFaqMeta.id,     label: plumbingDeskFaqMeta.label,     skins: skinsFor('PlumbingDeskFaq'),     render: () => <PlumbingDeskFaq content={effective} /> },
         { name: 'LawnPlanBarFaq',     id: lawnPlanBarFaqMeta.id,     label: lawnPlanBarFaqMeta.label,     skins: skinsFor('LawnPlanBarFaq'),     render: () => <LawnPlanBarFaq content={effective} /> },
         { name: 'LawnFaq',        id: lawnFaqMeta.id,        label: lawnFaqMeta.label,        skins: skinsFor('LawnFaq'),        render: () => <LawnFaq content={effective} /> },
         { name: 'PlumbingFaq',    id: plumbingFaqMeta.id,    label: plumbingFaqMeta.label,    skins: skinsFor('PlumbingFaq'),    render: () => <PlumbingFaq content={effective} /> },
@@ -516,6 +544,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacReviews',          id: hvacReviewsMeta.id,          label: hvacReviewsMeta.label,          skins: skinsFor('HvacReviews'),         render: () => <HvacReviews content={effective} /> },
         { name: 'RoofingReviews',       id: roofingReviewsMeta.id,       label: roofingReviewsMeta.label,       skins: skinsFor('RoofingReviews'),      render: () => <RoofingReviews content={effective} /> },
         { name: 'RoofingHorizonReviews',       id: roofingHorizonReviewsMeta.id,       label: roofingHorizonReviewsMeta.label,       skins: skinsFor('RoofingHorizonReviews'),      render: () => <RoofingHorizonReviews content={effective} /> },
+        { name: 'PlumbingDeskReviews',       id: plumbingDeskReviewsMeta.id,       label: plumbingDeskReviewsMeta.label,       skins: skinsFor('PlumbingDeskReviews'),      render: () => <PlumbingDeskReviews content={effective} /> },
         { name: 'LawnPlanBarReviews',       id: lawnPlanBarReviewsMeta.id,       label: lawnPlanBarReviewsMeta.label,       skins: skinsFor('LawnPlanBarReviews'),      render: () => <LawnPlanBarReviews content={effective} /> },
         { name: 'LawnReviews',          id: lawnReviewsMeta.id,          label: lawnReviewsMeta.label,          skins: skinsFor('LawnReviews'),         render: () => <LawnReviews content={effective} /> },
         { name: 'PlumbingReviews',      id: plumbingReviewsMeta.id,      label: plumbingReviewsMeta.label,      skins: skinsFor('PlumbingReviews'),     render: () => <PlumbingReviews content={effective} /> },
@@ -536,6 +565,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacFinalCta',     id: hvacFinalCtaMeta.id,     label: hvacFinalCtaMeta.label,     skins: skinsFor('HvacFinalCta'),        render: () => <HvacFinalCta content={effective} /> },
         { name: 'RoofingFinalCta',  id: roofingFinalCtaMeta.id,  label: roofingFinalCtaMeta.label,  skins: skinsFor('RoofingFinalCta'),     render: () => <RoofingFinalCta content={effective} /> },
         { name: 'RoofingHorizonFinalCta',  id: roofingHorizonFinalCtaMeta.id,  label: roofingHorizonFinalCtaMeta.label,  skins: skinsFor('RoofingHorizonFinalCta'),     render: () => <RoofingHorizonFinalCta content={effective} /> },
+        { name: 'PlumbingDeskFinalCta',  id: plumbingDeskFinalCtaMeta.id,  label: plumbingDeskFinalCtaMeta.label,  skins: skinsFor('PlumbingDeskFinalCta'),     render: () => <PlumbingDeskFinalCta content={effective} /> },
         { name: 'LawnPlanBarFinalCta',  id: lawnPlanBarFinalCtaMeta.id,  label: lawnPlanBarFinalCtaMeta.label,  skins: skinsFor('LawnPlanBarFinalCta'),     render: () => <LawnPlanBarFinalCta content={effective} /> },
         { name: 'LawnFinalCta',     id: lawnFinalCtaMeta.id,     label: lawnFinalCtaMeta.label,     skins: skinsFor('LawnFinalCta'),        render: () => <LawnFinalCta content={effective} /> },
         { name: 'PlumbingFinalCta', id: plumbingFinalCtaMeta.id, label: plumbingFinalCtaMeta.label, skins: skinsFor('PlumbingFinalCta'),    render: () => <PlumbingFinalCta content={effective} /> },
@@ -556,6 +586,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacContact',         id: hvacContactMeta.id,          label: hvacContactMeta.label,            skins: skinsFor('HvacContact'),            render: () => <HvacContact content={effective} /> },
         { name: 'RoofingContact',      id: roofingContactMeta.id,       label: roofingContactMeta.label,         skins: skinsFor('RoofingContact'),         render: () => <RoofingContact content={effective} /> },
         { name: 'RoofingHorizonContact',      id: roofingHorizonContactMeta.id,       label: roofingHorizonContactMeta.label,         skins: skinsFor('RoofingHorizonContact'),         render: () => <RoofingHorizonContact content={effective} /> },
+        { name: 'PlumbingDeskContact',      id: plumbingDeskContactMeta.id,       label: plumbingDeskContactMeta.label,         skins: skinsFor('PlumbingDeskContact'),         render: () => <PlumbingDeskContact content={effective} /> },
         { name: 'LawnPlanBarContact',      id: lawnPlanBarContactMeta.id,       label: lawnPlanBarContactMeta.label,         skins: skinsFor('LawnPlanBarContact'),         render: () => <LawnPlanBarContact content={effective} /> },
         { name: 'LawnContact',         id: lawnContactMeta.id,          label: lawnContactMeta.label,            skins: skinsFor('LawnContact'),            render: () => <LawnContact content={effective} /> },
         { name: 'PlumbingContact',     id: plumbingContactMeta.id,      label: plumbingContactMeta.label,        skins: skinsFor('PlumbingContact'),        render: () => <PlumbingContact content={effective} /> },
@@ -575,6 +606,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'HvacFooter',     id: hvacFooterMeta.id,     label: hvacFooterMeta.label,     skins: skinsFor('HvacFooter'),     render: () => <HvacFooter content={effective} /> },
         { name: 'RoofingFooter',  id: roofingFooterMeta.id,  label: roofingFooterMeta.label,  skins: skinsFor('RoofingFooter'),  render: () => <RoofingFooter content={effective} /> },
         { name: 'RoofingHorizonFooter',  id: roofingHorizonFooterMeta.id,  label: roofingHorizonFooterMeta.label,  skins: skinsFor('RoofingHorizonFooter'),  render: () => <RoofingHorizonFooter content={effective} /> },
+        { name: 'PlumbingDeskFooter',  id: plumbingDeskFooterMeta.id,  label: plumbingDeskFooterMeta.label,  skins: skinsFor('PlumbingDeskFooter'),  render: () => <PlumbingDeskFooter content={effective} /> },
         { name: 'LawnPlanBarFooter',  id: lawnPlanBarFooterMeta.id,  label: lawnPlanBarFooterMeta.label,  skins: skinsFor('LawnPlanBarFooter'),  render: () => <LawnPlanBarFooter content={effective} /> },
         { name: 'LawnFooter',     id: lawnFooterMeta.id,     label: lawnFooterMeta.label,     skins: skinsFor('LawnFooter'),     render: () => <LawnFooter content={effective} /> },
         { name: 'PlumbingFooter', id: plumbingFooterMeta.id, label: plumbingFooterMeta.label, skins: skinsFor('PlumbingFooter'), render: () => <PlumbingFooter content={effective} /> },

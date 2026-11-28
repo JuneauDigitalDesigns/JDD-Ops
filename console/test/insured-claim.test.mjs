@@ -44,6 +44,7 @@ const SPOTS = [
   'footer/WashFooter.tsx', 'hero/WashHero.tsx',
   'footer/HvacFrameFooter.tsx', 'hero/HvacFrameHero.tsx',
   'footer/RoofingHorizonFooter.tsx',
+  'footer/PlumbingDeskFooter.tsx',
   'footer/LawnPlanBarFooter.tsx',
   'footer/DetailLanesFooter.tsx',
 ];

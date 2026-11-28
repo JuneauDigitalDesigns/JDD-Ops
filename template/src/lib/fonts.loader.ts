@@ -70,6 +70,8 @@ const outfit     = localFont({ src: [{ path: './fonts/outfit.woff2', weight: '40
 // The Roofing Horizon template's one family (headings 800, body 400, labels and buttons 500 to 700).
 // Google serves Barlow as one static file per weight.
 const barlow     = localFont({ src: [{ path: './fonts/barlow-400.woff2', weight: '400', style: 'normal' }, { path: './fonts/barlow-500.woff2', weight: '500', style: 'normal' }, { path: './fonts/barlow-600.woff2', weight: '600', style: 'normal' }, { path: './fonts/barlow-700.woff2', weight: '700', style: 'normal' }, { path: './fonts/barlow-800.woff2', weight: '800', style: 'normal' }], variable: '--font-barlow', display: 'swap', preload: false });
+// The Plumbing Front desk template's one family (headings 800, body 400, labels and buttons 500 to 700).
+const publicSans = localFont({ src: [{ path: './fonts/public-sans.woff2', weight: '400', style: 'normal' }, { path: './fonts/public-sans.woff2', weight: '500', style: 'normal' }, { path: './fonts/public-sans.woff2', weight: '600', style: 'normal' }, { path: './fonts/public-sans.woff2', weight: '700', style: 'normal' }, { path: './fonts/public-sans.woff2', weight: '800', style: 'normal' }], variable: '--font-public-sans', display: 'swap', preload: false });
 // The Car detailing Lanes template's one family (headings 700, body 400, labels 500/600).
 const familjen   = localFont({ src: [{ path: './fonts/familjen-grotesk.woff2', weight: '400', style: 'normal' }, { path: './fonts/familjen-grotesk.woff2', weight: '500', style: 'normal' }, { path: './fonts/familjen-grotesk.woff2', weight: '600', style: 'normal' }, { path: './fonts/familjen-grotesk.woff2', weight: '700', style: 'normal' }], variable: '--font-familjen', display: 'swap', preload: false });
 // The Lawn Plan bar template's one family (headings 800, body 400, labels and buttons 500 to 700).
@@ -94,6 +96,7 @@ const VAR_TO_CLASS: Record<string, string> = {
   '--font-inter': inter.variable,
   '--font-outfit': outfit.variable,
   '--font-barlow': barlow.variable,
+  '--font-public-sans': publicSans.variable,
   '--font-familjen': familjen.variable,
   '--font-albert-sans': albertSans.variable,
 };

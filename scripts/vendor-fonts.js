@@ -56,6 +56,8 @@ const PAIRING_FAMILIES = [
   // The Roofing Horizon template (Xander, 2026-11-28): one family for headings and body. Google
   // serves Barlow as one static file per weight, so it lands as barlow-{weight}.woff2.
   { family: 'Barlow', file: 'barlow', weights: ['400', '500', '600', '700', '800'], license: 'ofl/barlow' },
+  // The Plumbing Front desk template (Xander, 2026-11-28): one family for headings and body.
+  { family: 'Public Sans', file: 'public-sans', weights: ['400', '500', '600', '700', '800'], license: 'ofl/publicsans' },
   // The Car detailing Lanes template (Xander, 2026-11-28): one family for headings and body.
   { family: 'Familjen Grotesk', file: 'familjen-grotesk', weights: ['400', '500', '600', '700'], license: 'ofl/familjengrotesk' },
   // The Lawn Plan bar template (Xander, 2026-11-28): one family for headings and body.
