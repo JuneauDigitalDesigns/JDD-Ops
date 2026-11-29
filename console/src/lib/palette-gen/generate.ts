@@ -6,7 +6,8 @@
  * note and what each slot paints on this template (roles.ts). Its answer is never trusted as it
  * stands: every option is validated (all eight slots, six-digit hex), its button label is set to the
  * one the page renders, it is fixed until every contrast pair passes (fix.ts) or dropped, and a near
- * copy of another option is dropped. When fewer than three survive, the model is asked once more for
+ * copy of another option, or one whose name is already taken (D2: a name is how the site keeps a
+ * palette), is dropped. When fewer than three survive, the model is asked once more for
  * the rest. Nothing unchecked is ever returned, so a short batch comes back short.
  *
  * The call itself is injected (`ask`), so the route supplies the real Sonnet call and the test replays
@@ -14,7 +15,7 @@
  *
  * Pure and CLIENT-SAFE (the route is the only caller that talks to Anthropic).
  */
-import { PALETTE_SLOTS, type PaletteSlot, type PresetPalette, defaultColorPreset } from '@/data/palette-presets';
+import { PALETTE_SLOTS, type PaletteSlot, type PresetPalette, defaultColorPreset, presetsForTemplate } from '@/data/palette-presets';
 import { paletteRolesFor, type TemplatePaletteRoles } from './roles';
 import { fixPalette, type PaletteFix } from './fix';
 import type { PairCheck } from './check';
@@ -38,6 +39,12 @@ export type GenerateInput = {
   note: string;
   /** Hexes of the options already shown, so a regenerate differs. */
   avoid: string[];
+  /**
+   * Names already in use: every option shown so far and the site's own generated palette. A name is
+   * how the site keeps a palette (D2 as answered 2026-11-28), so no two may share one; the template's
+   * preset names are added here too.
+   */
+  takenNames: string[];
 };
 
 export type PaletteOption = {
@@ -69,7 +76,7 @@ Rules:
 - Text must be readable: at least 4.5:1 for every text slot against what it sits on, and for the button text on the accent. Every palette is measured after you answer and a colour that falls short is moved lighter or darker, so choose colours that already pass. A palette that needs no fixing is better.
 - The three palettes must differ in how they use the brand: one close to the logo, one lighter and airier, one warmer or quieter. They must look different at a glance: between any two, change at least two of the accent's shade, the soft band's tint and the warmth of the grounds and text. Two that look alike are thrown away.
 - Follow the designer's note where it is clear. It outranks these defaults on taste, never on readability.
-- name: two or three plain words, never the name of a real company. why: one plain sentence under 25 words on how it uses the logo's colours. No dashes in either.
+- name: two or three plain words, never the name of a real company, and never one of the names listed as taken. why: one plain sentence under 25 words on how it uses the logo's colours. No dashes in either.
 - sources: for each slot, the measured hex it came from, or "derived" if you made it.`;
 
 const pct = (s: number | null) => (s == null ? '' : ` (${Math.round(s * 100)}% of the logo)`);
@@ -88,6 +95,8 @@ export function paletteBrief(input: GenerateInput, roles: TemplatePaletteRoles, 
     `Designer's note: ${input.note.trim() || '(none)'}`,
   ];
   if (input.avoid.length) lines.push('', `Already shown, so make these clearly different from them: ${input.avoid.join(', ')}`);
+  const taken = allTakenNames(input);
+  if (taken.length) lines.push('', `Names already taken, so use none of them: ${taken.join(', ')}`);
   if (need !== OPTIONS) lines.push('', `Return ${OPTIONS} palettes; only ${need} more are needed, so make them unlike the ones already shown.`);
   return lines.join('\n');
 }
@@ -148,7 +157,19 @@ export function validateInput(body: unknown): GenerateInput {
   if (colors.length === 0) throw new PaletteGenError('INPUT', 'Keep at least one color to build from.');
   const note = typeof b.note === 'string' ? b.note.slice(0, NOTE_MAX) : '';
   const avoid = (Array.isArray(b.avoid) ? b.avoid : []).filter((h): h is string => typeof h === 'string' && HEX.test(h)).slice(0, 48);
-  return { templateId, image: { mediaType, data }, colors, note, avoid };
+  const takenNames = (Array.isArray(b.takenNames) ? b.takenNames : [])
+    .filter((n): n is string => typeof n === 'string' && n.trim() !== '')
+    .map((n) => n.replace(/\s+/g, ' ').trim().slice(0, 40))
+    .slice(0, 60);
+  return { templateId, image: { mediaType, data }, colors, note, avoid, takenNames };
+}
+
+const nameKey = (n: string) => n.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** The names an option may not use: those given, and this template's preset names. */
+export function allTakenNames(input: Pick<GenerateInput, 'templateId' | 'takenNames'>): string[] {
+  const all = [...input.takenNames, ...presetsForTemplate(input.templateId).map((p) => p.name)];
+  return all.filter((n, i) => all.findIndex((m) => nameKey(m) === nameKey(n)) === i);
 }
 
 // ── Checking the answer ──────────────────────────────────────────────────────
@@ -180,8 +201,8 @@ export function nearCopy(a: PresetPalette, b: PresetPalette): boolean {
   return deltaE(a.accent, b.accent) < 0.04 && deltaE(a.bg, b.bg) < 0.015 && deltaE(a.bgSoft, b.bgSoft) < 0.015 && deltaE(a.ink, b.ink) < 0.04;
 }
 
-/** Each option checked and fixed; the unfixable and the near copies dropped. */
-export function checkOptions(raw: RawOption[], templateId: string, keep: PaletteOption[] = []): { options: PaletteOption[]; dropped: number } {
+/** Each option checked and fixed; the unfixable, the near copies and the taken names dropped. */
+export function checkOptions(raw: RawOption[], templateId: string, keep: PaletteOption[] = [], takenNames: string[] = []): { options: PaletteOption[]; dropped: number } {
   const roles = paletteRolesFor(templateId);
   if (!roles) throw new PaletteGenError('TEMPLATE', 'This template has no palette roles.');
   const unusedAccent2 = roles.accent2 === 'unused' ? defaultColorPreset(templateId)?.palette.accent2 : undefined;
@@ -190,7 +211,8 @@ export function checkOptions(raw: RawOption[], templateId: string, keep: Palette
   for (const o of raw) {
     const palette = unusedAccent2 ? { ...o.palette, accent2: unusedAccent2 } : o.palette;
     const r = fixPalette(palette, roles);
-    if (!r.ok || [...keep, ...options].some((k) => nearCopy(k.palette, r.palette))) { dropped++; continue; }
+    const taken = new Set([...takenNames, ...keep.map((k) => k.name), ...options.map((k) => k.name)].map(nameKey));
+    if (!r.ok || taken.has(nameKey(o.name)) || [...keep, ...options].some((k) => nearCopy(k.palette, r.palette))) { dropped++; continue; }
     options.push({
       name: o.name,
       why: o.why,
@@ -214,11 +236,15 @@ async function askOnce(ask: Ask, input: GenerateInput, roles: TemplatePaletteRol
 export async function generatePalettes(input: GenerateInput, ask: Ask): Promise<{ options: PaletteOption[]; dropped: number; asks: number }> {
   const roles = paletteRolesFor(input.templateId);
   if (!roles) throw new PaletteGenError('TEMPLATE', 'This template has no palette roles.');
-  let { options, dropped } = checkOptions(await askOnce(ask, input, roles, OPTIONS), input.templateId);
+  const taken = allTakenNames(input);
+  let { options, dropped } = checkOptions(await askOnce(ask, input, roles, OPTIONS), input.templateId, [], taken);
   let asks = 1;
   if (options.length < OPTIONS) {
     const shown = options.flatMap((o) => [o.palette.accent, o.palette.bgSoft]);
-    const again = checkOptions(await askOnce(ask, { ...input, avoid: [...input.avoid, ...shown] }, roles, OPTIONS - options.length), input.templateId, options);
+    const again = checkOptions(
+      await askOnce(ask, { ...input, avoid: [...input.avoid, ...shown], takenNames: [...input.takenNames, ...options.map((o) => o.name)] }, roles, OPTIONS - options.length),
+      input.templateId, options, taken,
+    );
     asks = 2;
     options = [...options, ...again.options].slice(0, OPTIONS);
     dropped += again.dropped;

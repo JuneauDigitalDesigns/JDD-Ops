@@ -1,10 +1,11 @@
 'use client';
 // The Colors side tab and drawer (Xander, approved 2026-11-15; mockup "Site Color Presets",
-// claude.ai/artifact/MpvbkdK7fwxE5MmCfwScpN). One component for both places it lives:
-//   • the sales tool's full-window site preview (LeadSitePreview): `placement="fixed"`, above the
-//     preview's portal root, the pick saved on the lead;
-//   • the Studio's live preview (PageStudio): `placement="absolute"` inside the preview area, the pick
-//     written to the client's palette as one undoable step.
+// claude.ai/artifact/MpvbkdK7fwxE5MmCfwScpN). It lives in the Studio's live preview (PageStudio):
+// `placement="absolute"` inside the preview area, the pick written to the client's palette as one
+// undoable step. A trade mockup is built in that same Studio, so it gets the drawer too (Xander,
+// 2026-11-28: "mockup clients ... should have access to the palette drawer as well"). The `placement`
+// prop still carries 'fixed', from when the removed instant sales preview (LeadSitePreview) rendered
+// this over the whole window; no caller passes 'fixed' now.
 //
 // The tab sits half-way down the right edge, clear of the preview's floating close (top right, just
 // under the site's header). The drawer covers 72% of the width (the whole width below 768px, where the
@@ -45,8 +46,11 @@ export type ColorsDrawerProps = {
   placement: 'fixed' | 'absolute';
   /** z-index of the tab; the scrim and drawer stack above it. */
   zIndex?: number;
-  /** Studio only: the template in use and how to apply a palette, for the "From a logo" tab. */
-  fromLogo?: { templateId: string; onApply: (palette: PresetPalette) => void };
+  /**
+   * Studio only (trade mockups included): the template in use, how to apply a generated palette with
+   * its name, and the name of the one the site wears now (shown instead of "Current colors", D2).
+   */
+  fromLogo?: { templateId: string; onApply: (palette: PresetPalette, name: string) => void; savedName: string | null };
 };
 
 export default function ColorsDrawer({
@@ -157,6 +161,7 @@ export default function ColorsDrawer({
                   brand={brand}
                   thumb={thumb}
                   currentPalette={currentPalette}
+                  savedName={fromLogo.savedName}
                   onApply={fromLogo.onApply}
                 />
               ) : (
@@ -171,7 +176,7 @@ export default function ColorsDrawer({
                     </span>
                     <span className="flex min-w-0 flex-col justify-center gap-1 px-3 py-2.5">
                       <span className="flex items-center gap-2.5">
-                        <span className="truncate text-[14.5px] font-bold">{COLORS.current}</span>
+                        <span className="truncate text-[14.5px] font-bold">{fromLogo?.savedName ?? COLORS.current}</span>
                         <span className="md:ml-auto"><Dots palette={currentPalette} size={16} /></span>
                       </span>
                       <span className="text-xs text-fg3">{COLORS.currentLine}</span>

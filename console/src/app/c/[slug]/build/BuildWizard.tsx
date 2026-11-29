@@ -8,7 +8,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import type { SiteContent } from '@/data/site';
 import { VERTICALS, presetFor, type VerticalId } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
-import { studioSeedPalette, withColorPreset } from '@/lib/colorPresetEdits';
+import { studioSeedPalette, withColorPreset, withGeneratedPalette } from '@/lib/colorPresetEdits';
 import type { PresetPalette } from '@/data/palette-presets';
 import { stepVariants, stepTransition } from '@/lib/step-motion';
 import { defaultSkin, isValidSkin, type SkinId } from '@/lib/skins';
@@ -758,6 +758,11 @@ export default function BuildWizard({
     studioCheckpoint();
     setEdits((e) => withColorPreset(e, palette));
   }, [studioCheckpoint]);
+  // "Use these colors" in the drawer's From a logo tab: never called any other way (D2, 2026-11-28).
+  const applyGeneratedPalette = useCallback((palette: PresetPalette, name: string) => {
+    studioCheckpoint();
+    setEdits((e) => withGeneratedPalette(e, palette, name));
+  }, [studioCheckpoint]);
   // Replace the whole working copy from the JSON editor: the pasted object becomes the
   // imported baseline and per-field edits/generated are cleared so it's authoritative.
   const replaceContent = useCallback((site: SiteContent) => {
@@ -1223,6 +1228,7 @@ export default function BuildWizard({
                   setField={setField}
                   onResetEdits={resetEdits}
                   onApplyColorPreset={applyColorPreset}
+                  onApplyGeneratedPalette={applyGeneratedPalette}
                   onUndo={studioHistory.undo}
                   onRedo={studioHistory.redo}
                   canUndo={studioHistory.canUndo}

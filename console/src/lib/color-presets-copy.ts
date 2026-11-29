@@ -70,5 +70,7 @@ export const FROM_LOGO = {
   use: 'Use these colors',
   onSite: 'On the site',
   from: 'From the logo:',
-  applied: (name: string) => `${name} is on the site. It shows as "Current colors" under Presets. Undo puts the old colors back.`,
+  // Was `… It shows as "Current colors" under Presets. …`; that stopped being true when D2 was answered
+  // (2026-11-28: the site keeps the palette's name), so the middle sentence is gone. Needs his OK.
+  applied: (name: string) => `${name} is on the site. Undo puts the old colors back.`,
 } as const;

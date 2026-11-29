@@ -25,7 +25,7 @@ import { fixPalette } from '../src/lib/palette-gen/fix.ts';
 import { hexToOklch, hueDistance } from '../src/lib/palette-gen/oklch.ts';
 import { extractColors } from '../src/lib/palette-gen/extract.ts';
 import {
-  generatePalettes, checkOptions, parseOptions, validateInput, paletteBrief, PaletteGenError, OPTIONS,
+  generatePalettes, checkOptions, parseOptions, validateInput, paletteBrief, allTakenNames, PaletteGenError, OPTIONS,
 } from '../src/lib/palette-gen/generate.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -219,4 +219,73 @@ test('the brief tells the model what each slot paints on this template', () => {
   assert.match(brief, /Navy leads/);
   assert.match(brief, /#C84B1A/);
   assert.match(paletteBrief(validateInput(body({ templateId: 'plumbing-desk' })), paletteRolesFor('plumbing-desk')), /accent2: not drawn/);
+});
+
+// ── D2 (answered 2026-11-28): a generated palette is applied only on purpose and keeps its name ──
+
+test('the brief lists the names already taken, and always this template\'s preset names', () => {
+  const brief = paletteBrief(validateInput(body({ takenNames: ['Bayside Navy'] })), HVAC);
+  assert.match(brief, /Names already taken[^\n]*Bayside Navy/);
+  assert.match(brief, /Northstar/); // a preset name is never reused either
+  assert.deepEqual(allTakenNames(validateInput(body({ takenNames: ['Northstar', 'A', 'a'] }))).map((n) => n.toLowerCase()).sort(),
+    [...new Set(['northstar', 'a', ...presetsForTemplate('hvac').map((p) => p.name.toLowerCase())])].sort());
+});
+
+test('an option whose name is already taken is dropped, like a near copy', () => {
+  const good = JSON.parse(RECORDED.text).options;
+  const { options, dropped } = checkOptions([good[0], good[1]], 'hvac', [], [good[0].name]);
+  assert.deepEqual(options.map((o) => o.name), [good[1].name]);
+  assert.equal(dropped, 1);
+  // a preset name counts as taken through allTakenNames on the full run
+  const clash = JSON.stringify({ options: [{ ...good[0], name: 'Northstar' }, good[1], good[2]] });
+  const asks = [];
+  const ask = async () => { asks.push(1); return { stopReason: 'end_turn', text: asks.length === 1 ? clash : JSON.stringify({ options: [good[0]] }) }; };
+  return generatePalettes(validateInput(body()), ask).then(({ options: os }) => {
+    assert.ok(!os.some((o) => o.name === 'Northstar'));
+  });
+});
+
+test('the regenerate pass is told the names from the first pass too', async () => {
+  const good = JSON.parse(RECORDED.text).options;
+  const flat = Object.fromEntries(PALETTE_SLOTS.map((s) => [s, '#000000']));
+  const briefs = [];
+  const ask = async ({ brief }) => {
+    briefs.push(brief);
+    return { stopReason: 'end_turn', text: briefs.length === 1
+      ? JSON.stringify({ options: [good[0], good[1], { name: 'Fog', why: '', palette: flat, sources: {} }] })
+      : JSON.stringify({ options: [good[2]] }) };
+  };
+  const { options } = await generatePalettes(validateInput(body()), ask);
+  assert.match(briefs[1], new RegExp(`Names already taken[^\\n]*${options[0].name}`));
+});
+
+test('the site keeps the generated palette by name, only while it still wears it', async () => {
+  const { generatedPaletteName, withGeneratedPalette } = await import('../src/lib/colorPresetEdits.ts');
+  const { applyEdits } = await import('@jdd/ui/merge');
+  const base = { _meta: {}, brand: { palette: NORTHSTAR } };
+  const edits = withGeneratedPalette({}, { ...NORTHSTAR, accent: '#114466' }, 'Bayside Navy');
+  const site = applyEdits(base, edits);
+  assert.equal(generatedPaletteName(site), 'Bayside Navy');
+  // change one colour and the name stops showing, but the mark is still there (it reappears on undo)
+  assert.equal(generatedPaletteName({ ...site, brand: { palette: { ...site.brand.palette, rule: '#123456' } } }), null);
+  // a plain site, or a preset, shows no generated name
+  assert.equal(generatedPaletteName({ _meta: {}, brand: { palette: NORTHSTAR } }), null);
+});
+
+test('a fresh Studio session keeps a named generated palette, but not a bare non-preset palette', async () => {
+  const { studioSeedPalette, withGeneratedPalette } = await import('../src/lib/colorPresetEdits.ts');
+  const { applyEdits } = await import('@jdd/ui/merge');
+  const custom = { ...NORTHSTAR, accent: '#114466' };
+  const named = applyEdits({ _meta: {}, brand: { palette: custom } }, withGeneratedPalette({}, custom, 'Bayside Navy'));
+  assert.deepEqual(studioSeedPalette('hvac', named), custom); // kept: it is the operator's named pick
+  // the same palette with no name falls back to the template default, as before
+  assert.deepEqual(studioSeedPalette('hvac', { _meta: {}, brand: { palette: custom } }), NORTHSTAR);
+});
+
+test('the generated-palette mark is stripped from every export (console-only _meta)', async () => {
+  const { SITE_BUILD_MARKS, withoutSiteBuildMarks } = await import('../src/lib/mockups.ts');
+  assert.ok(SITE_BUILD_MARKS.includes('generatedPalette'));
+  const stripped = withoutSiteBuildMarks({ generatedPalette: { name: 'X', palette: NORTHSTAR }, selectedPlan: 'growth' });
+  assert.equal(stripped.generatedPalette, undefined);
+  assert.equal(stripped.selectedPlan, 'growth');
 });

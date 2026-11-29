@@ -37,6 +37,8 @@ export function useFromLogo() {
   const [forTemplate, setForTemplate] = useState<string | null>(null);
   const [batch, setBatch] = useState(0);
   const [avoid, setAvoid] = useState<string[]>([]);
+  // Every name shown so far, so a regenerate never reuses one (D2: the site keeps a palette by name).
+  const [shownNames, setShownNames] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [applied, setApplied] = useState<string | null>(null);
@@ -99,7 +101,7 @@ export function useFromLogo() {
     addHex(rgbToHex([d[0], d[1], d[2]]), 'picked');
   }, [addHex]);
 
-  const generate = useCallback(async (templateId: string) => {
+  const generate = useCallback(async (templateId: string, savedName: string | null) => {
     if (!send || busy) return;
     setBusy(true);
     setError(null);
@@ -113,6 +115,7 @@ export function useFromLogo() {
           colors: chips.filter((c) => c.on).map(({ hex, share, source }) => ({ hex, share, source })),
           note,
           avoid,
+          takenNames: [...shownNames, ...(savedName ? [savedName] : [])],
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -122,12 +125,13 @@ export function useFromLogo() {
       setForTemplate(templateId);
       setBatch((b) => b + 1);
       setAvoid((a) => [...a, ...got.flatMap((o) => [o.palette.accent, o.palette.bgSoft])].slice(-48));
+      setShownNames((n) => [...n, ...got.map((o) => o.name)].slice(-60));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  }, [send, busy, chips, note, avoid]);
+  }, [send, busy, chips, note, avoid, shownNames]);
 
   return { preview, chips, setChips, note, setNote, options, forTemplate, batch, busy, error, applied, setApplied, load, addHex, pickAt, generate };
 }
@@ -136,14 +140,17 @@ const same = (a: Swatch, b: PresetPalette) => PALETTE_SLOTS.every((s) => (a[s] ?
 const meta = (c: Chip) => (c.background ? (c.on ? W.backgroundOn : W.background) : c.source === 'hand' ? W.byHand : c.source === 'picked' ? W.picked : '');
 
 export default function FromLogo({
-  state: s, templateId, brand, thumb, currentPalette, onApply,
+  state: s, templateId, brand, thumb, currentPalette, savedName, onApply,
 }: {
   state: FromLogoState;
   templateId: string;
   brand: Brand;
   thumb: ReactNode;
   currentPalette: Swatch;
-  onApply: (palette: PresetPalette) => void;
+  /** The name of the generated palette the site wears now, if any: never offered again. */
+  savedName: string | null;
+  /** Only ever called from "Use these colors": a generated palette is never applied by itself (D2). */
+  onApply: (palette: PresetPalette, name: string) => void;
 }) {
   const roles = paletteRolesFor(templateId);
   const [picking, setPicking] = useState(false);
@@ -276,7 +283,7 @@ export default function FromLogo({
 
         {s.preview && (
           <div className="grid gap-1.5">
-            <button type="button" className="btn btn-accent w-full" disabled={used === 0 || s.busy} onClick={() => s.generate(templateId)}>
+            <button type="button" className="btn btn-accent w-full" disabled={used === 0 || s.busy} onClick={() => s.generate(templateId, savedName)}>
               {W.generate(used)}
             </button>
             <p className="text-center text-xs text-fg3">{W.cost}</p>
@@ -291,7 +298,7 @@ export default function FromLogo({
           <h3 className="text-[15px] font-bold">{W.title(roles.name)}</h3>
           {s.batch > 0 && <span className="text-[12.5px] text-fg3">{W.batch(s.batch)}</span>}
           {options && (
-            <button type="button" className="btn btn-xs ml-auto" disabled={s.busy || used === 0} onClick={() => s.generate(templateId)}>
+            <button type="button" className="btn btn-xs ml-auto" disabled={s.busy || used === 0} onClick={() => s.generate(templateId, savedName)}>
               {W.regenerate}
             </button>
           )}
@@ -367,7 +374,7 @@ export default function FromLogo({
                         type="button"
                         className={`btn btn-sm ${on ? '' : 'btn-accent'}`}
                         aria-pressed={on}
-                        onClick={() => { onApply(o.palette); s.setApplied(o.name); }}
+                        onClick={() => { onApply(o.palette, o.name); s.setApplied(o.name); }}
                       >
                         {on ? W.onSite : W.use}
                       </button>
