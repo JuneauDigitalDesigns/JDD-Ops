@@ -148,13 +148,14 @@ export function mockupFillPatch(patch: Record<string, unknown>): Record<string, 
 
 /**
  * The `_meta` keys only the console reads: a trade mockup's marks, a promoted client's, and
- * `lead_facts` (which paths came from a lead card, lib/leadCarryover.ts). A client repo's
+ * `lead_facts` (which paths came from a lead card, lib/leadCarryover.ts), and `generatedPalette` (the
+ * name of a palette made from the logo, lib/colorPresetEdits.ts). A client repo's
  * ContentMeta type has none of them, so written into its src/data/site.ts they fail its strict
  * build: every export of a mockup holding a lead, and of any client converted from a lead, did
  * (found 2026-11-28 on the site builds click-through). The ops root's lib/mockup-guard.js has the
  * same list for onboard.js; console/test/mockup-guard-parity.test.mjs holds them equal.
  */
-export const SITE_BUILD_MARKS = ['mockup', 'preview', 'promotedFrom', 'awaitingPayment', 'lead_facts'] as const;
+export const SITE_BUILD_MARKS = ['mockup', 'preview', 'promotedFrom', 'awaitingPayment', 'lead_facts', 'generatedPalette'] as const;
 
 /** `_meta` without the site-build marks, for anything written into a client repo. */
 export function withoutSiteBuildMarks<T extends Record<string, unknown>>(meta: T): Omit<T, (typeof SITE_BUILD_MARKS)[number]> {

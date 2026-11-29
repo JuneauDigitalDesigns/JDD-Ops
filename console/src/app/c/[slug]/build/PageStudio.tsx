@@ -18,6 +18,7 @@ import { homeLegacyView } from '@/lib/pages';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
+import { generatedPaletteName } from '@/lib/colorPresetEdits';
 import { EditProvider } from '@/lib/editable';
 import { TEMPLATES, templatesFor, templateIdFor, verticalOfTemplate, type TemplateId } from './vertical-templates';
 import { VERTICALS } from '@/lib/verticals';
@@ -47,6 +48,7 @@ export default function PageStudio({
   onApplyVerticalTemplate,
   onSetChrome,
   onApplyColorPreset,
+  onApplyGeneratedPalette,
   onResetEdits, setField,
   onUndo, onRedo, canUndo, canRedo,
   alreadyDeployed = false, onExported, brandName, reverts, briefFacts = '', servicePicks, siteFingerprint, previewSession,
@@ -71,6 +73,8 @@ export default function PageStudio({
   onSetChrome: (categoryId: 'nav' | 'footer' | 'seo', name: string, skin?: SkinId) => void;
   /** The Colors drawer's pick: the whole palette as one undo step (lib/colorPresetEdits.ts). */
   onApplyColorPreset: (palette: PresetPalette) => void;
+  /** The Colors drawer's "Use these colors": a palette made from the logo, with its name, as one undo step. */
+  onApplyGeneratedPalette: (palette: PresetPalette, name: string) => void;
   onResetEdits: () => void;
   setField: (path: string, value: unknown) => void;
   onUndo: () => void;
@@ -288,6 +292,7 @@ export default function PageStudio({
             brand={previewContent.brand}
             thumb={colorThumb}
             onPick={(p) => onApplyColorPreset(p.palette)}
+            fromLogo={appliedTemplate ? { templateId: appliedTemplate, onApply: onApplyGeneratedPalette, savedName: generatedPaletteName(previewContent) } : undefined}
           />
         </div>
       </div>

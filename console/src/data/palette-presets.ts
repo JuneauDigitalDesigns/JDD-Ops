@@ -9,7 +9,9 @@
  * and `accent2` is navy structure on HVAC but the emphasis colour on the dark bands for roofing,
  * plumbing and lawn care. A palette that leaves accent2 out turns the HVAC hero and eyebrows grey
  * (measured on the e2e fixture's own palette: 13 texts below AA against 5), which is why there is no
- * free-form "brand colours" option (D3).
+ * free-form "brand colours" option (D3). D3 was relaxed on 2026-11-28 for one route only: the Studio's
+ * "From a logo" tab (lib/palette-gen) may put a palette that isn't a preset on a site, because it always
+ * writes all eight slots and checks them against what the template draws before anything is shown.
  *
  * The FIRST preset of each trade is the template default: the approved template palette, and the one
  * presetFor() renders (VERTICAL_LANGUAGES reads it from here, so there is one authority). HVAC's
