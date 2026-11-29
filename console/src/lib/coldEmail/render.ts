@@ -7,6 +7,9 @@
  * - `**text**` bold (his closing question), extra space before the P.S.;
  * - the signature beside the monogram, a 2px coral rule between, name bold and title grey;
  * - the footer lines small and grey under a thin rule.
+ * - `[text](url)` a link (2026-11-29): the lead's own "website" in the has-website template, and
+ *   the company name in the signature, linking to the agency's own site. The anchor text is
+ *   whatever words the template or signature already has; this only adds the link.
  *
  * Never: images other than the monogram, a tracking pixel, tracked links, colour blocks or buttons.
  */
@@ -41,14 +44,39 @@ export function paragraphs(body: string): string[][] {
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/g;
 
-/** One line of body text as HTML: escaped, `**bold**`, bare links made links. */
+/** `[anchor text](url)`: a named link, e.g. the word "website" linking to the lead's own site. */
+const LINK_RE = /\[([^[\]\n]+)\]\(([^()\n]+)\)/g;
+
+/**
+ * Pull out `[text](url)` links before anything else touches the line, so the url sitting inside
+ * an eventual `href="…"` is never also caught by the bare-link scan below. A link whose url still
+ * holds an unfilled `{{blank}}` (previewing a template with a lead it doesn't fit) is left exactly
+ * as written, so the usual "this blank is empty" highlighting still finds it.
+ */
+function extractLinks(line: string): { line: string; links: string[] } {
+  const links: string[] = [];
+  const out = line.replace(LINK_RE, (whole, text: string, url: string) => {
+    if (url.includes('{{')) return whole;
+    links.push(`<a href="${esc(url.trim())}" style="color:#1a56db;">${esc(text)}</a>`);
+    return `\u0000L${links.length - 1}\u0000`;
+  });
+  return { line: out, links };
+}
+
+/** One line of body text (or a signature line) as HTML: links, then escaped, `**bold**`, bare links made links. */
 function inline(line: string): string {
-  let out = esc(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const { line: stripped, links } = extractLinks(line);
+  let out = esc(stripped).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   out = out.replace(URL_RE, (u) => `<a href="${u}" style="color:#1a56db;">${u}</a>`);
+  out = out.replace(/\u0000L(\d+)\u0000/g, (_m, i: string) => links[Number(i)]);
   return out;
 }
 
-const plainLine = (line: string) => line.replace(/\*\*(.+?)\*\*/g, '$1');
+/** The plain-text match of `inline()`: a `[text](url)` link reads as "text (url)". */
+const plainLine = (line: string) =>
+  line
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(LINK_RE, (whole, text: string, url: string) => (url.includes('{{') ? whole : `${text} (${url.trim()})`));
 
 const FONT = 'font-family:Arial,Helvetica,sans-serif;';
 
@@ -66,9 +94,9 @@ export function renderEmail(input: RenderInput): Rendered {
 
   const sigLines = sig
     .map((l, i) =>
-      i === 0 ? `<strong style="color:#111111;font-size:15px;">${esc(l)}</strong>`
-      : i === 1 ? `<span style="color:#6b6b6b;">${esc(l)}</span>`
-      : esc(l),
+      i === 0 ? `<strong style="color:#111111;font-size:15px;">${inline(l)}</strong>`
+      : i === 1 ? `<span style="color:#6b6b6b;">${inline(l)}</span>`
+      : inline(l),
     )
     .join('<br>');
   const logoCell = input.logo
@@ -87,7 +115,7 @@ export function renderEmail(input: RenderInput): Rendered {
 
   const text = [
     paras.map((lines) => lines.map(plainLine).join('\n')).join('\n\n'),
-    sig.join('\n'),
+    sig.map(plainLine).join('\n'),
     footer.join('\n'),
   ]
     .filter(Boolean)

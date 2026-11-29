@@ -113,7 +113,7 @@ test('his four templates load word for word, with only known blanks and the bold
   assert.equal(SEED_TEMPLATES[1].subject, "A few ideas for {{businessName}}'s website");
   assert.equal(SEED_TEMPLATES[2].subject, 'A quick follow-up about {{businessName}}');
   assert.equal(SEED_TEMPLATES[3].subject, 'Following up on my call to {{businessName}}');
-  assert.ok(SEED_TEMPLATES[1].body.includes('noticed a few things that could be improved. {{websiteObservations}} These things can make it harder'));
+  assert.ok(SEED_TEMPLATES[1].body.includes('I was looking at your [website]({{websiteUrl}}) and noticed a few things that could be improved. {{websiteObservations}} These things can make it harder'));
   assert.ok(SEED_TEMPLATES[3].body.includes('business automations including AI receptionists that help handle missed calls, capture lead information, and notify you when a potential customer reaches out.'));
   // "Voicemail full" keeps its empty P.S. exactly as he sent it.
   assert.ok(SEED_TEMPLATES[2].body.includes('\n\nP.S.\n\nRegards,'));
@@ -121,7 +121,7 @@ test('his four templates load word for word, with only known blanks and the bold
 });
 
 test('his signature is word for word, and the footer lines start empty: his words, still to come', () => {
-  assert.equal(SEED_SIGNATURE, 'Xander Juneau\nOwner | Founder\nJuneau Digital Designs\n☎️ (407) 984-7493\n✉️ xander.juneau@juneaudigitaldesigns.com');
+  assert.equal(SEED_SIGNATURE, 'Xander Juneau\nOwner | Founder\n[Juneau Digital Designs](https://juneaudigitaldesigns.com)\n☎️ (407) 984-7493\n✉️ xander.juneau@juneaudigitaldesigns.com');
   assert.equal(DEFAULT_SETTINGS.fromEmail, 'xander.juneau@juneaudigitaldesigns.com');
   assert.equal(DEFAULT_SETTINGS.postalAddress, '');
   assert.equal(DEFAULT_SETTINGS.optOutLine, '');
@@ -130,7 +130,11 @@ test('his signature is word for word, and the footer lines start empty: his word
 
 // ── Rendering ───────────────────────────────────────────────────────────────
 
-const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\*\*/g, '').split(/\s+/).filter(Boolean);
+// A `[text](url)` link's url is a word in the plain-text part ("text (url)") but lives inside the
+// stripped <a> tag's own attribute in HTML, so it is never one of HTML's words either way: dropped
+// from both sides here, rather than claiming the two parts carry the very same words when one of
+// them is, on purpose, a link's visible text and the other is that link's visible text and its url.
+const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\*\*/g, '').split(/\s+/).filter(Boolean).filter((w) => !/^\(?https?:\/\//.test(w));
 
 test('the HTML and plain-text parts carry the same words, the footer lines included', () => {
   const body = fill(SEED_TEMPLATES[0].body, leadValues(lead())).text;
@@ -161,6 +165,41 @@ test('the P.S. gets its own space, and runs of blank lines are one paragraph bre
   assert.deepEqual(paragraphs('A\n\n\n\n     P.S. B\n\nC'), [['A'], ['P.S. B'], ['C']]);
   const r = renderEmail({ body: 'A\n\nP.S. B', signature: '', footer: [] });
   assert.ok(r.html.includes('<p style="margin:18px 0 14px;">P.S. B</p>'));
+});
+
+test('[text](url) links the word, in both the body and the signature (2026-11-29)', () => {
+  const r = renderEmail({ body: 'I was looking at your [website](https://lakesidelawnco.com/) and noticed', signature: 'A\n[Juneau Digital Designs](https://juneaudigitaldesigns.com)\nB', footer: [] });
+  assert.ok(r.html.includes('I was looking at your <a href="https://lakesidelawnco.com/" style="color:#1a56db;">website</a> and noticed'));
+  assert.ok(r.text.includes('I was looking at your website (https://lakesidelawnco.com/) and noticed'));
+  assert.ok(r.html.includes('<a href="https://juneaudigitaldesigns.com" style="color:#1a56db;">Juneau Digital Designs</a>'));
+  assert.ok(r.text.includes('Juneau Digital Designs (https://juneaudigitaldesigns.com)'));
+  // The link's own url is consumed into the href; it must not also show up as a second, bare-linked copy.
+  assert.equal((r.html.match(/<a /g) ?? []).length, 2);
+  assert.ok(!r.html.includes('[website]'), 'no leftover brackets once the url is known');
+});
+
+test('a link whose url is still an unfilled blank is left exactly as written', () => {
+  const r = renderEmail({ body: 'See my [website]({{websiteUrl}}) here', signature: '', footer: [] });
+  assert.ok(r.html.includes('[website]({{websiteUrl}})'), 'left literal, so the usual blank-highlighting still finds {{websiteUrl}}');
+  assert.ok(!r.html.includes('<a href="{{websiteUrl}}"'));
+  assert.ok(r.text.includes('[website]({{websiteUrl}})'));
+});
+
+test('a markdown link and a bare URL on the same line each render once, never nested', () => {
+  const r = renderEmail({ body: 'Visit [our site](https://a.example/x) or https://b.example/y directly', signature: '', footer: [] });
+  assert.equal((r.html.match(/<a /g) ?? []).length, 2);
+  assert.ok(r.html.includes('<a href="https://a.example/x" style="color:#1a56db;">our site</a>'));
+  assert.ok(r.html.includes('<a href="https://b.example/y" style="color:#1a56db;">https://b.example/y</a>'));
+  assert.ok(!/<a [^>]*<a /.test(r.html), 'no anchor nested inside another');
+});
+
+test('the production "Website needs improvement" body links the lead’s real site', () => {
+  const l = lead({ websiteUrl: 'https://lakesidelawnco.com', websiteObservations: 'The site is hard to use on a phone.' });
+  const fr = fill(SEED_TEMPLATES[1].body, leadValues(l));
+  assert.deepEqual(fr.missing, []);
+  const r = renderEmail({ body: fr.text, signature: READY.signature, footer: ['x'] });
+  assert.ok(r.html.includes('I was looking at your <a href="https://lakesidelawnco.com" style="color:#1a56db;">website</a> and noticed'));
+  assert.ok(r.text.includes('I was looking at your website (https://lakesidelawnco.com) and noticed'));
 });
 
 // ── Send checks ─────────────────────────────────────────────────────────────
