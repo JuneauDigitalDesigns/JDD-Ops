@@ -10,7 +10,9 @@
 //     line, a changed address, today's limit and a too-quick follow-on;
 //   - the message nodemailer builds carries the monogram inline and the flyer's exact bytes;
 //   - the send route checks and claims before it sends, and nothing audited holds a subject, a body
-//     or a full address; nothing here goes through Resend, whose policy bans cold outreach.
+//     or a full address; nothing here goes through Resend, whose policy bans cold outreach;
+//   - a one-email-only attachment override (2026-11-30) is validated the same way the default flyer
+//     is, satisfies the same "has a flyer" check, and never replaces the saved default.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -24,6 +26,8 @@ import { fitsLead, isSuppressed, sendChecks } from '../src/lib/coldEmail/guards.
 import { parseSettings, parseSuppressionEntry, parseTemplate } from '../src/lib/coldEmail/input.ts';
 import { DEFAULT_SETTINGS, SEED_SIGNATURE, SEED_TEMPLATES } from '../src/lib/coldEmail/seed.ts';
 import { buildMessage, LOGO_CID } from '../src/lib/coldEmail/message.ts';
+import { MAX_BYTES, prepareAsset } from '../src/lib/coldEmail/assetValidate.ts';
+import { fieldsFromForm, fieldsFromJson } from '../src/lib/coldEmail/sendFields.ts';
 import { parseSalesFields } from '../src/lib/leadSalesInput.ts';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -320,4 +324,79 @@ test('nothing audited carries a subject, a body, a full address or the password'
 test('cold email never goes through Resend', () => {
   for (const f of readdirSync(join(ROOT, 'src/lib/coldEmail'))) assert.ok(!/from 'resend'|getResend/.test(src(join('src/lib/coldEmail', f))), f);
   assert.ok(!/resend/i.test(src('src/app/api/coldmail/send/route.ts')));
+});
+
+// ── One-email-only attachment override (2026-11-30) ─────────────────────────
+
+test('prepareAsset validates a real file the same way for an override as for the saved default', async () => {
+  const flyerBytes = readFileSync(join(ROOT, 'data/cold-email/flyer.png'));
+  const r = await prepareAsset('flyer', flyerBytes, 'my-flyer-v2.png');
+  assert.equal(r.ok, true);
+  assert.equal(r.meta.mime, 'image/png');
+  assert.equal(r.meta.size, flyerBytes.length);
+  assert.equal(r.meta.width, 600);
+  assert.equal(r.meta.height, 1312);
+  assert.equal(r.meta.builtIn, false);
+  assert.equal(r.meta.name, 'my-flyer-v2.png');
+  assert.ok(Buffer.isBuffer(r.bytes) && r.bytes.equals(flyerBytes));
+});
+
+test('prepareAsset refuses a flyer that isn’t a PNG, JPEG or PDF, or is over the size limit', async () => {
+  assert.equal((await prepareAsset('flyer', Buffer.from('not a real file'), 'x.png')).error, 'type');
+  const tooBig = Buffer.alloc(MAX_BYTES.flyer + 1);
+  assert.equal((await prepareAsset('flyer', tooBig, 'x.png')).error, 'size');
+});
+
+test('the JSON and the multipart form give the same fields back', () => {
+  const json = fieldsFromJson({
+    leadId: 'lead-1', templateId: 'tpl-1', templateVersion: 3, to: 'mike@lakesidelawnco.com',
+    subject: 'Hi', body: 'Hello', idempotencyKey: 'k1',
+    notes: { personalNote: 'Saw the truck' }, overrideRestricted: true, moveToContacted: false,
+  });
+  const form = new FormData();
+  form.set('leadId', 'lead-1');
+  form.set('templateId', 'tpl-1');
+  form.set('templateVersion', '3');
+  form.set('to', 'mike@lakesidelawnco.com');
+  form.set('subject', 'Hi');
+  form.set('body', 'Hello');
+  form.set('idempotencyKey', 'k1');
+  form.set('notes', JSON.stringify({ personalNote: 'Saw the truck' }));
+  form.set('overrideRestricted', 'true');
+  form.set('moveToContacted', 'false');
+  assert.deepEqual(fieldsFromForm(form), json);
+});
+
+test('a malformed notes field never throws; it is just read as no notes', () => {
+  const form = new FormData();
+  form.set('notes', '{not json');
+  assert.deepEqual(fieldsFromForm(form).notes, {});
+  const formMissing = new FormData();
+  assert.deepEqual(fieldsFromForm(formMissing).notes, {});
+});
+
+test('the send route checks "has a flyer" against the override, falling back to the saved default', () => {
+  const routeSrc = src('src/app/api/coldmail/send/route.ts');
+  // The override is read before the checklist runs, and only ever falls back to the default when
+  // there is no override — never the other way around.
+  assert.match(routeSrc, /const flyer = flyerOverride \? \{ meta: flyerOverride\.meta, bytes: flyerOverride\.bytes \} : readAsset\('flyer'\);/);
+  assert.match(routeSrc, /hasFlyer: Boolean\(flyer\)/);
+  // sendMessage gets whichever flyer was chosen, not a second, separate readAsset('flyer') call.
+  const sendMessageCall = routeSrc.slice(routeSrc.indexOf('const outcome = await sendMessage('));
+  assert.ok(sendMessageCall.slice(0, sendMessageCall.indexOf(')')).includes('flyer,'));
+  assert.ok(!sendMessageCall.slice(0, sendMessageCall.indexOf(')')).includes("readAsset('flyer')"));
+});
+
+test('a bad override file refuses the send before any check or lookup runs, and names why', () => {
+  const routeSrc = src('src/app/api/coldmail/send/route.ts');
+  const at = (needle) => { const i = routeSrc.indexOf(needle); assert.ok(i > 0, needle); return i; };
+  assert.ok(at('if (!flyerOverride.ok)') < at('await getLead(leadId)'));
+  assert.match(routeSrc, /That file is too big\.|Use a PNG, JPEG or PDF\./);
+});
+
+test('a custom attachment is noted in the audit log as a flag only, never a name or its bytes', () => {
+  const block = src('src/app/api/coldmail/send/route.ts');
+  const auditCall = block.slice(block.indexOf('appendAudit({'), block.indexOf("if (!outcome.ok)"));
+  assert.match(auditCall, /customAttachment: true/);
+  assert.ok(!/flyerOverride\.meta\.name|fileName/.test(auditCall));
 });
