@@ -2,7 +2,7 @@ import 'server-only';
 import { Redis } from '@upstash/redis';
 import { randomUUID } from 'node:crypto';
 import { loadKvCredentials } from '@/lib/opsSecrets';
-import { DEFAULT_SETTINGS, seedTemplates } from './seed';
+import { DEFAULT_SETTINGS, seedTemplates, withAgencyLink } from './seed';
 import type { TemplateInput } from './input';
 import type { ColdSend, ColdSettings, ColdTemplate, Suppression } from './types';
 
@@ -115,7 +115,11 @@ export async function setTemplateArchived(id: string, archived: boolean): Promis
 
 export async function getSettings(): Promise<ColdSettings> {
   const stored = await redis().get<Partial<ColdSettings>>(K.settings);
-  return { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
+  const merged = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
+  // A signature saved before 2026-11-29 has the company name as plain text; link it on every read
+  // (seed.ts), same as readLead normalizes an old lead's stage on every read. Never written back
+  // here — the next real Sender setup save persists it, the same way any other edit would.
+  return { ...merged, signature: withAgencyLink(merged.signature) };
 }
 
 export async function putSettings(s: ColdSettings): Promise<ColdSettings> {

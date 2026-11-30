@@ -925,6 +925,14 @@ at `/leads/emails`. The code is `console/src/lib/coldEmail/` and `console/src/ap
   `attachment`) only when an override is chosen; with no override the request is the exact same
   JSON as before. The "has a flyer" check is satisfied by either one, and the audit log only ever
   gets `customAttachment: true`, never the file's name.
+- **A seed change doesn't reach an already-saved settings record by itself** (bug found
+  2026-11-30: the signature link, added to `seed.ts` on 2026-11-29, never reached Xander's own
+  signature because settings are seeded only ONCE — `store.ts`'s SET NX — and his copy was saved
+  before that line existed). `getSettings` runs the signature through `withAgencyLink` (`seed.ts`)
+  on every read, the same way `readLead` (`leadQueue.ts`) normalizes an old lead's stage: it links
+  the company-name line only when it's still the exact old plain text, leaves an already-linked
+  line or any wording he's changed alone, and is never written back as a side effect of a read —
+  the next real Sender setup save persists it, like any other edit would.
 
 ## Terms of Service (v6.0) and exit
 

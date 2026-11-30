@@ -12,7 +12,10 @@
 //   - the send route checks and claims before it sends, and nothing audited holds a subject, a body
 //     or a full address; nothing here goes through Resend, whose policy bans cold outreach;
 //   - a one-email-only attachment override (2026-11-30) is validated the same way the default flyer
-//     is, satisfies the same "has a flyer" check, and never replaces the saved default.
+//     is, satisfies the same "has a flyer" check, and never replaces the saved default;
+//   - a signature saved before the signature link shipped is linked on every read, never touching
+//     an already-linked line or wording the operator changed, and never written back as a side
+//     effect of a read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -24,7 +27,7 @@ import { blanksIn, fill, hasBlank, unknownBlanks } from '../src/lib/coldEmail/fi
 import { renderEmail, paragraphs } from '../src/lib/coldEmail/render.ts';
 import { fitsLead, isSuppressed, sendChecks } from '../src/lib/coldEmail/guards.ts';
 import { parseSettings, parseSuppressionEntry, parseTemplate } from '../src/lib/coldEmail/input.ts';
-import { DEFAULT_SETTINGS, SEED_SIGNATURE, SEED_TEMPLATES } from '../src/lib/coldEmail/seed.ts';
+import { AGENCY_URL, DEFAULT_SETTINGS, SEED_SIGNATURE, SEED_TEMPLATES, withAgencyLink } from '../src/lib/coldEmail/seed.ts';
 import { buildMessage, LOGO_CID } from '../src/lib/coldEmail/message.ts';
 import { MAX_BYTES, prepareAsset } from '../src/lib/coldEmail/assetValidate.ts';
 import { fieldsFromForm, fieldsFromJson } from '../src/lib/coldEmail/sendFields.ts';
@@ -438,4 +441,38 @@ test('a custom attachment is noted in the audit log as a flag only, never a name
   const auditCall = block.slice(block.indexOf('appendAudit({'), block.indexOf("if (!outcome.ok)"));
   assert.match(auditCall, /customAttachment: true/);
   assert.ok(!/flyerOverride\.meta\.name|fileName/.test(auditCall));
+});
+
+// ── Signature-link bug fix (2026-11-30) ──────────────────────────────────────
+// Settings are seeded once (store.ts's SET NX); a signature saved before the 2026-11-29 link
+// shipped kept the old plain line forever. withAgencyLink is the self-healing fix getSettings
+// runs on every read (readLead, in leadQueue.ts, normalizes an old lead's stage the same way).
+
+test('withAgencyLink links a signature saved before the markdown line shipped', () => {
+  const old = 'Xander Juneau\nOwner | Founder\nJuneau Digital Designs\n☎️ (407) 984-7493\n✉️ xander.juneau@juneaudigitaldesigns.com';
+  const fixed = withAgencyLink(old);
+  assert.equal(fixed, SEED_SIGNATURE);
+  assert.ok(fixed.includes(`[Juneau Digital Designs](${AGENCY_URL})`));
+});
+
+test('withAgencyLink is idempotent and never touches a line the operator worded differently', () => {
+  assert.equal(withAgencyLink(SEED_SIGNATURE), SEED_SIGNATURE); // already linked: unchanged
+  const customized = 'Xander Juneau\nJuneau Digital Designs LLC\nCell: 555-0100'; // his own wording
+  assert.equal(withAgencyLink(customized), customized);
+  assert.equal(withAgencyLink(''), '');
+});
+
+test('a real render of the fixed signature shows the <a> in HTML and "(url)" in plain text', () => {
+  const old = 'Xander Juneau\nOwner | Founder\nJuneau Digital Designs\n☎️ (407) 984-7493';
+  const r = renderEmail({ body: 'Hi', signature: withAgencyLink(old), footer: [] });
+  assert.ok(r.html.includes(`<a href="${AGENCY_URL}" style="color:#1a56db;">Juneau Digital Designs</a>`));
+  assert.ok(r.text.includes(`Juneau Digital Designs (${AGENCY_URL})`));
+});
+
+test('getSettings runs every signature it returns through withAgencyLink before anything else sees it', () => {
+  const storeSrc = src('src/lib/coldEmail/store.ts');
+  assert.match(storeSrc, /signature: withAgencyLink\(merged\.signature\)/);
+  // Not written back on a plain read — the same discipline readLead (leadQueue.ts) follows.
+  const fn = storeSrc.slice(storeSrc.indexOf('export async function getSettings'), storeSrc.indexOf('export async function putSettings'));
+  assert.ok(!/redis\(\)\.set/.test(fn));
 });
