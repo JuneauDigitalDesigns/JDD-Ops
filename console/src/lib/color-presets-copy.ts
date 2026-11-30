@@ -51,13 +51,13 @@ export const FROM_LOGO = {
   remove: (hex: string) => `Remove ${hex}`, // screen-reader label
   noteLabel: 'What to aim for',
   noteHint: 'optional',
-  // NEW (2026-11-29): the note steers the model, so say it can hold do's and don'ts. Needs his OK.
+  // The note steers the model, so this says it can hold do's and don'ts (Xander approved, 2026-11-30).
   noteHelp: "Say what to do and what to avoid: a colour to lead with, one to keep off the buttons, a direction like warm and bold. Backgrounds and text follow the colours you give.",
   generate: (n: number) => `Generate 3 palettes from ${n} color${n === 1 ? '' : 's'}`,
   cost: 'Claude Sonnet 5.5 · about 1¢ a run',
   title: (template: string) => `3 palettes for ${template}`,
   batch: (n: number) => `Batch ${n}`,
-  // NEW (2026-11-29): the batch-history window. Needs his OK.
+  // The batch-history window (Xander approved, 2026-11-30).
   batches: (n: number) => `Batches (${n})`,
   allBatches: (n: number) => `All ${n} palettes`,
   backToLatest: 'Back',
