@@ -19,6 +19,9 @@ console/export/
 # timings, agent/base ids, SIDs and phone numbers out of them before writing.
 !test/fixtures/dry-run/*.log
 *.tsbuildinfo
+# The agency receptionist's created LLM/agent ids — operational state written by
+# scripts/provision-agency-agent.mjs --write. Not secret, but not source either.
+/lib/agency-agent/provisioned.json
 **/.state/
 .DS_Store
 
