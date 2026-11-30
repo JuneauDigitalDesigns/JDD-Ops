@@ -40,6 +40,12 @@ export type GenerateInput = {
   /** Hexes of the options already shown, so a regenerate differs. */
   avoid: string[];
   /**
+   * The first batch (not a regenerate). Its first palette is built straight on the brand colours —
+   * the logo's colours in their roles, the rest derived to suit (Xander, 2026-11-29). A regenerate
+   * sends false, so later batches are free to reinterpret.
+   */
+  firstFromLogo: boolean;
+  /**
    * Names already in use: every option shown so far and the site's own generated palette. A name is
    * how the site keeps a palette (D2 as answered 2026-11-28), so no two may share one; the template's
    * preset names are added here too.
@@ -73,9 +79,9 @@ Rules:
 - The measured colours are the brand. Build every palette from them. You may deepen, lighten or soften a brand colour so it works in its role, but keep its hue. Bring in a new hue only if the note asks for one. Neutrals (grounds, text, lines) may lean slightly toward a brand hue.
 - Give every one of the eight slots a six-digit hex.
 - Respect each slot's role as described. On a light site the grounds stay white or very near white and the text near black; on a dark site the reverse. Lines are a little darker than the soft bands. The accent is what people press, so it must stand out from the grounds.
+- The designer's note is an instruction, not a hint. Do exactly what it asks on every palette: follow each thing it says to do, and never produce anything it says to avoid. If it names a colour for a slot, use that colour there. The note overrides every other rule here except the readability minimums. When the note is silent on something, use these defaults.
 - Text must be readable: at least 4.5:1 for every text slot against what it sits on, and for the button text on the accent. Every palette is measured after you answer and a colour that falls short is moved lighter or darker, so choose colours that already pass. A palette that needs no fixing is better.
 - The three palettes must differ in how they use the brand: one close to the logo, one lighter and airier, one warmer or quieter. They must look different at a glance: between any two, change at least two of the accent's shade, the soft band's tint and the warmth of the grounds and text. Two that look alike are thrown away.
-- Follow the designer's note where it is clear. It outranks these defaults on taste, never on readability.
 - name: two or three plain words, never the name of a real company, and never one of the names listed as taken. why: one plain sentence under 25 words on how it uses the logo's colours. No dashes in either.
 - sources: for each slot, the measured hex it came from, or "derived" if you made it.`;
 
@@ -83,17 +89,22 @@ const pct = (s: number | null) => (s == null ? '' : ` (${Math.round(s * 100)}% o
 const SOURCE_WORDS: Record<PickedColor['source'], string> = { image: 'measured', picked: 'picked off the logo by the designer', hand: 'added by the designer' };
 
 export function paletteBrief(input: GenerateInput, roles: TemplatePaletteRoles, need = OPTIONS): string {
-  const lines = [
-    `Template: ${roles.name}. A ${roles.dark ? 'dark' : 'light'} site.`,
-    '',
+  const note = input.note.trim();
+  const lines = [`Template: ${roles.name}. A ${roles.dark ? 'dark' : 'light'} site.`, ''];
+  // The note sits at the top, above the defaults, because it overrides them.
+  if (note) lines.push("DESIGNER'S INSTRUCTIONS — follow exactly, both what to do and what to avoid:", note, '');
+  lines.push(
     'What each slot paints on this template:',
     ...PALETTE_SLOTS.map((s) => `- ${s}: ${roles.slots[s].does}`),
     '',
-    'Brand colours:',
+    'Brand colours (measured from the logo):',
     ...input.colors.map((c) => `- ${c.hex.toUpperCase()}${pct(c.share)}, ${SOURCE_WORDS[c.source]}`),
-    '',
-    `Designer's note: ${input.note.trim() || '(none)'}`,
-  ];
+  );
+  if (!note) lines.push('', "Designer's note: (none)");
+  // The first palette of the first batch is the logo's own colours, the rest derived to suit.
+  if (input.firstFromLogo && need === OPTIONS) {
+    lines.push('', "The FIRST palette must be the truest to the logo: put the brand colours into their roles unchanged (keep their hue and lightness) and choose only the neutral slots — the page, soft bands, text, muted text and lines — to work with them. Name it so it reads as the logo's own colours. The other two reinterpret the brand more freely.");
+  }
   if (input.avoid.length) lines.push('', `Already shown, so make these clearly different from them: ${input.avoid.join(', ')}`);
   const taken = allTakenNames(input);
   if (taken.length) lines.push('', `Names already taken, so use none of them: ${taken.join(', ')}`);
@@ -161,7 +172,8 @@ export function validateInput(body: unknown): GenerateInput {
     .filter((n): n is string => typeof n === 'string' && n.trim() !== '')
     .map((n) => n.replace(/\s+/g, ' ').trim().slice(0, 40))
     .slice(0, 60);
-  return { templateId, image: { mediaType, data }, colors, note, avoid, takenNames };
+  const firstFromLogo = b.firstFromLogo === true;
+  return { templateId, image: { mediaType, data }, colors, note, avoid, takenNames, firstFromLogo };
 }
 
 const nameKey = (n: string) => n.replace(/\s+/g, ' ').trim().toLowerCase();
