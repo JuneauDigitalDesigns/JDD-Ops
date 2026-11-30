@@ -15,8 +15,31 @@
  * 2026-11-29, his request: in the one template that's about an existing site, "website" links to
  * the lead's own site (`{{websiteUrl}}`); and in the signature, "Juneau Digital Designs" links to
  * the agency's own site. Both are `[text](url)` (render.ts); no other word changed.
+ *
+ * 2026-11-30, bug fix: settings are only ever seeded ONCE (store.ts's SET NX), so that signature
+ * change never reached a signature already saved to KV before it shipped — his stored copy kept
+ * the plain, unlinked line. `withAgencyLink` is the fix: `getSettings` runs every returned
+ * signature through it, so the link appears without him retyping anything, and it leaves alone
+ * anything that isn't exactly the old plain line (an already-linked one, or wording he changed).
  */
 import type { ColdSettings, ColdTemplate, TemplateFit } from './types';
+
+/** The company name as its own signature line, and what it links to. */
+export const AGENCY_NAME_LINE = 'Juneau Digital Designs';
+export const AGENCY_URL = 'https://juneaudigitaldesigns.com';
+const AGENCY_NAME_LINK = `[${AGENCY_NAME_LINE}](${AGENCY_URL})`;
+
+/**
+ * A signature's company-name line, linked if it's still the plain text shipped before 2026-11-29.
+ * Idempotent (an already-linked line isn't touched) and never touches a line the operator worded
+ * differently — only the one exact line this feature used to ship.
+ */
+export function withAgencyLink(signature: string): string {
+  return signature
+    .split('\n')
+    .map((line) => (line.trim() === AGENCY_NAME_LINE ? AGENCY_NAME_LINK : line))
+    .join('\n');
+}
 
 interface Seed { id: string; name: string; fit: TemplateFit; subject: string; body: string }
 
@@ -108,7 +131,7 @@ export function seedTemplates(now: number): ColdTemplate[] {
 /** His signature, as sent, with the company name linking to the agency's own site (his request, 2026-11-29). */
 export const SEED_SIGNATURE = `Xander Juneau
 Owner | Founder
-[Juneau Digital Designs](https://juneaudigitaldesigns.com)
+${AGENCY_NAME_LINK}
 ☎️ (407) 984-7493
 ✉️ xander.juneau@juneaudigitaldesigns.com`;
 
