@@ -11,6 +11,10 @@
  * - the five-space indent before "P.S." dropped (HTML mail collapses it anyway);
  * - his closing question in `**bold**`, as approved with the polished layout ("Yes, use it").
  * "Voicemail full" keeps its empty "P.S." exactly as sent; the send shows a warning for it.
+ *
+ * 2026-11-29, his request: in the one template that's about an existing site, "website" links to
+ * the lead's own site (`{{websiteUrl}}`); and in the signature, "Juneau Digital Designs" links to
+ * the agency's own site. Both are `[text](url)` (render.ts); no other word changed.
  */
 import type { ColdSettings, ColdTemplate, TemplateFit } from './types';
 
@@ -43,7 +47,7 @@ Regards,`,
     subject: `A few ideas for {{businessName}}'s website`,
     body: `Hi {{firstName}},
 
-I was looking at your website and noticed a few things that could be improved. {{websiteObservations}} These things can make it harder for potential customers to build trust and take the next step in contacting you.
+I was looking at your [website]({{websiteUrl}}) and noticed a few things that could be improved. {{websiteObservations}} These things can make it harder for potential customers to build trust and take the next step in contacting you.
 
 I run Juneau Digital Designs. We build and improve professional websites that complement your Google Business Profile, along with business automations that help capture leads when you can't get to the phone. No more having to rely entirely on voicemail and manually sorting through missed calls.
 
@@ -101,10 +105,10 @@ export function seedTemplates(now: number): ColdTemplate[] {
   return SEED_TEMPLATES.map((s) => ({ ...s, version: 1, createdAt: now, updatedAt: now, history: [] }));
 }
 
-/** His signature, as sent. */
+/** His signature, as sent, with the company name linking to the agency's own site (his request, 2026-11-29). */
 export const SEED_SIGNATURE = `Xander Juneau
 Owner | Founder
-Juneau Digital Designs
+[Juneau Digital Designs](https://juneaudigitaldesigns.com)
 ☎️ (407) 984-7493
 ✉️ xander.juneau@juneaudigitaldesigns.com`;
 
