@@ -916,6 +916,15 @@ at `/leads/emails`. The code is `console/src/lib/coldEmail/` and `console/src/ap
 - **The look Xander approved:** plain personal mail, 15px, at most 600px wide, his closing
   question in bold, and the monogram inline (cid, flattened onto white for dark mode) beside the
   signature. No tracking, banners or buttons.
+- **A one-email-only attachment override (2026-11-30).** On the review screen, Choose file swaps
+  the flyer for THIS email only; the default in Sender setup is never touched, and the override is
+  never saved anywhere — it's gone once the card closes. Validating it (`assetValidate.ts`,
+  `prepareAsset`) is the same code `saveAsset` uses for a new default, just without writing to
+  disk, so a bad file (wrong type, over 5 MB) is refused before any lead lookup or check runs. The
+  send goes as `multipart/form-data` (fields as plain text, `notes` JSON-encoded, the file under
+  `attachment`) only when an override is chosen; with no override the request is the exact same
+  JSON as before. The "has a flyer" check is satisfied by either one, and the audit log only ever
+  gets `customAttachment: true`, never the file's name.
 
 ## Terms of Service (v6.0) and exit
 

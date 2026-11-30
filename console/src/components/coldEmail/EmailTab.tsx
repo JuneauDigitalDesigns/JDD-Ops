@@ -3,7 +3,7 @@
 // sent to this lead, and Write cold email → pick a template → review and send. One email per click,
 // never a batch. The checklist here and the send route run the same checks (lib/coldEmail/guards.ts).
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CircleNotch, EnvelopeSimple, PaperPlaneTilt } from '@phosphor-icons/react';
 import ChecksList from './ChecksList';
@@ -285,6 +285,11 @@ function Review({
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [view, setView] = useState<'edit' | 'preview'>('edit');
   const [override, setOverride] = useState(false);
+  // A one-email-only replacement for the default flyer (Xander's request, 2026-11-30): never
+  // saved, never touches Sender setup's default, and cleared the moment this card is closed.
+  const [flyerOverride, setFlyerOverride] = useState<File | null>(null);
+  const [flyerError, setFlyerError] = useState<string | null>(null);
+  const flyerInput = useRef<HTMLInputElement>(null);
   const [moveStage, setMoveStage] = useState(lead.stage === 'new');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -294,26 +299,49 @@ function Review({
   const finalSubject = fill(subject, notes).text;
   const finalBody = fill(body, notes).text;
   const { checks, ok } = sendChecks({
-    lead, to: ctx.to, subject: finalSubject, body: finalBody, fit: template.fit, settings: ctx.settings, hasFlyer: ctx.hasFlyer,
+    lead, to: ctx.to, subject: finalSubject, body: finalBody, fit: template.fit, settings: ctx.settings, hasFlyer: ctx.hasFlyer || Boolean(flyerOverride),
     smtpReady: ctx.smtpReady, suppressed: ctx.suppressed, mx: ctx.mx, sentToday: ctx.sentToday, lastSentAt: ctx.lastSentAt,
     lastToLeadAt: ctx.lastToLeadAt, overrideRestricted: override, now: Date.now(),
   });
   const stateCheck = checks.find((c) => c.id === 'state');
 
+  function pickFlyer(file: File) {
+    setFlyerError(null);
+    if (!/^(image\/png|image\/jpeg|application\/pdf)$/.test(file.type)) {
+      setFlyerError('Use a PNG, JPEG or PDF.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFlyerError('That file is too big (5 MB at most).');
+      return;
+    }
+    setFlyerOverride(file);
+  }
+
   async function send() {
     setBusy(true);
     setError(null);
     try {
-      const r = await fetch('/api/coldmail/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leadId: lead.id, templateId: template.id, templateVersion: template.version, to: ctx.to,
-          subject: finalSubject, body: finalBody, idempotencyKey: key,
-          notes: Object.fromEntries(writeIns.map((k) => [k, notes[k] ?? ''])),
-          overrideRestricted: override, moveToContacted: moveStage,
-        }),
-      });
+      const commonFields = {
+        leadId: lead.id, templateId: template.id, templateVersion: template.version, to: ctx.to,
+        subject: finalSubject, body: finalBody, idempotencyKey: key,
+        overrideRestricted: override, moveToContacted: moveStage,
+      };
+      const notesObj = Object.fromEntries(writeIns.map((k) => [k, notes[k] ?? '']));
+      let r: Response;
+      if (flyerOverride) {
+        const form = new FormData();
+        for (const [k, v] of Object.entries(commonFields)) form.set(k, String(v));
+        form.set('notes', JSON.stringify(notesObj));
+        form.set('attachment', flyerOverride, flyerOverride.name);
+        r = await fetch('/api/coldmail/send', { method: 'POST', body: form });
+      } else {
+        r = await fetch('/api/coldmail/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...commonFields, notes: notesObj }),
+        });
+      }
       const d = await r.json();
       if (!r.ok) {
         setError(d.error ?? 'Not sent.');
@@ -351,7 +379,21 @@ function Review({
               <dl className="m-0 grid grid-cols-[72px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
                 <dt className="text-fg3">To</dt><dd className="m-0 break-all font-semibold">{ctx.to}</dd>
                 <dt className="text-fg3">From</dt><dd className="m-0 break-all">{ctx.settings.fromName} &lt;{ctx.settings.fromEmail}&gt;</dd>
-                <dt className="text-fg3">Attached</dt><dd className="m-0">{assets.flyer ? `${assets.flyer.name} · ${Math.round(assets.flyer.size / 1024)} KB` : 'No flyer'}</dd>
+                <dt className="text-fg3">Attached</dt>
+                <dd className="m-0 flex flex-wrap items-center gap-2">
+                  <span>
+                    {flyerOverride ? `${flyerOverride.name} · ${Math.round(flyerOverride.size / 1024)} KB`
+                      : assets.flyer ? `${assets.flyer.name} · ${Math.round(assets.flyer.size / 1024)} KB` : 'No flyer'}
+                  </span>
+                  <button type="button" className="btn btn-xs" onClick={() => flyerInput.current?.click()}>Choose file</button>
+                  {flyerOverride && <button type="button" className="btn btn-xs" onClick={() => { setFlyerOverride(null); setFlyerError(null); }}>Use default flyer</button>}
+                  <input
+                    ref={flyerInput} type="file" hidden accept="image/png,image/jpeg,application/pdf"
+                    onChange={(e) => { const file = e.target.files?.[0]; if (file) pickFlyer(file); e.target.value = ''; }}
+                  />
+                </dd>
+                {flyerOverride && <dd className="col-start-2 m-0 text-2xs text-fg3">For this email only — the flyer in Sender setup is unchanged.</dd>}
+                {flyerError && <dd className="col-start-2 m-0 text-2xs" style={{ color: 'var(--danger)' }}>{flyerError}</dd>}
               </dl>
               <label className="flex flex-col gap-1">
                 <span className="meta">Subject</span>
@@ -371,7 +413,11 @@ function Review({
               <p className="text-2xs text-fg3">The signature, the monogram and the footer lines are added below “Regards,” from Sender setup.</p>
             </>
           ) : (
-            <EmailPreview subject={finalSubject} body={finalBody} settings={ctx.settings} flyer={assets.flyer} logo={assets.logo} to={ctx.to} />
+            <EmailPreview
+              subject={finalSubject} body={finalBody} settings={ctx.settings}
+              flyer={flyerOverride ? { kind: 'flyer', name: flyerOverride.name, size: flyerOverride.size, mime: flyerOverride.type, sha256: '', updatedAt: 0, builtIn: false } : assets.flyer}
+              logo={assets.logo} to={ctx.to}
+            />
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-3">
