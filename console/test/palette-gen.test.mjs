@@ -221,6 +221,33 @@ test('the brief tells the model what each slot paints on this template', () => {
   assert.match(paletteBrief(validateInput(body({ templateId: 'plumbing-desk' })), paletteRolesFor('plumbing-desk')), /accent2: not drawn/);
 });
 
+// ── The note is an instruction, and batch 1's first palette is the logo's own (Xander, 2026-11-29) ──
+
+test('the note is put at the top as an instruction to follow exactly, above the slot defaults', () => {
+  const brief = paletteBrief(validateInput(body({ note: 'Keep orange off the backgrounds.' })), HVAC);
+  assert.match(brief, /DESIGNER'S INSTRUCTIONS — follow exactly/);
+  // it comes before the slot list, so the model reads it first
+  assert.ok(brief.indexOf('Keep orange off the backgrounds.') < brief.indexOf('What each slot paints'), 'note before the defaults');
+  // an empty note says so and adds no instruction block
+  const none = paletteBrief(validateInput(body({ note: '' })), HVAC);
+  assert.doesNotMatch(none, /DESIGNER'S INSTRUCTIONS/);
+  assert.match(none, /Designer's note: \(none\)/);
+});
+
+test('batch 1 asks for a first palette truest to the logo; a regenerate does not', () => {
+  const first = paletteBrief(validateInput(body({ firstFromLogo: true })), HVAC);
+  assert.match(first, /The FIRST palette must be the truest to the logo/);
+  // a regenerate (firstFromLogo false) never asks for it
+  assert.doesNotMatch(paletteBrief(validateInput(body({ firstFromLogo: false })), HVAC), /truest to the logo/);
+  // and the fill-the-rest retry within batch 1 (need < 3) never asks for it either, so option 1 is
+  // not demanded twice
+  assert.doesNotMatch(paletteBrief(validateInput(body({ firstFromLogo: true })), HVAC, OPTIONS - 1), /truest to the logo/);
+  // validateInput defaults it off and only true turns it on
+  assert.equal(validateInput(body()).firstFromLogo, false);
+  assert.equal(validateInput(body({ firstFromLogo: true })).firstFromLogo, true);
+  assert.equal(validateInput(body({ firstFromLogo: 'yes' })).firstFromLogo, false);
+});
+
 // ── D2 (answered 2026-11-28): a generated palette is applied only on purpose and keeps its name ──
 
 test('the brief lists the names already taken, and always this template\'s preset names', () => {

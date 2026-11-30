@@ -16,7 +16,7 @@ import { rgbToHex } from '@/lib/palette-gen/oklch';
 import { NOTE_MAX, type PaletteOption, type PickedColor } from '@/lib/palette-gen/generate';
 import { paletteRolesFor } from '@/lib/palette-gen/roles';
 import { FROM_LOGO as W } from '@/lib/color-presets-copy';
-import { Thumb, type Swatch } from './ColorThumb';
+import { Dots, Thumb, type Swatch } from './ColorThumb';
 
 /** The image sent to the model is at most this wide or tall; colours are measured on a smaller copy. */
 const SEND_MAX = 1024;
@@ -33,6 +33,9 @@ export function useFromLogo() {
   const [chips, setChips] = useState<Chip[]>([]);
   const [note, setNote] = useState('');
   const [options, setOptions] = useState<PaletteOption[] | null>(null);
+  // Every batch made for this logo, oldest first, so the operator can look back at them all
+  // (Xander, 2026-11-29). `options` is the latest; `history` is all of them.
+  const [history, setHistory] = useState<PaletteOption[][]>([]);
   // The template the options were made for: switching templates hides them (their roles differ).
   const [forTemplate, setForTemplate] = useState<string | null>(null);
   const [batch, setBatch] = useState(0);
@@ -72,6 +75,7 @@ export function useFromLogo() {
           setSend(png.slice(png.indexOf(',') + 1));
           setChips(found.map((c) => ({ ...c, source: 'image', on: !c.background })));
           setOptions(null);
+          setHistory([]);
           setAvoid([]);
           setBatch(0);
         } catch {
@@ -105,6 +109,9 @@ export function useFromLogo() {
     if (!send || busy) return;
     setBusy(true);
     setError(null);
+    // The first batch for this logo builds its first palette straight on the brand colours; a
+    // regenerate (there is already a batch) is free to reinterpret.
+    const firstFromLogo = history.length === 0 || forTemplate !== templateId;
     try {
       const res = await fetch('/api/build/palette/generate', {
         method: 'POST',
@@ -116,24 +123,28 @@ export function useFromLogo() {
           note,
           avoid,
           takenNames: [...shownNames, ...(savedName ? [savedName] : [])],
+          firstFromLogo,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(json.options)) throw new Error(json.error || `The palette request failed (${res.status}).`);
       const got = json.options as PaletteOption[];
+      // A template switch starts the history over (its roles, and so its palettes, differ).
+      const fresh = forTemplate !== templateId;
       setOptions(got);
+      setHistory((h) => [...(fresh ? [] : h), got]);
       setForTemplate(templateId);
-      setBatch((b) => b + 1);
-      setAvoid((a) => [...a, ...got.flatMap((o) => [o.palette.accent, o.palette.bgSoft])].slice(-48));
-      setShownNames((n) => [...n, ...got.map((o) => o.name)].slice(-60));
+      setBatch((b) => (fresh ? 1 : b + 1));
+      setAvoid((a) => [...(fresh ? [] : a), ...got.flatMap((o) => [o.palette.accent, o.palette.bgSoft])].slice(-48));
+      setShownNames((n) => [...(fresh ? [] : n), ...got.map((o) => o.name)].slice(-60));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  }, [send, busy, chips, note, avoid, shownNames]);
+  }, [send, busy, chips, note, avoid, shownNames, history.length, forTemplate]);
 
-  return { preview, chips, setChips, note, setNote, options, forTemplate, batch, busy, error, applied, setApplied, load, addHex, pickAt, generate };
+  return { preview, chips, setChips, note, setNote, options, history, forTemplate, batch, busy, error, applied, setApplied, load, addHex, pickAt, generate };
 }
 
 const same = (a: Swatch, b: PresetPalette) => PALETTE_SLOTS.every((s) => (a[s] ?? '').toString().toLowerCase() === b[s].toLowerCase());
@@ -156,9 +167,12 @@ export default function FromLogo({
   const [picking, setPicking] = useState(false);
   const [hexIn, setHexIn] = useState('');
   const [hexBad, setHexBad] = useState(false);
+  // The Batches window: all palettes from all batches, in place of the latest-batch list.
+  const [showBatches, setShowBatches] = useState(false);
   if (!roles) return null;
   const used = s.chips.filter((c) => c.on).length;
   const options = s.forTemplate === templateId ? s.options : null;
+  const history = s.forTemplate === templateId ? s.history : [];
 
   return (
     <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
@@ -277,6 +291,7 @@ export default function FromLogo({
               value={s.note}
               onChange={(e) => s.setNote(e.target.value)}
             />
+            <p className="text-[11.5px] leading-snug text-fg3">{W.noteHelp}</p>
             <span className="justify-self-end font-mono text-[11.5px] text-fg3">{s.note.length}/{NOTE_MAX}</span>
           </div>
         )}
@@ -295,16 +310,50 @@ export default function FromLogo({
       {/* ── Options ── */}
       <div className="min-w-0" aria-live="polite">
         <div className="mb-3 flex flex-wrap items-center gap-2.5">
-          <h3 className="text-[15px] font-bold">{W.title(roles.name)}</h3>
-          {s.batch > 0 && <span className="text-[12.5px] text-fg3">{W.batch(s.batch)}</span>}
-          {options && (
-            <button type="button" className="btn btn-xs ml-auto" disabled={s.busy || used === 0} onClick={() => s.generate(templateId, savedName)}>
-              {W.regenerate}
-            </button>
-          )}
+          <h3 className="text-[15px] font-bold">{showBatches ? W.allBatches(history.reduce((n, b) => n + b.length, 0)) : W.title(roles.name)}</h3>
+          {!showBatches && s.batch > 0 && <span className="text-[12.5px] text-fg3">{W.batch(s.batch)}</span>}
+          <div className="ml-auto flex items-center gap-2">
+            {history.length > 0 && (
+              <button type="button" className="btn btn-xs" aria-pressed={showBatches} onClick={() => setShowBatches((v) => !v)}>
+                {showBatches ? W.backToLatest : W.batches(history.length)}
+              </button>
+            )}
+            {options && !showBatches && (
+              <button type="button" className="btn btn-xs" disabled={s.busy || used === 0} onClick={() => s.generate(templateId, savedName)}>
+                {W.regenerate}
+              </button>
+            )}
+          </div>
         </div>
 
-        {s.busy ? (
+        {showBatches ? (
+          <div className="grid gap-4">
+            {history.map((batchOptions, bi) => (
+              <div key={bi} className="grid gap-2">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-fg3">{W.batch(bi + 1)}</p>
+                <div className="grid gap-2">
+                  {batchOptions.map((o) => {
+                    const on = same(currentPalette, o.palette);
+                    return (
+                      <div key={`${bi}-${o.name}`} data-batch-option={o.name}
+                        className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border px-3 py-2 ${on ? 'border-accent ring-1 ring-accent' : 'border-rule'}`}>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Dots palette={o.palette} size={15} />
+                          <span className="truncate text-[13.5px] font-bold">{o.name}</span>
+                          {o.fixes.length > 0 && <span className="shrink-0 rounded-full bg-[rgba(200,132,42,.14)] px-1.5 py-0.5 text-[10.5px] font-bold text-fg2">{W.adjusted(o.fixes.length)}</span>}
+                        </div>
+                        <button type="button" className={`btn btn-xs ${on ? '' : 'btn-accent'}`} aria-pressed={on}
+                          onClick={() => { onApply(o.palette, o.name); s.setApplied(o.name); }}>
+                          {on ? W.onSite : W.use}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : s.busy ? (
           <div className="grid gap-3.5">
             <p className="flex items-center gap-2 text-sm text-fg2">
               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rule border-t-accent motion-reduce:animate-none" aria-hidden="true" />
