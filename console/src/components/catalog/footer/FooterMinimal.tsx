@@ -74,6 +74,8 @@ export default function FooterMinimal({
             {!footer.legalLinks.some((l) => /privacy/i.test(l.label)) && (
               <a href="/privacy" className="hover:text-accent">Privacy Policy</a>
             )}
+            {/* Every site publishes the customer review funnel at /review (2026-11-30). */}
+            <a href="/review" className="hover:text-accent">Leave a review</a>
             {footer.legalLinks.length > 0 ? (
               footer.legalLinks.map((l, li) => (
                 <a key={l.label} href={/privacy/i.test(l.label) ? '/privacy' : l.href} className="hover:text-accent"><E p={`footer.legalLinks.${li}.label`}>{l.label}</E></a>
