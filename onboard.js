@@ -59,6 +59,7 @@ import { FONT_DIR, FONT_LOADER, googleFontImports, writeSiteFonts } from './lib/
 import { uiPinMove } from './lib/ui-pin.js';
 import { ensureSiteLayout, LAYOUT_FILE } from './lib/site-layout.js';
 import { privacyFlags, writeSitePrivacy, PRIVACY_PAGE } from './lib/site-privacy.js';
+import { writeSiteReview, REVIEW_PAGE } from './lib/site-review.js';
 // toE164 comes from the package for the same reason vercelAppHost does: five copies had
 // already diverged on the E.164 regex, and nothing compared them. lib/site-routes/*.ts keep
 // their own inline copy deliberately — those files are written verbatim into client repos,
@@ -892,9 +893,10 @@ function formatPhoneForDisplay(e164) {
 // ───────────────────────────────────────────────────────────────────────────
 
 const API_ROUTES = [
-  { asset: 'contact.route.ts',   dest: 'src/app/api/contact/route.ts' },
-  { asset: 'voice.route.ts',     dest: 'src/app/api/voice/route.ts' },
+  { asset: 'contact.route.ts', dest: 'src/app/api/contact/route.ts' },
+  { asset: 'voice.route.ts', dest: 'src/app/api/voice/route.ts' },
   { asset: 'no-answer.route.ts', dest: 'src/app/api/voice/no-answer/route.ts' },
+  { asset: 'review-feedback.route.ts', dest: 'src/app/api/review-feedback/route.ts' },
 ];
 
 function writeApiRoutes(repoDir) {
@@ -982,6 +984,22 @@ function writePrivacyPage(repoDir, flags) {
   if (DRY_RUN) return;
   writeSitePrivacy(repoDir, resolve(SCRIPT_DIR, 'template'), flags);
   console.log(`  Wrote ${PRIVACY_PAGE} (${flags.receptionist ? 'receptionist' : 'web-only'}${flags.callback ? ', callbacks' : ''})`);
+}
+
+/**
+ * Step 3b, continued: the customer review funnel every client site publishes at /review (every
+ * tier; lib/site-review.js has the why). Written every run, like the fonts and the privacy page,
+ * so a repo made before the page existed gets it, and a later change reaches every site. It takes
+ * no per-client flags — the funnel is the same for every tier and reads what it needs (logo,
+ * business name, Google review URL) from the repo's own site.ts and env at render.
+ *
+ * Like the privacy page, no log() of its own in a dry run (it's part of step 3b's onboard-owned
+ * files), so the phase contract's recordings stay valid.
+ */
+function writeReviewPage(repoDir) {
+  if (DRY_RUN) return;
+  writeSiteReview(repoDir, resolve(SCRIPT_DIR, 'template'));
+  console.log(`  Wrote ${REVIEW_PAGE} (review funnel)`);
 }
 
 function refreshUiPin(repoDir) {
@@ -3563,6 +3581,7 @@ async function main() {
     writeSelfHostedFonts(repoDir);
     ensureLayoutPieces(repoDir);
     writePrivacyPage(repoDir, privacyFlags({ plan: intake.plan, webOnly }));
+    writeReviewPage(repoDir);
     refreshUiPin(repoDir);
     // The env lines are returned (and computed even in dry mode) so the correctness checks can
     // assert the tier matrix and the forward target without re-reading the file.

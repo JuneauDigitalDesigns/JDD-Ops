@@ -19,6 +19,7 @@ export const ONBOARD_OWNED = [
   { asset: 'contact.route.ts', dest: 'src/app/api/contact/route.ts' },
   { asset: 'voice.route.ts', dest: 'src/app/api/voice/route.ts' },
   { asset: 'no-answer.route.ts', dest: 'src/app/api/voice/no-answer/route.ts' },
+  { asset: 'review-feedback.route.ts', dest: 'src/app/api/review-feedback/route.ts' },
 ] as const;
 
 /**

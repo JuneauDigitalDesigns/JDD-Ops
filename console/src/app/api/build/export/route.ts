@@ -38,6 +38,7 @@ import {
 import { loadUiPinRules } from '@/lib/uiPinRules';
 import { loadSiteLayout } from '@/lib/siteLayout';
 import { loadSitePrivacy } from '@/lib/sitePrivacy';
+import { loadSiteReview } from '@/lib/siteReview';
 import { loadSearchConsole } from '@/lib/searchConsoleLib';
 import { refreshSearchProfileAfterExport } from '@/lib/searchProfileStore';
 import { verifyAfterDeploy } from '@/lib/searchConsoleSetup';
@@ -778,6 +779,14 @@ export async function POST(req: Request) {
               content?._meta?.selectedPlan,
             ),
           );
+        }
+        // 3a (cont.). The customer review funnel every site publishes at /review (every tier), on
+        //     every export, so a repo made before it existed gets it. It takes no per-client flags:
+        //     the funnel is the same for every tier and reads the logo, name and Google review URL
+        //     from the repo's own site.ts and env. jdd-ops/lib/site-review.js, shared with onboard.js.
+        {
+          const review = await loadSiteReview();
+          review.writeSiteReview(repoDirFor(repoRoot, slug), resolve(repoRoot, 'template'));
         }
         // 3b. Every page's title, description, canonical, OG and own JSON-LD, the business node,
         //     and the sitemap (SEO plan D7, D9, D10): exactly what passesSeo scored.
