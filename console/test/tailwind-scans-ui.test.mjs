@@ -25,7 +25,12 @@ for (const [name, dir] of [['console', CONSOLE], ['template', TEMPLATE]]) {
 
 test('the glob points at real files: the installed @jdd/ui ships its source', () => {
   // The console's own install (CI installs the template only after this suite runs).
-  assert.ok(existsSync(path.join(CONSOLE, 'node_modules', '@jdd', 'ui', 'src', 'LeadForm.tsx')), 'console: @jdd/ui/src/LeadForm.tsx');
+  // Missing means the install is missing, not that the package stopped shipping its source: say so,
+  // because an unexplained false here reads like a vendor change.
+  assert.ok(
+    existsSync(path.join(CONSOLE, 'node_modules', '@jdd', 'ui', 'src', 'LeadForm.tsx')),
+    'console/node_modules/@jdd/ui/src/LeadForm.tsx is missing: run `npm ci` in console/ (every worktree installs its own)',
+  );
   // The template (and so every client repo) installs the same @jdd/ui at the same pin, so the same
   // path exists there.
   assert.ok(uiPin(TEMPLATE), 'template/package.json depends on @jdd/ui');

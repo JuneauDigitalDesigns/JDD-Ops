@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readInstalled } from './helpers/read-source.mjs';
 import { FONT_PAIRINGS, DEFAULT_PAIRING_ID, pairingFor, typographyFor, pairingIdFromStack }
   from '../src/lib/fonts.ts';
 
@@ -102,9 +103,9 @@ test('every pairing requests only weights its family actually ships', () => {
   // Asking next/font for a weight a family does not have is a BUILD error, and the build is slow
   // to run, so catch it here. Weights are read from the installed Next font-data.json, which is
   // the same source next/font validates against.
-  const data = JSON.parse(readFileSync(
+  const data = JSON.parse(readInstalled(
     path.join(ROOT, 'node_modules/next/dist/compiled/@next/font/dist/google/font-data.json'),
-    'utf8',
+    'next',
   ));
   // varName -> the Google family display name, matching the loaders' imports.
   const FAMILY = {

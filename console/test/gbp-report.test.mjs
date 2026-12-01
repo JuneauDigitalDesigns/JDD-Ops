@@ -32,6 +32,7 @@ import {
   highestSku, PLACE_FIELDS, PLACE_DETAILS_FIELD_MASK, TEXT_SEARCH_FIELD_MASK, PLACES_PHOTO_CAP,
 } from '../src/lib/gbpReport.ts';
 import { scrubPlaceDetails, scrubTextSearch, fakePlaceId } from '../scripts/places-scrub.mjs';
+import { readInstalled } from './helpers/read-source.mjs';
 
 const CONSOLE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = resolve(CONSOLE, 'test/fixtures/google/places');
@@ -191,7 +192,7 @@ test('JDD never invents a value: what the intake lacks is null (shown as missing
 test('the fields read from site.ts are the schema’s own names', () => {
   // The first draft read a service's name from `title`; the schema calls it `t`, so every real
   // client's services would have shown as missing. Pinned to @jdd/schema's declarations.
-  const dts = read('node_modules/@jdd/schema/dist/site.d.ts');
+  const dts = readInstalled(resolve(CONSOLE, 'node_modules/@jdd/schema/dist/site.d.ts'), '@jdd/schema');
   const block = (name) => dts.slice(dts.indexOf(`interface ${name} {`), dts.indexOf('\n}', dts.indexOf(`interface ${name} {`)));
   assert.match(block('ServiceItem'), /\n\s+t: string;/);
   assert.match(block('ServicesContent'), /items: ServiceItem\[\];/);

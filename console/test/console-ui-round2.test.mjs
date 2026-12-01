@@ -4,14 +4,15 @@
 // and SMS consent sit at the top right of the roster's own header.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readSource } from './helpers/read-source.mjs';
 import { BOARD } from '../src/lib/lead-board-copy.ts';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
+const read = (rel) => readSource(join(SRC, rel));
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n);
   return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|ts)$/.test(n) ? [p] : [];
@@ -24,7 +25,7 @@ test('the collection is called "Mock-up sites" everywhere the console names it; 
   assert.equal(BOARD.siteBuildsHint, 'Drop a lead on a trade to build its site.');
   // No screen spells the old name as text: every label reads BOARD.siteBuilds.
   for (const file of walk(join(SRC, 'components'))) {
-    const code = readFileSync(file, 'utf8');
+    const code = readSource(file);
     assert.doesNotMatch(code, />\s*Site builds\s*</, file);
     assert.doesNotMatch(code, /['"`]Site builds['"`]/, file);
   }

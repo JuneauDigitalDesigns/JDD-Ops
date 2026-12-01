@@ -31,6 +31,7 @@ import {
   planSharedLibUpgrade,
 } from '../src/lib/sharedLibs.ts';
 import * as uiPin from '../../lib/ui-pin.js';
+import { readInstalled } from './helpers/read-source.mjs';
 
 const CONSOLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OPS = path.resolve(CONSOLE, '..');
@@ -44,8 +45,8 @@ const NEW = spec('v1.4.0');
 const read = (p) => readFileSync(p, 'utf8');
 const CURRENT_ROUTE = read(path.join(OPS, 'lib/site-routes/contact.route.ts'));
 const PRE_CONSENT_ROUTE = read(path.join(PAIRING, 'contact.route.pre-consent.ts.txt'));
-const CURRENT_CONSENT_TEXT = read(path.join(UI_SRC, 'lead-consent-text.ts'));
-const CURRENT_FORM = read(path.join(UI_SRC, 'LeadForm.tsx'));
+const CURRENT_CONSENT_TEXT = readInstalled(path.join(UI_SRC, 'lead-consent-text.ts'), '@jdd/ui');
+const CURRENT_FORM = readInstalled(path.join(UI_SRC, 'LeadForm.tsx'), '@jdd/ui');
 const OLD_FORM = read(path.join(PAIRING, 'LeadForm.v1.0.7.tsx.txt'));
 /** The last form and route from before the human check (2026-11-09). */
 const PRE_CHECK_FORM = read(path.join(PAIRING, 'LeadForm.v1.4.0.tsx.txt'));
