@@ -34,12 +34,32 @@ test('the page source is deterministic and wires the funnel, the Google sources 
   // The 4–5★ target, cleanest first: the operator-set env URL, else the site.ts review link.
   assert.match(src, /process\.env\.GOOGLE_REVIEW_URL\?\.trim\(\)/);
   assert.match(src, /profileReviewsLink\(\(CONTENT as \{ extensions\?: unknown \}\)\.extensions\)/);
+  // That value reaches window.location.href and an <a href>, so only http(s) is accepted: a stray
+  // javascript:/data: scheme (in GOOGLE_REVIEW_URL or site.ts) must be dropped to '', never navigated.
+  assert.match(src, /\/\^https\?:\/i\.test\(resolvedReviewUrl\) \? resolvedReviewUrl : ''/);
   // It is a utility page shared by link/QR, never indexed.
   assert.match(src, /robots: \{ index: false, follow: false \}/);
   // The funnel is handed the three things it renders from.
   assert.match(src, /businessName=\{businessName\(CONTENT\)\}/);
   assert.match(src, /logoSrc=\{monogram \? imageAt\(monogram, 640\) : ''\}/);
   assert.match(src, /googleReviewUrl=\{googleReviewUrl\}/);
+});
+
+test('the page gates the 4–5★ target to http(s): a javascript:/data: scheme is dropped to ""', () => {
+  // The resolved URL reaches window.location.href and an <a href> in the funnel, so a non-http(s)
+  // scheme (pasted into GOOGLE_REVIEW_URL or sitting in site.ts) must never be navigable. Read the
+  // exact gate the generator emits and evaluate it the way the page does, so this fails if the gate
+  // is reverted or weakened in lib/site-review.js.
+  const src = reviewPageSource();
+  const m = src.match(/const googleReviewUrl = (\/\^https\?:\/i\.test\(resolvedReviewUrl\) \? resolvedReviewUrl : '');/);
+  assert.ok(m, 'the page must gate googleReviewUrl with an http(s)-only test');
+  const gate = (resolvedReviewUrl) => eval(m[1]); // eslint-disable-line no-eval
+  for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'vbscript:x', ' javascript:x']) {
+    assert.equal(gate(bad), '', `${bad} must be dropped`);
+  }
+  for (const good of ['https://g.page/r/abc/review', 'http://example.com/review', 'HTTPS://g.page/r/x']) {
+    assert.equal(gate(good), good, `${good} must pass through`);
+  }
 });
 
 test("the template's own review page is the generator's output, so the template builds and lists it", () => {

@@ -18,10 +18,14 @@ export const metadata: Metadata = {
 // The 4–5★ target: an operator-set GOOGLE_REVIEW_URL wins (the proper "write a review" link,
 // synced to Vercel via /manage → Environment); else the business's own review link from site.ts
 // (extensions.reviewBadge / the Google profile). Neither → '' → a plain thank-you, no redirect.
-const googleReviewUrl =
+const resolvedReviewUrl =
   process.env.GOOGLE_REVIEW_URL?.trim() ||
   profileReviewsLink((CONTENT as { extensions?: unknown }).extensions) ||
   '';
+// The value reaches window.location.href and an <a href> in the funnel, so only an http(s) link
+// may through — a stray javascript:/data: scheme (pasted into GOOGLE_REVIEW_URL or sitting in
+// site.ts) is dropped to '' and the 4–5★ path shows the plain thank-you instead of navigating.
+const googleReviewUrl = /^https?:/i.test(resolvedReviewUrl) ? resolvedReviewUrl : '';
 
 const monogram = monogramUrl(CONTENT);
 
