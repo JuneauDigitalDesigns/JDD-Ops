@@ -131,6 +131,37 @@ async function processOne(url: string, slot: Slot, outDir: string, stageDir: str
   });
 }
 
+async function hasImageOutputs(
+  localBase: string,
+  slot: Slot,
+  outDir: string,
+): Promise<boolean> {
+  if (!localBase.startsWith('/img/')) return false;
+
+  const file = localBase.slice('/img/'.length);
+
+  const files = file.endsWith('.svg')
+    ? [join(outDir, file)]
+    : WIDTHS.flatMap((width) => [
+      join(outDir, `${file}-${width}.webp`),
+      ...(AVIF_RATIO_KEYS.includes(slot.ratioKey) && !slot.isLogo
+        ? [join(outDir, `${file}-${width}.avif`)]
+        : []),
+    ]);
+
+  const results = await Promise.all(
+    files.map(async (path) => {
+      try {
+        await stat(path);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+  );
+
+  return results.every(Boolean);
+}
 /**
  * Localize every absolute image URL in `content` into the client repo's /public/img, rewriting
  * each slot to `/img/<hash>` and recording the original -> localized mapping at
@@ -158,10 +189,49 @@ export async function materializeImages(
 
   for (const slot of collectSlots(c)) {
     const url = slot.get();
-    // A URL, or a staged upload. Anything else is already local, relative, or empty.
-    if (!url || !(/^https?:\/\//i.test(url) || stagedFileName(url))) continue;
+
+    if (!url) continue;
+
+    // A previously localized image may be missing from a fresh staging directory.
+    // Recover its original URL or upload reference from the provenance mapping.
+    if (url.startsWith('/img/')) {
+      const original = Object.entries(mapping)
+        .find(([, localBase]) => localBase === url)?.[0];
+
+      if (!original) continue;
+
+      if (await hasImageOutputs(url, slot, outDir)) continue;
+
+      const cached = done.get(original);
+      if (cached) {
+        slot.set(cached);
+        continue;
+      }
+
+      try {
+        const localBase = await processOne(original, slot, outDir, stageDir);
+        slot.set(localBase);
+        done.set(original, localBase);
+        localized.push(original);
+      } catch {
+        failed.push(original);
+        step(
+          `Warning: could not restore a localized image (${original.slice(0, 60)}).`,
+        );
+      }
+
+      continue;
+    }
+
+    // New remote URLs and staged uploads follow the normal localization path.
+    if (!(/^https?:\/\//i.test(url) || stagedFileName(url))) continue;
+
     const cached = done.get(url);
-    if (cached) { slot.set(cached); continue; }
+    if (cached) {
+      slot.set(cached);
+      continue;
+    }
+
     try {
       const localBase = await processOne(url, slot, outDir, stageDir);
       slot.set(localBase);
@@ -170,7 +240,9 @@ export async function materializeImages(
       localized.push(url);
     } catch {
       failed.push(url);
-      step(`Warning: could not localize an image (${url.slice(0, 60)}) - it will be hotlinked.`);
+      step(
+        `Warning: could not localize an image (${url.slice(0, 60)}) - it will be hotlinked.`,
+      );
     }
   }
 
