@@ -52,24 +52,24 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
   const isAllDays = (d: string) => /^all$/i.test(d.trim());
   // The common shape is { all: "Mon to Fri 8am to 5pm" }: "all" is a key, not a label, so it isn't shown.
   const col = 'block py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk';
-  const contact = 'flex items-start gap-[9px] py-[5px] text-[14.5px] text-onInkSoft';
+  const contact = 'flex items-start justify-center gap-[9px] py-[5px] text-[14.5px] text-onInkSoft sm:justify-start';
   const head = 'mb-3.5 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft';
 
   return (
     <footer className="bg-inkPanel pb-8 pt-16 text-onInkSoft">
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+      <div className="mx-auto max-w-[1120px] px-5 text-center sm:px-6 sm:text-left">
         <div className="grid grid-cols-2 gap-7 md:gap-10 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
           <div className="col-span-2 lg:col-span-1">
-            <a href="/" className={`flex ${wordmark ? 'flex-col items-start gap-2' : 'items-center gap-[11px]'} text-onInk`}>
+            <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 sm:items-start' : 'items-center justify-center gap-[11px] sm:justify-start'} text-onInk`}>
               <BrandBox content={content} mark="wordmark" radius="rounded-full" />
               <span className="font-heading text-[22px] font-extrabold leading-none tracking-[-0.02em] empty:hidden">
                 {!wordmark && <E p="brand.name">{brand.name}</E>}
                 {brand.tagline && <small className="mt-1 block font-sans text-[11px] font-medium tracking-[0.04em] text-onInkSoft"><E p="brand.tagline">{brand.tagline}</E></small>}
               </span>
             </a>
-            <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.6]"><E p="footer.blurb">{footer.blurb}</E></p>
+            <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.6] mx-auto sm:mx-0"><E p="footer.blurb">{footer.blurb}</E></p>
             {badges.length > 0 && (
-              <div className="mt-[18px] flex flex-wrap gap-2">
+              <div className="mt-[18px] flex flex-wrap justify-center gap-2 sm:justify-start">
                 {badges.map((b, i) => (
                   <span key={b} className="rounded-full border border-ruleInk px-3 py-1.5 text-[12px]">
                     <E p={`extensions.trustBadges.${i}`}>{b}</E>
@@ -80,7 +80,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
             {profiles.length > 0 && (
               <div className="mt-6">
                 <h4 className="mb-3 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{FIND_US_ON}</h4>
-                <ul className="flex flex-wrap items-center gap-2">
+                <ul className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
                     // Google's G and LinkedIn's bug as the platforms publish them; a Google link is a white pill
@@ -149,7 +149,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
           </div>
         </div>
 
-        <div className="mt-11 flex flex-wrap justify-between gap-4 border-t border-ruleInk pt-[22px] text-[13px]">
+        <div className="mt-11 flex flex-wrap justify-center gap-4 border-t border-ruleInk pt-[22px] text-[13px] sm:justify-between">
           <span><Copyright content={content} /></span>
           {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
           <a href="/privacy" className="transition-colors hover:text-onInk">Privacy Policy</a>

@@ -58,20 +58,20 @@ export default function LawnPlanBarFooter({ content = CONTENT }: { content?: Sit
 
   return (
     <footer className="border-t border-rule bg-bg pb-8 text-inkSoft">
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-[1280px] px-5 text-center sm:px-8 md:text-left lg:px-12">
         <div className="grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] lg:gap-x-0">
           {/* Brand */}
           <div className={`${cell} max-lg:border-t-0 md:col-span-2 lg:col-span-1`}>
-            <a href="/" className={`flex ${wordmark ? 'flex-col items-start gap-2' : 'items-center gap-[11px]'} text-ink`}>
+            <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 md:items-start' : 'items-center justify-center gap-[11px] md:justify-start'} text-ink`}>
               <BrandBox content={content} mark="wordmark" radius="rounded-none" />
               <span className="font-heading text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em] empty:hidden">
                 {!wordmark && <E p="brand.name">{brand.name}</E>}
                 {brand.tagline && <small className="mt-1 block font-sans text-[12px] font-medium tracking-[0.02em] text-inkSoft"><E p="brand.tagline">{brand.tagline}</E></small>}
               </span>
             </a>
-            <p className="mt-4 max-w-[36ch] text-[15.5px] leading-[1.6] text-inkSoft"><E p="footer.blurb">{footer.blurb}</E></p>
+            <p className="mt-4 max-w-[36ch] text-[15.5px] leading-[1.6] text-inkSoft mx-auto md:mx-0"><E p="footer.blurb">{footer.blurb}</E></p>
             {badges.length > 0 && (
-              <div className="mt-[18px] flex flex-wrap gap-2">
+              <div className="mt-[18px] flex flex-wrap justify-center gap-2 md:justify-start">
                 {badges.map((b, i) => (
                   <span key={b} className="border border-rule px-3 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-ink">
                     <E p={`extensions.trustBadges.${i}`}>{b}</E>
@@ -82,7 +82,7 @@ export default function LawnPlanBarFooter({ content = CONTENT }: { content?: Sit
             {profiles.length > 0 && (
               <div className="mt-6">
                 <h4 className={head}>{FIND_US_ON}</h4>
-                <ul className="flex flex-wrap items-center gap-2">
+                <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
                     // Google's G and LinkedIn's bug as the platforms publish them; a Google link is a white pill
@@ -123,22 +123,22 @@ export default function LawnPlanBarFooter({ content = CONTENT }: { content?: Sit
           {/* Derived contact column */}
           <div className={cell}>
             <h4 className={head}>Contact</h4>
-            <a href={brand.phoneHref} className="flex items-start gap-[9px] py-[5px] font-heading text-[20px] font-extrabold tracking-[-0.01em] text-ink transition-colors hover:text-[color:var(--accent-text)]">
+            <a href={brand.phoneHref} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] font-heading text-[20px] font-extrabold tracking-[-0.01em] text-ink transition-colors hover:text-[color:var(--accent-text)]">
               <Phone size={17} weight="fill" className="mt-1 shrink-0 text-[color:var(--accent-text)]" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className="flex items-start gap-[9px] break-all py-[5px] text-[15.5px] text-inkSoft transition-colors hover:text-[color:var(--accent-text)]">
+              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start break-all py-[5px] text-[15.5px] text-inkSoft transition-colors hover:text-[color:var(--accent-text)]">
                 <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-[color:var(--accent-text)]" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
               </a>
             )}
             {address && (
-              <span className="flex items-start gap-[9px] py-[5px] text-[15.5px] text-inkSoft">
+              <span className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[15.5px] text-inkSoft">
                 <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-text)]" aria-hidden="true" />
                 {address === brand.address ? <E p="brand.address">{brand.address}</E> : address}
               </span>
             )}
             {hours.length > 0 && (
-              <div className="flex items-start gap-[9px] py-[5px] text-[15.5px] text-inkSoft">
+              <div className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[15.5px] text-inkSoft">
                 <Clock size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-text)]" aria-hidden="true" />
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {hours.map(([d, h]) => (
@@ -155,7 +155,7 @@ export default function LawnPlanBarFooter({ content = CONTENT }: { content?: Sit
       </div>
 
       <div className="border-t border-rule">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap justify-between gap-4 px-5 pt-[22px] text-[13.5px] text-inkSoft sm:px-8 lg:px-12">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap justify-center gap-4 px-5 pt-[22px] text-[13.5px] text-inkSoft sm:px-8 md:justify-between lg:px-12">
           <span><Copyright content={content} /></span>
           {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
           <a href="/privacy" className="transition-colors hover:text-[color:var(--accent-text)]">Privacy Policy</a>

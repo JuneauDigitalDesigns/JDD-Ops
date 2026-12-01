@@ -36,7 +36,7 @@ export default function FooterMinimal({
     <footer className={`border-t ${s.rule} ${s.section} px-6 py-8`}>
       <div className="mx-auto max-w-6xl space-y-4">
         {/* Top row: blurb + social */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-between">
           <p className={`text-sm ${s.body}`}><E p="footer.blurb">{footer.blurb}</E></p>
           <FindUsOn content={content} />
           {footer.social.length > 0 && (
@@ -62,7 +62,7 @@ export default function FooterMinimal({
         </div>
 
         {/* Bottom row: legal + contact */}
-        <div className={`flex flex-wrap items-center justify-between gap-4 text-sm ${s.body}`}>
+        <div className={`flex flex-wrap items-center justify-center gap-4 text-sm sm:justify-between ${s.body}`}>
           <p>
             <Copyright content={content} />
             {brand.license ? <> · Lic. <E p="brand.license">{brand.license}</E></> : ''}

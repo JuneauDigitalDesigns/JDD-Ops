@@ -56,19 +56,19 @@ export default function DetailLanesFooter({ content = CONTENT }: { content?: Sit
 
   return (
     <footer className="border-t border-rule bg-bg pb-8 pt-16 text-inkSoft sm:pt-20">
-      <div className="mx-auto max-w-[1248px] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-[1248px] px-5 text-center sm:px-8 md:text-left lg:px-12">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1.15fr] lg:gap-12">
           <div className="md:col-span-2 lg:col-span-1">
-            <a href="/" className={`flex ${wordmark ? 'flex-col items-start gap-2' : 'items-center gap-[11px]'} text-ink`}>
+            <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 md:items-start' : 'items-center justify-center gap-[11px] md:justify-start'} text-ink`}>
               <BrandBox content={content} mark="wordmark" radius="rounded-[4px]" />
               <span className="font-heading text-[21px] font-bold leading-[1.1] tracking-[-0.02em] empty:hidden">
                 {!wordmark && <E p="brand.name">{brand.name}</E>}
                 {brand.tagline && <small className="mt-1 block font-sans text-[13px] font-normal tracking-normal text-inkSoft"><E p="brand.tagline">{brand.tagline}</E></small>}
               </span>
             </a>
-            <p className="mt-4 max-w-[38ch] text-[15px] leading-[1.6]"><E p="footer.blurb">{footer.blurb}</E></p>
+            <p className="mt-4 max-w-[38ch] text-[15px] leading-[1.6] mx-auto md:mx-0"><E p="footer.blurb">{footer.blurb}</E></p>
             {badges.length > 0 && (
-              <div className="mt-[18px] flex flex-wrap gap-2">
+              <div className="mt-[18px] flex flex-wrap justify-center gap-2 md:justify-start">
                 {badges.map((b, i) => (
                   <span key={b} className="rounded-[4px] border border-rule px-[11px] py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-ink">
                     <E p={`extensions.trustBadges.${i}`}>{b}</E>
@@ -79,7 +79,7 @@ export default function DetailLanesFooter({ content = CONTENT }: { content?: Sit
             {profiles.length > 0 && (
               <div className="mt-6">
                 <h4 className={head.replace('mb-3.5', 'mb-3')}>{FIND_US_ON}</h4>
-                <ul className="flex flex-wrap items-center gap-2">
+                <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
                     const official = officialMarkFor(pr);
@@ -116,22 +116,22 @@ export default function DetailLanesFooter({ content = CONTENT }: { content?: Sit
 
           <div className="min-w-0">
             <h4 className={head}>Contact</h4>
-            <a href={brand.phoneHref} className="flex items-start gap-[9px] py-[5px] font-heading text-[18px] font-bold tracking-[-0.01em] text-ink transition-colors hover:text-[color:var(--accent-text)]">
+            <a href={brand.phoneHref} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] font-heading text-[18px] font-bold tracking-[-0.01em] text-ink transition-colors hover:text-[color:var(--accent-text)]">
               <Phone size={16} weight="fill" className={`${icon} mt-1`} aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className="flex items-start gap-[9px] py-[5px] text-[15px] text-inkSoft transition-colors [overflow-wrap:anywhere] hover:text-ink">
+              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[15px] text-inkSoft transition-colors [overflow-wrap:anywhere] hover:text-ink">
                 <EnvelopeSimple size={16} weight="bold" className={icon} aria-hidden="true" /><E p="brand.email">{brand.email}</E>
               </a>
             )}
             {address && (
-              <span className="flex items-start gap-[9px] py-[5px] text-[15px] text-inkSoft">
+              <span className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[15px] text-inkSoft">
                 <MapPin size={16} weight="fill" className={icon} aria-hidden="true" />
                 {address === brand.address ? <E p="brand.address">{brand.address}</E> : address}
               </span>
             )}
             {hours.length > 0 && (
-              <div className="flex items-start gap-[9px] py-[5px] text-[15px] text-inkSoft">
+              <div className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[15px] text-inkSoft">
                 <Clock size={16} weight="fill" className={icon} aria-hidden="true" />
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {hours.map(([d, h]) => (
@@ -146,7 +146,7 @@ export default function DetailLanesFooter({ content = CONTENT }: { content?: Sit
           </div>
         </div>
 
-        <div className="mt-12 flex flex-wrap justify-between gap-4 border-t border-rule pt-6 text-[13.5px]">
+        <div className="mt-12 flex flex-wrap justify-center gap-4 border-t border-rule pt-6 text-[13.5px] md:justify-between">
           <span><Copyright content={content} /></span>
           {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
           <a href="/privacy" className="transition-colors hover:text-ink">Privacy Policy</a>

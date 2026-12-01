@@ -49,8 +49,8 @@ export default function FooterColumns({
           style={{ '--footer-cols': `1.5fr 1fr${cols.length > 0 ? ` repeat(${cols.length},1fr)` : ''}` } as CSSProperties}
         >
           {/* Company */}
-          <div>
-            <div className="flex items-center gap-3">
+          <div className="text-center sm:text-left">
+            <div className="flex items-center justify-center gap-3 sm:justify-start">
               <BrandBox content={content} mark="wordmark" radius="rounded-md" />
               {!wordmark && <p className={`font-heading text-lg font-bold ${s.heading}`}><E p="brand.long">{brand.long}</E></p>}
             </div>
@@ -61,11 +61,11 @@ export default function FooterColumns({
               <p className={`mt-1 text-sm ${s.body}`}>Lic. <E p="brand.license">{brand.license}</E></p>
             )}
             {footer.blurb && (
-              <p className={`mt-3 max-w-xs text-sm leading-relaxed ${s.body}`}><E p="footer.blurb">{footer.blurb}</E></p>
+              <p className={`mt-3 max-w-xs text-sm leading-relaxed mx-auto sm:mx-0 ${s.body}`}><E p="footer.blurb">{footer.blurb}</E></p>
             )}
             <FindUsOn content={content} />
             {footer.social.length > 0 && (
-              <div className="mt-4 flex items-center gap-3">
+              <div className="mt-4 flex items-center justify-center gap-3 sm:justify-start">
                 {footer.social.map((soc, si) => {
                   // The brand's own mark (lib/brandMarks.tsx), by its name or its address. A mark is
                   // never re-tinted, so its link dims on hover instead of taking the accent.
@@ -95,19 +95,19 @@ export default function FooterColumns({
                   row in a list. min-h-11 keeps every row above the tap-target floor. */}
               <a
                 href={brand.phoneHref}
-                className={`flex min-h-11 items-center gap-2 text-[19px] font-extrabold tracking-[-0.01em] ${s.heading} hover:text-accent`}
+                className={`flex min-h-11 items-center justify-center gap-2 text-[19px] font-extrabold tracking-[-0.01em] sm:justify-start ${s.heading} hover:text-accent`}
               >
                 <PhoneCall size={19} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
                 <E p="brand.phone">{brand.phone}</E>
               </a>
               {brand.email && (
-                <a href={`mailto:${brand.email}`} className={`flex min-h-11 items-center gap-2 ${s.body} hover:text-accent`}>
+                <a href={`mailto:${brand.email}`} className={`flex min-h-11 items-center justify-center gap-2 sm:justify-start ${s.body} hover:text-accent`}>
                   <Envelope size={17} className="shrink-0 text-accent" aria-hidden="true" />
                   <E p="brand.email">{brand.email}</E>
                 </a>
               )}
               {brand.address && (
-                <div className={`flex items-start gap-2 py-2 ${s.body}`}>
+                <div className={`flex items-start justify-center gap-2 py-2 sm:justify-start ${s.body}`}>
                   <MapPin size={17} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                   <E p="brand.address">{displayAddress(content)}</E>
                 </div>
@@ -133,7 +133,7 @@ export default function FooterColumns({
         </div>
 
         {/* Bottom strip */}
-        <div className={`mt-8 flex flex-wrap items-center justify-between gap-2 border-t ${s.rule} pt-6 text-xs ${s.body}`}>
+        <div className={`mt-8 flex flex-wrap items-center justify-center gap-2 border-t sm:justify-between ${s.rule} pt-6 text-xs ${s.body}`}>
           <p><Copyright content={content} /></p>
           <AgencyCredit />
           <div className="flex gap-4">
