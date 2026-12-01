@@ -768,6 +768,7 @@ export async function POST(req: Request) {
         //     Which sections it shows comes from the client's own .env.local (the repo here is a
         //     staged copy with no env beside it). jdd-ops/lib/site-privacy.js, shared with onboard.js.
         {
+          step('Writing the privacy policy at /privacy…');
           const privacy = await loadSitePrivacy();
           privacy.writeSitePrivacy(
             repoDirFor(repoRoot, slug),
@@ -785,6 +786,7 @@ export async function POST(req: Request) {
         //     the funnel is the same for every tier and reads the logo, name and Google review URL
         //     from the repo's own site.ts and env. jdd-ops/lib/site-review.js, shared with onboard.js.
         {
+          step('Writing the customer review funnel at /review…');
           const review = await loadSiteReview();
           review.writeSiteReview(repoDirFor(repoRoot, slug), resolve(repoRoot, 'template'));
         }

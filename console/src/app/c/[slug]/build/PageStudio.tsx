@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import {
   Cards, Rocket, RocketLaunch, CaretLeft, CaretRight, ArrowRight,
   ArrowUUpLeft, ArrowUUpRight, ArrowCounterClockwise, TextAa,
+  Star, ShieldCheck, X,
 } from '@phosphor-icons/react';
 import { AnimatePresence } from 'framer-motion';
 import type { SiteContent } from '@/data/site';
@@ -27,12 +28,23 @@ import { pageNodes } from './page-nodes';
 import { studioPreviewContent } from './studio-preview';
 import PreviewFrame from './PreviewFrame';
 import StickyCallBar from '@template/lib/StickyCallBar';
+// The REAL customer review funnel that ships to every client repo. The template is the source of
+// truth (jdd-ops/lib/site-review.js copies this exact file into each repo); importing it — never
+// re-copying — means the Studio's "every site" preview can't drift from what actually ships.
+// @template/* → ../template/src/* (see tsconfig; same pattern as StickyCallBar above).
+import ReviewFunnel from '@template/app/review/ReviewFunnel';
 import LaunchDialog from './LaunchDialog';
 import DeployDialog from './DeployDialog';
 import type { ServicePicks } from '@/lib/copyRisks';
 
 /** The Templates popover's width when the window has room for it. */
 const TEMPLATES_WIDTH = 680;
+
+// The funnel runs in the console's React realm (PreviewFrame only portals its DOM into the preview
+// iframe), so its 4–5★ `window.location.href = googleReviewUrl` redirect would navigate the whole
+// console. We preview it with no Google link — itself a real funnel state (a site without one set) —
+// so the interactive preview stays safe: the happy path shows the plain thank-you, never a redirect.
+const PREVIEW_GOOGLE_REVIEW_URL = '';
 
 /**
  * PageStudio — the multi-page build surface. A template card over a live preview that snaps
@@ -92,6 +104,9 @@ export default function PageStudio({
   const [colorsOpen, setColorsOpen] = useState(false);
   const [launchOpen, setLaunchOpen] = useState(false);
   const [deployOpen, setDeployOpen] = useState(false);
+  // The read-only "Also on every site" panel: the fixed standalone pages (/review, /privacy) that
+  // ship on every site at export and so never appear in the page switcher.
+  const [presenceOpen, setPresenceOpen] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   // Templates popover. Rendered in a portal to document.body because PageStudio's root is
   // overflow-hidden, which would clip a popover anchored inside the toolbar. Transient — no
@@ -215,6 +230,14 @@ export default function PageStudio({
             </button>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPresenceOpen(true)}
+              title="/review and /privacy ship on every site automatically"
+              className="btn btn-sm"
+            >
+              <Star size={15} weight="fill" className="text-amber-400" /> On every site
+            </button>
             <button
               ref={templatesBtnRef}
               type="button"
@@ -357,6 +380,82 @@ export default function PageStudio({
             </div>
           </div>
         </>,
+        document.body,
+      )}
+
+      {/* ── "Also on every site" — read-only presence of the fixed standalone pages ──────── */}
+      {presenceOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setPresenceOpen(false)}
+        >
+          <div
+            className="flex max-h-[calc(100vh-32px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-rule bg-panel shadow-floating"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-b border-rule px-5 py-3">
+              <h2 className="font-display text-base font-semibold text-fg">Also on every site</h2>
+              <span className="rounded-full bg-surface px-2 py-0.5 text-2xs font-medium uppercase tracking-wide text-fg3">
+                Always published · read-only
+              </span>
+              <button
+                type="button"
+                onClick={() => setPresenceOpen(false)}
+                aria-label="Close"
+                className="ml-auto rounded-md p-1.5 text-fg3 hover:bg-surface hover:text-fg"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              <p className="mb-5 max-w-2xl text-sm text-fg3">
+                These two pages ship automatically on every client site, on every export. They&rsquo;re
+                fixed standalone pages — not editable catalog pages — so they never appear in the page
+                switcher. The review funnel below is the real page, exactly as it ships.
+              </p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {/* /review — the real, interactive funnel (links inert; ratings, form and stages live). */}
+                <div className="overflow-hidden rounded-xl border border-rule">
+                  <div className="h-[380px] overflow-hidden bg-bg">
+                    <PreviewFrame brand={previewContent.brand} mode="fluid">
+                      <ReviewFunnel
+                        businessName={previewContent.brand?.name || brandName || 'Your business'}
+                        googleReviewUrl={PREVIEW_GOOGLE_REVIEW_URL}
+                      />
+                    </PreviewFrame>
+                  </div>
+                  <div className="flex items-center gap-2.5 border-t border-rule bg-panel px-3 py-2.5">
+                    <Star size={16} weight="fill" className="shrink-0 text-amber-400" />
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-fg">Leave a review</span>
+                      <span className="block text-2xs text-fg3">4–5★ → Google · 1–3★ → private feedback to the portal</span>
+                    </div>
+                    <span className="shrink-0 text-2xs text-fg3">/review</span>
+                  </div>
+                </div>
+
+                {/* /privacy — the lighter touch: a note (its live render needs per-client env flags). */}
+                <div className="overflow-hidden rounded-xl border border-rule">
+                  <div className="flex h-[380px] flex-col items-center justify-center gap-3 bg-bg px-6 text-center">
+                    <ShieldCheck size={40} weight="duotone" className="text-fg3" />
+                    <p className="max-w-xs text-sm text-fg3">
+                      The privacy policy every site publishes (Terms of Service 7.2). Its wording is
+                      fixed and approved; which sections show follows the client&rsquo;s plan and env.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2.5 border-t border-rule bg-panel px-3 py-2.5">
+                    <ShieldCheck size={16} weight="fill" className="shrink-0 text-fg3" />
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-fg">Privacy policy</span>
+                      <span className="block text-2xs text-fg3">Published on every site, linked from the footer</span>
+                    </div>
+                    <span className="shrink-0 text-2xs text-fg3">/privacy</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>,
         document.body,
       )}
 

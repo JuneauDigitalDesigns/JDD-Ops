@@ -177,6 +177,37 @@ test("a preset's \"Privacy Policy\" link to \"#\" is pointed at /privacy, and on
   assert.match(await footerHtml('FooterMinimal', none), /href="tel:/);
 });
 
+// ─── the "Leave a review" footer link (review funnel, 2026-11-30) ─────────────────────────────
+// Every site also publishes the customer review funnel at /review, and every footer links to it
+// right beside the privacy link. A dropped link fails here. /review is deliberately NOT in the
+// sitemap (the page ships robots:noindex) — the footer link is how customers find it.
+
+const reviewLinks = (html) => [...html.matchAll(/<a[^>]*href="([^"]*)"[^>]*>(?:<[^>]+>)*Leave a review/g)].map((m) => m[1]);
+
+test('every rendered footer links to /review (Leave a review), exactly once', async () => {
+  for (const name of FOOTERS) {
+    const links = reviewLinks(await footerHtml(name, structuredClone(HVAC)));
+    assert.deepEqual(links, ['/review'], `${name}: ${JSON.stringify(links)}`);
+  }
+});
+
+// Source scan over ALL footers (the rendered list above omits some template variants). Every
+// footer file carries the /review link beside its /privacy link, so a dropped link in any one
+// fails CI regardless of the render fixtures.
+const ALL_FOOTERS = [
+  'DetailFooter', 'DetailLanesFooter', 'FooterColumns', 'FooterMinimal', 'HvacFooter',
+  'HvacFrameFooter', 'LawnFooter', 'LawnPlanBarFooter', 'PlumbingDeskFooter', 'PlumbingFooter',
+  'RoofingFooter', 'RoofingHorizonFooter', 'WashFooter',
+];
+
+test('every footer source carries both the /privacy and /review links', () => {
+  for (const name of ALL_FOOTERS) {
+    const src = read(path.join(CONSOLE, 'src', 'components', 'catalog', 'footer', `${name}.tsx`));
+    assert.match(src, /href="\/privacy"/, `${name} lost its /privacy link`);
+    assert.match(src, /href="\/review"[^>]*>Leave a review/, `${name} is missing the /review link`);
+  }
+});
+
 // ─── the sitemap and the export ─────────────────────────────────────────────────────────────
 
 test('the sitemap lists /privacy beside the pages', () => {
@@ -192,4 +223,16 @@ test("the export writes the privacy page after the pages, from the client's own 
   assert.ok(wire > 0 && single > 0 && write > wire && write > single, 'writeSitePrivacy must run after the home page is written: it reads the chrome from it');
   // The repo is a staged copy during an export, so the env path is named, never "beside the repo".
   assert.match(src, /privacyFlagsFromEnvFile\(resolve\(repoRoot, 'clients', slug, '\.env\.local'\)\)/);
+});
+
+test('the export live-log narrates the privacy and review page writes (parity with onboard.js)', () => {
+  // onboard.js logs "Wrote …" for both pages; the console export was silent about them. Each write
+  // now emits a step() the UI shows, placed right before its write so the log reads in order.
+  const src = read(path.join(CONSOLE, 'src', 'app', 'api', 'build', 'export', 'route.ts'));
+  const privacyStep = src.indexOf("step('Writing the privacy policy at /privacy…')");
+  const privacyWrite = src.indexOf('writeSitePrivacy(');
+  const reviewStep = src.indexOf("step('Writing the customer review funnel at /review…')");
+  const reviewWrite = src.indexOf('writeSiteReview(');
+  assert.ok(privacyStep > 0 && privacyStep < privacyWrite, 'the privacy write must be narrated just before it runs');
+  assert.ok(reviewStep > 0 && reviewStep < reviewWrite, 'the review write must be narrated just before it runs');
 });

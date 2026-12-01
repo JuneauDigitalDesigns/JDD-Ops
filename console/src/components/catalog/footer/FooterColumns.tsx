@@ -145,6 +145,8 @@ export default function FooterColumns({
             {!footer.legalLinks.some((l) => /privacy/i.test(l.label)) && (
               <a href="/privacy" className="hover:text-accent">Privacy Policy</a>
             )}
+            {/* Every site publishes the customer review funnel at /review (2026-11-30). */}
+            <a href="/review" className="hover:text-accent">Leave a review</a>
           </div>
         </div>
       </div>

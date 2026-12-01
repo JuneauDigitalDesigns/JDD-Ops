@@ -153,6 +153,8 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
           <span><Copyright content={content} /></span>
           {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
           <a href="/privacy" className="transition-colors hover:text-onInk">Privacy Policy</a>
+          {/* Every site publishes the customer review funnel at /review (2026-11-30). */}
+          <a href="/review" className="transition-colors hover:text-onInk">Leave a review</a>
           <AgencyCredit />
           {/* "& insured" only for a client marked insured (lib/insured.ts, 2026-11-14). */}
           {brand.license && <span>{isInsured(content) ? 'Licensed & insured' : 'Licensed'} · {brand.license}</span>}

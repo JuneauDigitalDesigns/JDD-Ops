@@ -60,9 +60,12 @@ const SERVICE_PAGE_FILE = /^(Roofing|RoofingHorizon|Plumbing|PlumbingDesk|Detail
 const SERVICE_PAGE_NAV = new Set(['/services', '#pricing', '#questions', '#cta']);
 const isServicePageNav = (base, href) => SERVICE_PAGE_FILE.test(base) && SERVICE_PAGE_NAV.has(href);
 
-/** Every site's footer links its privacy policy (Terms of Service 7.2, 2026-11-16): navigation to a
- *  legal page, not a sales button. Scoped to the footers and that one href. */
-const isFooterPrivacyLink = (base, href) => /^(Roofing|RoofingHorizon|Plumbing|PlumbingDesk|Detail|DetailLanes|Wash)Footer\.tsx$/.test(base) && href === '/privacy';
+/** Every site's footer links its privacy policy (Terms of Service 7.2, 2026-11-16) and the customer
+ *  review funnel (/review, 2026-11-30): navigation to fixed utility pages, not sales buttons.
+ *  Scoped to the footers and those two hrefs. */
+const isFooterUtilityLink = (base, href) =>
+  /^(Roofing|RoofingHorizon|Plumbing|PlumbingDesk|Detail|DetailLanes|Wash)Footer\.tsx$/.test(base) &&
+  (href === '/privacy' || href === '/review');
 
 /** A town page's breadcrumb links to /areas as navigation, as lib/TownPage's shared header does.
  *  Horizon and Front desk draw their own town headers (white ground), so that link sits in the catalog file. */
@@ -90,7 +93,7 @@ test('every literal non-phone, non-mailto Roofing*/Plumbing*/Detail* CTA href is
       if (ALLOWED_LITERAL_NON_CONVERSION.has(a.href)) continue;
       if (D16_EXCEPTION.files.has(base) && a.href === D16_EXCEPTION.href) continue;
       if (isServicePageNav(base, a.href)) continue;
-      if (isFooterPrivacyLink(base, a.href)) continue;
+      if (isFooterUtilityLink(base, a.href)) continue;
       if (isTownPageNav(base, a.href)) continue;
       if (a.href !== '/contact') bad.push(`${base}: href="${a.href}"`);
     }
