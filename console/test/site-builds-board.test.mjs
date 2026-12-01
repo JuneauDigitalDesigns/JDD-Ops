@@ -3,14 +3,15 @@
 // mockup and moves nothing: only a paid conversion makes a New client (2026-11-15 one-funnel rule).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+import { readSource } from './helpers/read-source.mjs';
 
 import { BOARD } from '../src/lib/lead-board-copy.ts';
 import { stageMoveError } from '../src/lib/leadStages.ts';
 import { tileForLead } from '../src/lib/siteBuildView.ts';
 
-const read = (rel) => readFileSync(fileURLToPath(new URL(`../src/${rel}`, import.meta.url)), 'utf8');
+const read = (rel) => readSource(fileURLToPath(new URL(`../src/${rel}`, import.meta.url)));
 
 test('M1 to M17 are the approved words', () => {
   assert.equal(BOARD.siteBuilds, 'Mock-up sites', 'renamed by Xander on 2026-11-27 (his spelling)');
