@@ -6,7 +6,7 @@
  *   npm run onboard -- --schema clients/{slug}/site.ts [--dry-run] [--receptionist forwarded|published] [--email portal-addr]
  *
  * Plan behavior (since 2026-11-24 there are four plans; read the names from PLAN_LABELS, never
- * from the id: `website` is shown as "Starter", `starter` as "Starter + AI Receptionist"):
+ * from the id: `website` is shown as "Starter", `starter` as "Pro"):
  *   - website    → the SITE ONLY. No Twilio number, Retell agent or LLM, Airtable base, Make
  *                  clone or call profile. Form leads land in the portal inbox
  *                  (LEAD_DELIVERY_MODE=portal, LEAD_CALLBACK=off). The plan decides that there
@@ -2751,7 +2751,7 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
     entry.a2pStatus = priorA2p;
   } else {
     // Only the plans that register (REGISTERING_PLANS: Growth and Enterprise) start at 'none'.
-    // Starter + AI and the website plan never send customer-facing messages, so they never register.
+    // Pro and the website plan never send customer-facing messages, so they never register.
     entry.a2pStatus = a2pStatusSeed(plan, webOnly);
   }
 
@@ -2837,7 +2837,7 @@ function callHistoryFor(priorSite, webOnly, now = Date.now()) {
 
 /**
  * The starting `a2pStatus` for a site with no earlier value. Only the plans that register
- * (REGISTERING_PLANS: Growth and Enterprise) start at `none`; the website plan and Starter + AI
+ * (REGISTERING_PLANS: Growth and Enterprise) start at `none`; the website plan and Pro
  * never send customer-facing messages, so theirs is terminal.
  */
 function a2pStatusSeed(plan, webOnly) {
@@ -3149,7 +3149,7 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
   } else {
     // Everyone with a receptionist (Starter included) gets the test-call and prompt-tuning
     // checkpoints. The one tier difference is the web form: Growth and Enterprise call the
-    // submitter back, Starter + AI does not, so the lead checkpoint is worded per plan.
+    // submitter back, Pro does not, so the lead checkpoint is worded per plan.
     console.log(`    1. Checkpoint 1 — review the Vercel preview URL(s).`);
     console.log(`    2. Checkpoint 2 — test-call each Twilio number; confirm it rings the owner's`);
     console.log(`       real phone FIRST and only reaches the agent on no-answer; tune each agent-prompt.txt.`);
@@ -3163,7 +3163,7 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
     console.log(`       the call logs an Airtable row.`);
     if (!placesCallbacks(intake.plan)) {
       console.log(`    4. Submit a test lead; confirm it lands in the client's portal inbox`);
-      console.log(`       (Starter + AI records form leads without a callback; the callback is a Growth feature).`);
+      console.log(`       (Pro records form leads without a callback; the callback is a Growth feature).`);
     } else {
       console.log(`    4. Submit a test lead per site; confirm the Retell callback fires`);
       console.log(`       (/api/contact → create-phone-call).`);
@@ -3595,7 +3595,7 @@ async function main() {
     // a web-only client, which has no number to publish.
     let phoneSwap = null;
 
-    // Keyed on web-only, not on plan: Starter + AI provisions the full voice stack like Growth
+    // Keyed on web-only, not on plan: Pro provisions the full voice stack like Growth
     // (the only runtime difference is LEAD_CALLBACK=off). The clients that skip this are the
     // website plan and the legacy starter + declined shape.
     if (webOnly) {

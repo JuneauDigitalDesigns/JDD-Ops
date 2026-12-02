@@ -33,7 +33,7 @@ function toE164(raw: string): string | null {
 //     answers, the post-call scenario logs the call and briefs the owner; that is the portal
 //     entry. If they don't answer, it's a lost lead, and nothing lands anywhere — the scenario
 //     stops at its trigger for no-answer, busy, failed and voicemail.
-//   - No callback (the website plan, Starter + AI, Retell refused it, no dialable number) →
+//   - No callback (the website plan, Pro, Retell refused it, no dialable number) →
 //     recorded, and the agency texts the owner at once unless the site is web-only (D9). A refused callback is a system failure, not a lost lead.
 //
 // A callback also needs the visitor's consent to an AI call (operator decision, 2026-11-09). The
@@ -478,7 +478,7 @@ export async function POST(req: Request) {
   // "new lead", when it was not.
   if (callbackPlaced) return NextResponse.json({ ok: true });
 
-  // No callback went out — website plan / Starter + AI by design, or a Growth callback Retell refused, or
+  // No callback went out — website plan / Pro by design, or a Growth callback Retell refused, or
   // no dialable number. Nobody else is going to reach this person, so the submission is recorded
   // and the owner is told now. A refused callback is a system failure, not a lost lead.
   const stored = await recordLead(data, false, admissionId);

@@ -147,7 +147,7 @@ test('an older stored category list gains the client-cost categories once, and a
 
 /* ── The cost model ─────────────────────────────────────────────────────────────────────── */
 
-test('Starter + AI at its worst month, worked by hand', () => {
+test('Pro at its worst month, worked by hand', () => {
   // Stripe: $297 × 3.6% + $0.30 = $10.99
   // Voice: 100 min × ($0.0828 Retell + $0.0085 + $0.004 Twilio) = $9.53,
   //        plus 65.8 calls × 0.25 min ring × ($0.0085 + $0.014) = $0.37 → $9.90

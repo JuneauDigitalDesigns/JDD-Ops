@@ -28,7 +28,7 @@ test('none of the stale figures the old script quoted come back', () => {
   for (const stale of ['$117', '$100 setup', 'no onboarding fee', 'thirty days notice', '60 days', 'six hundred']) {
     assert.ok(!all.includes(stale), `stale figure "${stale}" is back in the sales tool`);
   }
-  // $297 is the setup fee, and from 2026-11-24 the monthly price of Starter + AI Receptionist only.
+  // $297 is the setup fee, and from 2026-11-24 the monthly price of Pro only.
   assert.deepEqual(TIERS.filter((t) => t.monthly === '$297').map((t) => t.id), ['starter']);
 });
 

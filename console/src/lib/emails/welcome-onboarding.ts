@@ -23,7 +23,7 @@ export function buildWelcomeEmail(p: WelcomeEmailParams): {
   text: string;
 } {
   const ctaUrl = welcomeSignupUrl(p.plan);
-  // From the schema's one map: the id `starter` is Starter + AI Receptionist now, never "Starter".
+  // From the schema's one map: the id `starter` is Pro now, never "Starter".
   const planLabel = PLAN_LABELS[p.plan].name;
   const name = p.clientName.trim();
 

@@ -136,7 +136,7 @@ export const KEY_POINT_GROUPS: KeyPointGroup[] = [
         id: 'k9',
         title: 'Lead forms that feed your portal',
         line:
-          'Your site has lead forms, and those leads come into your own custom portal. On Starter and Starter + AI Receptionist they go straight in. On Growth and Enterprise, the AI receptionist calls them back first, usually within a minute, and the call lands in your portal.',
+          'Your site has lead forms, and those leads come into your own custom portal. On Starter and Pro they go straight in. On Growth and Enterprise, the AI receptionist calls them back first, usually within a minute, and the call lands in your portal.',
       },
       {
         id: 'k11',
@@ -247,7 +247,7 @@ const gate: PlanCell = { kind: 'gate', text: 'After carrier approval' };
 
 export interface PlanRow {
   label: string;
-  /** Starter, Starter + AI, Growth, Enterprise, in TIERS order. */
+  /** Starter, Pro, Growth, Enterprise, in TIERS order. */
   cells: [PlanCell, PlanCell, PlanCell, PlanCell];
 }
 
@@ -266,7 +266,7 @@ export const PLAN_ROWS: PlanRow[] = [
   { label: PLAN_ROW_TEXT, cells: [no, yes, yes, yes] },
   { label: 'Web form callback in about a minute', cells: [no, no, yes, yes] },
   // The Customers board comes with the receptionist (@jdd/schema v1.47.0, Xander 2026-11-25):
-  // Starter + AI has it, the website plan does not. The calendar stays Growth and Enterprise.
+  // Pro has it, the website plan does not. The calendar stays Growth and Enterprise.
   { label: 'Customer pipeline', cells: [no, yes, yes, yes] },
   { label: 'Calendar', cells: [no, no, yes, yes] },
   { label: 'Customer texts and Google reviews', cells: [no, no, gate, gate] },

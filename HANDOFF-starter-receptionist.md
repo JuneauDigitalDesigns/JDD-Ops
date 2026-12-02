@@ -5,7 +5,7 @@
 **Companion:** `ops/juneau-digital-designs/PLAN-pricing-update.md` (the pricing/site/legal side). This document covers **provisioning only**.
 **Status:** approved by the owner. Prices and tiers are already decided; do not relitigate them.
 
-> **Superseded in part, 2026-11-24.** A website-only plan now exists: `plan: "website"`, shown as "Starter" ($97/mo). The id `starter` is shown as "Starter + AI Receptionist" ($297/mo; clients who joined before the reprice stay on $197). This document's "web-only is not a fourth plan, it is `starter` + `declined`" is now only the LEGACY shape, still read and no longer written. Its prices, and its "Every tier includes the receptionist", are history. The current model is in CLAUDE.md, Plan tiers. The gate list below stays accurate as a record of what was re-keyed to web-only.
+> **Superseded in part, 2026-11-24.** A website-only plan now exists: `plan: "website"`, shown as "Starter" ($97/mo). The id `starter` is shown as "Pro" ($297/mo; clients who joined before the reprice stay on $197). This document's "web-only is not a fourth plan, it is `starter` + `declined`" is now only the LEGACY shape, still read and no longer written. Its prices, and its "Every tier includes the receptionist", are history. The current model is in CLAUDE.md, Plan tiers. The gate list below stays accurate as a record of what was re-keyed to web-only.
 
 ---
 

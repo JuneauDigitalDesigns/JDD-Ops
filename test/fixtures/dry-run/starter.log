@@ -131,7 +131,7 @@
     3. Checkpoint 3 — make a test call; confirm the post-call text brief arrives and
        the call logs an Airtable row.
     4. Submit a test lead; confirm it lands in the client's portal inbox
-       (Starter + AI records form leads without a callback; the callback is a Growth feature).
+       (Pro records form leads without a callback; the callback is a Growth feature).
     5. ? Couldn't check Web Analytics — verify manually:
          fixture-starter (dry run — not checked)
 

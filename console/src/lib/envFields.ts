@@ -48,7 +48,7 @@ export interface EnvField {
    * Only for a site that has the receptionist: every plan except `website` and the legacy web-only
    * shape. Keyed on the site, not the plan, because since the 2026-10-12 reprice a Starter site has
    * a receptionist too (this used to be `plans: ['growth','enterprise']`, which hid the call-routing
-   * fields from every Starter + AI client).
+   * fields from every Pro client).
    */
   receptionist?: boolean;
   /** Panel this field renders under. Optional so existing literals stay valid. */

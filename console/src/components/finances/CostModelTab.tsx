@@ -49,7 +49,7 @@ export default function CostModelTab({
     (model.rates.retellInfra ?? 0) + (model.rates.retellVoice ?? 0) + (model.rates.retellLlm ?? 0) + (model.rates.callbackLeg ?? 0);
   const basis: Record<CostLineId, string> = {
     stripe: `${model.rates.stripePct ?? 0}% plus $${(model.rates.stripeFixed ?? 0).toFixed(2)} a payment`,
-    voice: `Whole allowance at $${minuteCost.toFixed(4)} a callback minute; inbound on Starter + AI`,
+    voice: `Whole allowance at $${minuteCost.toFixed(4)} a callback minute; inbound on Pro`,
     forwarding: 'Calls × owner share × minutes, both Twilio legs',
     texts: `Owner text ${MEASURED.segmentsPerOwnerText} segments; customer segments per site`,
     numbers: `$${(model.rates.twNumber ?? 0).toFixed(2)} a site`,

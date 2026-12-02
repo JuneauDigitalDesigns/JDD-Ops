@@ -6,7 +6,7 @@
 // on every plan. His default, word for word and the same on every trade:
 //   "Tell us what's going on. We'll call you right back."
 // A site that never edits the line shows the default; a line written for the site is kept.
-// Since 2026-11-27 the plans with an email form (website, Starter + AI) default to his second line,
+// Since 2026-11-27 the plans with an email form (website, Pro) default to his second line,
 //   "Tell us what's going on and we'll get back to you."
 // since nobody calls them back automatically (template-fixes-1127.test.mjs).
 import { test } from 'node:test';

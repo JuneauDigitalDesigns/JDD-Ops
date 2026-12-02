@@ -8,7 +8,7 @@
  * editable), lawn care's "We'll call you back with a quote." and roofing's storm-claim line, which
  * promised free inspections and adjuster handling no intake supplies.
  *
- * The plans with an email form (website and Starter + AI, lib/leadMode.ts) never call back by
+ * The plans with an email form (website and Pro, lib/leadMode.ts) never call back by
  * themselves, so their default is his line "Tell us what's going on and we'll get back to you."
  * (Xander, 2026-11-27). Growth and Enterprise keep the callback line.
  *
@@ -19,7 +19,7 @@
 import { leadModeFor } from '@/lib/leadMode';
 
 export const FORM_NOTE_DEFAULT = "Tell us what's going on. We'll call you right back.";
-/** The default on the plans whose form never places a callback (website, Starter + AI). */
+/** The default on the plans whose form never places a callback (website, Pro). */
 export const FORM_NOTE_EMAIL_DEFAULT = "Tell us what's going on and we'll get back to you.";
 
 /** The site's own line under the form heading, or its plan's default. */

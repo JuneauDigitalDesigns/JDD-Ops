@@ -29,7 +29,7 @@ never from the id: the id `starter` is **no longer shown as "Starter"**.
 | Plan id      | Shown as                  | Price                        | Site(s) | Voice agent | Twilio number | Airtable base | Lead delivery |
 |--------------|---------------------------|------------------------------|---------|-------------|---------------|---------------|---------------|
 | `website`    | Starter                   | $97/mo + $297 setup          | 1       | —           | —             | —             | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
-| `starter`    | Starter + AI Receptionist | $297/mo (was $197; no grandfathering — no clients on it) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
+| `starter`    | Pro | $297/mo (was $197; no grandfathering — no clients on it) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
 | `growth`     | Growth                    | $497/mo                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) |
 | `enterprise` | Enterprise                | $1,097/mo                    | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
 
@@ -64,18 +64,18 @@ and carries no `receptionistMode`; one that states `forwarded` or `published` is
 `_meta.selectedPlan` must equal the intake's plan, because the forms read the meta and provisioning
 reads the plan; onboard.js refuses a mismatch.
 
-**Starter + AI and Growth run the identical stack front to back** — number rings the owner, agent
+**Pro and Growth run the identical stack front to back** — number rings the owner, agent
 picks up on no-answer, Make webhook fires, Airtable row is written, the agency texts the owner
 that a lead is waiting (if they have opted in). Three things differ, and only three:
 
-1. **Web-form behaviour.** Starter + AI drops the submission straight into the portal inbox.
+1. **Web-form behaviour.** Pro drops the submission straight into the portal inbox.
    Growth has the agent call the submitter back, collect details, and put *that* in the
    inbox. This is `LEAD_CALLBACK=on|off`, the one provisioning difference in `.env.local`.
 2. **Calendar, customer texting and review requests.** Growth and Enterprise only, gated
    portal-side by `siteFeature` (`calendar`, `messaging`; texting also waits on the client's own
    A2P campaign). The **Customers board is NOT a difference** since 2026-11-25 (@jdd/schema
    v1.47.0): `crm` (pipeline, notes, jobs, job values, tags, follow-up reminders, the Home
-   pipeline card with dollars) comes with Starter + AI too. It is asked through `!isWebOnly`, not
+   pipeline card with dollars) comes with Pro too. It is asked through `!isWebOnly`, not
    the plan alone, so the website plan and the legacy starter + declined shape never get it.
 3. **Included minutes.** `MinuteCaps` is keyed by plan.
 
@@ -86,7 +86,7 @@ that a lead is waiting (if they have opted in). Three things differ, and only th
 | Calendar (`calendar`) | — | — | ✓ |
 | Customer texting, review requests, Review-message setting (`messaging`) | — | — | ✓ (texting once A2P verifies) |
 
-The Terms v7 schedule says the same (the CRM line is under Starter + AI; Growth lists the
+The Terms v7 schedule says the same (the CRM line is under Pro; Growth lists the
 calendar), edited in place on 2026-11-25 because no client had accepted v7.
 
 A growth → starter downgrade is therefore **non-destructive**: it keeps the number, the
@@ -120,7 +120,7 @@ forwarded|published`), because the wrong guess buys a number for a client who ha
 or withholds one a client paid for. `declined` is not a choice on a new intake; sell the website
 plan instead.
 
-Enterprise sites share the master Retell account's minute pool; Starter + AI and Growth are
+Enterprise sites share the master Retell account's minute pool; Pro and Growth are
 metered per site (100 and 350 minutes). The website plan is never metered. Per-site Twilio numbers
 route inbound calls through `/api/voice` (human-first) then to per-site Retell agents on no-answer.
 
@@ -271,7 +271,7 @@ one clone up to the current master:
 | `CLIENT_FORWARD_PHONE` in `.env.local` | the owner's real line | where `/api/voice` forwards on hop 1 |
 
 `applyTwilioNumberToSite` performs the swap after the number is purchased and before the
-commit, gated on `!isWebOnly` — **not on plan.** A Starter + AI client owns a
+commit, gated on `!isWebOnly` — **not on plan.** A Pro client owns a
 number and must publish it exactly like Growth; a `website` client has none, and its site keeps
 the owner's own number. Until this existed the deployed site kept the
 intake number, so every real caller dialed the owner directly and bypassed `/api/voice`
@@ -563,7 +563,7 @@ Things worth knowing:
   scoped to the viewed site via `?site=`.
 - Curated fields are grouped Call routing / Lead delivery / Integrations; web-only clients
   (the `website` plan, and the legacy starter + declined shape) only have the middle one, and
-  empty groups hide themselves. A Starter + AI client has all three, like Growth.
+  empty groups hide themselves. A Pro client has all three, like Growth.
 - Master credentials are masked, with reveal-on-click via `/api/manage/env/reveal` (one
   named key, disk only — localhost-only assumption; delete that route first if the console
   is ever deployed). `VERCEL_PROJECT_NAME` / `CLERK_USER_ID` / `RETELL_LLM_ID` are
@@ -595,7 +595,7 @@ only tier difference here is `LEAD_CALLBACK`:
    the approved recording disclosure and identity check.
 2. **If that callback was placed, the submission is NOT recorded.** The lead reaches the portal
    only through the completed call.
-3. **Otherwise** (the website plan, Starter + AI, a callback Retell refused, no valid call consent, no dialable number), the whole
+3. **Otherwise** (the website plan, Pro, a callback Retell refused, no valid call consent, no dialable number), the whole
    posted body goes to `LEAD_INGEST_URL` with the per-client bearer `LEAD_INGEST_TOKEN`, so fields
    like the form's `consent` object arrive with no further change here, and the owner is texted
    at once. The route returns 502 only when that write fails: nothing happened, so the form shows
@@ -658,7 +658,7 @@ limits and claims the AI callback, then returns a single-use admission that `cal
 The route answers `{ ok: true, callback: 'unavailable', followUpId: <leadId> }` on a callback site
 whose lead was recorded instead of called. The form then shows a box, and what the visitor types
 reaches `/api/ingest/lead/message`, which adds it to that lead: one inquiry, one owner text.
-The response and form for `LEAD_CALLBACK=off` (the website plan and Starter + AI) are unchanged.
+The response and form for `LEAD_CALLBACK=off` (the website plan and Pro) are unchanged.
 
 **The route and the form move together.** `writeApiRoutes` rewrites the route on every run, and a
 client repo's package.json isn't template-owned. So `refreshUiPin` (`lib/ui-pin.js`) moves the repo

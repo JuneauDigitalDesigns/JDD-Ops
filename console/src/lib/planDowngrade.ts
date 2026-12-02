@@ -15,7 +15,7 @@ import { planEditError } from './planChange';
  *
  *   • the calendar, customer texting and review requests — portal-side, gated on `plan`
  *     being growth/enterprise (`@jdd/schema` `calendar` and `messaging`). The Customers board
- *     (`crm`) comes with the receptionist since v1.47.0, so Starter + AI keeps it.
+ *     (`crm`) comes with the receptionist since v1.47.0, so Pro keeps it.
  *   • web-form behaviour — Growth has the agent call the submitter back and put what it
  *     collects in the inbox; Starter drops the submission straight into the inbox
  *   • the included-minutes allowance — `MinuteCaps` is keyed by plan

@@ -23,7 +23,7 @@ import {
 } from '@/lib/planChange';
 
 /**
- * Starter + AI Receptionist → website (D7): the console half, once the change has taken effect.
+ * Pro → website (D7): the console half, once the change has taken effect.
  *
  * The client accepted the terms and Stripe moved them at the end of the paid period (the request
  * route), so the portal record says `website`. Only then does this run. Order matters, and each

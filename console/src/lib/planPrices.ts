@@ -26,7 +26,7 @@ export type PlanPriceMap = Record<string, PlanPriceIds>;
 export function planPricesFromEnv(env: Record<string, string | undefined>): PlanPriceMap {
   return {
     website: { monthly: env.STRIPE_PRICE_WEBSITE_MONTHLY },
-    // Starter + AI Receptionist. `STRIPE_PRICE_STARTER_MONTHLY` is the $297 price; subscriptions still on
+    // Pro. `STRIPE_PRICE_STARTER_MONTHLY` is the $297 price; subscriptions still on
     // the old $197 price are grandfathered (D3) and listed in the _LEGACY variable.
     starter: { monthly: env.STRIPE_PRICE_STARTER_MONTHLY, legacy: splitIds(env.STRIPE_PRICE_STARTER_MONTHLY_LEGACY) },
     growth: { monthly: env.STRIPE_PRICE_GROWTH_MONTHLY },

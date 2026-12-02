@@ -6,7 +6,7 @@ import { PLAN_LABELS } from '@jdd/schema';
 import { useManage } from './ManageContext';
 
 /**
- * Starter + AI Receptionist → Starter (the website plan), D7: operator initiated, at the end of
+ * Pro → Starter (the website plan), D7: operator initiated, at the end of
  * the paid period. Two steps weeks apart, like the Growth downgrade:
  *   1. Email the client the terms. The agency schedules the change in Stripe, and the portal record
  *      moves to `website` when it lands.

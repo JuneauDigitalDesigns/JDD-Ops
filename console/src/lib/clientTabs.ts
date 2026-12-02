@@ -4,7 +4,7 @@
  *   | tab          | holds                                                                   |
  *   | ------------ | ----------------------------------------------------------------------- |
  *   | `website`    | the website plan, AND the legacy web-only shape (`starter` + declined)   |
- *   | `starter`    | Starter + AI Receptionist                                               |
+ *   | `starter`    | Pro                                               |
  *   | `growth`     | Growth                                                                  |
  *   | `enterprise` | Enterprise                                                              |
  *   | `test`       | `_`-prefixed folders (`_e2e_test_*`) that aren't a trade mockup         |

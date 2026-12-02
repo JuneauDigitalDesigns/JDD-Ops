@@ -229,7 +229,7 @@ npm run onboard -- --schema clients/{slug}/site.ts        # add --dry-run to pre
 
 `onboard.js` runs 9 steps. The voice steps are gated on web-only (`isWebOnly`): the `website` plan
 (shown as "Starter") and the legacy starter + declined shape stop after the site; `starter` (shown as
-"Starter + AI Receptionist"), `growth` and `enterprise` get the voice stack. See CLAUDE.md, Plan tiers.
+"Pro"), `growth` and `enterprise` get the voice stack. See CLAUDE.md, Plan tiers.
 
 1. Load + validate the intake (and pre-flight credential check).
 2. Create an **empty** GitHub repo under `{GITHUB_ORG}/{slug}` and point the local
@@ -257,7 +257,7 @@ checkpoint next-steps.
 
 - **Website** → submit a test lead and confirm it lands in the client's portal inbox; verify the
   deployed Vercel URL. (No voice agent, no Make scenario, no owner text.)
-- **Starter + AI / Growth / Enterprise** → continue to Part D and Part E. Starter + AI records form
+- **Pro / Growth / Enterprise** → continue to Part D and Part E. Pro records form
   leads without a callback; Growth and Enterprise call the submitter back.
 - **Moving a client between plans** is a re-run of `onboard.js` with the new plan in the intake.
   Up from `website` adds the voice stack; down to `website` refuses to run until the downgrade has

@@ -93,7 +93,7 @@ const envFor = (plan, { webOnly, prev = {} } = {}) => {
 
 /* ── trap 1: "not starter" meant "callbacks on" ───────────────────────────── */
 
-test('the website plan never places callbacks, and neither does Starter + AI', () => {
+test('the website plan never places callbacks, and neither does Pro', () => {
   assert.equal(placesCallbacks('website'), false);
   assert.equal(placesCallbacks('starter'), false);
   assert.equal(placesCallbacks('growth'), true);
@@ -224,7 +224,7 @@ test('the website plan is one site: no website-only inside Enterprise or multi-s
 test('_meta.selectedPlan must equal the plan, because the forms read the meta', () => {
   const intake = makeIntake({ plan: 'website' });
   intake.sites[0]._meta.selectedPlan = 'starter';
-  assert.ok(refusalOf(intake) instanceof OnboardError, 'a website plan whose forms are in the Starter + AI state');
+  assert.ok(refusalOf(intake) instanceof OnboardError, 'a website plan whose forms are in the Pro state');
   const growth = makeIntake({ plan: 'growth' });
   growth.sites[0]._meta.selectedPlan = 'starter';
   assert.ok(refusalOf(growth) instanceof OnboardError, 'a growth plan whose forms never ask for call consent');
@@ -279,7 +279,7 @@ test('a website run proceeds once the voice resources are released, and an upgra
   assert.equal(checkWebsiteHoldsNoVoiceResources({ prev: { TWILIO_NUMBER: '+14075550100' }, webOnly: false }).ok, null);
 });
 
-test('the upgrade path: a website client re-run as Starter + AI gets the voice stack and keeps its token', () => {
+test('the upgrade path: a website client re-run as Pro gets the voice stack and keeps its token', () => {
   const token = 'a'.repeat(64);
   const prev = { LEAD_INGEST_TOKEN: token, VERCEL_PROJECT_NAME: 'test-co', PORTAL_ACCOUNT_EMAIL: 'o@example.com' };
   const { env } = envFor('starter', { webOnly: false, prev });
@@ -309,7 +309,7 @@ test('--link-portal states the receptionist exactly as a full run does', () => {
   assert.match(src, /\.\.\.portalStatementFor\(intake\),\s*\n\s*status: portalStatus/);
 });
 
-test('only Growth and Enterprise start A2P registration; website and Starter + AI never register', () => {
+test('only Growth and Enterprise start A2P registration; website and Pro never register', () => {
   assert.equal(a2pStatusSeed('website', true), 'not-applicable');
   assert.equal(a2pStatusSeed('starter', false), 'not-applicable');
   assert.equal(a2pStatusSeed('growth', false), 'none');
@@ -359,10 +359,10 @@ test('the website dry run provisions the site and nothing else', () => {
   assert.doesNotMatch(log, /--receptionist/);
 });
 
-test("Starter + AI's dry run is unchanged apart from the lead wording", () => {
+test("Pro's dry run is unchanged apart from the lead wording", () => {
   const log = read('test/fixtures/dry-run/starter.log');
   assert.match(log, /Receptionist: forwarded/);
-  assert.match(log, /Starter \+ AI records form leads without a callback/);
+  assert.match(log, /Pro records form leads without a callback/);
   assert.doesNotMatch(log, /emails the lead/);
 });
 
@@ -429,7 +429,7 @@ test('repair-portal accepts every plan the schema knows', () => {
 
 test('plan names are read from PLAN_LABELS: the id "starter" is no longer shown as "Starter"', () => {
   assert.equal(PLAN_LABELS.website.name, 'Starter');
-  assert.equal(PLAN_LABELS.starter.name, 'Starter + AI Receptionist');
+  assert.equal(PLAN_LABELS.starter.name, 'Pro');
   assert.ok(PLAN_RANK.website < PLAN_RANK.starter && PLAN_RANK.starter < PLAN_RANK.growth && PLAN_RANK.growth < PLAN_RANK.enterprise);
 });
 

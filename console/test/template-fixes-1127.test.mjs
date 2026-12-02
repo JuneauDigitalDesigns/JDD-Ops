@@ -9,7 +9,7 @@
 // 3. Lawn care: the plan picker drops "Mar to Oct" (a regional season), "Year-round" and "Cleanup",
 //    and the forms pre-fill "Mowing frequency: Weekly" and "Weekly mowing", with no season and no
 //    invented lot size ("quarter-acre").
-// 4. The line under every lead form: on the plans with an email form (website and Starter + AI),
+// 4. The line under every lead form: on the plans with an email form (website and Pro),
 //    where nobody calls back automatically, the default is his line "Tell us what's going on and
 //    we'll get back to you." Growth and Enterprise keep "Tell us what's going on. We'll call you
 //    right back." A line written for the site still wins.
@@ -84,7 +84,7 @@ test('the lawn plan picker and its forms name no season, no region and no lot si
 
 // ── 4. The line under the form ─────────────────────────────────────────────────
 
-test('the form line follows the plan: get back to you on website and Starter + AI, call right back on Growth and Enterprise', async () => {
+test('the form line follows the plan: get back to you on website and Pro, call right back on Growth and Enterprise', async () => {
   const { formNote, FORM_NOTE_DEFAULT, FORM_NOTE_EMAIL_DEFAULT } = await import('../src/lib/formNote.ts');
   assert.equal(FORM_NOTE_DEFAULT, PHONE_LINE);
   assert.equal(FORM_NOTE_EMAIL_DEFAULT, EMAIL_LINE);

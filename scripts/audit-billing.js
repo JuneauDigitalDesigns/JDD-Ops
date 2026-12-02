@@ -163,7 +163,7 @@ async function auditPlanDrift(accounts) {
         return { drift: [], driftSkipped: 'STRIPE_SECRET_KEY is not set in jdd-ops/.env' };
     }
 
-    // A plan accepts a LIST of price ids: a grandfathered Starter + AI client is still on the old
+    // A plan accepts a LIST of price ids: a grandfathered Pro client is still on the old
     // $197 price, and the website plan has its own. See lib/billing-prices.js.
     const pricesForPlan = acceptedPricesByPlan();
     const planForPrice = planForPriceMap();
