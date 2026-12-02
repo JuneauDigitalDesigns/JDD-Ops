@@ -39,7 +39,7 @@ const D = 24 * H;
 
 const CLIENTS: [string, string, string, string][] = [
   ['example-roofing', 'Example Roofing Co', 'Growth', 'owner@example-roofing.test'],
-  ['sample-plumbing', 'Sample Plumbing', 'Starter + AI Receptionist', 'office@sample-plumbing.test'],
+  ['sample-plumbing', 'Sample Plumbing', 'Pro', 'office@sample-plumbing.test'],
   ['demo-electric', 'Demo Electric', 'Growth', 'demo@demo-electric.test'],
   ['test-hvac', 'Test HVAC Services', 'Starter', 'hello@test-hvac.test'],
   ['placeholder-lawn', 'Placeholder Lawn Care', 'Enterprise', 'team@placeholder-lawn.test'],

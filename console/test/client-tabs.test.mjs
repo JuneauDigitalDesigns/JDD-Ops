@@ -23,7 +23,7 @@ test('each plan goes on its own tab', () => {
   assert.equal(tabFor(c('multi-site', 'enterprise', 'Multi', 'forwarded')), 'enterprise');
 });
 
-test('a starter client with no receptionist mode stays on Starter + AI (never inferred as web-only)', () => {
+test('a starter client with no receptionist mode stays on Pro (never inferred as web-only)', () => {
   assert.equal(tabFor(c('old-starter', 'starter')), 'starter');
 });
 
@@ -52,7 +52,7 @@ test('an unknown plan defaults to no plan tab: it goes to Other, shown only when
 test('tab names come from PLAN_LABELS, never the id', () => {
   assert.equal(tabLabel('website'), PLAN_LABELS.website.name);
   assert.equal(tabLabel('website'), 'Starter');
-  assert.equal(tabLabel('starter'), 'Starter + AI Receptionist');
+  assert.equal(tabLabel('starter'), 'Pro');
   assert.equal(tabLabel('growth'), 'Growth');
   assert.equal(tabLabel('enterprise'), 'Enterprise');
   assert.equal(tabLabel('test'), 'Test clients');

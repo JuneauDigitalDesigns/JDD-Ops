@@ -1,7 +1,7 @@
 import { toE164, type CallHistory } from '@jdd/schema';
 
 /**
- * Pure rules for moving a Starter + AI Receptionist client down to the website plan (D7: operator
+ * Pure rules for moving a Pro client down to the website plan (D7: operator
  * initiated, at the end of the paid period). The route that does the work is
  * app/api/manage/plan/downgrade/execute-website/route.ts.
  */

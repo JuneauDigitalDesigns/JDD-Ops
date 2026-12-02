@@ -112,7 +112,7 @@ test('the new trail lines say what changed, and never a file\'s name', () => {
   assert.deepEqual(socialActivity(two, [{ ...two[0], url: 'https://www.facebook.com/b' }, two[1]]).map((a) => a.text), ['Social page link changed: Facebook']);
   assert.deepEqual(trailFor({ scanDismissed: [] }, { ...LEAD, scanDismissed: ['fact:phone'] }), ['Scanned item restored: Phone']);
   assert.deepEqual(trailFor({ planInterest: null }, { ...LEAD, planInterest: 'growth' }), ['Plan cleared']);
-  assert.deepEqual(trailFor({ event: 'signup-link-copied' }, { ...LEAD, planInterest: 'starter' }), ['Sign-up link copied (Starter + AI Receptionist)']);
+  assert.deepEqual(trailFor({ event: 'signup-link-copied' }, { ...LEAD, planInterest: 'starter' }), ['Sign-up link copied (Pro)']);
   // Unchanged values write nothing.
   assert.deepEqual(trailFor({ googleRating: 4.5, googleReviewCount: 100, services: ['Roof Repair'], planInterest: null }), []);
   // Files: kind and size only.

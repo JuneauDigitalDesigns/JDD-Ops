@@ -248,7 +248,7 @@ export function planMaxUsage(plan: PlanId, model: CostModel, billedCents?: Cents
   const calls = s * h.callsPerSite;
   const ownerShare = Math.min(100, h.ownerAnswersPct) / 100;
   const aiCalls = calls * (1 - ownerShare);
-  // Starter + AI places no callbacks, so its allowance is spent on inbound calls. The others
+  // Pro places no callbacks, so its allowance is spent on inbound calls. The others
   // spend it on callbacks, the dearer minute.
   const callbacks = plan !== 'starter';
   return {

@@ -1,9 +1,9 @@
-// The Customers board moved down to Starter + AI Receptionist (Xander, 2026-11-25; @jdd/schema
+// The Customers board moved down to Pro (Xander, 2026-11-25; @jdd/schema
 // v1.47.0). The calendar, customer texting and review requests stay Growth and Enterprise, and the
 // website plan has the Inbox only.
 //
 // What shipped wrong before this: the sales tool's plan table is a hand-copied grid, and after the
-// gate moved it still showed no Customer pipeline on Starter + AI, which is read out on calls. So
+// gate moved it still showed no Customer pipeline on Pro, which is read out on calls. So
 // the grid is held to the portal's own gate (`siteFeature`) here, not to a second copy of the rule.
 // The close wizard, plan-change and downgrade panel lines are approved word for word (G11, G12,
 // H12, H14, H15).
@@ -31,7 +31,7 @@ const site = (plan) => ({
 
 const onPlan = (plan, feature) => siteFeature(site(plan), feature).state !== 'not-on-plan';
 
-test('the schema gate: board on Starter + AI, calendar and texting Growth and Enterprise only', () => {
+test('the schema gate: board on Pro, calendar and texting Growth and Enterprise only', () => {
   assert.deepEqual(
     TIERS.map((t) => [t.id, onPlan(t.id, 'crm'), onPlan(t.id, 'calendar'), onPlan(t.id, 'messaging')]),
     [
@@ -41,7 +41,7 @@ test('the schema gate: board on Starter + AI, calendar and texting Growth and En
       ['enterprise', true, true, true],
     ],
   );
-  // The legacy web-only shape is a website client, not a Starter + AI one.
+  // The legacy web-only shape is a website client, not a Pro one.
   const legacy = { ...site('starter'), receptionistMode: 'declined', airtableBaseId: null };
   assert.equal(siteFeature(legacy, 'crm').state, 'not-on-plan');
 });
@@ -80,10 +80,10 @@ test('G11: the close wizard plan line, word for word', () => {
   assert.match(src, /planOfOrder\(order\) === 'website'\) return 'Website';/);
   assert.match(src, /order\.plan === 'starter'\) return 'Website, AI receptionist and CRM';/);
   assert.match(src, /return 'Website, AI receptionist, CRM and calendar';/);
-  assert.ok(!src.includes("'Website and AI receptionist'"), 'the old Starter + AI line is gone');
+  assert.ok(!src.includes("'Website and AI receptionist'"), 'the old Pro line is gone');
 });
 
-test('G12: the Growth → Starter + AI downgrade item, word for word', () => {
+test('G12: the Growth → Pro downgrade item, word for word', () => {
   const src = read('components/manage/PlanDowngradePanel.tsx').replace(/\s+/g, ' ');
   assert.ok(
     src.includes(
@@ -102,12 +102,12 @@ test('H14: the upgrade from the website plan says the Customers board unlocks, w
   const src = read('components/manage/PlanControl.tsx').replace(/\s+/g, ' ');
   const line = 'The Customers board unlocks too, and works straight away.';
   assert.ok(src.includes(line));
-  // Only an upgrade from the website plan gains the board; Starter + AI → Growth already has it.
+  // Only an upgrade from the website plan gains the board; Pro → Growth already has it.
   const at = src.indexOf(line);
   assert.ok(src.lastIndexOf("{from === 'website' && (", at) > src.lastIndexOf('</p>', at), 'gated on from === website');
 });
 
-test('H15: the Growth downgrade names the plan Starter + AI Receptionist, not Starter', () => {
+test('H15: the Growth downgrade names the plan Pro, not Starter', () => {
   // The component itself: what the operator sees, not the file's header comment.
   const panel = read('components/manage/PlanDowngradePanel.tsx').split('export default function PlanDowngradePanel')[1];
   assert.match(panel, /const starter = PLAN_LABELS\.starter\.name;/);

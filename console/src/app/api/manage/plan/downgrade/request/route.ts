@@ -67,8 +67,8 @@ export async function POST(req: Request) {
   }
   const r = await resolve((body.slug ?? '').trim());
   if ('error' in r) return r.error;
-  // `starter` is Starter + AI Receptionist (down from Growth); `website` is the website plan (down
-  // from Starter + AI, D7). The agency schedules either at the end of the paid period.
+  // `starter` is Pro (down from Growth); `website` is the website plan (down
+  // from Pro, D7). The agency schedules either at the end of the paid period.
   const target = body.targetPlan === 'website' ? 'website' : 'starter';
   const blocked = planEditError(r.ctx, target);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });

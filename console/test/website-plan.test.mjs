@@ -1,9 +1,9 @@
-// The website plan (2026-11-24): `website` is "Starter" at $97, and `starter` is "Starter + AI
+// The website plan (2026-11-24): `website` is "Starter" at $97, and `starter` is "Pro
 // Receptionist". Each test below encodes one trap from the plan, and each fails if its fix is undone.
 //
 //   1. a website site must never get the phone-mode form (an AI-call consent box for a call that never comes)
 //   2. an unknown plan must fail loudly, never read as Starter
-//   3. a grandfathered $197 price still maps to Starter + AI, never to "no plan"
+//   3. a grandfathered $197 price still maps to Pro, never to "no plan"
 //   4. the receptionist choice must survive a paid close
 //   5. the Voice agent tab and call-routing fields follow the site, not a plan list
 //   6. a website client's privacy policy never describes a receptionist
@@ -88,7 +88,7 @@ const env = {
   STRIPE_PRICE_ENTERPRISE_MONTHLY: 'price_e',
 };
 
-test('a subscription still on the $197 price is Starter + AI, not "no plan"', () => {
+test('a subscription still on the $197 price is Pro, not "no plan"', () => {
   const map = planPricesFromEnv(env);
   assert.equal(planForPrice(map, 'price_s_197'), 'starter');
   assert.equal(planForPrice(map, 'price_s_197b'), 'starter');
@@ -155,8 +155,8 @@ test('an order saved before the website plan (Starter + declined) reads as the w
 // ── 5. the Voice agent tab and call-routing fields follow the site ────────────
 const ids = (plan, webOnly) => sectionsForPlan(plan, webOnly).map((s) => s.id);
 
-test('Starter + AI sees the Voice agent tab, and the website plan does not', () => {
-  assert.ok(ids('starter', false).includes('voice-agent'), 'Starter + AI had no Voice agent tab before');
+test('Pro sees the Voice agent tab, and the website plan does not', () => {
+  assert.ok(ids('starter', false).includes('voice-agent'), 'Pro had no Voice agent tab before');
   assert.ok(ids('growth', false).includes('voice-agent'));
   assert.ok(!ids('website', true).includes('voice-agent'));
   assert.ok(!ids('starter', true).includes('voice-agent'), 'the legacy web-only shape is hidden too');
@@ -178,11 +178,11 @@ const ctx = (over = {}) => ({
   sites: [{}], ...over,
 });
 
-test('website → Starter + AI and website → Growth are allowed, and the way back is refused', () => {
+test('website → Pro and website → Growth are allowed, and the way back is refused', () => {
   assert.equal(planEditError(ctx(), 'starter'), null);
   assert.equal(planEditError(ctx(), 'growth'), null);
   assert.equal(planEditError(ctx({ plan: 'starter', isWebOnly: false }), 'website'), null);
-  assert.match(planEditError(ctx({ plan: 'growth', isWebOnly: false }), 'website') ?? '', /Only a Starter/);
+  assert.match(planEditError(ctx({ plan: 'growth', isWebOnly: false }), 'website') ?? '', /Only a Pro/);
 });
 
 test('a legacy web-only record (Starter + declined) is on the website plan for gating', () => {
@@ -198,7 +198,7 @@ test("with no .env.local, a website client's policy has no receptionist or callb
   assert.deepEqual(privacyFlagsForExport(UNKNOWN, 'website'), { receptionist: false, callback: false, known: true });
 });
 
-test('Starter + AI shows the receptionist sections, and only Growth and Enterprise show callbacks', () => {
+test('Pro shows the receptionist sections, and only Growth and Enterprise show callbacks', () => {
   assert.deepEqual(privacyFlagsForExport(UNKNOWN, 'starter'), { receptionist: true, callback: false, known: true });
   assert.equal(privacyFlagsForExport(UNKNOWN, 'growth').callback, true);
   assert.equal(privacyFlagsForExport(UNKNOWN, 'enterprise').callback, true);
@@ -219,7 +219,7 @@ test('the export reads the privacy sections through the plan fallback', () => {
 // ── 7. labels ─────────────────────────────────────────────────────────────────
 test('plan names come from PLAN_LABELS, never from the id', () => {
   assert.equal(PLAN_LABEL.website, 'Starter');
-  assert.equal(PLAN_LABEL.starter, 'Starter + AI Receptionist');
+  assert.equal(PLAN_LABEL.starter, 'Pro');
   for (const plan of PLAN_IDS) assert.equal(PLAN_LABEL[plan], PLAN_LABELS[plan].name);
   assert.deepEqual(
     TIERS.map((t) => [t.id, t.name, t.short]),
@@ -234,7 +234,7 @@ test('no surface builds a plan name by capitalising the id', () => {
   assert.deepEqual(bad, []);
 });
 
-// ── the Starter + AI → website downgrade (D7, B4) ─────────────────────────────
+// ── the Pro → website downgrade (D7, B4) ─────────────────────────────
 import { callHistoryFor, restoreOwnerPhone, VOICE_KEYS, KEPT_KEYS, numberReleaseDate, stripEnvKeys } from '../src/lib/websiteDowngrade.ts';
 
 test('past calls are captured from the live ids before they go, and a site with no log has none', () => {

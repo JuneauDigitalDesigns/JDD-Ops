@@ -26,9 +26,9 @@ export function planEditError(ctx: ClientContext, target: Plan): string | null {
     return 'Enterprise plans are not editable here — the tier is tied to how many sites the client has.';
   }
   if (target === 'website' && from !== 'starter') {
-    // D7: only Starter + AI Receptionist moves down to the website plan (operator initiated, at
+    // D7: only Pro moves down to the website plan (operator initiated, at
     // period end, past calls kept readable through PortalSite.callHistory, schema v1.46.0).
-    return `Only a Starter + AI Receptionist client moves down to the website plan (${ctx.slug} is ${from}).`;
+    return `Only a Pro client moves down to the website plan (${ctx.slug} is ${from}).`;
   }
   if (target === 'enterprise') {
     return 'Upgrading to enterprise means provisioning additional sites — run onboard.js instead.';

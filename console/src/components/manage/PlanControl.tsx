@@ -37,13 +37,13 @@ interface UpgradeResponse {
 export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; onChanged: () => void }) {
   const { confirmWrite } = useManage();
   const editable = ctx.hasIntake && !ctx.isEnterprise && ctx.plan !== 'enterprise' && ctx.sites.length === 1;
-  // Up from website: Starter + AI or Growth (D8). Up from Starter + AI: Growth. Down from Growth: Starter + AI.
+  // Up from website: Pro or Growth (D8). Up from Pro: Growth. Down from Growth: Pro.
   // Down to the website plan is not offered: it must keep past calls readable first (planEditError).
   const from = effectivePlan(ctx);
   const targets: Array<'starter' | 'growth'> =
     from === 'website' ? ['starter', 'growth'] : from === 'starter' ? ['growth'] : ['starter'];
   const [target, setTarget] = useState<'starter' | 'growth'>(targets[0]);
-  // Starter + AI can also move down to the website plan (D7), through its own two-step panel.
+  // Pro can also move down to the website plan (D7), through its own two-step panel.
   const [websiteDown, setWebsiteDown] = useState(false);
   const [mode, setMode] = useState<'forwarded' | 'published'>('forwarded');
   const isUp = PLAN_RANK[target] > PLAN_RANK[from];
@@ -159,7 +159,7 @@ export default function PlanControl({ ctx, onChanged }: { ctx: ClientContext; on
                   {up
                     ? t === 'growth'
                       ? 'Turns the callback on; bills Growth now'
-                      : 'Adds the receptionist; bills Starter + AI now'
+                      : 'Adds the receptionist; bills Pro now'
                     : 'Client accepts the lower plan’s terms; takes effect at period end'}
                 </span>
               </button>
