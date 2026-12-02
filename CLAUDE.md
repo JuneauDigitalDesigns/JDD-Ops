@@ -47,7 +47,9 @@ full stack. Every phase in onboard.js that needs a receptionist asks `isWebOnly`
 **Email is not a lead delivery mode.** `LEAD_DELIVERY_MODE` is `portal` on every plan,
 always — every client's web-form leads land in that client's portal inbox. Resend is
 agency-side transactional mail only. Anything describing a Starter lead email is pre-portal
-and wrong. Website owners get **no new-lead texts** (D9): their leads are in the portal only.
+and wrong. Every plan's owner — website included — gets the **new-lead text** (D9 reversed
+2026-12-02; website owners used to get none, agency PR #221), though every new-lead owner text
+stays paused under the v1 A2P campaign until `OWNER_TEXT_CAMPAIGN=v2` is switched on.
 
 **Callbacks are Growth and Enterprise only, as an explicit list.** `placesCallbacks(plan)`
 (`lib/client-env.js`) is `leadModeFor(plan) === 'phone'` from `@jdd/schema`, the same list every
