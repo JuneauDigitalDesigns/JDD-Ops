@@ -36,7 +36,7 @@ test('a pin that is not a version tag is left alone', () => {
 
 test('onboard.js moves the pin before its build, with the spec named explicitly', () => {
   const src = readFileSync(resolve(ROOT, 'onboard.js'), 'utf8');
-  const routes = src.indexOf('    writeApiRoutes(repoDir);');
+  const routes = src.indexOf('    writeApiRoutes(repoDir, webOnly);');
   const pin = src.indexOf('    refreshUiPin(repoDir);');
   const build = src.indexOf('    buildClientRepo(repoDir);');
   assert.ok(routes > -1 && pin > routes, 'the pin moves in the same pass that rewrites the route');

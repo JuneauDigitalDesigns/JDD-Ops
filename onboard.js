@@ -899,13 +899,19 @@ const API_ROUTES = [
   { asset: 'review-feedback.route.ts', dest: 'src/app/api/review-feedback/route.ts' },
 ];
 
-function writeApiRoutes(repoDir) {
-  log(3, `Write infrastructure API routes (onboard-owned)`);
+function writeApiRoutes(repoDir, webOnly) {
+  const routes = webOnly
+    ? API_ROUTES.filter(({ asset }) => asset !== 'voice.route.ts' && asset !== 'no-answer.route.ts')
+    : API_ROUTES;
+
+  log(3, `Write infrastructure API routes (onboard-owned${webOnly ? ', web-only — skipping voice routes' : ''})`);
+
   if (DRY_RUN) {
-    for (const { dest } of API_ROUTES) dryLog(`would write ${dest}`);
+    for (const { dest } of routes) dryLog(`would write ${dest}`);
     return;
   }
-  for (const { asset, dest } of API_ROUTES) {
+
+  for (const { asset, dest } of routes) {
     const src = resolve(SCRIPT_DIR, 'lib/site-routes', asset);
     if (!existsSync(src)) fail(3, `Missing route asset ${src} — onboard.js install is incomplete`);
     const target = resolve(repoDir, dest);
@@ -1129,8 +1135,8 @@ CORE SPEAKING RULES (write as direct instructions to the agent) — this is a vo
 ${SPELLING_RULE}
 
 ${callbacks
-  ? "GREETING: include an inbound variant and an outbound-callback variant (for website inquiries), both using the persona name and the exact business name — written as the agent's FIRST OWN TURN after the fixed opening line below, not as a replacement for it."
-  : "GREETING: one inbound greeting using the persona name and the exact business name — written as the agent's FIRST OWN TURN after the fixed opening line below, not as a replacement for it."}
+      ? "GREETING: include an inbound variant and an outbound-callback variant (for website inquiries), both using the persona name and the exact business name — written as the agent's FIRST OWN TURN after the fixed opening line below, not as a replacement for it."
+      : "GREETING: one inbound greeting using the persona name and the exact business name — written as the agent's FIRST OWN TURN after the fixed opening line below, not as a replacement for it."}
 
 ${voiceConsentInstructions(content.brand.name, { callbacks })}
 
@@ -1464,14 +1470,14 @@ async function provisionTwilioNumber(content, siteSlug, clientDir) {
   }
 
   const accountSid = requireEnv('TWILIO_ACCOUNT_SID');
-  const authToken  = requireEnv('TWILIO_AUTH_TOKEN');
-  const client     = twilio(accountSid, authToken);
+  const authToken = requireEnv('TWILIO_AUTH_TOKEN');
+  const client = twilio(accountSid, authToken);
   // The Vercel alias for this project. Vercel REMOVES characters that aren't valid in a
   // DNS label rather than substituting hyphens for them — see vercelAppHost. The number is
   // bought before the project exists, so this is derived; step 9 re-checks it against the
   // real host once Vercel can answer.
   const vercelHost = vercelAppHost(siteSlug);
-  const voiceUrl   = `https://${vercelHost}.vercel.app/api/voice`;
+  const voiceUrl = `https://${vercelHost}.vercel.app/api/voice`;
 
   // We buy LOCAL numbers only, never toll-free. A toll-free number cannot join the A2P 10DLC
   // Messaging Service, so its texts fail with 30034 until a separate Toll-Free Verification
@@ -1799,7 +1805,7 @@ async function cloneAndWirePostCall(agentId, content, clientDir, baseId, siteTag
     return existing;
   }
 
-  const apiKey   = process.env.MAKE_API_KEY;
+  const apiKey = process.env.MAKE_API_KEY;
   const masterId = process.env.MAKE_POST_CALL_MASTER_SCENARIO_ID;
   // The owner's end-of-call text is NOT sent by Make. The clone's HTTP module posts the call to
   // the agency's /api/ingest/call, which reads the owner's SMS consent at send time and texts
@@ -2056,8 +2062,8 @@ function patchPostCallBlueprint(
   // `quiet` is for the dry-run preview, which patches a throwaway copy purely to inspect it.
   // Announcing "Removed 1 datastore module(s) from the clone" when no clone exists would be
   // the kind of confidently-wrong log line this whole exercise is about removing.
-  const say = quiet ? () => {} : (m) => console.log(m);
-  const warn = quiet ? () => {} : (m) => console.warn(m);
+  const say = quiet ? () => { } : (m) => console.log(m);
+  const warn = quiet ? () => { } : (m) => console.warn(m);
   const flows = blueprint?.flow ?? [];
   for (const mod of flows) {
     const app = mod.module ?? '';
@@ -2096,10 +2102,10 @@ function patchPostCallBlueprint(
             ...CALL_LOG_FIELDS,
             ...(clientMap.byName.Site
               ? [
-                  clientMap.choices?.Site
-                    ? { name: 'Site', type: 'singleSelect', options: { choices: clientMap.choices.Site.map((name) => ({ name })) } }
-                    : { name: 'Site', type: 'singleLineText' },
-                ]
+                clientMap.choices?.Site
+                  ? { name: 'Site', type: 'singleSelect', options: { choices: clientMap.choices.Site.map((name) => ({ name })) } }
+                  : { name: 'Site', type: 'singleLineText' },
+              ]
               : []),
           ],
         });
@@ -2360,9 +2366,9 @@ async function runCorrectnessChecks({ envLines, plan, webOnly, twilioNumber, pho
       preview?.blueprint && preview?.clientMap
         ? checkSelectMappingsTotal({ blueprint: preview.blueprint, fieldMap: preview.clientMap })
         : checkSelectMappingsTotal({
-            blueprint: (await resolveMasterResources())?.blueprint ?? null,
-            fieldMap: preview?.masterMap ?? null,
-          }),
+          blueprint: (await resolveMasterResources())?.blueprint ?? null,
+          fieldMap: preview?.masterMap ?? null,
+        }),
       // The patched clone when there is one, else the master: the gate is carried, not rewritten.
       checkConnectedCallsOnly({
         blueprint: preview?.blueprint ?? (await resolveMasterResources())?.blueprint ?? null,
@@ -2378,9 +2384,9 @@ async function runCorrectnessChecks({ envLines, plan, webOnly, twilioNumber, pho
       preview?.blueprint && preview?.clientMap
         ? checkCallbackNumberColumn({ blueprint: preview.blueprint, fieldMap: preview.clientMap })
         : checkCallbackNumberColumn({
-            blueprint: (await resolveMasterResources())?.blueprint ?? null,
-            fieldMap: preview?.masterMap ?? null,
-          }),
+          blueprint: (await resolveMasterResources())?.blueprint ?? null,
+          fieldMap: preview?.masterMap ?? null,
+        }),
       checkAirtableSchemaCovers({
         masterMap: preview?.masterMap ?? null,
         clientMap: preview?.clientMap ?? null,
@@ -3122,7 +3128,7 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
     console.log(`\n  Site ${i + 1}/${intake.sites.length}: ${p.brandName}`);
     console.log(`    Repo          ${p.repoUrl}`);
     console.log(`    Portal slug   ${p.siteSlug}${p.portalStatus ? ` (${p.portalStatus})` : ''}`);
-    if (p.agentId)      console.log(`    Retell agent  ${p.agentId}`);
+    if (p.agentId) console.log(`    Retell agent  ${p.agentId}`);
     if (p.twilioNumber) console.log(`    Twilio number ${p.twilioNumber}`);
     console.log(`    Accent        ${p.palette.accent}`);
     if (p.missingFields.length) {
@@ -3577,7 +3583,7 @@ async function main() {
 
     const { repoDir, repoUrl } = await createRepoFromLocal(siteSlug, site, clientDir);
     installClientSchema(repoDir, site);
-    writeApiRoutes(repoDir);
+    writeApiRoutes(repoDir, webOnly);
     writeSelfHostedFonts(repoDir);
     ensureLayoutPieces(repoDir);
     writePrivacyPage(repoDir, privacyFlags({ plan: intake.plan, webOnly }));
