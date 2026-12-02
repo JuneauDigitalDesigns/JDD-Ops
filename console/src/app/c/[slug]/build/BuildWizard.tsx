@@ -955,7 +955,10 @@ export default function BuildWizard({
       // back to the 4-page default instead of producing an empty one-page site when the parse
       // yielded nothing. "Disk wins" must never mean "disk said nothing, so ship nothing".
       applyBundle({
-        vertical: DEFAULT_VERTICAL,
+        // The disk-wins branch must still honour the client's stated industry (an intake input,
+        // carried across like the other inputs below) — hardcoding DEFAULT_VERTICAL ('hvac') here
+        // made every already-exported non-HVAC client's SEO titles default to HVAC.
+        vertical: verticalFromIntake(exportedContent ?? seed) ?? DEFAULT_VERTICAL,
         // What was exported, palette and type included — not the intake, which never saw them.
         imported: exportedContent ?? seed,
         generated: null,
