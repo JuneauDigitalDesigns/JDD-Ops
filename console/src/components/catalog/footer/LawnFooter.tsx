@@ -60,20 +60,20 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
 
   return (
     <footer className="bg-inkPanel pb-8 pt-16 text-onInkSoft">
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+      <div className="mx-auto max-w-[1120px] px-5 text-center sm:px-6 md:text-left">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
-            <a href="/" className={`flex ${wordmark ? 'flex-col items-start gap-2' : 'items-center gap-[11px]'} text-onInk`}>
+            <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 md:items-start' : 'items-center justify-center gap-[11px] md:justify-start'} text-onInk`}>
               <BrandBox content={content} mark="wordmark" radius="rounded-[14px]" />
               <span className="font-heading text-[22px] font-extrabold leading-none tracking-[-0.02em] empty:hidden">
                 {!wordmark && <E p="brand.name">{brand.name}</E>}
                 {brand.tagline && <small className="mt-1 block font-sans text-[11px] font-medium tracking-[0.04em] text-onInkSoft"><E p="brand.tagline">{brand.tagline}</E></small>}
               </span>
             </a>
-            <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.6] text-onInkSoft"><E p="footer.blurb">{footer.blurb}</E></p>
+            <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.6] text-onInkSoft mx-auto md:mx-0"><E p="footer.blurb">{footer.blurb}</E></p>
             {badges.length > 0 && (
-              <div className="mt-[18px] flex flex-wrap gap-2">
+              <div className="mt-[18px] flex flex-wrap justify-center gap-2 md:justify-start">
                 {badges.map((b, i) => (
                   <span key={b} className="rounded-full border border-ruleInk px-3 py-1.5 text-[12px] text-onInkSoft">
                     <E p={`extensions.trustBadges.${i}`}>{b}</E>
@@ -84,7 +84,7 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
             {profiles.length > 0 && (
               <div className="mt-6">
                 <h4 className="mb-3 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{FIND_US_ON}</h4>
-                <ul className="flex flex-wrap items-center gap-2">
+                <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
                     // Google's G and LinkedIn's bug as the platforms publish them; a Google link is a white pill
@@ -125,7 +125,7 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
           {/* Derived contact column */}
           <div>
             <h4 className={head}>Contact</h4>
-            <a href={brand.phoneHref} className="flex items-start gap-[9px] py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
+            <a href={brand.phoneHref} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
               <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
@@ -134,13 +134,13 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
               </a>
             )}
             {address && (
-              <span className="flex items-start gap-[9px] py-[5px] text-[14.5px] text-onInkSoft">
+              <span className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
                 <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                 {address === brand.address ? <E p="brand.address">{brand.address}</E> : address}
               </span>
             )}
             {hours.length > 0 && (
-              <div className="flex items-start gap-[9px] py-[5px] text-[14.5px] text-onInkSoft">
+              <div className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
                 <Clock size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {hours.map(([d, h]) => (
@@ -155,7 +155,7 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
           </div>
         </div>
 
-        <div className="mt-11 flex flex-wrap justify-between gap-4 border-t border-ruleInk pt-[22px] text-[13px] text-onInkSoft">
+        <div className="mt-11 flex flex-wrap justify-center gap-4 border-t border-ruleInk pt-[22px] text-[13px] text-onInkSoft md:justify-between">
           <span><Copyright content={content} /></span>
           {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
           <a href="/privacy" className="transition-colors hover:text-onInk">Privacy Policy</a>
