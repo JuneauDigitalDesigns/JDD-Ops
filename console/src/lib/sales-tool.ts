@@ -223,11 +223,13 @@ export const PLAN_UI = {
   theirPick: 'Their pick',
 } as const;
 
+// Repriced 2026-12-03: Pro $297 -> $197, Growth $497 -> $297, Enterprise $1,097 -> $897. Onboarding
+// fees and the website plan are unchanged. Mirrors app/lib/legal/schedules.ts in the agency repo.
 export const TIERS: PlanTier[] = [
   { id: 'website', name: PLAN_LABELS.website.name, short: PLAN_LABELS.website.short, line: 'Catches every web lead', monthly: '$97', setup: '+ $297 setup' },
-  { id: 'starter', name: PLAN_LABELS.starter.name, short: PLAN_LABELS.starter.short, line: 'Answers every missed call', monthly: '$297', setup: '+ $297 setup' },
-  { id: 'growth', name: PLAN_LABELS.growth.name, short: PLAN_LABELS.growth.short, line: 'Works them like a team would', monthly: '$497', setup: '+ $297 setup' },
-  { id: 'enterprise', name: PLAN_LABELS.enterprise.name, short: PLAN_LABELS.enterprise.short, line: 'For more than one shop', monthly: '$1,097', setup: '+ $697 setup' },
+  { id: 'starter', name: PLAN_LABELS.starter.name, short: PLAN_LABELS.starter.short, line: 'Answers every missed call', monthly: '$197', setup: '+ $297 setup' },
+  { id: 'growth', name: PLAN_LABELS.growth.name, short: PLAN_LABELS.growth.short, line: 'Works them like a team would', monthly: '$297', setup: '+ $297 setup' },
+  { id: 'enterprise', name: PLAN_LABELS.enterprise.name, short: PLAN_LABELS.enterprise.short, line: 'For more than one shop', monthly: '$897', setup: '+ $697 setup' },
 ];
 
 /**

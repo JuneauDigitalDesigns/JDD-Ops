@@ -29,9 +29,9 @@ never from the id: the id `starter` is **no longer shown as "Starter"**.
 | Plan id      | Shown as                  | Price                        | Site(s) | Voice agent | Twilio number | Airtable base | Lead delivery |
 |--------------|---------------------------|------------------------------|---------|-------------|---------------|---------------|---------------|
 | `website`    | Starter                   | $97/mo + $297 setup          | 1       | —           | —             | —             | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
-| `starter`    | Pro | $297/mo (was $197; no grandfathering — no clients on it) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
-| `growth`     | Growth                    | $497/mo                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) |
-| `enterprise` | Enterprise                | $1,097/mo                    | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
+| `starter`    | Pro | $197/mo (repriced 2026-12-03, was $297; no grandfathering — 0 live subscriptions at the time) | 1       | ✓           | ✓             | ✓ (1)         | Straight into the portal inbox (`LEAD_CALLBACK=off`) |
+| `growth`     | Growth                    | $297/mo (repriced 2026-12-03, was $497)                      | 1       | ✓           | ✓             | ✓ (1)         | Agent calls the submitter back, then into the inbox (`LEAD_CALLBACK=on`) |
+| `enterprise` | Enterprise                | $897/mo (repriced 2026-12-03, was $1,097)                    | N (2–3) | ✓ per site  | ✓ per site    | ✓ (1 shared with `Site` column) | Same as growth, per site |
 
 The prices are the agency's (`app/lib/legal/schedules.ts`); they are here so nobody has to ask.
 Rank is `website` 0 < `starter` 1 < `growth` 2 < `enterprise` 3 (`PLAN_RANK`).
