@@ -148,20 +148,22 @@ test('an older stored category list gains the client-cost categories once, and a
 /* ── The cost model ─────────────────────────────────────────────────────────────────────── */
 
 test('Pro at its worst month, worked by hand', () => {
-  // Stripe: $297 × 3.6% + $0.30 = $10.99
+  // Repriced 2026-12-03: Pro's monthly fee is $197 (was $297), so only the Stripe processing fee
+  // and the total change here; every other cost is driven by calls/minutes, not price.
+  // Stripe: $197 × 3.6% + $0.30 = $7.39
   // Voice: 100 min × ($0.0828 Retell + $0.0085 + $0.004 Twilio) = $9.53,
   //        plus 65.8 calls × 0.25 min ring × ($0.0085 + $0.014) = $0.37 → $9.90
   // Forwarding: 250 calls × 73% × 3 min × $0.0225 = $12.32
   // Texts: (65.8 AI calls + 40 leads) × 2.625 segments × $0.0133 = $3.69
-  // Number $1.15, storage $0.06. Total $38.11.
+  // Number $1.15, storage $0.06. Total $34.51.
   const L = planMaxCost('starter', defaultCostModel());
-  assert.equal(L.stripe, 1099);
+  assert.equal(L.stripe, 739);
   assert.equal(L.voice, 990);
   assert.equal(L.forwarding, 1232);
   assert.equal(L.texts, 369);
   assert.equal(L.numbers, 115);
   assert.equal(L.campaign, 0);
-  assert.equal(L.total, 3811);
+  assert.equal(L.total, 3451);
 });
 
 test('every plan has a ceiling, and the website plan carries no voice or phone cost', () => {

@@ -30,11 +30,13 @@ export const PLAN_ORDER: PlanId[] = ['website', 'starter', 'growth', 'enterprise
  * pinned equal to sales-tool.ts TIERS by test/finance-cost-model.test.mjs, so a reprice that
  * reaches one and not the other fails the suite. Enterprise is costed at its maximum of 3 sites.
  */
+// Repriced 2026-12-03: starter (Pro) 29_700 -> 19_700, growth 49_700 -> 29_700,
+// enterprise 109_700 -> 89_700. Onboarding (setupCents) and website are unchanged.
 export const PLAN_FACTS: Record<PlanId, { monthlyCents: Cents; setupCents: Cents; minutes: number; sites: number }> = {
   website: { monthlyCents: 9_700, setupCents: 29_700, minutes: 0, sites: 1 },
-  starter: { monthlyCents: 29_700, setupCents: 29_700, minutes: 100, sites: 1 },
-  growth: { monthlyCents: 49_700, setupCents: 29_700, minutes: 350, sites: 1 },
-  enterprise: { monthlyCents: 109_700, setupCents: 69_700, minutes: 1_050, sites: 3 },
+  starter: { monthlyCents: 19_700, setupCents: 29_700, minutes: 100, sites: 1 },
+  growth: { monthlyCents: 29_700, setupCents: 29_700, minutes: 350, sites: 1 },
+  enterprise: { monthlyCents: 89_700, setupCents: 69_700, minutes: 1_050, sites: 3 },
 };
 
 /** Overage billed per minute past the allowance, schedules.ts OVERAGE_PER_MINUTE. */
