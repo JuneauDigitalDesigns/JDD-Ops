@@ -100,6 +100,8 @@ test('every Order field comes back from the saved order', () => {
     siteSlug: 'copperline-e2e2',
     mode: 'forwarded',
     forwardingNumber: '(407) 555-0199',
+    // The 14-day free trial (2026-12-03): a standard order comes back unticked.
+    trial: false,
   });
 });
 

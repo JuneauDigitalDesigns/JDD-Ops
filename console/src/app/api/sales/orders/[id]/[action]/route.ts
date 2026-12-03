@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * The order's write actions, each a one-to-one proxy of the agency route of the same name.
  * An allowlist, not a pass-through: this path can only reach the actions named here.
  */
-const ACTIONS = new Set(['accept-terms', 'agreement-link', 'recording-stopped', 'payment', 'resend-link', 'resend-invite', 'cancel']);
+const ACTIONS = new Set(['accept-terms', 'agreement-link', 'recording-stopped', 'payment', 'resend-link', 'resend-invite', 'cancel', 'start-trial']);
 
 /**
  * The actions that put the order's business details in front of the client: the terms (read aloud

@@ -24,6 +24,7 @@ import {
   type OrderPlan,
 } from '@/lib/closeOrderForm';
 import { checkSiteId } from '@/lib/siteId';
+import type { OrderTrialView } from '@/lib/trialHoldRules';
 import ReadinessStrip from './ReadinessStrip';
 import { SITE_BUILD, promotedFieldWords } from '@/lib/site-build-copy';
 import { loadStripe, type Stripe as StripeJs, type StripeCardNumberElement } from '@stripe/stripe-js';
@@ -81,7 +82,15 @@ interface Prices {
 interface TermsView {
   script: { version: string; hash: string; recordingNotice: string; recordingOpener: string; lines: string[] };
   termsHash: string;
-  totals: { today: number; recurring: number; period: Period; nextPaymentAt?: number };
+  totals: {
+    today: number;
+    recurring: number;
+    period: Period;
+    /** Null on a free trial: its first charge is 14 days after the onboarding form, not dated yet. */
+    nextPaymentAt?: number | null;
+    /** A 14-day free-trial order (2026-12-03): nothing today, `firstCharge` when the trial ends. */
+    trial?: { days: number; firstCharge: number };
+  };
 }
 
 // The step names are shared with the board's close chips (lib/closeSteps.ts).
@@ -452,6 +461,7 @@ function OrderStep({
   const [siteSlug, setSiteSlug] = useState(init.siteSlug);
   const [mode, setMode] = useState<Mode>(init.mode);
   const [forwardingNumber, setForwardingNumber] = useState(init.forwardingNumber);
+  const [trial, setTrial] = useState(init.trial);
   const [slugState, setSlugState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(notice);
@@ -476,7 +486,7 @@ function OrderStep({
 
   async function save(): Promise<void> {
     const body = orderSaveBody(lead.id, {
-      plan, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber,
+      plan, legalName, dba, entityType, address, vertical, contactName, contactTitle, email, phone, siteSlug, mode, forwardingNumber, trial,
     });
     // Never a blank over a saved value (lib/closeOrderForm.ts); the console route checks it again
     // against the order as stored, along with which save this form was loaded from.
@@ -515,6 +525,14 @@ function OrderStep({
               <span className="text-xs text-fg2">Not on calls yet</span>
             </Chip>
           </div>
+        </div>
+        {/* The 14-day free trial (2026-12-03): before the terms, which say what is charged today. */}
+        <div className="flex flex-col gap-1.5">
+          <span className="field-label">Billing</span>
+          <label className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-[var(--rule-strong)] bg-[var(--panel)] px-3.5 py-2.5">
+            <input type="checkbox" className="h-5 w-5 flex-none accent-[var(--accent)]" checked={trial} onChange={() => setTrial((t) => !t)} />
+            <span className="text-sm font-bold text-fg">14-day free trial</span>
+          </label>
         </div>
       </div>
 
@@ -1065,6 +1083,7 @@ function LinkCheckout({
           recurringCents={Math.round(totals.recurring * 100)}
           amountCents={Math.round(totals.today * 100)}
           nextPaymentAt={totals.nextPaymentAt ?? null}
+          firstChargeCents={totals.trial ? Math.round(totals.trial.firstCharge * 100) : null}
         />
       )}
       <div className="moto-payside">
@@ -1145,8 +1164,10 @@ interface ChargePreview {
   recurringCents: number;
   period: Period;
   stripeAmountCents: number | null;
-  nextPaymentAt: number;
+  nextPaymentAt: number | null;
   statementDescriptor: string | null;
+  /** A free-trial order: nothing is charged now; `firstChargeCents` when the trial ends. */
+  trial?: { days: number; firstChargeCents: number };
 }
 
 interface ChargeReceipt {
@@ -1327,7 +1348,8 @@ function CardFlow({
       setStage('entry');
       return setError(data.error ?? 'Add the card in Stripe instead.');
     }
-    if (ok && data.outcome === 'paid' && data.order) {
+    // A free trial: the card is saved and nothing charged ('card-saved'); same next step.
+    if (ok && (data.outcome === 'paid' || data.outcome === 'card-saved') && data.order) {
       onOrder(data.order);
       setPaid({ order: data.order, receipt: data.receipt ?? null, statementDescriptor: data.statementDescriptor ?? null });
       setStage('paid');
@@ -1374,7 +1396,13 @@ function CardFlow({
 
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
-      {totals && (
+      {totals && totals.trial ? (
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <span className="font-display text-[34px] font-bold leading-none">{money(0)}</span>
+          <span className="text-fg2">Due today</span>
+          <span className="text-fg2">· First charge when the trial ends: {money(totals.trial.firstCharge)}</span>
+        </div>
+      ) : totals && (
         <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-display text-[34px] font-bold leading-none">{money(totals.today)}</span>
           <span className="text-fg2">
@@ -1539,14 +1567,18 @@ function OrderSummary({
   recurringCents,
   amountCents,
   nextPaymentAt,
+  firstChargeCents = null,
 }: {
   order: OperatorOrder;
   recurringCents: number;
   amountCents: number;
   nextPaymentAt: number | null;
+  /** A free trial: nothing due today, this charged when the trial ends (plan + onboarding fee). */
+  firstChargeCents?: number | null;
 }) {
   const unit = 'month';
-  const onboardingCents = amountCents - recurringCents;
+  const trial = firstChargeCents != null;
+  const onboardingCents = (trial ? firstChargeCents : amountCents) - recurringCents;
   const planName = orderPlanName(order);
   const billed = 'Billed monthly';
   return (
@@ -1591,6 +1623,19 @@ function OrderSummary({
           </div>
         )}
       </div>
+      {trial ? (
+      <div className="flex flex-col gap-2.5 border-t border-[var(--rule)] pt-3.5 tabular-nums">
+        <div className="flex justify-between gap-3 text-fg2"><span>14-day free trial</span></div>
+        <div className="flex justify-between gap-3 border-t border-[var(--rule)] pt-3 text-base font-bold">
+          <span>Due today</span>
+          <span>{cents(0)}</span>
+        </div>
+        <div className="flex justify-between gap-3 text-fg2"><span>First charge when the trial ends</span><span>{cents(firstChargeCents)}</span></div>
+        <div className="text-[13px] text-fg3">
+          Then {cents(recurringCents)} per {unit}.
+        </div>
+      </div>
+      ) : (
       <div className="flex flex-col gap-2.5 border-t border-[var(--rule)] pt-3.5 tabular-nums">
         <div className="flex justify-between gap-3 text-fg2"><span>Subtotal</span><span>{cents(amountCents)}</span></div>
         <div className="flex justify-between gap-3 border-t border-[var(--rule)] pt-3 text-base font-bold">
@@ -1601,6 +1646,7 @@ function OrderSummary({
           Then {cents(recurringCents)} per {unit}{nextPaymentAt != null ? `, starting ${longDate(nextPaymentAt)}` : ''}.
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -1641,6 +1687,7 @@ function CardCheckout({
         recurringCents={preview.recurringCents}
         amountCents={preview.amountCents}
         nextPaymentAt={preview.nextPaymentAt}
+        firstChargeCents={preview.trial?.firstChargeCents ?? null}
       />
 
       <div className="moto-payside">
@@ -1688,12 +1735,20 @@ function CardCheckout({
           </div>
         )}
         <button type="button" className="btn btn-primary w-full py-[15px] text-base" disabled={busy || stripeDisagrees || !cardReady} onClick={onSubscribe}>
-          {busy ? 'Processing…' : 'Subscribe'}
+          {busy ? 'Processing…' : preview.trial ? 'Save card' : 'Subscribe'}
         </button>
+        {preview.trial ? (
+          // Approved word for word by Xander on 2026-12-03.
+          <p className="m-0 text-center text-xs text-fg3">
+            By saving your card, you allow Juneau Digital Designs to charge it {cents(preview.trial.firstChargeCents)} when your free trial ends
+            and {cents(preview.recurringCents)} each month after that, until you cancel.
+          </p>
+        ) : (
         <p className="m-0 text-center text-xs text-fg3">
           By subscribing, you allow Juneau Digital Designs to charge your card for this payment and for future payments under the
           Terms of Service. You can cancel any time.
         </p>
+        )}
         <div className="flex items-center justify-center gap-1.5 text-xs text-fg3">
           <LockIcon size={12} />
           Payments processed securely by Stripe
@@ -1731,6 +1786,32 @@ function CardPaid({
   const nextAmount = r?.nextAmountCents ?? preview?.recurringCents ?? null;
   const planName = orderPlanName(order);
   const firstName = order.client.contactName.split(/\s+/)[0];
+
+  // A free trial saved the card and charged nothing: the wizard's own "Card added" words, never
+  // "Payment received".
+  if (preview?.trial) {
+    return (
+      <div className="moto-confirm -m-6">
+        <div className="moto-receipt moto-play">
+          <div className="moto-seal" aria-hidden="true">
+            <span className="moto-halo" />
+            <svg viewBox="0 0 76 76"><circle className="moto-ring" cx="38" cy="38" r="34" /></svg>
+            <svg viewBox="0 0 76 76"><path className="moto-tick" d="M24 39l9 9 19-20" /></svg>
+          </div>
+          <div className="moto-rise">
+            <h2 className="font-display text-[40px] font-bold leading-none">Card added</h2>
+            <p className="m-0 mt-1.5 text-fg2">Saved securely in Stripe. Nothing has been charged.</p>
+          </div>
+          <div className="moto-slip moto-rise tabular-nums">
+            <div className="moto-row"><span>14-day free trial</span><span>{planName}</span></div>
+            {card && <div className="moto-row"><span>Payment method</span><span>{cardName(card.brand)} •••• {card.last4}</span></div>}
+            <div className="moto-row"><span>Due today</span><span>{cents(0)}</span></div>
+            <div className="moto-row"><span>First charge when the trial ends</span><span>{cents(preview.trial.firstChargeCents)}</span></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="moto-confirm -m-6">
@@ -1915,7 +1996,10 @@ function SetupStep({
   const lead = convert?.steps.find((s) => s.id === 'lead');
   const amount = order.payment?.amountTotal != null ? money(order.payment.amountTotal / 100) : '';
   const results: { text: string; sub: string; ok: boolean | null }[] = [
-    { text: 'Payment received', sub: `${amount}${amount ? ' · ' : ''}receipt sent to ${order.client.email}`, ok: isOrderPaid(order.status) },
+    // A free trial saved the card and charged nothing (2026-12-03): never "Payment received".
+    order.pricing.kind === 'trial'
+      ? { text: 'Card added', sub: 'Saved securely in Stripe. Nothing has been charged.', ok: isOrderPaid(order.status) }
+      : { text: 'Payment received', sub: `${amount}${amount ? ' · ' : ''}receipt sent to ${order.client.email}`, ok: isOrderPaid(order.status) },
     { text: 'Portal account created', sub: order.client.email, ok: fulfilled ? true : null },
     {
       text: order.invite?.kind === 'existing-login' ? 'Site added to your existing login' : 'Portal invite sent',
@@ -2026,7 +2110,10 @@ function DoneStep({ order, promoted = null }: { order: OperatorOrder; promoted?:
   const existing = order.invite?.kind === 'existing-login';
   const next: { title: string; body: string; done: boolean; resend?: boolean }[] = [
     { title: 'Terms confirmation', body: `Emailed to ${order.client.email} with the PDF.`, done: true },
-    { title: 'Payment collected', body: `${amount} received. Your receipt is from Stripe.`, done: true },
+    // A free trial saved the card and charged nothing (2026-12-03): the wizard's own card words.
+    order.pricing.kind === 'trial'
+      ? { title: 'Card added', body: 'Saved securely in Stripe. Nothing has been charged.', done: true }
+      : { title: 'Payment collected', body: `${amount} received. Your receipt is from Stripe.`, done: true },
     existing
       ? { title: 'Sign in as usual', body: 'Your new site is on the portal login you already have.', done: false }
       : { title: 'Set up your portal login', body: 'Open the welcome email from Juneau Digital Designs and follow the link to choose how you sign in.', done: false, resend: true },
@@ -2065,9 +2152,63 @@ function DoneStep({ order, promoted = null }: { order: OperatorOrder; promoted?:
           ))}
         </ol>
       </div>
+      {order.pricing.kind === 'trial' && <TrialPanel order={order} />}
       <div className="flex justify-end">
         <Link href={promoted ? promotedHref(promoted) : `/c/${order.siteSlug}`} className="btn btn-primary">Open client</Link>
       </div>
     </Card>
+  );
+}
+
+/**
+ * The 14-day free trial on a closed order (2026-12-03), for the operator: when the clock started,
+ * when the first charge falls, and "Start trial billing" when the subscription couldn't be created
+ * as the client submitted their onboarding form. Provisioning waits for it (lib/trialHold.ts).
+ * Labels only (close wizard copy rule).
+ */
+function TrialPanel({ order }: { order: OperatorOrder }) {
+  const [view, setView] = useState<OrderTrialView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let on = true;
+    fetch(`/api/sales/orders/${order.id}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => on && d?.trial && setView(d.trial as OrderTrialView))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [order.id]);
+
+  async function start() {
+    setBusy(true);
+    setError(null);
+    const { ok, data } = await post<{ trial?: OrderTrialView }>(`/api/sales/orders/${order.id}/start-trial`);
+    setBusy(false);
+    if (!ok || !data.trial) return setError(data.error ?? 'Could not start trial billing.');
+    setView(data.trial);
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--panel)] px-3.5 py-3">
+      <span className="font-semibold text-fg">14-day free trial</span>
+      {!view ? (
+        <span className="text-[13px] text-fg2">Loading…</span>
+      ) : view.startedAt && view.endsAt ? (
+        <span className="text-[13px] text-fg2">
+          Started {longDate(view.startedAt)} · First charge {longDate(view.endsAt)}
+        </span>
+      ) : view.needsStart ? (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-[13px]" style={{ color: 'var(--danger)' }}>Onboarding form submitted · Trial billing not started</span>
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start trial billing'}</button>
+        </div>
+      ) : (
+        <span className="text-[13px] text-fg2">Starts at the onboarding form</span>
+      )}
+      <ErrorLine text={error} />
+    </div>
   );
 }

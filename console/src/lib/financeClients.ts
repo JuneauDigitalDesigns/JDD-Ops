@@ -56,7 +56,13 @@ export interface ClientSub {
   planCents: Cents;
   /** monthlyCents − planCents: Search Growth and any other add-on items. */
   addOnCents: Cents;
+  /**
+   * Being billed now. False during a 14-day free trial (2026-12-03): nothing has been charged and
+   * the trial may end unpaid, so it is not revenue until the first charge goes through.
+   */
   active: boolean;
+  /** On a free trial: a client, not yet revenue. */
+  trial: boolean;
   /** YYYY-MM-DD */
   startedAt: string;
   /** YYYY-MM-DD, or null while running. */
@@ -65,8 +71,11 @@ export interface ClientSub {
 
 export type PlanPriceIds = Partial<Record<PlanId, string[]>>;
 
-/** Statuses that mean the client is being billed. */
-const LIVE = new Set(['active', 'trialing', 'past_due', 'unpaid']);
+/**
+ * Statuses that mean the client is being billed. `trialing` is not one: a free trial charges
+ * nothing until it ends, so counting it would show revenue that may never arrive.
+ */
+const LIVE = new Set(['active', 'past_due', 'unpaid']);
 /** Statuses for a checkout that never completed: not a client at all. */
 const NEVER_STARTED = new Set(['incomplete', 'incomplete_expired']);
 
@@ -135,6 +144,7 @@ export function classifySubscription(sub: StripeSubscriptionLike, priceIds: Plan
     planCents,
     addOnCents: monthlyCents - planCents,
     active: LIVE.has(sub.status),
+    trial: sub.status === 'trialing',
     startedAt: isoDay(sub.created),
     endedAt: sub.ended_at ? isoDay(sub.ended_at) : null,
   };

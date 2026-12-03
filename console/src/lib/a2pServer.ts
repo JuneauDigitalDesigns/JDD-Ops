@@ -8,6 +8,7 @@ import { a2pTestMode } from './a2pFormRules';
 import { siteDirFor } from './clients';
 import { applyEnvUpdates, removeEnvKeys } from './envFile';
 import { TEXT_BACK_FLAG, textBackDecision } from './textBackFlag';
+import { trialFilingHold } from './trialHold';
 
 /**
  * Server-side glue the A2P routes share: which of a client's sites have a number to attach,
@@ -136,6 +137,10 @@ export async function runA2pStepForClient(
     if (FILING_STEPS.has(step) && body.confirmSlug !== ctx.slug) {
       return { status: 400, json: { error: `Type the client slug (${ctx.slug}) to confirm this filing.` } };
     }
+    // A client on a 14-day free trial has paid nothing: the filings that cost money wait for the
+    // trial's first charge (Xander, 2026-12-03).
+    const held = await trialFilingHold(ctx.slug, step);
+    if (held) return { status: 409, json: { error: held, code: 'trial-hold' } };
   }
 
   // The number to attach comes from the site's own .env.local, never from the browser.

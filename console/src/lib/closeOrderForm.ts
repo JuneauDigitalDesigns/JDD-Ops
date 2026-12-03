@@ -41,6 +41,12 @@ export interface OrderFormValues {
   siteSlug: string;
   mode: OrderMode;
   forwardingNumber: string;
+  /**
+   * The 14-day free trial (Xander, 2026-12-03): card saved at close, nothing charged, both fees
+   * charged fourteen days after the onboarding form. Chosen here because the terms read or sent
+   * next say whether anything is charged today. Every plan this form offers can have it.
+   */
+  trial: boolean;
 }
 
 export function orderFormValues(
@@ -69,6 +75,7 @@ export function orderFormValues(
     // A legacy `declined` is the website plan now (D14), so it never reaches the form as a mode.
     mode: order?.receptionistMode && order.receptionistMode !== 'declined' ? order.receptionistMode : 'forwarded',
     forwardingNumber: order?.forwardingNumber ?? '',
+    trial: order?.pricing.kind === 'trial',
   };
 }
 
@@ -97,6 +104,8 @@ export function orderSaveBody(leadId: string, v: OrderFormValues) {
     vertical: v.vertical,
     // A website order carries no receptionistMode and no forwarding number: the plan decides.
     ...(v.plan === 'website' ? {} : { receptionistMode: v.mode, forwardingNumber: v.forwardingNumber }),
+    // Only `true` turns the trial on at the agency; a standard order sends nothing.
+    ...(v.trial ? { trial: true as const } : {}),
     client: {
       legalName: v.legalName,
       dba: v.dba,
