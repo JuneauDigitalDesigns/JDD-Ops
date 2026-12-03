@@ -292,3 +292,30 @@ test('a key set by hand on a client is kept on re-run', () => {
   const { env } = build({ plan: 'growth', prev: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAAAAAhand' }, env: { CLIENT_TURNSTILE_SITE_KEY: '0x4AAAAAAAclients' } });
   assert.equal(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, '0x4AAAAAAAhand');
 });
+
+/* ── the "Text me back" tab flag (2026-12-03) ─────────────────────────────── */
+
+test('a re-run keeps the Text tab on for Growth and Enterprise, and never turns it on by itself', () => {
+  for (const plan of ['growth', 'enterprise']) {
+    assert.equal(build({ plan, webOnly: false, prev: { NEXT_PUBLIC_LEAD_TEXTBACK: 'on' } }).env.NEXT_PUBLIC_LEAD_TEXTBACK, 'on');
+    assert.equal(build({ plan, webOnly: false }).env.NEXT_PUBLIC_LEAD_TEXTBACK, undefined, 'absent means off');
+    assert.equal(
+      build({ plan, webOnly: false, prev: { NEXT_PUBLIC_LEAD_TEXTBACK: 'yes' } }).env.NEXT_PUBLIC_LEAD_TEXTBACK,
+      undefined,
+      'only "on" is carried',
+    );
+  }
+});
+
+test('a downgrade to Pro or website drops the Text tab flag', () => {
+  assert.equal(build({ plan: 'starter', webOnly: false, prev: { NEXT_PUBLIC_LEAD_TEXTBACK: 'on' } }).env.NEXT_PUBLIC_LEAD_TEXTBACK, undefined);
+  assert.equal(build({ plan: 'website', webOnly: true, prev: { NEXT_PUBLIC_LEAD_TEXTBACK: 'on' } }).env.NEXT_PUBLIC_LEAD_TEXTBACK, undefined);
+});
+
+test('the tier matrix refuses the Text tab flag on a plan that never calls back', () => {
+  const { lines } = build({ plan: 'starter', webOnly: false });
+  const r = checkEnvTierMatrix({ lines: [...lines, 'NEXT_PUBLIC_LEAD_TEXTBACK=on'], plan: 'starter', webOnly: false });
+  assert.equal(r.ok, false);
+  const g = build({ plan: 'growth', webOnly: false, prev: { NEXT_PUBLIC_LEAD_TEXTBACK: 'on' } });
+  assert.equal(checkEnvTierMatrix({ lines: g.lines, plan: 'growth', webOnly: false }).ok, true);
+});

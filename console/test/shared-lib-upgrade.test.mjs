@@ -242,6 +242,54 @@ test('a consent version or wording the route does not know is refused', () => {
   assert.match(r2.reason, /wording .* differs/);
 });
 
+/* ── the "Text me back" tab (v1.12.0, 2026-12-03) ─────────────────────────────── */
+
+/** The last form and route from before the Text tab. */
+const PRE_TEXT_FORM = read(path.join(PAIRING, 'LeadForm.v1.11.0.tsx.txt'));
+const PRE_TEXT_CONSENT_TEXT = read(path.join(PAIRING, 'lead-consent-text.v1.11.0.ts.txt'));
+const PRE_TEXT_ROUTE = read(path.join(PAIRING, 'contact.route.pre-text-back.ts.txt'));
+
+test('the installed form has the Text tab and the current route checks it', () => {
+  assert.match(CURRENT_CONSENT_TEXT, /LEAD_TEXT_CONSENT_VERSION = 'lead-text-consent-v1'/);
+  assert.match(CURRENT_FORM, /textConsent/);
+  assert.match(CURRENT_ROUTE, /TEXT_CONSENT_WORDING/);
+});
+
+test('a form with the Text tab beside the route from before it is refused: nobody would be texted', () => {
+  const r = checkFormRoutePairing({ consentTextSrc: CURRENT_CONSENT_TEXT, leadFormSrc: CURRENT_FORM, routeSrc: PRE_TEXT_ROUTE });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /"Text me back" tab, but .* doesn't check its consent/);
+});
+
+test('the route that handles text-backs beside a v1.11.0 form is refused', () => {
+  const r = checkFormRoutePairing({
+    consentTextSrc: PRE_TEXT_CONSENT_TEXT,
+    leadFormSrc: PRE_TEXT_FORM,
+    routeSrc: CURRENT_ROUTE,
+    installedLabel: 'v1.11.0',
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /no such tab\. Update @jdd\/ui to v1\.12\.0/);
+});
+
+test('the v1.11.0 form beside the v1.11.0-era route still passes (nothing about texts on either side)', () => {
+  const r = checkFormRoutePairing({ consentTextSrc: PRE_TEXT_CONSENT_TEXT, leadFormSrc: PRE_TEXT_FORM, routeSrc: PRE_TEXT_ROUTE });
+  assert.equal(r.ok, true, r.reason);
+});
+
+test('a text consent version or wording the route does not know is refused', () => {
+  const v2 = CURRENT_CONSENT_TEXT.replace("'lead-text-consent-v1'", "'lead-text-consent-v2'");
+  const r1 = checkFormRoutePairing({ consentTextSrc: v2, leadFormSrc: CURRENT_FORM, routeSrc: CURRENT_ROUTE });
+  assert.equal(r1.ok, false);
+  assert.match(r1.reason, /text consent version "lead-text-consent-v2"/);
+
+  const reworded = CURRENT_CONSENT_TEXT.replace('The first text is sent automatically.', 'We text you right away.');
+  assert.notEqual(reworded, CURRENT_CONSENT_TEXT, 'the fixture edit must land');
+  const r2 = checkFormRoutePairing({ consentTextSrc: reworded, leadFormSrc: CURRENT_FORM, routeSrc: CURRENT_ROUTE });
+  assert.equal(r2.ok, false);
+  assert.match(r2.reason, /text consent wording .* differs/);
+});
+
 test('the check reads the INSTALLED package, so a pin that says v1.4.0 over a v1.0.7 install is caught', () => {
   const f = fixture();
   try {

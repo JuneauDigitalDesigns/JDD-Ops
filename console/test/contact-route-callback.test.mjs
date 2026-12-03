@@ -354,6 +354,7 @@ test('the token goes to the agency with the visitor, and is never stored with th
     phone: '+14075550188',
     email: null,
     wantsCallback: false,
+    wantsTextBack: false,
     host: 'www.acme.example',
     deployment: 'production',
     humanCheck: 'on',
