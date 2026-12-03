@@ -5,6 +5,9 @@ import { loadIdentity, loadRegister, loadStore, type A2pBatchForm, type A2pBatch
 import { loadA2pEnv } from './opsSecrets';
 import { appendAudit } from './audit';
 import { a2pTestMode } from './a2pFormRules';
+import { siteDirFor } from './clients';
+import { applyEnvUpdates, removeEnvKeys } from './envFile';
+import { TEXT_BACK_FLAG, textBackDecision } from './textBackFlag';
 
 /**
  * Server-side glue the A2P routes share: which of a client's sites have a number to attach,
@@ -24,17 +27,50 @@ export function siteNumbers(ctx: ClientContext): Record<string, string> {
 /**
  * Mirror the derived status onto every site's `PortalSite.a2pStatus` (plan decision 6).
  *
- * Only `a2pStatus` — never `messagingServiceSid`. Who owns that field's source of truth is
- * the orchestrator's §6 item 5, and writing it early would let a portal treat a service whose
- * campaign is still in review as ready. A site with no portal account yet is a normal state,
- * reported as a note.
+ * `messagingServiceSid` is written too, but only once the status is `verified` and the service is
+ * the client's own (`textBackDecision`, 2026-12-03). Writing it earlier would let the portal treat
+ * a service whose campaign is still in review as ready; never writing it left the portal's
+ * customer texting unable to send even after approval.
+ *
+ * The same decision turns the lead form's "Text me back" tab on or off in each site's
+ * `.env.local`. It reaches the live site with the next Environment push and redeploy.
+ *
+ * A site with no portal account yet is a normal state, reported as a note.
  */
 export async function syncPortalStatus(
   ctx: ClientContext,
   status: string,
+  registration: { messagingServiceSid?: unknown } | null = null,
 ): Promise<Array<{ site: string; ok: boolean; note?: string }>> {
-  if (!accountStoreConfigured()) return [{ site: ctx.slug, ok: false, note: 'KV not configured — portal status not updated.' }];
-  const results: Array<{ site: string; ok: boolean; note?: string }> = [];
+  const textBack = textBackDecision({
+    status,
+    plan: ctx.plan,
+    registration,
+    masterServiceSid: loadA2pEnv().TWILIO_MESSAGING_SERVICE_SID,
+  });
+  const flagNotes: string[] = [];
+  ctx.sites.forEach((site, i) => {
+    const dir = siteDirFor(ctx.slug, ctx.sites.length, i);
+    if (textBack.on && textBack.messagingServiceSid) {
+      const w = applyEnvUpdates(dir, { [TEXT_BACK_FLAG]: 'on', CLIENT_MESSAGING_SERVICE_SID: textBack.messagingServiceSid });
+      if (w.updated.length || w.added.length) {
+        flagNotes.push(`${site.slug}: "Text me back" turned on. Push Environment and redeploy to show it.`);
+      }
+    } else if (removeEnvKeys(dir, [TEXT_BACK_FLAG]).length) {
+      flagNotes.push(`${site.slug}: "Text me back" turned off (${textBack.reason}). Push Environment and redeploy.`);
+    }
+  });
+  if (!accountStoreConfigured()) {
+    return [
+      { site: ctx.slug, ok: false, note: 'KV not configured — portal status not updated.' },
+      ...flagNotes.map((note) => ({ site: ctx.slug, ok: true, note })),
+    ];
+  }
+  const results: Array<{ site: string; ok: boolean; note?: string }> = flagNotes.map((note) => ({
+    site: ctx.slug,
+    ok: true,
+    note,
+  }));
   for (const site of ctx.sites) {
     const clerk = (site.env.CLERK_USER_ID ?? '').trim();
     if (!clerk) {
@@ -47,7 +83,10 @@ export async function syncPortalStatus(
         results.push({ site: site.slug, ok: false, note: 'No portal account linked yet.' });
         continue;
       }
-      const res = await patchSite(email, site.slug, { a2pStatus: status as never });
+      const res = await patchSite(email, site.slug, {
+        a2pStatus: status as never,
+        ...(textBack.on && textBack.messagingServiceSid ? { messagingServiceSid: textBack.messagingServiceSid } : {}),
+      });
       results.push(res.ok ? { site: site.slug, ok: true } : { site: site.slug, ok: false, note: res.error });
     } catch (err) {
       results.push({ site: site.slug, ok: false, note: err instanceof Error ? err.message : 'Portal update failed.' });
@@ -124,7 +163,7 @@ export async function runA2pStepForClient(
     });
 
     const statusAfter = register.portalStatusFor(result.record);
-    const portal = statusAfter !== statusBefore ? await syncPortalStatus(ctx, statusAfter) : [];
+    const portal = statusAfter !== statusBefore ? await syncPortalStatus(ctx, statusAfter, result.record) : [];
 
     audit(store, { slug: ctx.slug, ok: true, summary: `A2P ${def.label}: ${result.summary}`, step });
     return { status: 200, json: { ok: true, summary: result.summary, record: result.record, portalStatus: statusAfter, portal } };
@@ -213,7 +252,7 @@ export async function runA2pBatchForClient(
     });
     const results: A2pBatchStepResult[] = out.results.map((r) => (r.error ? { ...r, error: clean(r.error) } : r));
     const statusAfter = register.portalStatusFor(out.record);
-    const portal = statusAfter !== statusBefore ? await syncPortalStatus(ctx, statusAfter) : [];
+    const portal = statusAfter !== statusBefore ? await syncPortalStatus(ctx, statusAfter, out.record) : [];
     return {
       status: out.ok ? 200 : out.invalid ? 400 : 502,
       json: { ok: out.ok, invalid: out.invalid, results, record: out.record, portalStatus: statusAfter, portal, testMode },

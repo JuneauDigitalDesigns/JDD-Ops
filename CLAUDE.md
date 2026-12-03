@@ -660,6 +660,32 @@ whose lead was recorded instead of called. The form then shows a box, and what t
 reaches `/api/ingest/lead/message`, which adds it to that lead: one inquiry, one owner text.
 The response and form for `LEAD_CALLBACK=off` (the website plan and Pro) are unchanged.
 
+**"Text me back" (Xander, 2026-12-03).** Growth and Enterprise forms (`@jdd/ui` v1.12.0+) can show
+two tabs at the top, "Call me back" and "Text me back". The Text tab has its own required box
+(`lead-text-consent-v1`, approved word for word with the plan) and posts `contactMethod: "text"`
+with `textConsent`. Who decides what:
+- **The tab is drawn** only when the site was built with `NEXT_PUBLIC_LEAD_TEXTBACK=on`. The A2P
+  chain writes it (`console/src/lib/textBackFlag.ts`, from `syncPortalStatus`) once the client's
+  own campaign is `verified` on the client's own Messaging Service. The same step writes that
+  service to `PortalSite.messagingServiceSid`. onboard.js only keeps the flag, and only on a plan
+  that calls back. It reaches the live site with an Environment push and redeploy.
+- **The route** re-derives the box's hash (`TEXT_CONSENT_WORDING`), asks admit for `wantsTextBack`,
+  and records the lead with the checked proof as `textBackRequest`. It never sends and never dials
+  on the Text tab. A visitor-posted `textBackRequest` is never forwarded.
+- **The agency sends** (`app/lib/text-back.ts`), from the client's own number and service, never
+  JDD's. It sends only when all hold: the admission claimed the text-back (the human check
+  PASSED on the posted host, so "widget-error", "off", Cloudflare down or a missing host never
+  text); the proof checks out; `siteFeature("messaging")` is ready; the number hasn't opted out or
+  said no on a call. It saves the proof first (`text:consent:log:{slug}:{phone}`, five years),
+  puts the visitor on the Customers board so the reply threads, and marks the lead
+  `fields.textBack`.
+- **Limits** (agency `lead-gate.ts` `claimTextBack`): 1 per number per site per 24 h, kept even if
+  Twilio refuses; 2 per number across all sites; 100 per site per day. A call to a number blocks a
+  text to it that day, and the reverse. The visitor limits from admit apply as always. Every cap
+  holds back the text, never the lead.
+- `checkRepoFormRoutePairing` refuses a form with the tab beside a route without
+  `TEXT_CONSENT_WORDING`, and the reverse, and any wording mismatch.
+
 **The route and the form move together.** `writeApiRoutes` rewrites the route on every run, and a
 client repo's package.json isn't template-owned. So `refreshUiPin` (`lib/ui-pin.js`) moves the repo
 to the template's `@jdd/ui` tag in the same pass, forward only, before step 5's build. Without it, a

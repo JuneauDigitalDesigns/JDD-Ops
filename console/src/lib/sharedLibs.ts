@@ -270,20 +270,44 @@ function joinLiterals(expr: string): string | null {
 
 const canonical = (s: string) => s.replace(/\s+/g, ' ').trim();
 
+/** Which box: the AI-call box (v1.4.0+) or the "Text me back" box (v1.12.0+). */
+export type ConsentKind = 'CALL' | 'TEXT';
+
+const CONSENT_PATTERNS = {
+  CALL: {
+    version: /export const LEAD_CALL_CONSENT_VERSION\s*=\s*'([^']+)'/,
+    template: /export const LEAD_CALL_CONSENT_TEMPLATE\s*=([\s\S]*?);[ \t]*\r?\n/,
+    routeName: /\bCALL_CONSENT_WORDING\b/,
+    routeBody: /const CALL_CONSENT_WORDING[^=]*=\s*\{([\s\S]*?)\r?\n\};/,
+  },
+  TEXT: {
+    version: /export const LEAD_TEXT_CONSENT_VERSION\s*=\s*'([^']+)'/,
+    template: /export const LEAD_TEXT_CONSENT_TEMPLATE\s*=([\s\S]*?);[ \t]*\r?\n/,
+    routeName: /\bTEXT_CONSENT_WORDING\b/,
+    routeBody: /const TEXT_CONSENT_WORDING[^=]*=\s*\{([\s\S]*?)\r?\n\};/,
+  },
+} as const;
+
 /** The consent version and wording the installed form shows, or null when it has none. */
-export function formConsentWording(consentTextSrc: string | null): { version: string; wording: string | null } | null {
+export function formConsentWording(
+  consentTextSrc: string | null,
+  kind: ConsentKind = 'CALL',
+): { version: string; wording: string | null } | null {
   if (!consentTextSrc) return null;
-  const version = /export const LEAD_CALL_CONSENT_VERSION\s*=\s*'([^']+)'/.exec(consentTextSrc)?.[1];
+  const version = CONSENT_PATTERNS[kind].version.exec(consentTextSrc)?.[1];
   if (!version) return null;
-  const expr = /export const LEAD_CALL_CONSENT_TEMPLATE\s*=([\s\S]*?);[ \t]*\r?\n/.exec(consentTextSrc)?.[1];
+  const expr = CONSENT_PATTERNS[kind].template.exec(consentTextSrc)?.[1];
   const wording = expr ? joinLiterals(expr) : null;
   return { version, wording: wording === null ? null : canonical(wording) };
 }
 
 /** Version → wording the route accepts, or null when the route does not check consent at all. */
-export function routeConsentWordings(routeSrc: string | null): Map<string, string | null> | null {
-  if (!routeSrc || !/CALL_CONSENT_WORDING/.test(routeSrc)) return null;
-  const body = /const CALL_CONSENT_WORDING[^=]*=\s*\{([\s\S]*?)\r?\n\};/.exec(routeSrc)?.[1] ?? '';
+export function routeConsentWordings(
+  routeSrc: string | null,
+  kind: ConsentKind = 'CALL',
+): Map<string, string | null> | null {
+  if (!routeSrc || !CONSENT_PATTERNS[kind].routeName.test(routeSrc)) return null;
+  const body = CONSENT_PATTERNS[kind].routeBody.exec(routeSrc)?.[1] ?? '';
   const out = new Map<string, string | null>();
   for (const m of body.matchAll(/'([^']+)':\s*((?:'[^'\\]*'|"[^"\\]*")(?:\s*\+\s*(?:'[^'\\]*'|"[^"\\]*"))*)\s*,/g)) {
     const w = joinLiterals(m[2]);
@@ -383,6 +407,44 @@ export function checkFormRoutePairing(input: {
         "doesn't pass that on, so every lead from a host missing from the widget would be refused. The current route is " +
         'jdd-ops/lib/site-routes/contact.route.ts.',
     };
+  }
+  // v1.12.0: the "Text me back" tab. The form posts `textConsent` and the route re-derives its hash
+  // from TEXT_CONSENT_WORDING before it asks the agency for a text. A form with the tab beside a
+  // route that can't check it texts nobody and tells the visitor nothing; a route that handles it
+  // beside a form without the tab is half a feature. Both are refused, like the call box.
+  const formText = formConsentWording(input.consentTextSrc, 'TEXT');
+  const formPostsText = Boolean(formText) && /\btextConsent\b/.test(input.leadFormSrc ?? '');
+  const routeText = routeConsentWordings(input.routeSrc, 'TEXT');
+  if (formPostsText && !routeText) {
+    return {
+      ok: false,
+      reason:
+        `The lead form from ${installed} has a "Text me back" tab, but src/app/api/contact/route.ts doesn't check its consent, ` +
+        'so a visitor who asks for a text would never get one. The current route is jdd-ops/lib/site-routes/contact.route.ts.',
+    };
+  }
+  if (routeText && !formPostsText) {
+    return {
+      ok: false,
+      reason:
+        `src/app/api/contact/route.ts handles "Text me back", but the lead form from ${installed} has no such tab. ` +
+        'Update @jdd/ui to v1.12.0 or later.',
+    };
+  }
+  if (formText && routeText) {
+    if (!routeText.has(formText.version)) {
+      return {
+        ok: false,
+        reason: `The lead form from ${installed} sends text consent version "${formText.version}", which src/app/api/contact/route.ts does not accept (it accepts ${[...routeText.keys()].join(', ') || 'none'}).`,
+      };
+    }
+    const routeWording = routeText.get(formText.version);
+    if (!formText.wording || !routeWording || formText.wording !== routeWording) {
+      return {
+        ok: false,
+        reason: `The text consent wording for "${formText.version}" differs between the lead form from ${installed} and src/app/api/contact/route.ts, so the route would reject every text-back.`,
+      };
+    }
   }
   return { ok: true, version: form.version };
 }

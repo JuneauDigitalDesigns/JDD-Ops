@@ -60,6 +60,16 @@ function toE164(raw: string): string | null {
 // Never throttle a genuine lead: every limit at the agency holds back a call or a text, and only
 // a failed check or one visitor sending again and again is refused.
 //
+// ── Text me back (Xander, 2026-12-03) ─────────────────────────────────────────────────────────
+// On a callback site built with NEXT_PUBLIC_LEAD_TEXTBACK=on (set once the client's own A2P
+// campaign is verified), the form has a second tab. A Text-tab submission (`contactMethod: "text"`)
+// carries its own ticked box, `textConsent`. This route re-derives that hash like the call's, asks
+// the agency's admit for a text-back (`wantsTextBack`), and records the lead with its checked proof
+// as `textBackRequest`. The AGENCY sends the text, from the client's own number, after checking it
+// all again; this route never holds Twilio credentials. The submission is always recorded: a
+// text-back lead is a normal lead. The form is told whether the text went (`textBack: "sent"`) or
+// not (`"unavailable"` with the lead id, for the message box). It never places a call.
+//
 // Resend is gone entirely. It was the whole delivery mechanism for Starter and it failed open:
 // `RESEND_API_KEY` seeded empty on a fresh client and `syncVercelEnv` skips empty values, so the
 // key never reached Vercel and this route 502'd on every lead until someone noticed by hand.
@@ -72,7 +82,15 @@ function clientIp(req: Request): string | null {
 
 /** The form's own fields for the human check. Never forwarded with the lead. */
 const HONEYPOT_FIELD = 'jdd_hp';
-const NOT_FORWARDED = new Set(['turnstileToken', 'turnstileStatus', HONEYPOT_FIELD, 'admissionId', 'callbackPlaced']);
+const NOT_FORWARDED = new Set([
+  'turnstileToken',
+  'turnstileStatus',
+  HONEYPOT_FIELD,
+  'admissionId',
+  'callbackPlaced',
+  // Only this route writes the checked proof. One posted by the visitor is never passed on.
+  'textBackRequest',
+]);
 
 /**
  * What the agency should make of a submission with no token. "off": this site has no key, so the
@@ -88,7 +106,7 @@ function humanCheckFor(turnstileToken: unknown, turnstileStatus: unknown): 'on' 
 }
 
 type Admission =
-  | { kind: 'admitted'; admissionId: string; callback: boolean }
+  | { kind: 'admitted'; admissionId: string; callback: boolean; textBack: boolean }
   | { kind: 'refused'; status: 403 | 429; error: 'not-verified' | 'too-many' }
   | { kind: 'unreachable' };
 
@@ -98,7 +116,14 @@ type Admission =
  */
 async function admitSubmission(
   req: Request,
-  input: { turnstileToken: unknown; turnstileStatus: unknown; phone: string | null; email: string; wantsCallback: boolean },
+  input: {
+    turnstileToken: unknown;
+    turnstileStatus: unknown;
+    phone: string | null;
+    email: string;
+    wantsCallback: boolean;
+    wantsTextBack: boolean;
+  },
 ): Promise<Admission> {
   const token = process.env.LEAD_INGEST_TOKEN;
   if (!process.env.LEAD_INGEST_URL || !token) {
@@ -115,6 +140,7 @@ async function admitSubmission(
         phone: input.phone,
         email: input.email || null,
         wantsCallback: input.wantsCallback,
+        wantsTextBack: input.wantsTextBack,
         // The token must have been solved on the host the form was posted to, and only the
         // production deployment's first ask moves this site over to admissions at the agency.
         host: req.headers.get('x-forwarded-host') || req.headers.get('host'),
@@ -126,10 +152,15 @@ async function admitSubmission(
       signal: AbortSignal.timeout(4000),
     });
     const body = (await res.json().catch(() => null)) as
-      | { admissionId?: unknown; callback?: unknown; error?: unknown }
+      | { admissionId?: unknown; callback?: unknown; textBack?: unknown; error?: unknown }
       | null;
     if (res.ok && typeof body?.admissionId === 'string') {
-      return { kind: 'admitted', admissionId: body.admissionId, callback: body.callback === 'allowed' };
+      return {
+        kind: 'admitted',
+        admissionId: body.admissionId,
+        callback: body.callback === 'allowed',
+        textBack: body.textBack === 'allowed',
+      };
     }
     if (res.status === 403 && body?.error === 'not-verified') return { kind: 'refused', status: 403, error: 'not-verified' };
     if (res.status === 429 && body?.error === 'too-many') return { kind: 'refused', status: 429, error: 'too-many' };
@@ -140,12 +171,16 @@ async function admitSubmission(
   return { kind: 'unreachable' };
 }
 
-/** Record the lead in the client's portal. Returns its id, or null when it wasn't stored. */
+/**
+ * Record the lead in the client's portal. Returns its id (and, for a text-back, whether the agency
+ * sent the text), or null when it wasn't stored.
+ */
 async function recordLead(
   data: Record<string, unknown>,
   callbackPlaced: boolean,
   admissionId: string | null,
-): Promise<{ leadId: string | null } | null> {
+  textBackRequest: Record<string, unknown> | null = null,
+): Promise<{ leadId: string | null; textBack: string | null } | null> {
   const url = process.env.LEAD_INGEST_URL;
   const token = process.env.LEAD_INGEST_TOKEN;
   if (!url || !token) {
@@ -163,14 +198,22 @@ async function recordLead(
         'content-type': 'application/json',
         authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ ...forwarded, callbackPlaced, ...(admissionId ? { admissionId } : {}) }),
+      body: JSON.stringify({
+        ...forwarded,
+        callbackPlaced,
+        ...(admissionId ? { admissionId } : {}),
+        ...(textBackRequest ? { textBackRequest } : {}),
+      }),
     });
     if (!res.ok) {
       console.error('[contact] lead ingest failed:', res.status, (await res.text()).slice(0, 300));
       return null;
     }
-    const body = (await res.json().catch(() => null)) as { leadId?: unknown } | null;
-    return { leadId: typeof body?.leadId === 'string' ? body.leadId : null };
+    const body = (await res.json().catch(() => null)) as { leadId?: unknown; textBack?: unknown } | null;
+    return {
+      leadId: typeof body?.leadId === 'string' ? body.leadId : null,
+      textBack: typeof body?.textBack === 'string' ? body.textBack : null,
+    };
   } catch (e) {
     console.error('[contact] lead ingest threw:', e);
     return null;
@@ -219,6 +262,17 @@ const CALL_CONSENT_WORDING: Record<string, string> = {
     "I agree that {business} may call me back at the number I entered, about this request, using an automated system and an AI-generated voice. The call may be recorded. I don't have to agree in order to buy anything, and I can phone instead.",
 };
 
+/**
+ * The text-back box's wording, by version. A standalone copy of LEAD_TEXT_CONSENT_TEMPLATE in
+ * @jdd/ui (and of the agency's app/lib/text-back.ts). Approved word for word by Xander with the
+ * text-back plan on 2026-12-03. A new wording adds a row here; never edit one.
+ * console/test/contact-route-text-back.test.mjs pins the words.
+ */
+const TEXT_CONSENT_WORDING: Record<string, string> = {
+  'lead-text-consent-v1':
+    "I agree that {business} may text me at the number I entered, about this request. The first text is sent automatically. Message and data rates may apply. Message frequency varies. Reply STOP to opt out, HELP for help. I don't have to agree in order to buy anything.",
+};
+
 const canonicalText = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 async function sha256Hex(text: string): Promise<string> {
@@ -253,6 +307,32 @@ async function verifiedCallConsent(raw: unknown): Promise<CallConsentProof | nul
   if (!Object.hasOwn(CALL_CONSENT_WORDING, textVersion)) return null;
 
   const text = canonicalText(CALL_CONSENT_WORDING[textVersion].replace('{business}', () => businessName));
+  const textHash = await sha256Hex(text);
+  if (c.textHash !== textHash) return null;
+
+  return {
+    textVersion,
+    textHash,
+    text,
+    businessName,
+    capturedAt: shortString(c.capturedAt, 40),
+    pageUrl: shortString(c.pageUrl, 500),
+  };
+}
+
+/**
+ * The visitor's consent to a text-back, or null if it isn't one we can stand behind. Same checks
+ * as the call's: a known version, this site's own business name, and a hash of exactly those words.
+ */
+async function verifiedTextConsent(raw: unknown): Promise<CallConsentProof | null> {
+  if (!raw || typeof raw !== 'object') return null;
+  const c = raw as Record<string, unknown>;
+  const businessName = canonicalText(process.env.NEXT_PUBLIC_BRAND_NAME ?? '');
+  const textVersion = typeof c.textVersion === 'string' ? c.textVersion : '';
+  if (c.basis !== 'web-form-checkbox' || !businessName) return null;
+  if (!Object.hasOwn(TEXT_CONSENT_WORDING, textVersion)) return null;
+
+  const text = canonicalText(TEXT_CONSENT_WORDING[textVersion].replace('{business}', () => businessName));
   const textHash = await sha256Hex(text);
   if (c.textHash !== textHash) return null;
 
@@ -442,9 +522,22 @@ export async function POST(req: Request) {
   // Consent is checked here, before asking the agency, so a callback is only claimed for a
   // submission that could actually be dialed.
   const callbackSite = process.env.LEAD_CALLBACK === 'on';
-  const { name, callConsent } = data as { name?: unknown; callConsent?: unknown };
-  const proof = callbackSite && toNumber ? await verifiedCallConsent(callConsent) : null;
-  if (callbackSite && toNumber && !proof) {
+  const { name, callConsent, textConsent, contactMethod } = data as {
+    name?: unknown;
+    callConsent?: unknown;
+    textConsent?: unknown;
+    contactMethod?: unknown;
+  };
+  // The Text tab. Only a callback site built with the flag has one; a Text-tab submission never
+  // places a call, whatever else it carries.
+  const wantsText = callbackSite && contactMethod === 'text';
+  const textBackSite = callbackSite && process.env.NEXT_PUBLIC_LEAD_TEXTBACK?.trim() === 'on';
+  const textProof = wantsText && textBackSite && toNumber ? await verifiedTextConsent(textConsent) : null;
+  if (wantsText && toNumber && !textProof) {
+    console.warn('[contact] text-back not available or no valid text consent — recording the lead without a text');
+  }
+  const proof = callbackSite && toNumber && !wantsText ? await verifiedCallConsent(callConsent) : null;
+  if (callbackSite && toNumber && !wantsText && !proof) {
     console.warn('[contact] no valid call consent — not dialing, recording the lead instead');
   }
 
@@ -454,6 +547,7 @@ export async function POST(req: Request) {
     phone: toNumber,
     email: emailRaw,
     wantsCallback: Boolean(proof),
+    wantsTextBack: Boolean(textProof),
   });
   if (admission.kind === 'refused') {
     return NextResponse.json({ ok: false, error: admission.error }, { status: admission.status });
@@ -468,6 +562,24 @@ export async function POST(req: Request) {
     if (await saveCallConsentProof(req, proof, toNumber, name, admission.admissionId)) {
       callbackPlaced = await placeCallback(toNumber, name);
     }
+  }
+
+  // A Text-tab submission is always recorded; the agency sends the text with it, if everything
+  // still checks out there. The proof goes only when this route checked it AND the agency claimed
+  // the text-back for this number.
+  if (wantsText) {
+    const textBackRequest =
+      textProof && admission.kind === 'admitted' && admission.textBack
+        ? {
+            ...textProof,
+            ip: clientIp(req) || 'unknown',
+            userAgent: shortString(req.headers.get('user-agent'), 500) || 'unknown',
+          }
+        : null;
+    const stored = await recordLead(data, false, admissionId, textBackRequest);
+    if (!stored) return NextResponse.json({ ok: false, error: 'Delivery failed' }, { status: 502 });
+    if (stored.textBack === 'sent') return NextResponse.json({ ok: true, textBack: 'sent' });
+    return NextResponse.json({ ok: true, textBack: 'unavailable', followUpId: stored.leadId });
   }
 
   // A placed callback is NOT recorded here. Operator rule, 2026-11-03: an unanswered callback is
