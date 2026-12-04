@@ -30,6 +30,28 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 const HTTP_URL = /^https?:\/\/[^\s/]+\.[^\s]+$/i;
 
+/** What the business does, by industry id: "HVAC in Clermont", "HVAC Services in Clermont". */
+export const TRADE_LABELS: Record<string, string> = {
+  hvac: 'HVAC',
+  plumbing: 'Plumbing',
+  roofing: 'Roofing',
+  'car-detailing': 'Car Detailing',
+  'pressure-washing': 'Pressure Washing', // W45
+  'lawn-care': 'Lawn Care',
+  health: 'Health & Wellness',
+};
+
+/**
+ * The trade a town page names. It follows the site's industry (`_meta.industry`, which the Studio
+ * stamps with its vertical), not the template's, because any trade's template can dress any client.
+ * `fallback` is the template's own trade, for content written before the stamp existed.
+ */
+export function tradeFor(content: unknown, fallback: string): string {
+  const industry = str(obj(obj(content)._meta).industry).toLowerCase();
+  if (!industry) return fallback;
+  return TRADE_LABELS[industry] ?? Object.values(TRADE_LABELS).find((l) => l.toLowerCase() === industry) ?? fallback;
+}
+
 /** Approved word for word by Xander, 2026-11-12. */
 export const AREA_WORDS = {
   home: 'Home',

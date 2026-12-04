@@ -16,7 +16,7 @@
 // Every trade's real components are rendered.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
@@ -29,8 +29,9 @@ import { TRADE_LABELS, buildPageSeo } from '../src/lib/pageSeo.ts';
 import { AREA_PAGE_SECTIONS, sectionSlugAttrs } from '../src/lib/areaPageSections.ts';
 import { VERTICAL_TEMPLATES, syncAreaPages } from '../src/app/c/[slug]/build/vertical-templates.tsx';
 import {
-  AREA_WORDS, aboutOurService, canonicalTown, townJobs, townReviews, townNotes,
+  AREA_WORDS, aboutOurService, canonicalTown, townJobs, townReviews, townNotes, tradeFor,
 } from '../src/lib/townLinks.ts';
+import { effectiveContent } from '../src/lib/effectiveContent.ts';
 
 // tsx compiles JSX to classic React.createElement calls (see lead-form-prefill.test.mjs).
 globalThis.React = React;
@@ -287,6 +288,55 @@ for (const [vertical, P] of Object.entries(TRADES)) {
     assert.ok(!t2.includes('in nearby towns'));
   });
 }
+
+// ── Another trade's template ───────────────────────────────────────────────────
+// Any trade's template can dress any client (the Studio's Templates menu). Every town header and
+// body printed its own template's trade, so an HVAC client on a roofing template read "Roofing in
+// Maitland" on every area page (Xander, 2026-12-04). The trade follows the content's industry.
+
+const TOWN_HEADERS = readdirSync(path.join(CONSOLE, 'src/components/catalog/pageHeader')).filter((f) => f.endsWith('TownHeader.tsx'));
+const TOWN_BODIES = readdirSync(path.join(CONSOLE, 'src/components/catalog/trust')).filter((f) => f.endsWith('TownBody.tsx'));
+const otherIndustry = (ownTrade) => Object.keys(TRADE_LABELS).find((id) => id !== 'health' && TRADE_LABELS[id] !== ownTrade);
+const ofIndustry = (industry) => { const c = tracewell(); c._meta = { ...c._meta, industry }; return c; };
+
+test('every trade\'s town components are covered: 11 headers and 11 bodies', () => {
+  assert.equal(TOWN_HEADERS.length, 11);
+  assert.equal(TOWN_BODIES.length, 11);
+});
+
+for (const f of TOWN_HEADERS) {
+  test(`${f}: a town page names the client's trade, not the template's`, async () => {
+    const mod = await import(`../src/components/catalog/pageHeader/${f}`);
+    const industry = otherIndustry(mod.TRADE);
+    const html = renderToStaticMarkup(React.createElement(mod.default, { content: ofIndustry(industry), townSlug: 'maitland' }));
+    assert.equal(text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]), `${TRADE_LABELS[industry]} in Maitland`);
+  });
+}
+
+for (const f of TOWN_BODIES) {
+  test(`${f}: the /areas index labels a town page with the client's trade, not the template's`, async () => {
+    const mod = await import(`../src/components/catalog/trust/${f}`);
+    const industry = otherIndustry(mod.TRADE);
+    const t = text(renderToStaticMarkup(React.createElement(mod.default, { content: ofIndustry(industry) })));
+    assert.ok(t.includes(`${TRADE_LABELS[industry]} in Maitland`), `${TRADE_LABELS[industry]} in Maitland`);
+    assert.ok(!t.includes(`${mod.TRADE} in Maitland`), `no "${mod.TRADE} in Maitland"`);
+  });
+}
+
+test('tradeFor: the industry id or its label; the template\'s own trade when the content names none', () => {
+  assert.equal(tradeFor(ofIndustry('lawn-care'), 'Roofing'), 'Lawn Care');
+  assert.equal(tradeFor(ofIndustry('Car Detailing'), 'Roofing'), 'Car Detailing');
+  assert.equal(tradeFor(tracewell(), 'Roofing'), 'Roofing');
+  assert.equal(tradeFor(ofIndustry('electrician'), 'Roofing'), 'Roofing');
+});
+
+test('the content keeps the client\'s own industry; the Studio\'s vertical fills in only a missing or unknown one', () => {
+  assert.equal(effectiveContent('plumbing', null, null, {})._meta.industry, 'plumbing');
+  assert.equal(effectiveContent('plumbing', ofIndustry('Electrician'), null, {})._meta.industry, 'plumbing');
+  // _e2e_test_starter: a car-detailing client whose saved Studio pick was HVAC read "HVAC in Winter Park".
+  assert.equal(effectiveContent('hvac', ofIndustry('car-detailing'), null, {})._meta.industry, 'car-detailing');
+  assert.equal(effectiveContent('hvac', ofIndustry('Car Detailing'), null, {})._meta.industry, 'Car Detailing');
+});
 
 // ── Wiring ─────────────────────────────────────────────────────────────────────
 

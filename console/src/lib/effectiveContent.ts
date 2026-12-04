@@ -7,7 +7,7 @@
  * CLIENT-SAFE: BuildWizard is a 'use client' component.
  */
 import type { SiteContent } from '@/data/site';
-import { presetFor, type VerticalId } from '@/lib/verticals';
+import { presetFor, VERTICALS, type VerticalId } from '@/lib/verticals';
 import { deepMerge, applyEdits } from '@/lib/merge';
 import { stripSampleReviews } from '@/lib/sampleReviews';
 import { stripSampleProjects } from '@/lib/sampleProjects';
@@ -52,7 +52,13 @@ export function effectiveContent(
   // export makes the same rewrite with what only it knows: the provisioned number and the forward
   // line. Here so the preview and the SEO panel show what the export will ship.
   const importedBrand = (imported as { brand?: { phone?: string | null; phoneHref?: string | null } } | null)?.brand;
-  const quoted = withShippedPhone(merged, [importedBrand?.phone, importedBrand?.phoneHref]).content;
+  const shipped = withShippedPhone(merged, [importedBrand?.phone, importedBrand?.phoneHref]).content;
+  // The industry rides with the content, so a borrowed template's town pages name this business's
+  // trade, not their own (lib/townLinks.ts tradeFor). The client's own answer wins; the Studio's
+  // vertical fills in only when it is missing or names no vertical (a saved Studio pick can be stale).
+  const own = shipped._meta?.industry?.trim().toLowerCase() ?? '';
+  const known = VERTICALS.some((v) => v.id === own || v.label.toLowerCase() === own);
+  const quoted: SiteContent = known ? shipped : { ...shipped, _meta: { ...shipped._meta, industry: vertical } };
   // Work ships hidden+empty in every preset. Once it has projects (added via the Brand
   // drawer, AI copy, or a seed) the section must show — in the preview AND the exported
   // content. Left hidden while empty, so an untouched Work section stays off (and the

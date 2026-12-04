@@ -12,7 +12,7 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
-import { AREA_WORDS, areaHref, townHeaderPhoto, townIntro, townPageFor } from '@/lib/townLinks';
+import { AREA_WORDS, areaHref, townHeaderPhoto, townIntro, townPageFor, tradeFor } from '@/lib/townLinks';
 
 export const meta = {
   id: 'plumbing-desk-town-header',
@@ -64,7 +64,7 @@ export default function PlumbingDeskTownHeader({
             {!page && W.areasWeServe}
             {page && (
               <>
-                {page.service ? <E p={`services.items.${page.service.index}.t`}>{page.service.t}</E> : TRADE}
+                {page.service ? <E p={`services.items.${page.service.index}.t`}>{page.service.t}</E> : tradeFor(content, TRADE)}
                 {' '}{W.in} <span className="text-[color:var(--accent-text)]">{town}</span>
               </>
             )}

@@ -17,6 +17,7 @@ import { imageAt } from '@/lib/localImage';
 import { primaryCity, serviceSlugs } from '@/lib/servicePages';
 import { canonicalTown, townSlugs } from '@jdd/schema';
 import { profileLinks } from '@/lib/serviceLinks';
+import { TRADE_LABELS } from '@/lib/townLinks';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
@@ -53,16 +54,8 @@ export const BUSINESS_TYPES: Record<string, string> = {
   health: 'LocalBusiness',
 };
 
-/** What the business does, for titles ("HVAC Services in Clermont"). */
-export const TRADE_LABELS: Record<string, string> = {
-  hvac: 'HVAC',
-  plumbing: 'Plumbing',
-  roofing: 'Roofing',
-  'car-detailing': 'Car Detailing',
-  'pressure-washing': 'Pressure Washing', // W45
-  'lawn-care': 'Lawn Care',
-  health: 'Health & Wellness',
-};
+/** What the business does, for titles ("HVAC Services in Clermont"): the town pages' own list. */
+export { TRADE_LABELS };
 
 function compact(o: Json): Json {
   const out: Json = {};
