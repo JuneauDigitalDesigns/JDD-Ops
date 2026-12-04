@@ -68,7 +68,7 @@ test("H13: the sales tool's Calendar row is the portal's own calendar gate", () 
 });
 
 test("the sales tool's customer texts row is the portal's own messaging gate", () => {
-  const row = PLAN_ROWS.find((r) => r.label === 'Customer texts and Google reviews');
+  const row = PLAN_ROWS.find((r) => r.label === 'Automated review-request texts');
   assert.ok(row);
   TIERS.forEach((t, i) => {
     assert.equal(row.cells[i].kind !== 'no', onPlan(t.id, 'messaging'), t.id);

@@ -271,7 +271,13 @@ export const PLAN_ROWS: PlanRow[] = [
   // Pro has it, the website plan does not. The calendar stays Growth and Enterprise.
   { label: 'Customer pipeline', cells: [no, yes, yes, yes] },
   { label: 'Calendar', cells: [no, no, yes, yes] },
-  { label: 'Customer texts and Google reviews', cells: [no, no, gate, gate] },
+  // The receptionist books straight onto the calendar during the call (agency repo,
+  // claude/ai-receptionist-booking): same gate as Calendar itself, Growth and Enterprise only.
+  { label: 'Receptionist books appointments live on the call', cells: [no, no, yes, yes] },
+  // The /review funnel page + QR (lib/site-review.js, 2026-12-03): every tier but the website
+  // plan. Distinct from the automated review-request texts below, which stay Growth+.
+  { label: 'Google review funnel page + QR code', cells: [no, yes, yes, yes] },
+  { label: 'Automated review-request texts', cells: [no, no, gate, gate] },
   { label: 'AI minutes a month', cells: [no, text('100'), text('350'), text('1,050 shared')] },
   { label: 'Priority support', cells: [no, no, no, yes] },
 ];

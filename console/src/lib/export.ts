@@ -279,13 +279,20 @@ export function copyTemplate(
  *
  * Returns the repo-relative paths written; [] when the ops root carries no site-routes, in which
  * case copyTemplate's preserve pass has already protected whatever the repo had.
+ *
+ * `includeReview` is false for a web-only client (the `website` plan, or the legacy starter +
+ * declined shape): the review funnel is Pro and above (2026-12-03), the same gate onboard.js
+ * applies to `review-feedback.route.ts` in its own API_ROUTES filter. The other three routes are
+ * unconditional here still — see HANDOFF-leadform-sms-consent.md for that known gap, out of scope
+ * for this gate.
  */
-export function writeOnboardRoutes(repoRoot: string, slug: string): string[] {
+export function writeOnboardRoutes(repoRoot: string, slug: string, includeReview = true): string[] {
   const srcDir = resolve(repoRoot, 'lib', 'site-routes');
   if (!existsSync(srcDir)) return [];
   const repoDir = repoDirFor(repoRoot, slug);
   const written: string[] = [];
-  for (const { asset, dest } of ONBOARD_OWNED) {
+  const routes = includeReview ? ONBOARD_OWNED : ONBOARD_OWNED.filter(({ asset }) => asset !== 'review-feedback.route.ts');
+  for (const { asset, dest } of routes) {
     const from = resolve(srcDir, asset);
     if (!existsSync(from)) continue;
     const to = resolve(repoDir, ...dest.split('/'));
