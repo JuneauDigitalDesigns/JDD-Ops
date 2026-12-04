@@ -544,10 +544,19 @@ export async function POST(req: Request) {
           );
         }
 
+        // Computed once, ahead of 1a and 3a (cont.) below, both of which gate on it: whether this
+        // client has a receptionist at all (false for the `website` plan and the legacy starter +
+        // declined shape). The env wins when it says anything; with none, the plan does — same
+        // rule the privacy page uses, since the review funnel's gate is the same fact.
+        const reviewFlags = privacyFlagsForExport(
+          (await loadSitePrivacy()).privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
+          content?._meta?.selectedPlan,
+        );
+
         // 1a. Restore the routes onboard.js owns. template/ ships stale stubs of these — its
         //     contact route still targets the retired Make webhook — so a plain template copy
         //     silently replaces working lead delivery with a dead one.
-        const restoredRoutes = writeOnboardRoutes(repoRoot, slug);
+        const restoredRoutes = writeOnboardRoutes(repoRoot, slug, reviewFlags.receptionist);
         if (restoredRoutes.length > 0) {
           step(
             `Wrote the ${restoredRoutes.length} provisioning-owned API routes (lead delivery + call routing) from lib/site-routes.`,
@@ -770,22 +779,17 @@ export async function POST(req: Request) {
         {
           step('Writing the privacy policy at /privacy…');
           const privacy = await loadSitePrivacy();
-          privacy.writeSitePrivacy(
-            repoDirFor(repoRoot, slug),
-            resolve(repoRoot, 'template'),
-            // The env wins when it says anything; with none, the plan does (a new website client
-            // must never publish receptionist sections).
-            privacyFlagsForExport(
-              privacy.privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
-              content?._meta?.selectedPlan,
-            ),
-          );
+          // `reviewFlags`, computed once above (1a): the env wins when it says anything; with
+          // none, the plan does (a new website client must never publish receptionist sections).
+          privacy.writeSitePrivacy(repoDirFor(repoRoot, slug), resolve(repoRoot, 'template'), reviewFlags);
         }
-        // 3a (cont.). The customer review funnel every site publishes at /review (every tier), on
-        //     every export, so a repo made before it existed gets it. It takes no per-client flags:
-        //     the funnel is the same for every tier and reads the logo, name and Google review URL
-        //     from the repo's own site.ts and env. jdd-ops/lib/site-review.js, shared with onboard.js.
-        {
+        // 3a (cont.). The customer review funnel every site publishes at /review, on every export,
+        //     Pro and above only (2026-12-03) — `reviewFlags.receptionist`, the same fact the
+        //     privacy page just used, since a web-only client gets neither. The page itself takes
+        //     no per-client content flags: its wording is the same for every tier that gets it, and
+        //     it reads the logo, name and Google review URL from the repo's own site.ts and env.
+        //     jdd-ops/lib/site-review.js, shared with onboard.js.
+        if (reviewFlags.receptionist) {
           step('Writing the customer review funnel at /review…');
           const review = await loadSiteReview();
           review.writeSiteReview(repoDirFor(repoRoot, slug), resolve(repoRoot, 'template'));

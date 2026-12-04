@@ -901,7 +901,9 @@ const API_ROUTES = [
 
 function writeApiRoutes(repoDir, webOnly) {
   const routes = webOnly
-    ? API_ROUTES.filter(({ asset }) => asset !== 'voice.route.ts' && asset !== 'no-answer.route.ts')
+    ? API_ROUTES.filter(
+        ({ asset }) => asset !== 'voice.route.ts' && asset !== 'no-answer.route.ts' && asset !== 'review-feedback.route.ts',
+      )
     : API_ROUTES;
 
   log(3, `Write infrastructure API routes (onboard-owned${webOnly ? ', web-only — skipping voice routes' : ''})`);
@@ -3587,7 +3589,9 @@ async function main() {
     writeSelfHostedFonts(repoDir);
     ensureLayoutPieces(repoDir);
     writePrivacyPage(repoDir, privacyFlags({ plan: intake.plan, webOnly }));
-    writeReviewPage(repoDir);
+    // The review funnel is Pro and above (2026-12-03): a website-only client gets no
+    // /review page or /api/review-feedback route, exactly like the voice routes it also skips.
+    if (!webOnly) writeReviewPage(repoDir);
     refreshUiPin(repoDir);
     // The env lines are returned (and computed even in dry mode) so the correctness checks can
     // assert the tier matrix and the forward target without re-reading the file.

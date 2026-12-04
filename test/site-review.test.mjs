@@ -122,3 +122,26 @@ test('the review-feedback route is registered as an onboard-owned route', () => 
   // The route asset exists, so writeApiRoutes won't fail the run.
   assert.ok(existsSync(resolve(ROOT, 'lib/site-routes/review-feedback.route.ts')));
 });
+
+/**
+ * The review funnel is Pro and above (2026-12-03): a website-only client (the `website` plan, or
+ * the legacy starter + declined shape) must get neither the page nor its API route — the same
+ * `webOnly` gate the voice routes already use. onboard.js is a script, not a module, so this reads
+ * the source the way the two tests above do.
+ */
+test('writeApiRoutes drops review-feedback.route.ts for a web-only client, alongside the voice routes', () => {
+  const src = readFileSync(resolve(ROOT, 'onboard.js'), 'utf8');
+  const fn = src.slice(src.indexOf('function writeApiRoutes('), src.indexOf('function writeApiRoutes(') + 600);
+  assert.match(fn, /asset !== 'voice\.route\.ts'/);
+  assert.match(fn, /asset !== 'no-answer\.route\.ts'/);
+  assert.match(fn, /asset !== 'review-feedback\.route\.ts'/, 'the web-only filter must also exclude the review funnel route');
+});
+
+test('onboard.js writes the review page only for a client that has a receptionist', () => {
+  const src = readFileSync(resolve(ROOT, 'onboard.js'), 'utf8');
+  assert.match(
+    src,
+    /if \(!webOnly\) writeReviewPage\(repoDir\);/,
+    'a website-only client (or the legacy starter + declined shape) must not get the review funnel',
+  );
+});
