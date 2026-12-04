@@ -5,6 +5,7 @@ import { opsRoot, clientDir } from '@/lib/paths';
 import { lockedReason } from '@/lib/onboardingGate';
 import { loadIntake } from '@/lib/intake';
 import { provisioningRefusal } from '@/lib/mockups';
+import { trialProvisioningHold } from '@/lib/trialHold';
 
 // Spawn `npm run onboard -- --schema clients/{slug}/site.ts [--dry-run]` in the jdd-ops
 // root, streaming each output line as NDJSON so the UI narrates progress live. Mirrors the
@@ -82,6 +83,15 @@ export async function POST(req: Request) {
       const notYet = provisioningRefusal(intake?.sites?.[0] ?? null);
       if (notYet) {
         send({ type: 'error', message: notYet });
+        controller.close();
+        return;
+      }
+
+      // A client on a 14-day free trial is provisioned only once the subscription that charges
+      // them on day 14 exists (2026-12-03). A dry run buys nothing, so it isn't held.
+      const trialHold = dryRun ? null : await trialProvisioningHold(slug);
+      if (trialHold) {
+        send({ type: 'error', message: trialHold });
         controller.close();
         return;
       }

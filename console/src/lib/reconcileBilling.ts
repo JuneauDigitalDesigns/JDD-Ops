@@ -179,15 +179,21 @@ export async function reconcileBilling(
 
   // ── 2. Payment failing ──────────────────────────────────────────────────
   if (health === 'trouble') {
+    // A 14-day free trial whose first charge failed (2026-12-03): the client has never paid, so
+    // the rule is different. Seven days unpaid after the trial ends, the operator ends it with the
+    // teardown (Xander's decision), and there is no licence or handover without the onboarding fee.
+    const trialEnd = sub.metadata?.trial ? (sub as { trial_end?: number | null }).trial_end ?? null : null;
     findings.push({
       id: 'billing.paymentFailing',
       severity: 'red',
       area: 'billing',
       siteSlug,
-      title: `Subscription is ${sub.status}`,
-      detail:
-        'Stripe is not collecting. Left alone this ends in an involuntary cancellation, which reads to ' +
-        'the client as you switching their service off. Usually a card that needs updating.',
+      title: trialEnd ? `Free trial ended unpaid (${sub.status})` : `Subscription is ${sub.status}`,
+      detail: trialEnd
+        ? `The first charge after the free trial (ended ${new Date(trialEnd * 1000).toISOString().slice(0, 10)}) didn't go through, ` +
+          'and nothing has ever been paid. Stripe keeps retrying. Still unpaid 7 days after the trial ended: end the service with the teardown in Danger.'
+        : 'Stripe is not collecting. Left alone this ends in an involuntary cancellation, which reads to ' +
+          'the client as you switching their service off. Usually a card that needs updating.',
       actual: sub.status,
     });
   }

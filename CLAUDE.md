@@ -128,6 +128,28 @@ Master env prerequisites for provisioning any client with a receptionist (every 
 `website`): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (in addition to `RETELL_API_KEY`,
 `ANTHROPIC_API_KEY`, etc.).
 
+## The 14-day free trial (approved 2026-12-03)
+
+The close wizard's Order step has a **14-day free trial** box (Starter, Pro and Growth; never
+Enterprise, and never a returning client's extra site). It sets `OperatorOrder.pricing` to
+`{ kind: "trial", days: 14 }` (`@jdd/schema` v1.49.0), and the terms, plan summary and read-aloud
+script become their trial variant (the agency's `getTermsForPlan(plan, { trial: true })`).
+- **At close the card is saved and nothing is charged.** The payment link is a setup-mode
+  Checkout Session; the card path saves the card and never creates a subscription. The order is
+  settled with `payment.cardSavedAt`, and its Payment light reads "Free trial", never "Paid".
+- **The clock starts at the onboarding form.** The agency creates the subscription then, with
+  `trial_end` exactly 14 days after the submission, and the onboarding fee as a pending invoice item
+  on it, so day 14 charges both. Never `add_invoice_items`: Stripe bills those at creation, even
+  in a trial.
+- **Provisioning waits for that subscription** (`console/src/lib/trialHold.ts`). If Stripe failed
+  at submission, the close's Done step offers **Start trial billing**, which keeps the submission
+  time as the start. The paid A2P filings (brand, campaign) wait for the first charge.
+- **Cancelled during the trial:** it ends that day and nothing is charged. **Unpaid on day 14:**
+  Stripe retries; `/manage` shows "Free trial ended unpaid". Still unpaid 7 days after the trial
+  ended, end it with the teardown (no licence or handover without the onboarding fee).
+- The first-month refund counts from the first charge, not the trial's $0 invoice.
+- A trial is not revenue on the finances page until it has paid.
+
 ## Hard rules — never break these
 
 - The schema file is `src/data/site.ts` inside each client repo (NOT `site.js`).
