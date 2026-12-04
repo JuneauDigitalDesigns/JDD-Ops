@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Plan Report</title>
+<style>
+:root{
+  --bg:#f7f6f2;--surface:#ffffff;--ink:#1d1d1b;--ink2:#4a4a46;--muted:#6f6e68;--line:#dedcd4;
+  --accent:#1f5f8b;--good:#1e7a46;--bad:#b23a2b;--warn:#9a6a00;--chip:#eef2f6;--code:#f0efe9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151614;--surface:#1e1f1c;--ink:#ecebe6;--ink2:#c4c3bc;--muted:#9a9990;--line:#33342f;
+    --accent:#7fb7de;--good:#6fcf97;--bad:#f08b7d;--warn:#e7c06a;--chip:#26303a;--code:#2a2b27;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151614;--surface:#1e1f1c;--ink:#ecebe6;--ink2:#c4c3bc;--muted:#9a9990;--line:#33342f;
+  --accent:#7fb7de;--good:#6fcf97;--bad:#f08b7d;--warn:#e7c06a;--chip:#26303a;--code:#2a2b27;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 6px}
+h2{font-size:1.35rem;margin:44px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:1.08rem;margin:26px 0 8px}
+p,li{color:var(--ink2)}
+strong{color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0}
+.card.key{border-left:4px solid var(--accent)}
+.card.warn{border-left:4px solid var(--warn)}
+.tbl{overflow-x:auto;margin:12px 0 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--chip);color:var(--ink);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--good);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap;border:1px solid var(--line)}
+.m{background:rgba(30,122,70,.12);color:var(--good)}
+.v{background:rgba(31,95,139,.12);color:var(--accent)}
+.e{background:rgba(154,106,0,.13);color:var(--warn)}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.86em;background:var(--code);padding:1px 5px;border-radius:4px;word-break:break-word}
+.note{font-size:.86rem;color:var(--muted)}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding-left:26px;position:relative;margin:7px 0}
+ul.check li::before{content:"";position:absolute;left:2px;top:6px;width:13px;height:13px;border:1.5px solid var(--muted);border-radius:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}h1{font-size:1.55rem}}
+nav.toc{font-size:.92rem}nav.toc a{color:var(--accent)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>One plan at $297: what merging Starter and Growth would mean</h1>
+<p class="sub">Exploratory report for you, Xander. Read only: nothing in code, Stripe, vendors or env was changed. Checked 2026-11-17.</p>
+
+<div class="card key">
+<h3 style="margin-top:0">Summary</h3>
+<ul>
+<li><strong>The idea:</strong> one plan with everything Starter and Growth have today (AI callbacks on web leads, the CRM, the receptionist), at <strong>$297/month plus a $500 onboarding fee</strong>, in place of Starter $197 and Growth $497 (each + $297 today).</li>
+<li><strong>Costs barely move.</strong> Giving every client callbacks adds about <strong>$1 to $6 a month</strong> per client in voice cost, plus the client's own texting campaign ($1.50 to $10 a month). Cost of goods stays around <strong>$27 to $53 a month</strong> per client, so margin stays above 80% at every usage level modelled.</li>
+<li><strong>Revenue depends almost entirely on the mix, which you can't know yet.</strong> The one plan earns $100 more than Starter and $200 less than Growth. It breaks even when about <strong>two in three</strong> buyers would have picked Starter. At your example mix (60/40) and typical usage, 10 clients make <strong class="neg">$214 a month less</strong> in margin, and <strong class="pos">$2,030 more</strong> once, in onboarding fees.</li>
+<li><strong>Each Starter buyer who walks away over $297 costs about $268 a month</strong> in margin. One in six walking turns the 60/40 case into a loss of $482 a month.</li>
+<li><strong>Two knock-on effects matter more than the arithmetic:</strong> Enterprise stops being a discount (three one-plan sites cost $891, below Enterprise's $1,097), and $297 + $500 is <strong>$797 at signing</strong>, well over the $500 owner-approval line the $297 fee was chosen to stay under.</li>
+<li><strong>Recommendation:</strong> don't merge yet. Keep the split for your first paying clients and record the mix and the reasons. Revisit when you have about 10 closes. If you merge later, include 200 minutes and keep $0.20 overage. Details in <a href="#bottom">section 7</a>.</li>
+</ul>
+</div>
+
+<nav class="toc card">
+<strong>Sections:</strong>
+<a href="#today">1. Today, as built</a> ·
+<a href="#cogs">2. Cost per client</a> ·
+<a href="#oneplan">3. The one plan</a> ·
+<a href="#gain">4. Gain or loss</a> ·
+<a href="#proscons">5. Pros and cons</a> ·
+<a href="#change">6. What would change</a> ·
+<a href="#bottom">7. Bottom line</a>
+</nav>
+
+<p class="note">Labels: <span class="tag m">measured</span> read from a recorded call or vendor usage record. <span class="tag v">vendor list price</span> read from the vendor's own page on 2026-11-17. <span class="tag e">estimate</span> an assumption, with the range used. Margins below are before your own time unless a row says otherwise.</p>
+
+<!-- ============================================================ -->
+<h2 id="today">1. Today, as built</h2>
+<p>Every figure here is read from the live code. The plan summary in <code>juneau-digital-designs/app/lib/legal/schedules.ts</code> is the single source the Terms, the metering and the sales tool read from.</p>
+
+<div class="tbl"><table>
+<tr><th></th><th>Starter</th><th>Growth</th><th>Enterprise</th><th>Web-only</th></tr>
+<tr><td>Monthly price</td><td class="n">$197</td><td class="n">$497</td><td class="n">$1,097</td><td class="n">$197</td></tr>
+<tr><td>Onboarding fee (once, at checkout)</td><td class="n">$297</td><td class="n">$297</td><td class="n">$697</td><td class="n">$297</td></tr>
+<tr><td>Due at signing</td><td class="n">$494</td><td class="n">$794</td><td class="n">$1,794</td><td class="n">$494</td></tr>
+<tr><td>Included call minutes</td><td class="n">100</td><td class="n">350</td><td class="n">1,050 pooled</td><td class="n">none</td></tr>
+<tr><td>Overage</td><td class="n">$0.20/min</td><td class="n">$0.20/min</td><td class="n">$0.20/min</td><td>n/a</td></tr>
+<tr><td>Sites</td><td>1</td><td>1</td><td>2 to 3</td><td>1</td></tr>
+<tr><td>AI receptionist + number</td><td>Yes</td><td>Yes</td><td>One per site</td><td>No</td></tr>
+<tr><td>AI callback on web-form leads</td><td>No (form goes straight to the inbox)</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>CRM pipeline and customer texts</td><td>No</td><td>Yes (texts after carrier approval)</td><td>Yes</td><td>No</td></tr>
+<tr><td>Content edits</td><td>2/month</td><td>2/month</td><td>2/month per site (up to 6)</td><td>2/month</td></tr>
+<tr><td>Minimum term</td><td colspan="4">None. Month to month, no refunds or proration (Terms v6.0)</td></tr>
+</table></div>
+
+<h3>Where each fact comes from</h3>
+<ul>
+<li><strong>Prices, fees, minutes, overage, edits:</strong> <code>app/lib/legal/schedules.ts</code> (<code>STARTER_MINUTES = 100</code>, <code>GROWTH_MINUTES = 350</code>, <code>ENTERPRISE_MINUTES = 1050</code>, <code>OVERAGE_PER_MINUTE = 0.2</code>; <code>SCHEDULES</code>; <code>WEB_ONLY_SCHEDULE</code> "priced identically to Starter on purpose").</li>
+<li><strong>Minute caps used for metering:</strong> <code>app/lib/retell-usage.ts</code> <code>minuteCaps()</code> reads the schedule into <code>@jdd/schema</code>'s <code>MinuteCaps</code> (<code>jdd-schema/src/metering.ts</code>). Starter and Growth meter per site; Enterprise as one pool.</li>
+<li><strong>Overage billing:</strong> <code>app/lib/usage-billing.ts</code>, <code>OVERAGE_CENTS_PER_MINUTE = 20</code>, billed per second after the month closes, on its own invoice.</li>
+<li><strong>Allowance covers callbacks too:</strong> Terms of Service, <code>app/lib/legal/terms-of-service.ts</code>, "Call minutes": the allowance "covers calls the AI receptionist answers and callbacks it places".</li>
+<li><strong>Callback is Growth and Enterprise only:</strong> <code>jdd-ops/lib/client-env.js</code> <code>placesCallbacks(plan)</code> returns <code>plan !== 'starter'</code>, which writes <code>LEAD_CALLBACK=on|off</code>. The Terms carry a section titled "AI callbacks (Growth and Enterprise)".</li>
+<li><strong>CRM gate:</strong> <code>jdd-schema/src/account.ts</code> <code>hasCrmPlan()</code> is <code>plan === "growth" || plan === "enterprise"</code>; <code>siteFeature()</code> returns <code>not-on-plan</code> for <code>crm</code> and <code>messaging</code> otherwise.</li>
+<li><strong>Web-only:</strong> <code>isWebOnly()</code> in the same file: <code>plan === "starter" &amp;&amp; receptionistMode === "declined"</code>.</li>
+<li><strong>Enterprise relationship:</strong> <code>app/lib/plan-limits.ts</code> allows two Growth sites per account (<code>growthSitesPerAccount: 2</code>); moving Growth sites onto Enterprise credits the unused fee and carries unused minutes for the rest of that month (<code>app/lib/consolidation.ts</code>, <code>app/lib/minute-carry.ts</code>, your decision of 2026-11-16).</li>
+<li><strong>Sales tool:</strong> <code>console/src/lib/sales-tool.ts</code> <code>TIERS</code>, <code>PLAN_ROWS</code> and <code>PLAN_FOOTNOTES</code> match the schedule.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="cogs">2. Cost of goods and services, per client per month</h2>
+
+<h3>2a. Unit rates</h3>
+<div class="tbl"><table>
+<tr><th>Vendor</th><th>Item</th><th class="n">Rate</th><th>Label</th><th>Source</th></tr>
+<tr><td>Retell</td><td>Voice engine</td><td class="n">$0.055/min</td><td><span class="tag v">list</span></td><td>retellai.com/pricing</td></tr>
+<tr><td>Retell</td><td>Platform voice (not ElevenLabs)</td><td class="n">$0.015/min</td><td><span class="tag v">list</span></td><td>same. ElevenLabs voices are $0.04 to $0.10/min.</td></tr>
+<tr><td>Retell</td><td>LLM gpt-4.1-mini (the default in <code>onboard.js</code> <code>clientLlmCreateBody</code>)</td><td class="n">$0.0128/min</td><td><span class="tag v">list</span></td><td>same</td></tr>
+<tr><td>Retell</td><td><strong>All in, per AI minute</strong></td><td class="n"><strong>$0.0828/min</strong></td><td><span class="tag v">list</span></td><td>Sum of the three. The October analysis measured $0.0864/min across 15 real calls when the LLM line was $0.016.</td></tr>
+<tr><td>Retell</td><td>Telephony over your own Twilio (SIP)</td><td class="n">$0</td><td><span class="tag v">list</span></td><td>same. Retell telephony is $0.015/min.</td></tr>
+<tr><td>Retell</td><td>Per-client agent and LLM</td><td class="n">$0</td><td><span class="tag v">list</span></td><td>"No platform fees". 20 concurrent calls free, then $8 per slot.</td></tr>
+<tr><td>Retell</td><td>Billing</td><td colspan="2">Per second. Prompts over about 4,000 tokens raise billed time.</td><td>same. Your Growth prompt is about 3,850 tokens (15,407 characters in <code>test/fixtures/retell/live-prompts.json</code>, divided by 4) <span class="tag e">estimate</span></td></tr>
+<tr><td>Twilio</td><td>Local number</td><td class="n">$1.15/mo</td><td><span class="tag v">list</span></td><td>twilio.com/en-us/voice/pricing/us. E911 ($0.75) is not set by <code>onboard.js</code>, so not counted.</td></tr>
+<tr><td>Twilio</td><td>Inbound voice</td><td class="n">$0.0085/min</td><td><span class="tag m">measured</span> <span class="tag v">list</span></td><td>Same on the price page and in your October usage records</td></tr>
+<tr><td>Twilio</td><td>SIP leg to Retell</td><td class="n">$0.004/min</td><td><span class="tag m">measured</span> <span class="tag v">list</span></td><td>same</td></tr>
+<tr><td>Twilio</td><td>Forward leg to the owner's phone</td><td class="n">$0.014/min</td><td><span class="tag v">list</span></td><td>Never seen on your invoices yet (October analysis)</td></tr>
+<tr><td>Twilio</td><td>SMS segment, plus carrier fee</td><td class="n">$0.0083 + ~$0.0045</td><td><span class="tag v">list</span></td><td>twilio.com/en-us/sms/pricing/us. Carrier fee $0.0035 to $0.005 by carrier.</td></tr>
+<tr><td>Twilio</td><td>Segments per owner text</td><td class="n">2.625</td><td><span class="tag m">measured</span></td><td>21 segments over 8 messages (October analysis). So <strong>$0.034 per text</strong>.</td></tr>
+<tr><td>Twilio</td><td>Client A2P: brand + campaign vetting</td><td class="n">$4.50 + $15 once</td><td><span class="tag v">list</span></td><td>Twilio 10DLC docs. Matches the $19.50 in your brief. The console's own label still says "~$2/mo + $4 once" (<code>MessagingSection.tsx:544</code>), which is out of date.</td></tr>
+<tr><td>Twilio</td><td>Client A2P campaign, monthly</td><td class="n">$1.50 to $10/mo</td><td><span class="tag v">list</span></td><td>$1.50 for LOW_VOLUME, $10 for CUSTOMER_CARE. The registration code defaults to CUSTOMER_CARE (A2P audit note, 2026-11-16). The split was only confirmed from a search snippet.</td></tr>
+<tr><td>Twilio</td><td>JDD's own owner-text campaign + number</td><td class="n">$10 + $1.15/mo</td><td><span class="tag v">list</span></td><td>Agency-wide, not per client</td></tr>
+<tr><td>Make</td><td>Core plan</td><td class="n">$9/mo, 10,000 credits</td><td><span class="tag v">list</span></td><td>make.com. $9 may be the annual rate; $12 monthly is unconfirmed. Make now bills credits.</td></tr>
+<tr><td>Make</td><td>Credits per call</td><td class="n">~5</td><td><span class="tag e">estimate</span></td><td>A clone has 3 modules (webhook, Airtable, HTTP; <code>test/fixtures/make/master-blueprint.json</code> minus the dropped datastore). Retell posts more than one event per call; the filter stops the others after 1 credit. Range 3 to 6.</td></tr>
+<tr><td>Airtable</td><td>Team plan</td><td class="n">$20/seat/mo (annual)</td><td><span class="tag v">list</span></td><td>airtable.com/pricing. 50,000 records per base, 100,000 API calls per workspace a month, then throttled. Which plan your workspace is on was not checked.</td></tr>
+<tr><td>Vercel</td><td>Pro seat</td><td class="n">$20/mo</td><td><span class="tag v">list</span></td><td>vercel.com/pricing. $20 usage credit included. No per-project charge.</td></tr>
+<tr><td>Upstash</td><td>Redis</td><td class="n">Free to 500K commands</td><td><span class="tag v">list</span></td><td>Then $0.20 per 100K. Per-client use not measured; at 5K to 30K commands a month it is under $0.06 a client even when paid <span class="tag e">estimate</span></td></tr>
+<tr><td>Cloudflare</td><td>Turnstile</td><td class="n">$0</td><td><span class="tag v">list</span></td><td>Free: 20 widgets, 10 hostnames each (your pool design)</td></tr>
+<tr><td>Cloudflare</td><td>.com registration you pay for</td><td class="n">~$11.17/yr</td><td><span class="tag v">list</span></td><td>At cost. The figure is from a search snippet; the price page refused the fetch. $0.93/mo.</td></tr>
+<tr><td>Clerk</td><td>Auth</td><td class="n">$0</td><td><span class="tag v">list</span></td><td>Free to 50,000 monthly retained users</td></tr>
+<tr><td>Resend</td><td>Agency mail</td><td class="n">$0</td><td><span class="tag v">list</span></td><td>Free to 3,000 emails a month, 100 a day</td></tr>
+<tr><td>Anthropic</td><td>Claude Sonnet 4.6 (prompt generation, <code>onboard.js</code>)</td><td class="n">$3 / $15 per M tokens</td><td><span class="tag v">list</span></td><td>Anthropic pricing page. Per client about $0.05 to $0.50 once <span class="tag e">estimate</span></td></tr>
+<tr><td>Google</td><td>Search Console</td><td class="n">$0</td><td><span class="tag v">list</span></td><td>"a free service offered by Google"</td></tr>
+<tr><td>Stripe</td><td>Card + Billing</td><td class="n">2.9% + 30¢, + 0.7%</td><td><span class="tag v">list</span></td><td>stripe.com/pricing and /billing/pricing. I applied the 0.7% Billing fee to the onboarding line too, since it rides the subscription's first invoice.</td></tr>
+</table></div>
+
+<p><strong>One thing I couldn't settle:</strong> how a callback reaches the phone network. <code>onboard.js</code> never imports the Twilio number into Retell, yet the growth fixture's callbacks went out from it, so that was set up by hand. If it runs over your Twilio SIP trunk, the leg costs $0.004/min. If it uses Retell telephony, $0.015/min. I used the midpoint, $0.0095. It moves a typical client by under $0.30 a month. It also means a new Growth client may not be able to place callbacks at all until someone does that step, which is worth checking separately.</p>
+
+<h3>2b. Usage levels</h3>
+<p>No real client has run a full month yet, so call volumes are estimates. Call lengths are measured.</p>
+<div class="tbl"><table>
+<tr><th>Input</th><th class="n">Low</th><th class="n">Typical</th><th class="n">Heavy</th><th>Label and basis</th></tr>
+<tr><td>Calls to the business number a month</td><td class="n">60</td><td class="n">120</td><td class="n">250</td><td><span class="tag e">estimate</span> October research: a 1 to 4 person trade shop takes 80 to 200</td></tr>
+<tr><td>Share the owner misses (AI answers)</td><td class="n" colspan="3">27%</td><td><span class="tag e">estimate</span> home-services miss rate from the October research, not re-checked</td></tr>
+<tr><td>AI-answered calls</td><td class="n">16</td><td class="n">32</td><td class="n">68</td><td>calls × 27%</td></tr>
+<tr><td>Length of an AI inbound call</td><td class="n" colspan="3">1.52 min</td><td><span class="tag m">measured</span> mean of 15 real calls, October analysis (not re-measured here)</td></tr>
+<tr><td>Length of a call the owner answers</td><td class="n" colspan="3">3 min</td><td><span class="tag e">estimate</span> no data; range 2 to 5. Both Twilio legs bill for the whole call.</td></tr>
+<tr><td>Web-form leads a month</td><td class="n">5</td><td class="n">15</td><td class="n">40</td><td><span class="tag e">estimate</span> the October model used 30</td></tr>
+<tr><td>Length of a callback</td><td class="n" colspan="3">1.65 min</td><td><span class="tag m">measured</span> mean of all 10 recorded callbacks on <code>_e2e_test_growth</code> (4 Nov to 11 Nov), including 3 that dropped in under 20 s. The 7 that ran their course averaged 2.27 min. These were test calls. Source: <code>juneau-digital-designs/test/fixtures/call-reconcile/e2e_test_growth.json</code></td></tr>
+<tr><td><strong>Billable AI minutes, no callbacks (Starter)</strong></td><td class="n">24</td><td class="n">49</td><td class="n">103</td><td>AI calls × 1.52</td></tr>
+<tr><td><strong>Billable AI minutes, with callbacks</strong></td><td class="n">33</td><td class="n">73</td><td class="n">169</td><td>+ leads × 1.65. I assumed every lead ticks the call-consent box, the high end.</td></tr>
+</table></div>
+
+<h3>2c. Monthly cost per client</h3>
+<p>Arithmetic per row: AI minutes × $0.0828 for Retell; AI minutes × ($0.0085 + $0.004) plus a 15-second ring per AI call × ($0.0085 + $0.014) for Twilio; owner-answered minutes × ($0.0085 + $0.014) for forwarding; callback minutes × ($0.0828 + $0.0095); $0.034 per owner text, one per AI call and one per lead (0.6 per lead where callbacks run, since unanswered callbacks log nothing).</p>
+<div class="tbl"><table>
+<tr><th>Line</th><th class="n">Low, no callback</th><th class="n">Low, callback</th><th class="n">Typical, no callback</th><th class="n">Typical, callback</th><th class="n">Heavy, no callback</th><th class="n">Heavy, callback</th></tr>
+<tr><td>Retell, inbound AI</td><td class="n">$2.01</td><td class="n">$2.01</td><td class="n">$4.03</td><td class="n">$4.03</td><td class="n">$8.56</td><td class="n">$8.56</td></tr>
+<tr><td>Twilio, AI call legs + ring</td><td class="n">$0.39</td><td class="n">$0.39</td><td class="n">$0.79</td><td class="n">$0.79</td><td class="n">$1.67</td><td class="n">$1.67</td></tr>
+<tr><td>Twilio, forwarding answered calls</td><td class="n">$2.97</td><td class="n">$2.97</td><td class="n">$5.94</td><td class="n">$5.94</td><td class="n">$12.29</td><td class="n">$12.29</td></tr>
+<tr><td>Callbacks (Retell + telephony)</td><td class="n">$0</td><td class="n">$0.76</td><td class="n">$0</td><td class="n">$2.28</td><td class="n">$0</td><td class="n">$6.09</td></tr>
+<tr><td>Owner texts</td><td class="n">$0.71</td><td class="n">$0.64</td><td class="n">$1.58</td><td class="n">$1.38</td><td class="n">$3.63</td><td class="n">$3.09</td></tr>
+<tr><td>Number + domain</td><td class="n">$2.08</td><td class="n">$2.08</td><td class="n">$2.08</td><td class="n">$2.08</td><td class="n">$2.08</td><td class="n">$2.08</td></tr>
+<tr><td>Client A2P campaign (LOW_VOLUME)</td><td class="n">$0</td><td class="n">$1.50</td><td class="n">$0</td><td class="n">$1.50</td><td class="n">$0</td><td class="n">$1.50</td></tr>
+<tr><td>Share of agency overhead at 10 clients</td><td class="n">$6.02</td><td class="n">$6.02</td><td class="n">$6.02</td><td class="n">$6.02</td><td class="n">$6.02</td><td class="n">$6.02</td></tr>
+<tr><td><strong>Cost before Stripe</strong></td><td class="n"><strong>$14.18</strong></td><td class="n"><strong>$16.38</strong></td><td class="n"><strong>$20.43</strong></td><td class="n"><strong>$24.02</strong></td><td class="n"><strong>$34.25</strong></td><td class="n"><strong>$41.30</strong></td></tr>
+</table></div>
+<p class="note">Agency overhead: Vercel Pro $20 + Airtable Team $20 + Make Core $9 + JDD's owner-text campaign $10 + its number $1.15 = $60.15 a month, shared. At 25 clients it is $2.41 each. Clerk, Resend, Upstash, Turnstile and Search Console are $0 at this size.</p>
+<p><strong>What stands out:</strong> the biggest cost line is not the AI. It is Twilio forwarding the calls the owner answers, because both legs bill for the whole conversation. That cost is the same on every plan. Callbacks add $0.70 to $6 a month. If the client campaign ends up on CUSTOMER_CARE ($10) rather than LOW_VOLUME, add $8.50 a month per client that has one.</p>
+
+<h3>2d. One-time costs at onboarding</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th class="n">Starter today</th><th class="n">Growth today</th><th class="n">One plan</th><th>Label</th></tr>
+<tr><td>Fee collected</td><td class="n">$297</td><td class="n">$297</td><td class="n">$500</td><td>schedule</td></tr>
+<tr><td>Stripe on the fee (3.6% + 30¢)</td><td class="n">$10.99</td><td class="n">$10.99</td><td class="n">$18.30</td><td><span class="tag v">list</span></td></tr>
+<tr><td>Client A2P brand + campaign vetting</td><td class="n">$0</td><td class="n">$19.50</td><td class="n">$19.50</td><td><span class="tag v">list</span></td></tr>
+<tr><td>Anthropic prompt and copy generation</td><td class="n" colspan="3">$0.05 to $0.50</td><td><span class="tag e">estimate</span></td></tr>
+<tr><td>Test calls during setup</td><td class="n" colspan="3">~$0.50</td><td><span class="tag e">estimate</span> about 5 minutes</td></tr>
+<tr><td><strong>Cash cost</strong></td><td class="n"><strong>~$12</strong></td><td class="n"><strong>~$31</strong></td><td class="n"><strong>~$39</strong></td><td></td></tr>
+<tr><td>Your time</td><td class="n">0.75 to 2.0 h</td><td class="n">0.75 to 2.25 h</td><td class="n">0.75 to 2.25 h</td><td><span class="tag e">estimate</span> October docs give 45 min console-assisted and 2 to 2.25 h build</td></tr>
+<tr><td><strong>Fee left after cash and time, at $75/h</strong></td><td class="n">$135 to $229</td><td class="n">$97 to $210</td><td class="n pos">$292 to $405</td><td></td></tr>
+<tr><td><strong>Same at $150/h</strong></td><td class="n">−$15 to $173</td><td class="n">−$72 to $154</td><td class="n pos">$123 to $349</td><td></td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="oneplan">3. The one plan</h2>
+
+<h3>3a. How many minutes to include</h3>
+<p>Typical use with callbacks is about 73 billable minutes; heavy is about 169. The cost of including more minutes is small, because a client who uses them all costs $0.095 a minute (Retell + both Twilio legs).</p>
+<div class="tbl"><table>
+<tr><th>Allowance</th><th class="n">Overage, typical</th><th class="n">Overage, heavy</th><th class="n">Cost if a client uses all of it</th><th class="n">Margin, typical</th><th class="n">Margin, heavy</th><th>Reads as</th></tr>
+<tr><td>100 min</td><td class="n">$0</td><td class="n">69 min = $13.87</td><td class="n">$9.53</td><td class="n">$261.99 (88.2%)</td><td class="n">$257.78 (82.9%)</td><td>Starter's allowance. A Growth client loses 250 minutes.</td></tr>
+<tr><td><strong>200 min</strong></td><td class="n">$0</td><td class="n">$0</td><td class="n">$19.06</td><td class="n">$261.99 (88.2%)</td><td class="n">$244.71 (82.4%)</td><td>Covers every level modelled. About 130 AI calls.</td></tr>
+<tr><td>350 min</td><td class="n">$0</td><td class="n">$0</td><td class="n">$33.36</td><td class="n">$261.99 (88.2%)</td><td class="n">$244.71 (82.4%)</td><td>Growth's allowance. Nobody modelled gets near it.</td></tr>
+</table></div>
+<p class="note">Margin = $297 + overage − Stripe − the cost in 2c − overhead share. Before your time.</p>
+<p>The choice is about how the plan feels, not money. At 100, a busy month brings a $14 overage invoice, which your October decision record calls "a complaint, not an upsell". At 350, you promise more than any client in the model uses, and a heavy-callback client still costs you only about $33 at worst. <strong>200 covers every level modelled for about $10 more worst-case cost than 100.</strong> Keep overage at $0.20 a minute: it is about twice the $0.095 it costs.</p>
+
+<h3>3b. Margin per client against today</h3>
+<div class="tbl"><table>
+<tr><th>Usage</th><th class="n">Starter $197</th><th class="n">Growth $497</th><th class="n">One plan $297 (200 min)</th></tr>
+<tr><td>Low</td><td class="n">$175.43 (89.1%)</td><td class="n">$462.43 (93.0%)</td><td class="n">$269.63 (90.8%)</td></tr>
+<tr><td>Typical</td><td class="n">$169.18 (85.9%)</td><td class="n">$454.79 (91.5%)</td><td class="n">$261.99 (88.2%)</td></tr>
+<tr><td>Heavy</td><td class="n">$155.71 (78.8%)</td><td class="n">$437.51 (88.0%)</td><td class="n">$244.71 (82.4%)</td></tr>
+</table></div>
+
+<h3>3c. Payback on the $500 fee</h3>
+<p>The fee pays for itself on day one. After about $39 of cash costs and 0.75 to 2.25 hours of your time, $123 to $405 is left (section 2d). That is more cushion than today's $297, which can leave you slightly behind on a slow build at $150/hour. The one plan also needs no months of subscription to recover setup, so the "no minimum term" decision stays safe.</p>
+<p>The catch is the total at signing: <strong>$297 + $500 = $797</strong>. Your October decision chose a $297 fee so Starter's $494 stayed under the $500 an owner approves without a second thought. The one plan would put everyone at Growth's current $794.</p>
+
+<!-- ============================================================ -->
+<h2 id="gain">4. Gain or loss against the split</h2>
+
+<h3>4a. Per client</h3>
+<div class="tbl"><table>
+<tr><th>Client who would have bought</th><th class="n">Monthly price change</th><th class="n">Margin change, typical use</th><th class="n">Onboarding change</th><th class="n">First-year cash, today</th><th class="n">First-year cash, one plan</th></tr>
+<tr><td>Starter</td><td class="n pos">+$100</td><td class="n pos">+$92.81</td><td class="n pos">+$203</td><td class="n">$2,661</td><td class="n">$4,064</td></tr>
+<tr><td>Growth</td><td class="n neg">−$200</td><td class="n neg">−$192.80</td><td class="n pos">+$203</td><td class="n">$6,261</td><td class="n">$4,064</td></tr>
+</table></div>
+<p>Every Growth client becomes cheaper, by $200 a month. On margin, one Growth client lost to the lower price takes about two Starter upgrades to make up.</p>
+
+<h3>4b. Ten clients, 60/40, typical use</h3>
+<div class="tbl"><table>
+<tr><th>Case</th><th class="n">Clients</th><th class="n">Monthly revenue</th><th class="n">Monthly margin</th><th class="n">vs today, monthly</th><th class="n">Onboarding fees, once</th></tr>
+<tr><td>Today: 6 Starter, 4 Growth</td><td class="n">10</td><td class="n">$3,170</td><td class="n">$2,834</td><td class="n">n/a</td><td class="n">$2,970</td></tr>
+<tr><td>One plan, nobody refuses</td><td class="n">10</td><td class="n">$2,970</td><td class="n">$2,620</td><td class="n neg">−$214</td><td class="n">$5,000</td></tr>
+<tr><td>One plan, 1 of the 6 Starter buyers refuses</td><td class="n">9</td><td class="n">$2,673</td><td class="n">$2,352</td><td class="n neg">−$482</td><td class="n">$4,500</td></tr>
+<tr><td>One plan, 2 refuse</td><td class="n">8</td><td class="n">$2,376</td><td class="n">$2,084</td><td class="n neg">−$750</td><td class="n">$4,000</td></tr>
+<tr><td>One plan, 3 refuse (half)</td><td class="n">7</td><td class="n">$2,079</td><td class="n">$1,816</td><td class="n neg">−$1,018</td><td class="n">$3,500</td></tr>
+</table></div>
+<p>With nobody refusing, the extra $2,030 in fees covers the lower monthly margin for about 9 to 10 months. After that the split is ahead. One extra close in ten (about $262 of margin a month) is roughly what it takes to make the one plan a wash at 60/40. That is the bet: the simpler offer has to win you more customers, not more money per customer.</p>
+
+<h3>4c. Other mixes (10 clients, nobody refuses, typical use)</h3>
+<div class="tbl"><table>
+<tr><th>Starter / Growth today</th><th class="n">Today margin</th><th class="n">One plan margin</th><th class="n">Change</th></tr>
+<tr><td>8 / 2</td><td class="n">$2,263</td><td class="n">$2,620</td><td class="n pos">+$357</td></tr>
+<tr><td>7 / 3</td><td class="n">$2,549</td><td class="n">$2,620</td><td class="n pos">+$71</td></tr>
+<tr><td>6 / 4</td><td class="n">$2,834</td><td class="n">$2,620</td><td class="n neg">−$214</td></tr>
+<tr><td>5 / 5</td><td class="n">$3,120</td><td class="n">$2,620</td><td class="n neg">−$500</td></tr>
+<tr><td>4 / 6</td><td class="n">$3,405</td><td class="n">$2,620</td><td class="n neg">−$786</td></tr>
+</table></div>
+<p>Break-even is about two thirds Starter. You have no paying clients, so there is no real mix to read yet. Your October pricing work expected Starter to be the entry point and the callback to be the upgrade, which points toward a Starter-heavy mix, but that is an expectation, not data.</p>
+
+<h3>4d. Enterprise next to the one plan</h3>
+<div class="tbl"><table>
+<tr><th>Two or three sites</th><th class="n">Separate plans today (Growth)</th><th class="n">Separate plans, one plan</th><th class="n">Enterprise</th></tr>
+<tr><td>2 sites, monthly</td><td class="n">$994</td><td class="n">$594</td><td class="n">$1,097</td></tr>
+<tr><td>3 sites, monthly</td><td class="n">$1,491</td><td class="n">$891</td><td class="n">$1,097</td></tr>
+<tr><td>Onboarding</td><td class="n">$594 / $891</td><td class="n">$1,000 / $1,500</td><td class="n">$697</td></tr>
+</table></div>
+<p>Today Enterprise is a discount on buying Growth sites separately, which is why the Growth to Enterprise move comes with a credit and carried minutes. Under the one plan, Enterprise costs more than buying separate sites. It would need a new price or a new reason to exist: below $594 for two sites or $891 for three to stay a discount, or extra value worth the gap (pooled 1,050 minutes, one shared call log, priority support).</p>
+
+<!-- ============================================================ -->
+<h2 id="proscons">5. Pros and cons</h2>
+<div class="grid2">
+<div class="card">
+<h3 style="margin-top:0">For</h3>
+<ul>
+<li><strong>Simpler sale.</strong> One price, one fee. The sales tool's Plans tab loses the "no" cells, and the Script tab never has to explain what Starter lacks.</li>
+<li><strong>Every client gets the strongest feature.</strong> The callback is the part your October research tied to winning leads (the 5-minute window). Starter clients would stop losing evening leads to slow follow-up.</li>
+<li><strong>One product to build and support.</strong> No Starter showcase, no Starter to Growth upgrade flow, one prompt shape, one set of Terms lines.</li>
+<li><strong>Bigger fee cushion.</strong> $500 covers setup comfortably.</li>
+<li><strong>Search Growth fits neatly.</strong> $297 + $197 = $494 a month, under $500.</li>
+<li><strong>Costs barely change</strong> (section 2), so this is a pricing call, not a cost call.</li>
+</ul>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Against</h3>
+<ul>
+<li><strong>Churn and refusals at the low end.</strong> $197 buyers face $297 a month and $797 at signing. Each who walks costs about $268 a month in margin.</li>
+<li><strong>No upgrade path.</strong> "Starter tells you, Growth acts for you" goes. Growth in revenue per client comes only from overage, Search Growth and Enterprise.</li>
+<li><strong>Every Growth client pays $200 less.</strong></li>
+<li><strong>Enterprise pricing breaks</strong> (section 4d).</li>
+<li><strong>Web-only has no obvious price.</strong> Today it is "the Starter price" so declining AI is never cheaper. At $297 it charges a declining client $100 more than today for the same site. At $197 it becomes a $100 discount for saying no to AI, the escape hatch the October decision avoided.</li>
+<li><strong>AI-call consent for everyone.</strong> Every form gets the required call-consent box, every site's privacy policy gains the callback sections, and every client takes on the Terms' callback duties. The consent wording has not been reviewed by a lawyer (CLAUDE.md). More outbound AI calls means more TCPA exposure, and your no-Maine, Utah or California rule matters for more clients.</li>
+<li><strong>CRM and texting for everyone means A2P for everyone.</strong> Each client needs their own brand and campaign ($19.50 once, $1.50 to $10 a month), an EIN or the sole-proprietor path, and 13 to 20 business days of carrier review.</li>
+<li><strong>More support.</strong> Callbacks bring "the AI called my customer" questions, and the CRM brings onboarding questions, now from every client.</li>
+<li><strong>Prompt length.</strong> Every agent gets the outbound rules, so every prompt is Growth-sized (about 3,850 tokens), close to the size where Retell bills extra time.</li>
+</ul>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="change">6. What would have to change if you adopted it</h2>
+<p>A checklist only. Nothing here was built. Paths are relative to each repo.</p>
+
+<h3>Stripe and billing</h3>
+<ul class="check">
+<li>Create one monthly price ($297) and one onboarding price ($500); archive Starter and Growth prices after migration (you approve each in Stripe). Env: <code>STRIPE_PRICE_STARTER_*</code>, <code>STRIPE_PRICE_GROWTH_*</code> in the agency Vercel env and jdd-ops <code>.env</code>.</li>
+<li>Agency <code>app/lib/plans.ts</code> <code>getPlan()</code>; console <code>console/src/lib/planPrices.ts</code> and <code>stripePriceKeys.ts</code>; <code>app/lib/moto-charge.mjs</code>; <code>app/api/webhooks/stripe/route.ts</code> plan mirroring.</li>
+<li>Plan-change paths: <code>app/api/portal/upgrade/route.ts</code> (Starter to Growth) goes; <code>app/api/ops/plan-sync</code>, <code>plan-change</code>, <code>app/lib/plan-billing.ts</code> (<code>"not-starter"</code> check), console <code>planDowngrade.ts</code>.</li>
+<li><code>app/lib/consolidation.ts</code> and <code>minute-carry.ts</code>: the Growth to Enterprise credit and minute carry would apply to the new plan.</li>
+</ul>
+
+<h3>@jdd/schema</h3>
+<ul class="check">
+<li>Plan enum <code>z.enum(["starter","growth","enterprise"])</code> in <code>src/account.ts</code>, <code>src/zod.ts</code>, <code>src/operator-order.ts</code>, <code>src/agreement.ts</code> (<code>tierCeiling</code>). Either rename to a new slug with a migration of stored records, or keep a slug and retire the other.</li>
+<li><code>isWebOnly()</code>: today tied to <code>plan === "starter"</code>; it would key on the new plan.</li>
+<li><code>hasCrmPlan()</code> / <code>siteFeature()</code>: CRM and messaging on for the new plan.</li>
+<li><code>MinuteCaps</code> in <code>src/metering.ts</code>: two non-Enterprise keys become one.</li>
+</ul>
+
+<h3>Provisioning (jdd-ops)</h3>
+<ul class="check">
+<li><code>lib/client-env.js</code> <code>placesCallbacks()</code>: <code>LEAD_CALLBACK=on</code> for every client with a receptionist.</li>
+<li><code>lib/onboard-checks.js</code> plan to <code>LEAD_CALLBACK</code> check; <code>lib/vercel-sync.js</code>; <code>lib/voice-consent.js</code> and the prompt generator in <code>onboard.js</code> (outbound rules for every agent); <code>checkPromptParity</code>.</li>
+<li><code>lib/site-privacy.js</code>: callback sections on every site.</li>
+<li>The form's call-consent box and route pairing (<code>console/src/lib/sharedLibs.ts</code> <code>checkRepoFormRoutePairing</code>, <code>@jdd/ui</code> LeadForm phone mode).</li>
+<li>Per-client A2P registration for every client (console Messaging section; <code>lib/a2p-register.js</code>), and decide LOW_VOLUME or CUSTOMER_CARE.</li>
+<li>Confirm how a callback's number is set up in Retell (section 2a), since every client would need it.</li>
+</ul>
+
+<h3>Terms and plan summary (wording you'd approve)</h3>
+<ul class="check">
+<li><code>app/lib/legal/schedules.ts</code>: one schedule replacing Starter and Growth (price, fee, minutes, included list); <code>WEB_ONLY_SCHEDULE</code> price; <code>MINUTES</code>.</li>
+<li><code>app/lib/legal/terms-of-service.ts</code>: the "AI callbacks (Growth and Enterprise)" heading, plan-change section 3.7, Enterprise "Everything included in the Growth plan", and the Growth to Enterprise sentence.</li>
+<li><code>app/lib/legal/call-script.ts</code> (verbal agreement script) and the acceptance pages under <code>app/terms/</code>.</li>
+</ul>
+
+<h3>Agency site and portal copy</h3>
+<ul class="check">
+<li>Pricing page <code>app/components/pricing/pricingpageclient.tsx</code>, <code>UpsellEnterprise.tsx</code>, <code>app/data/faq.ts</code>, homepage panels (<code>LeadPanel.tsx</code>, <code>SiteToCallPanel.tsx</code>, <code>PortalDemo.tsx</code>).</li>
+<li>Portal: <code>crm/StarterShowcase.tsx</code>, <code>calendar/CalendarStarter.tsx</code>, <code>GrowthProvisioning.tsx</code>, <code>BillingSection.tsx</code>, the portal tours.</li>
+<li>Onboarding wizard <code>app/components/onboarding/wizard/model.ts</code> (decline option is Starter-only today) and <code>app/lib/operator-order-input.ts</code> ("Website only is Starter only").</li>
+</ul>
+
+<h3>Console</h3>
+<ul class="check">
+<li>Sales tool <code>console/src/lib/sales-tool.ts</code>: <code>TIERS</code>, <code>PLAN_ROWS</code>, <code>PLAN_FOOTNOTES</code>, the "Starter is $197" objection, the System tab's Starter/Growth lines; <code>console/test/sales-tool.test.mjs</code>. The Script tab (<code>cold-call-script.ts</code>) names no plan today.</li>
+<li>Close wizard <code>console/src/components/close/CloseWizard.tsx</code> (<code>type Plan = 'starter' | 'growth'</code>).</li>
+<li>Manage › Environment curated fields and plan chips.</li>
+</ul>
+
+<h3>Existing clients</h3>
+<ul class="check">
+<li>Only test clients exist: <code>_e2e_test_starter</code>, <code>_e2e_test_growth</code> and <code>juneau-s-digital-designs</code>. No paying client to migrate. The two fixtures and the recorded dry runs (<code>test/fixtures/dry-run/*.log</code>) would need re-recording.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="bottom">7. Bottom line</h2>
+<div class="card key">
+<p><strong>Recommendation: don't merge now.</strong> Keep Starter and Growth for your first paying clients, and log each close: which plan, and whether a Starter buyer asked about callbacks or balked at the price.</p>
+<p><strong>Why:</strong> cost is not the issue. Margins stay above 80% either way. Whether the one plan gains or loses money depends on two things you can't know yet: the share of buyers who would choose Starter (break-even about two in three) and how many $197 buyers would refuse $297 and $797 at signing. On your 60/40 example it loses $214 a month before anyone refuses. It also breaks Enterprise pricing and the under-$500-at-signing rule, and puts the callback consent and A2P registration on every client.</p>
+<p><strong>When to look again:</strong> after about 10 closes. Merge if Starter is around 70% or more of sales and few Starter buyers cite price, or if Growth rarely sells at all.</p>
+<p><strong>If you merge:</strong> 200 included minutes, $0.20 overage, web-only at the plan price so declining is never cheaper, and a new Enterprise price set before the switch.</p>
+<p><strong>Main uncertainty:</strong> no real call volume or buyer mix exists yet. Usage levels, miss rate, lead counts and consent rates are estimates, and the two measured call lengths come from 15 earlier calls and 10 test callbacks. The conclusion holds across the usage range modelled, because costs stay small next to price. The mix and refusal rate decide the answer.</p>
+</div>
+
+<h3>Figures I could not confirm</h3>
+<ul>
+<li>Twilio's split between $1.50 (LOW_VOLUME) and $10 (CUSTOMER_CARE) campaign fees came from a search snippet; Twilio's fee article refused the fetch.</li>
+<li>Make: whether $9 or $12 is the monthly rate for Core.</li>
+<li>Cloudflare .com price ($11.17) came from a snippet.</li>
+<li>Which Airtable plan your workspace is on.</li>
+<li>How the callback leg is billed (section 2a).</li>
+<li>One read-only pull of Retell's call list (with <code>call_cost</code>) and Twilio's usage records would replace the per-minute rates here with this month's real ones. I didn't make vendor calls for this report.</li>
+</ul>
+
+<p class="note">Sources in the repos: <code>juneau-digital-designs</code> at <code>e6756c2</code>, <code>jdd-ops</code> at <code>b3b79b2</code>, <code>jdd-schema</code> local checkout. Earlier analyses reused only after checking against the code and vendor pages: <code>Desktop/JDD-cost-analysis-2026-10-29.html</code> (measured rates and call length), <code>Desktop/JDD-pricing-decisions.md</code> (market and labour estimates).</p>
+
+</main>
+</body>
+</html>
