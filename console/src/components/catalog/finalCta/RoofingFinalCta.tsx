@@ -19,6 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -29,8 +30,8 @@ export const meta = {
   id: 'roofing-final-cta',
   category: 'finalCta',
   label: 'Roofing / Photo-band final CTA',
-  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'images.hero.slides', 'services.items'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks'],
+  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'images.hero.slides', 'services.items', 'finalCta.cta'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -60,6 +61,8 @@ export default function RoofingFinalCta({
   const { finalCta, images, _meta } = content;
   const service = serviceBySlug(content, serviceSlug);
   const mode = leadModeFor(_meta?.selectedPlan);
+  // Roofing's own form words for a roofing client; the client's own for anyone else.
+  const own = isOwnTrade(content, 'Roofing');
   const slide = images.hero?.slides?.[1]?.url ?? images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
 
   return (
@@ -99,7 +102,7 @@ export default function RoofingFinalCta({
           surface="dark"
           layout="row"
           className="mt-[34px] max-w-[780px] font-normal"
-          submitLabel="Book my inspection"
+          submitLabel={own ? 'Book my inspection' : <E p="finalCta.cta">{content.finalCta.cta}</E>}
           {...(service ? { withMessage: true, initialMessage: serviceMessage(service) } : {})}
         />
 

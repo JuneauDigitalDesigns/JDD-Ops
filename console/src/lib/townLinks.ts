@@ -52,6 +52,18 @@ export function tradeFor(content: unknown, fallback: string): string {
   return TRADE_LABELS[industry] ?? Object.values(TRADE_LABELS).find((l) => l.toLowerCase() === industry) ?? fallback;
 }
 
+/**
+ * Whether the client is in the template's own trade, so the template may keep what is its trade's
+ * alone: Roofing's "Storm damage?" and "Book an inspection", Lawn's mowing-plan picker, a nav's
+ * "Get a plumber". Any other client gets its own content or trade-neutral words. Content naming no
+ * industry (written before the Studio stamped one) counts as the template's own; an industry this
+ * list doesn't know never does.
+ */
+export function isOwnTrade(content: unknown, templateTrade: string): boolean {
+  if (!str(obj(obj(content)._meta).industry)) return true;
+  return tradeFor(content, '') === templateTrade;
+}
+
 /** Approved word for word by Xander, 2026-11-12. */
 export const AREA_WORDS = {
   home: 'Home',

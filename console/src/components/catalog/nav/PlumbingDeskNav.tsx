@@ -16,7 +16,7 @@ import { BrandBox } from '@/lib/BrandBox';
 import { useDisclosure } from '@/lib/disclosure';
 import { useNavFit } from '@/lib/navFit';
 import { linkedServices } from '@/lib/serviceLinks';
-import { areaRefs, areaHref } from '@/lib/townLinks';
+import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'plumbing-desk-nav',
@@ -133,7 +133,7 @@ export default function PlumbingDeskNav({
             href="/contact"
             className={`hidden items-center whitespace-nowrap rounded-[6px] bg-accent px-[22px] py-3.5 text-[16px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-px hover:brightness-105 sm:inline-flex ${focusRing}`}
           >
-            Get a plumber
+            {isOwnTrade(content, 'Plumbing') ? 'Get a plumber' : 'Get a quote'}
           </a>
           <button
             {...mm.button}

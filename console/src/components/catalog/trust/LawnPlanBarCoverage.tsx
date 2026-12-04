@@ -8,7 +8,7 @@
 import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { areaRefs, areaHref } from '@/lib/townLinks';
+import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'lawn-planbar-coverage',
@@ -20,7 +20,8 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-export const COVERAGE_WORDS = { eyebrow: 'Coverage', title: 'Neighborhoods we mow every week.' } as const;
+/** `title` is lawn care's own; `anyTrade` is for a client in another trade (approved by Xander, 2026-12-04). */
+export const COVERAGE_WORDS = { eyebrow: 'Coverage', title: 'Neighborhoods we mow every week.', anyTrade: 'Neighborhoods we serve.' } as const;
 
 export default function LawnPlanBarCoverage({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
@@ -35,7 +36,7 @@ export default function LawnPlanBarCoverage({ content = CONTENT }: { content?: S
         <div className="min-w-0 py-14 lg:py-[88px] lg:pr-10">
           <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-text)]">{COVERAGE_WORDS.eyebrow}</p>
           <h2 className="mt-4 max-w-[14ch] font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink">
-            {COVERAGE_WORDS.title}
+            {isOwnTrade(content, 'Lawn Care') ? COVERAGE_WORDS.title : COVERAGE_WORDS.anyTrade}
           </h2>
           {brand.phoneHref && brand.phone && (
             <a href={brand.phoneHref} className="mt-7 inline-block font-heading text-[26px] font-extrabold tracking-[-0.015em] text-[color:var(--accent-text)] lg:text-[28px]">

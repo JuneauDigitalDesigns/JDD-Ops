@@ -10,6 +10,7 @@
 // (data-horizon-noform) and this header's docked form steps aside there, by the rule below.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
@@ -21,8 +22,8 @@ export const meta = {
   id: 'roofing-horizon-page-header',
   category: 'pageHeader',
   label: 'Roofing / Horizon page header',
-  consumes: ['subpages.*.header', 'images.hero.slides', 'hero.formNote', 'hero.formLabel'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+  consumes: ['subpages.*.header', 'images.hero.slides', 'hero.formNote', 'hero.formLabel', 'finalCta.cta'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -44,6 +45,8 @@ export default function RoofingHorizonPageHeader({
   const slides = content.images?.hero?.slides ?? [];
   const photo = slides[1]?.url ? slides[1] : slides[0];
   const mode = leadModeFor(content._meta?.selectedPlan);
+  // Roofing's own form words for a roofing client; the client's own for anyone else.
+  const own = isOwnTrade(content, 'Roofing');
 
   return (
     <section id="page-header" className="bg-bg">
@@ -87,13 +90,13 @@ export default function RoofingHorizonPageHeader({
         <div className={`shadow-brand-3 relative z-[2] rounded-[10px] bg-bg p-5 sm:p-7 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)] lg:items-start lg:gap-10 lg:px-8 lg:py-7 ${photo?.url ? '-mt-12 sm:-mt-20 lg:-mt-[104px]' : 'border border-rule'}`}>
           <div className="mb-5 lg:mb-0 lg:pt-1">
             <p className="font-heading text-[24px] font-extrabold leading-[1.05] tracking-[-0.01em] text-ink sm:text-[27px]">
-              {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : 'Storm damage?'}
+              {mode === 'email' || !own ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : 'Storm damage?'}
             </p>
             <p className="mt-2 text-[15px] leading-[1.5] text-inkSoft">
               <E p="hero.formNote">{formNote(content)}</E>
             </p>
           </div>
-          <LeadForm mode={mode} surface="light" layout="row" submitLabel="Book an inspection" />
+          <LeadForm mode={mode} surface="light" layout="row" submitLabel={own ? 'Book an inspection' : <E p="finalCta.cta">{content.finalCta.cta}</E>} />
         </div>
       </div>
     </section>
