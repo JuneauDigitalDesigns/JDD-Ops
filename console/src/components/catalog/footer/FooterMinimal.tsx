@@ -3,6 +3,7 @@ import { PhoneCall, Envelope } from '@phosphor-icons/react';
 import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
 import { OfficialMark, officialMarkFor, googleClearSpace } from '@/lib/officialMarks';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { hasReviewFunnel } from '@/lib/leadMode';
 import FindUsOn from '@/lib/FindUsOn';
 import { E } from '@/lib/editable';
 import { AgencyCredit, Copyright } from '@/lib/BrandBox';
@@ -13,7 +14,7 @@ export const meta = {
   category: 'footer',
   label: 'Footer / Minimal',
   consumes: ['brand.name', 'brand.long', 'brand.license', 'brand.phone', 'brand.phoneHref', 'brand.email', 'footer.blurb', 'footer.social', 'footer.legalLinks'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@phosphor-icons/react', '@/lib/skins', '@/lib/leadMode'],
   skins: ['default', 'soft', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'inline-strip',
@@ -74,8 +75,8 @@ export default function FooterMinimal({
             {!footer.legalLinks.some((l) => /privacy/i.test(l.label)) && (
               <a href="/privacy" className="hover:text-accent">Privacy Policy</a>
             )}
-            {/* Every site publishes the customer review funnel at /review (2026-11-30). */}
-            <a href="/review" className="hover:text-accent">Leave a review</a>
+            {/* The customer review funnel at /review: Pro and above only (2026-12-03). */}
+            {hasReviewFunnel(content._meta?.selectedPlan) && <a href="/review" className="hover:text-accent">Leave a review</a>}
             {footer.legalLinks.length > 0 ? (
               footer.legalLinks.map((l, li) => (
                 <a key={l.label} href={/privacy/i.test(l.label) ? '/privacy' : l.href} className="hover:text-accent"><E p={`footer.legalLinks.${li}.label`}>{l.label}</E></a>

@@ -17,6 +17,8 @@ import {
   REVIEW_DIR,
   REVIEW_COPIED,
   REVIEW_PAGE,
+  REVIEW_ROUTE,
+  removeSiteReview,
   reviewPageSource,
   writeSiteReview,
 } from '../lib/site-review.js';
@@ -144,4 +146,32 @@ test('onboard.js writes the review page only for a client that has a receptionis
     /if \(!webOnly\) writeReviewPage\(repoDir\);/,
     'a website-only client (or the legacy starter + declined shape) must not get the review funnel',
   );
+});
+
+// _e2e_test_website (2026-12-04): the gate only skipped the write, so a repo exported before it
+// kept /review and /api/review-feedback, and every re-export and deploy left them live.
+test('removeSiteReview takes the page, the component and the route out of a web-only repo, and nothing else', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'review-remove-'));
+  try {
+    writeSiteReview(repo, TEMPLATE);
+    mkdirSync(join(repo, 'src/app/api/review-feedback'), { recursive: true });
+    writeFileSync(join(repo, REVIEW_ROUTE), '// route');
+    mkdirSync(join(repo, 'src/app/api/contact'), { recursive: true });
+    writeFileSync(join(repo, 'src/app/api/contact/route.ts'), '// keep');
+
+    const { removed } = removeSiteReview(repo);
+    assert.deepEqual(removed.sort(), [...REVIEW_COPIED, REVIEW_PAGE, REVIEW_ROUTE].sort());
+    assert.ok(!existsSync(join(repo, REVIEW_DIR)), 'the emptied /review folder goes too');
+    assert.ok(!existsSync(join(repo, 'src/app/api/review-feedback')));
+    assert.ok(existsSync(join(repo, 'src/app/api/contact/route.ts')), 'other routes are untouched');
+    assert.deepEqual(removeSiteReview(repo).removed, [], 'a clean repo is a no-op');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('onboard.js removes a leftover review funnel from a web-only repo', () => {
+  const src = readFileSync(resolve(ROOT, 'onboard.js'), 'utf8');
+  assert.match(src, /if \(!webOnly\) writeReviewPage\(repoDir\);\s*else removeReviewPage\(repoDir\);/);
+  assert.match(src, /function removeReviewPage\(repoDir\) \{[\s\S]*?removeSiteReview\(repoDir\)/);
 });

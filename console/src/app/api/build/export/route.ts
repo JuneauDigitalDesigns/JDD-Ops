@@ -793,6 +793,12 @@ export async function POST(req: Request) {
           step('Writing the customer review funnel at /review…');
           const review = await loadSiteReview();
           review.writeSiteReview(repoDirFor(repoRoot, slug), resolve(repoRoot, 'template'));
+        } else {
+          // Skipping the write isn't enough: a repo exported before the gate keeps the page and its
+          // route, and `git add -A` below commits their removal.
+          const review = await loadSiteReview();
+          const { removed } = review.removeSiteReview(repoDirFor(repoRoot, slug));
+          if (removed.length) step(`Removed the review funnel (/review is Pro and above): ${removed.join(', ')}`);
         }
         // 3b. Every page's title, description, canonical, OG and own JSON-LD, the business node,
         //     and the sitemap (SEO plan D7, D9, D10): exactly what passesSeo scored.

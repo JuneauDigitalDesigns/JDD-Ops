@@ -17,3 +17,12 @@ export type LeadMode = 'email' | 'phone';
 export function leadModeFor(plan: string | null | undefined): LeadMode {
   return plan === 'website' || plan === 'starter' ? 'email' : 'phone';
 }
+
+/**
+ * Whether the site publishes the customer review funnel at /review: Pro and above (2026-12-03), so
+ * never the web-only `website` plan. The export and onboard.js decide the page by the same fact;
+ * this lets the footers drop their "Leave a review" link with it.
+ */
+export function hasReviewFunnel(plan: string | null | undefined): boolean {
+  return plan !== 'website';
+}
