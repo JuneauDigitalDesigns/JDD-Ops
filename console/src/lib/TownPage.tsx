@@ -38,7 +38,7 @@ import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCard
 import type { ReviewMeta, ServiceRef } from '@/lib/serviceLinks';
 import {
   AREA_WORDS, BEFORE_AFTER, aboutOurService, areaHref, areasIndex, nearbyTownLinks, priceFactors, townHeaderPhoto, townIntro,
-  townJobs, townNotes, townPageFor, townReviews, townServices, type TaggedService,
+  townJobs, townNotes, townPageFor, townReviews, townServices, tradeFor, type TaggedService,
 } from '@/lib/townLinks';
 
 /** Any SiteContent shape: read structurally, like the rest of the shared town page code. */
@@ -46,7 +46,7 @@ type Content = unknown;
 
 /** A trade's header look: the classes of its service page header. */
 export type TownHeaderLook = {
-  /** What the business does, for "{Trade} in {Town}" (the console's TRADE_LABELS). */
+  /** The template's own trade: the fallback when the content names no industry (`tradeFor`). */
   trade: string;
   section: string;
   /** The wash and scrim drawn over the photo (or the bare panel when there is none). */
@@ -184,7 +184,7 @@ export function TownHeader({
           {!page && W.areasWeServe}
           {page && (
             <>
-              {page.service ? <E p={`services.items.${page.service.index}.t`}>{page.service.t}</E> : look.trade}
+              {page.service ? <E p={`services.items.${page.service.index}.t`}>{page.service.t}</E> : tradeFor(content, look.trade)}
               {' '}{W.in} <span className={look.townTint ?? 'text-accent'}>{town}</span>
             </>
           )}
@@ -461,7 +461,7 @@ function AreasList({ content, look }: { content: Content; look: TownBodyLook }) 
               <a href={t.href} className={`flex items-center gap-2 px-[15px] py-[10px] text-[15px] font-bold ${look.chipLink}`}>
                 <MapPin size={14} weight="fill" className="text-accent" aria-hidden="true" />
                 {t.town}
-                <span className={`text-[12.5px] font-semibold ${look.muted}`}>{t.home ? AREA_WORDS.home : AREA_WORDS.inTown(look.trade, t.town)}</span>
+                <span className={`text-[12.5px] font-semibold ${look.muted}`}>{t.home ? AREA_WORDS.home : AREA_WORDS.inTown(tradeFor(content, look.trade), t.town)}</span>
               </a>
             </li>
           ) : (

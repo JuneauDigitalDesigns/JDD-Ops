@@ -15,6 +15,7 @@ import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { EnvelopeSimple, MapPin, Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { LeadForm, type LeadMode } from '@/lib/LeadForm';
 import { starterFormHeading } from '@/lib/starterForm';
@@ -26,7 +27,7 @@ export const meta = {
   category: 'contact',
   label: 'Lawn / Plan bar contact',
   consumes: ['finalCta.cta', 'hero.formLabel', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'extensions.contactDetails', 'extensions.serviceAreaBusiness'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -38,9 +39,10 @@ export const FREQUENCY_MESSAGES: Record<string, string> = {
   onetime: 'One-time cleanup',
 };
 
-function ContactForm({ mode, ctaLabel }: { mode: LeadMode; ctaLabel: React.ReactNode }) {
+/** `prefill`: lawn care's own mowing plans fill the message; another trade's client gets none. */
+function ContactForm({ mode, ctaLabel, prefill }: { mode: LeadMode; ctaLabel: React.ReactNode; prefill: boolean }) {
   const params = useSearchParams();
-  const initialMessage = FREQUENCY_MESSAGES[params.get('frequency') ?? ''] ?? '';
+  const initialMessage = prefill ? FREQUENCY_MESSAGES[params.get('frequency') ?? ''] ?? '' : '';
   return <LeadForm mode={mode} withMessage initialMessage={initialMessage} surface="light" className="mt-4" submitLabel={ctaLabel} />;
 }
 
@@ -87,7 +89,7 @@ export default function LawnPlanBarContact({ content = CONTENT }: { content?: Si
               {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}
             </h2>
             <Suspense fallback={<LeadForm mode={mode} withMessage surface="light" className="mt-4" submitLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />}>
-              <ContactForm mode={mode} ctaLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />
+              <ContactForm mode={mode} prefill={isOwnTrade(content, 'Lawn Care')} ctaLabel={<E p="finalCta.cta">{finalCta.cta}</E>} />
             </Suspense>
           </div>
         </div>

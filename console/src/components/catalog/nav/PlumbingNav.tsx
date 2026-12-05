@@ -24,7 +24,7 @@ import { BrandBox } from '@/lib/BrandBox';
 import { useDisclosure } from '@/lib/disclosure';
 import { useNavFit } from '@/lib/navFit';
 import { linkedServices } from '@/lib/serviceLinks';
-import { areaRefs, areaHref } from '@/lib/townLinks';
+import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'plumbing-nav',
@@ -157,7 +157,7 @@ export default function PlumbingNav({
             className="hidden items-center whitespace-nowrap sm:inline-flex rounded-full bg-accent px-3 py-[10px] text-[13.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:px-[14px] sm:py-[11px] md:px-[22px] md:py-[13px] md:text-[15px]"
             style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
           >
-            Get a plumber
+            {isOwnTrade(content, 'Plumbing') ? 'Get a plumber' : 'Get a quote'}
           </a>
           <button
             {...mm.button}

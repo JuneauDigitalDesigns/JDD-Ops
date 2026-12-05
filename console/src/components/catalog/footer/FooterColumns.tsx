@@ -4,6 +4,7 @@ import { PhoneCall, Envelope, MapPin } from '@phosphor-icons/react';
 import { BrandMark, brandMarkFor } from '@/lib/brandMarks';
 import { OfficialMark, officialMarkFor, googleClearSpace } from '@/lib/officialMarks';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { hasReviewFunnel } from '@/lib/leadMode';
 import FindUsOn from '@/lib/FindUsOn';
 import { displayAddress, footerColumns } from '@/lib/serviceLinks';
 import { E } from '@/lib/editable';
@@ -16,7 +17,7 @@ export const meta = {
   category: 'footer',
   label: 'Footer / Columns',
   consumes: ['images.footer.logoImage', 'images.nav.logoImage', 'brand.name', 'brand.long', 'brand.license', 'brand.established', 'brand.address', 'brand.phone', 'brand.phoneHref', 'brand.email', 'footer.blurb', 'footer.social', 'footer.legalLinks', 'services.items', 'servicePages', 'nav'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@/lib/brandChrome', '@phosphor-icons/react', '@/lib/skins'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@/lib/brandChrome', '@phosphor-icons/react', '@/lib/skins', '@/lib/leadMode'],
   skins: ['inverted', 'default'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'column-grid',
@@ -145,8 +146,8 @@ export default function FooterColumns({
             {!footer.legalLinks.some((l) => /privacy/i.test(l.label)) && (
               <a href="/privacy" className="hover:text-accent">Privacy Policy</a>
             )}
-            {/* Every site publishes the customer review funnel at /review (2026-11-30). */}
-            <a href="/review" className="hover:text-accent">Leave a review</a>
+            {/* The customer review funnel at /review: Pro and above only (2026-12-03). */}
+            {hasReviewFunnel(content._meta?.selectedPlan) && <a href="/review" className="hover:text-accent">Leave a review</a>}
           </div>
         </div>
       </div>

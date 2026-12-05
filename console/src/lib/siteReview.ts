@@ -12,6 +12,7 @@ import { opsRoot } from '@/lib/paths';
 export interface SiteReviewModule {
   REVIEW_PAGE: string;
   writeSiteReview(repoDir: string, templateDir: string, opts?: { write?: boolean }): { written: string[] };
+  removeSiteReview(repoDir: string): { removed: string[] };
 }
 
 const cache = new Map<string, Promise<SiteReviewModule>>();

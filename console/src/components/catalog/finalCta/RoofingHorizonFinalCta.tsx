@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -22,8 +23,8 @@ export const meta = {
   id: 'roofing-horizon-final-cta',
   category: 'finalCta',
   label: 'Roofing / Horizon closing',
-  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks'],
+  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'finalCta.cta'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -51,6 +52,8 @@ export default function RoofingHorizonFinalCta({
   const { finalCta, images, brand, _meta } = content;
   const service = serviceBySlug(content, serviceSlug);
   const mode = leadModeFor(_meta?.selectedPlan);
+  // Roofing's own form words for a roofing client; the client's own for anyone else.
+  const own = isOwnTrade(content, 'Roofing');
   const slides = images.hero?.slides ?? [];
   const photo = slides[1]?.url ? slides[1] : slides[0]?.url ? slides[0] : images.hero?.portrait ? { url: images.hero.portrait, alt: '' } : null;
 
@@ -98,7 +101,7 @@ export default function RoofingHorizonFinalCta({
             mode={mode}
             surface="light"
             layout="row"
-            submitLabel="Book my inspection"
+            submitLabel={own ? 'Book my inspection' : <E p="finalCta.cta">{content.finalCta.cta}</E>}
             {...(service ? { withMessage: true, initialMessage: serviceMessage(service) } : {})}
           />
         </div>

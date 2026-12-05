@@ -34,6 +34,7 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
+import { isOwnTrade } from '@/lib/townLinks';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}" (never a guess at what it shows). */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -46,7 +47,7 @@ export const meta = {
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -83,6 +84,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   const plan = FREQUENCIES.find((f) => f.key === selected) ?? FREQUENCIES[0];
+  const own = isOwnTrade(content, 'Lawn Care');
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
@@ -150,7 +152,9 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
           )}
 
           {/* The plan picker — lawn care's signature hero device (D8). Real state, not chrome.
-              Full 18px inner padding on every edge: nothing inside touches the panel's border. */}
+              Full 18px inner padding on every edge: nothing inside touches the panel's border.
+              Lawn care's alone: another trade's client never sees mowing plans. */}
+          {own && (
           <div
             className="hero-rise mt-7 max-w-[520px] rounded-[22px] border p-[18px] backdrop-blur-md"
             style={{
@@ -200,6 +204,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
               </a>
             </div>
           </div>
+          )}
         </div>
 
         {formLabel && (
@@ -210,18 +215,20 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
               <E p="hero.formLabel">{formLabel}</E>
             </h2>
             <p className="mt-1.5 text-[14px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
-            <span
-              className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-bold text-accent"
-              // 6% tint, not 12%: --accent-text is AA on the ground, and was 4.3:1 on the stronger tint.
-              style={{ background: 'color-mix(in srgb, var(--accent) 6%, var(--bg))' }}
-            >
-              Plan: {plan.label}
-            </span>
+            {own && (
+              <span
+                className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-bold text-accent"
+                // 6% tint, not 12%: --accent-text is AA on the ground, and was 4.3:1 on the stronger tint.
+                style={{ background: 'color-mix(in srgb, var(--accent) 6%, var(--bg))' }}
+              >
+                Plan: {plan.label}
+              </span>
+            )}
             <LeadForm
-              key={selected}
+              key={own ? selected : 'form'}
               mode={mode}
               withMessage
-              initialMessage={`Mowing frequency: ${plan.label}`}
+              initialMessage={own ? `Mowing frequency: ${plan.label}` : undefined}
               surface="light"
               className="mt-3.5"
               submitLabel={<E p="hero.cta">{hero.cta}</E>}

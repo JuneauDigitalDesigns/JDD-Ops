@@ -19,7 +19,7 @@ import { BrandBox } from '@/lib/BrandBox';
 import { useDisclosure } from '@/lib/disclosure';
 import { useNavFit } from '@/lib/navFit';
 import { linkedServices } from '@/lib/serviceLinks';
-import { areaRefs, areaHref } from '@/lib/townLinks';
+import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'detail-lanes-nav',
@@ -137,7 +137,7 @@ export default function DetailLanesNav({
             href="/contact"
             className="hidden min-h-[48px] items-center whitespace-nowrap rounded-[4px] bg-accent px-[22px] text-[16px] font-semibold text-accentFg transition-[filter] hover:brightness-110 sm:inline-flex"
           >
-            Book a detail
+            {isOwnTrade(content, 'Car Detailing') ? 'Book a detail' : 'Get a quote'}
           </a>
           <button
             {...mm.button}

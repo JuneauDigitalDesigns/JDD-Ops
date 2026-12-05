@@ -19,6 +19,7 @@ import {
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { hasReviewFunnel } from '@/lib/leadMode';
 import { E } from '@/lib/editable';
 import { isInsured } from '@/lib/insured';
 import { BrandBox, AgencyCredit, Copyright } from '@/lib/BrandBox';
@@ -38,7 +39,7 @@ export const meta = {
   category: 'footer',
   label: 'Car Detailing / Footer',
   consumes: ['images.footer.logoImage', 'images.nav.logoImage', 'brand.name', 'brand.tagline', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'brand.license', 'extensions.insured', 'footer.blurb', 'extensions.trustBadges', 'extensions.profiles', 'extensions.serviceAreaBusiness', 'extensions.hours', 'brand.long', 'services.items', 'servicePages', 'nav'],
-  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@/lib/brandChrome', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured'],
+  sharedDeps: ['@/lib/brandMarks', '@/lib/officialMarks', '@/lib/BrandBox', '@/lib/brandChrome', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/insured', '@/lib/leadMode'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -161,8 +162,8 @@ export default function DetailFooter({ content = CONTENT }: { content?: SiteCont
           <span><Copyright content={content} /></span>
           {/* Every site publishes /privacy (Terms of Service 7.2, 2026-11-16). */}
           <a href="/privacy" className="transition-colors hover:text-onInk">Privacy Policy</a>
-          {/* Every site publishes the customer review funnel at /review (2026-11-30). */}
-          <a href="/review" className="transition-colors hover:text-onInk">Leave a review</a>
+          {/* The customer review funnel at /review: Pro and above only (2026-12-03). */}
+          {hasReviewFunnel(content._meta?.selectedPlan) && <a href="/review" className="transition-colors hover:text-onInk">Leave a review</a>}
           <AgencyCredit />
           {/* "& insured" only for a client marked insured (lib/insured.ts, 2026-11-14). */}
           {brand.license && <span>{isInsured(content) ? 'Licensed & insured' : 'Licensed'} · {brand.license}</span>}

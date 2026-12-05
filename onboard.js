@@ -59,7 +59,7 @@ import { FONT_DIR, FONT_LOADER, googleFontImports, writeSiteFonts } from './lib/
 import { uiPinMove } from './lib/ui-pin.js';
 import { ensureSiteLayout, LAYOUT_FILE } from './lib/site-layout.js';
 import { privacyFlags, writeSitePrivacy, PRIVACY_PAGE } from './lib/site-privacy.js';
-import { writeSiteReview, REVIEW_PAGE } from './lib/site-review.js';
+import { writeSiteReview, removeSiteReview, REVIEW_PAGE } from './lib/site-review.js';
 // toE164 comes from the package for the same reason vercelAppHost does: five copies had
 // already diverged on the E.164 regex, and nothing compared them. lib/site-routes/*.ts keep
 // their own inline copy deliberately — those files are written verbatim into client repos,
@@ -995,8 +995,8 @@ function writePrivacyPage(repoDir, flags) {
 }
 
 /**
- * Step 3b, continued: the customer review funnel every client site publishes at /review (every
- * tier; lib/site-review.js has the why). Written every run, like the fonts and the privacy page,
+ * Step 3b, continued: the customer review funnel a client site publishes at /review (Pro and
+ * above; lib/site-review.js has the why). Written every run, like the fonts and the privacy page,
  * so a repo made before the page existed gets it, and a later change reaches every site. It takes
  * no per-client flags — the funnel is the same for every tier and reads what it needs (logo,
  * business name, Google review URL) from the repo's own site.ts and env at render.
@@ -1008,6 +1008,13 @@ function writeReviewPage(repoDir) {
   if (DRY_RUN) return;
   writeSiteReview(repoDir, resolve(SCRIPT_DIR, 'template'));
   console.log(`  Wrote ${REVIEW_PAGE} (review funnel)`);
+}
+
+/** A web-only repo loses a funnel an earlier run or export left in it (Pro and above only). */
+function removeReviewPage(repoDir) {
+  if (DRY_RUN) return;
+  const { removed } = removeSiteReview(repoDir);
+  if (removed.length) console.log(`  Removed the review funnel (web-only): ${removed.join(', ')}`);
 }
 
 function refreshUiPin(repoDir) {
@@ -3592,6 +3599,7 @@ async function main() {
     // The review funnel is Pro and above (2026-12-03): a website-only client gets no
     // /review page or /api/review-feedback route, exactly like the voice routes it also skips.
     if (!webOnly) writeReviewPage(repoDir);
+    else removeReviewPage(repoDir);
     refreshUiPin(repoDir);
     // The env lines are returned (and computed even in dry mode) so the correctness checks can
     // assert the tier matrix and the forward target without re-reading the file.

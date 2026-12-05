@@ -9,12 +9,56 @@
 // instead. This reads the source, as shared-lib-upgrade.test.mjs does for the same file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { CONTENT as HVAC } from '../src/data/verticals/hvac.ts';
+import { hasReviewFunnel } from '../src/lib/leadMode.ts';
+
+// tsx compiles JSX to classic React.createElement calls (see lead-form-prefill.test.mjs).
+globalThis.React = React;
 
 const CONSOLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(path.join(CONSOLE, p), 'utf8');
+
+// _e2e_test_website (2026-12-04): the export only skipped the write, so a repo exported before the
+// gate kept /review live; every footer still linked to it, and the Studio still showed it.
+
+test('hasReviewFunnel: every plan but website', () => {
+  assert.equal(hasReviewFunnel('website'), false);
+  for (const plan of ['starter', 'growth', 'enterprise', undefined]) assert.equal(hasReviewFunnel(plan), true, String(plan));
+});
+
+test('a web-only export removes a funnel an earlier export left in the repo', () => {
+  const src = read('src/app/api/build/export/route.ts');
+  const guardAt = src.indexOf('if (reviewFlags.receptionist) {');
+  const elseAt = src.indexOf('} else {', guardAt);
+  const removeAt = src.indexOf('review.removeSiteReview(', elseAt);
+  assert.ok(elseAt > guardAt && removeAt > elseAt, 'the web-only branch must call removeSiteReview');
+  assert.ok(removeAt < src.indexOf("['add', '-A']"), 'before git add -A, so the removal is committed');
+});
+
+const FOOTERS = readdirSync(path.join(CONSOLE, 'src/components/catalog/footer')).filter((f) => f.endsWith('.tsx'));
+const onPlan = (selectedPlan) => ({ ...structuredClone(HVAC), _meta: { ...HVAC._meta, selectedPlan } });
+
+for (const f of FOOTERS) {
+  test(`${f}: "Leave a review" links /review on Pro and above, never on the website plan`, async () => {
+    const mod = await import(`../src/components/catalog/footer/${f}`);
+    const render = (plan) => renderToStaticMarkup(React.createElement(mod.default, { content: onPlan(plan) }));
+    assert.doesNotMatch(render('website'), /href="\/review"/);
+    assert.match(render('starter'), /href="\/review"/);
+  });
+}
+
+test('the Studio shows the /review card only when the site publishes it', () => {
+  const src = read('src/app/c/[slug]/build/PageStudio.tsx');
+  assert.match(src, /const reviewFunnel = hasReviewFunnel\(previewContent\._meta\?\.selectedPlan\);/);
+  const cardAt = src.indexOf('{reviewFunnel && (');
+  assert.ok(cardAt > -1 && src.indexOf('<ReviewFunnel', cardAt) > cardAt, 'the funnel card sits behind reviewFunnel');
+});
 
 test('writeOnboardRoutes takes an includeReview flag and drops review-feedback.route.ts when it is false', () => {
   const src = read('src/lib/export.ts');

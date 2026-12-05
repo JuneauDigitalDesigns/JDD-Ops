@@ -19,6 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -37,9 +38,8 @@ export const meta = {
   consumes: ['hero.formNote', 
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
-    'brand.phone', 'brand.phoneHref', 'images.hero.slides',
-  ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+    'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -71,6 +71,8 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
     .filter(Boolean)
     .slice(0, 3);
   const mode = leadModeFor(_meta?.selectedPlan);
+  // Roofing's own form words for a roofing client; the client's own for anyone else.
+  const own = isOwnTrade(content, 'Roofing');
 
   return (
     <section className="relative isolate flex items-end overflow-hidden bg-inkPanel2 text-onInk lg:min-h-[660px]">
@@ -142,7 +144,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
         <div
           className="shadow-brand-3 relative z-[1] rounded-b-[6px] border-t-4 border-[color:var(--accent-2)] bg-bg p-[22px] text-ink sm:p-[26px]"
         >
-          <div className="font-heading text-[20px] font-extrabold tracking-[-0.024em] text-ink sm:text-[22px]">{mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>Storm damage?</>}</div>
+          <div className="font-heading text-[20px] font-extrabold tracking-[-0.024em] text-ink sm:text-[22px]">{mode === 'email' || !own ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>Storm damage?</>}</div>
           <p className="mt-[9px] text-[14px] leading-[1.55] text-inkSoft">
             <E p="hero.formNote">{formNote(content)}</E>
           </p>
@@ -151,7 +153,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
             surface="light"
             layout="stack"
             className="mt-4 border-t border-rule pt-4"
-            submitLabel="Book an inspection"
+            submitLabel={own ? 'Book an inspection' : <E p="finalCta.cta">{content.finalCta.cta}</E>}
           />
         </div>
       </div>

@@ -7,6 +7,7 @@
 // header's docked form steps aside (RoofingHorizonPageHeader's rule).
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -22,7 +23,7 @@ export const meta = {
     'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'hero.formNote', 'hero.formLabel',
     'extensions.contactDetails', 'extensions.hours', 'extensions.serviceAreaBusiness',
   ],
-  sharedDeps: ['@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -30,6 +31,8 @@ export const meta = {
 export default function RoofingHorizonContact({ content = CONTENT }: { content?: SiteContent }) {
   const { brand, finalCta, extensions } = content;
   const mode = leadModeFor(content._meta?.selectedPlan);
+  // Roofing's own form words for a roofing client; the client's own for anyone else.
+  const own = isOwnTrade(content, 'Roofing');
   const mapsUrl = extensions.contactDetails?.mapsUrl;
   const address = displayAddress(content);
   const hours = Object.entries(extensions.hours ?? {}).filter(([d, h]) => d.trim() && h?.trim());
@@ -71,7 +74,7 @@ export default function RoofingHorizonContact({ content = CONTENT }: { content?:
 
         <div className="shadow-brand-3 w-full rounded-[10px] border border-rule bg-bg p-6 sm:p-9">
           <h2 className="font-heading text-[27px] font-extrabold leading-[1.08] tracking-[-0.01em] text-ink lg:text-[30px]">
-            {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : 'Storm damage?'}
+            {mode === 'email' || !own ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : 'Storm damage?'}
           </h2>
           <p className="mt-2 text-[15.5px] leading-[1.5] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
           <LeadForm

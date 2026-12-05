@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
+import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -30,9 +31,8 @@ export const meta = {
   consumes: ['hero.formNote', 'hero.formLabel', 'hero.eyebrow',
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
-    'brand.phone', 'brand.phoneHref', 'images.hero.slides',
-  ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+    'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -64,6 +64,8 @@ export default function RoofingHorizonHero({ content = CONTENT }: { content?: Si
     .filter(Boolean)
     .slice(0, 3);
   const mode = leadModeFor(_meta?.selectedPlan);
+  // Roofing's own form words for a roofing client; the client's own for anyone else.
+  const own = isOwnTrade(content, 'Roofing');
 
   return (
     <section id="top" data-horizon-top="" className="bg-bg">
@@ -126,13 +128,13 @@ export default function RoofingHorizonHero({ content = CONTENT }: { content?: Si
         >
           <div className="mb-5 lg:mb-0 lg:pt-1">
             <p className="font-heading text-[24px] font-extrabold leading-[1.05] tracking-[-0.01em] text-ink sm:text-[27px]">
-              {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : HORIZON_FORM_HEADING}
+              {mode === 'email' || !own ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : HORIZON_FORM_HEADING}
             </p>
             <p className="mt-2 text-[15px] leading-[1.5] text-inkSoft">
               <E p="hero.formNote">{formNote(content)}</E>
             </p>
           </div>
-          <LeadForm mode={mode} surface="light" layout="row" submitLabel="Book an inspection" />
+          <LeadForm mode={mode} surface="light" layout="row" submitLabel={own ? 'Book an inspection' : <E p="finalCta.cta">{content.finalCta.cta}</E>} />
         </div>
       </div>
     </section>

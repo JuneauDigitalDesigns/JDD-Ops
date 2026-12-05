@@ -25,6 +25,7 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
+import { isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'lawn-planbar-hero',
@@ -32,7 +33,7 @@ export const meta = {
   label: 'Lawn / Plan bar hero',
   consumes: ['hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote',
     'extensions.reviewBadge', 'services.items', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.hero.portrait'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -64,6 +65,7 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
   const { hero, brand, extensions, services, _meta } = content;
   const [selected, setSelected] = useState<(typeof FREQUENCIES)[number]['key']>('weekly');
   const plan = FREQUENCIES.find((f) => f.key === selected) ?? FREQUENCIES[0];
+  const own = isOwnTrade(content, 'Lawn Care');
   const mode = leadModeFor(_meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
@@ -108,7 +110,8 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
             <E p="brand.phone">{brand.phone}</E>
           </a>
 
-          {/* The plan bar: Lawn's picker (D8) set large. Real state, not chrome. */}
+          {/* The plan bar: Lawn's picker (D8) set large. Real state, not chrome. Lawn care's alone. */}
+          {own && (
           <div className="hero-rise mt-9 max-w-[640px]">
             <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-inkSoft">How often?</p>
             <div role="group" aria-label="How often?" className="mt-3 grid grid-cols-3 border border-rule">
@@ -146,6 +149,7 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
               </a>
             </div>
           </div>
+          )}
         </div>
 
         {formLabel && (
@@ -154,12 +158,12 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
               <E p="hero.formLabel">{formLabel}</E>
             </h2>
             <p className="mt-1.5 text-[15px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
-            <span className="mt-3 inline-flex bg-bg px-3 py-1.5 text-[13px] font-bold text-[color:var(--accent-text)]">Plan: {plan.label}</span>
+            {own && <span className="mt-3 inline-flex bg-bg px-3 py-1.5 text-[13px] font-bold text-[color:var(--accent-text)]">Plan: {plan.label}</span>}
             <LeadForm
-              key={selected}
+              key={own ? selected : 'form'}
               mode={mode}
               withMessage
-              initialMessage={`Mowing frequency: ${plan.label}`}
+              initialMessage={own ? `Mowing frequency: ${plan.label}` : undefined}
               surface="light"
               className="mt-4"
               submitLabel={<E p="hero.cta">{hero.cta}</E>}

@@ -33,6 +33,7 @@ import StickyCallBar from '@template/lib/StickyCallBar';
 // re-copying — means the Studio's "every site" preview can't drift from what actually ships.
 // @template/* → ../template/src/* (see tsconfig; same pattern as StickyCallBar above).
 import ReviewFunnel from '@template/app/review/ReviewFunnel';
+import { hasReviewFunnel } from '@/lib/leadMode';
 import LaunchDialog from './LaunchDialog';
 import DeployDialog from './DeployDialog';
 import type { ServicePicks } from '@/lib/copyRisks';
@@ -149,6 +150,9 @@ export default function PageStudio({
     () => studioPreviewContent(effective, composition),
     [effective, composition],
   );
+  // /review is Pro and above (2026-12-03): the export removes it from a website site, so the
+  // Studio doesn't show it either.
+  const reviewFunnel = hasReviewFunnel(previewContent._meta?.selectedPlan);
 
   const scrollToPage = (index: number) => {
     const track = trackRef.current;
@@ -233,7 +237,7 @@ export default function PageStudio({
             <button
               type="button"
               onClick={() => setPresenceOpen(true)}
-              title="/review and /privacy ship on every site automatically"
+              title={reviewFunnel ? '/review and /privacy ship on every site automatically' : '/privacy ships on every site automatically'}
               className="btn btn-sm"
             >
               <Star size={15} weight="fill" className="text-amber-400" /> On every site
@@ -409,12 +413,22 @@ export default function PageStudio({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
               <p className="mb-5 max-w-2xl text-sm text-fg3">
-                These two pages ship automatically on every client site, on every export. They&rsquo;re
-                fixed standalone pages — not editable catalog pages — so they never appear in the page
-                switcher. The review funnel below is the real page, exactly as it ships.
+                {reviewFunnel ? (
+                  <>
+                    These two pages ship automatically on every client site, on every export. They&rsquo;re
+                    fixed standalone pages — not editable catalog pages — so they never appear in the page
+                    switcher. The review funnel below is the real page, exactly as it ships.
+                  </>
+                ) : (
+                  <>
+                    This page ships automatically on every client site, on every export. The review funnel
+                    at /review is Pro and above, so this site&rsquo;s plan doesn&rsquo;t publish it.
+                  </>
+                )}
               </p>
               <div className="grid gap-5 sm:grid-cols-2">
                 {/* /review — the real, interactive funnel (links inert; ratings, form and stages live). */}
+                {reviewFunnel && (
                 <div className="overflow-hidden rounded-xl border border-rule">
                   <div className="h-[380px] overflow-hidden bg-bg">
                     <PreviewFrame brand={previewContent.brand} mode="fluid">
@@ -433,6 +447,7 @@ export default function PageStudio({
                     <span className="shrink-0 text-2xs text-fg3">/review</span>
                   </div>
                 </div>
+                )}
 
                 {/* /privacy — the lighter touch: a note (its live render needs per-client env flags). */}
                 <div className="overflow-hidden rounded-xl border border-rule">

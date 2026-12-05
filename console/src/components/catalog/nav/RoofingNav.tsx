@@ -25,7 +25,7 @@ import { BrandBox } from '@/lib/BrandBox';
 import { useDisclosure } from '@/lib/disclosure';
 import { useNavFit } from '@/lib/navFit';
 import { linkedServices } from '@/lib/serviceLinks';
-import { areaRefs, areaHref } from '@/lib/townLinks';
+import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'roofing-nav',
@@ -158,7 +158,7 @@ export default function RoofingNav({
             className="hidden items-center whitespace-nowrap sm:inline-flex rounded-[4px] bg-accent px-3 py-[11px] text-[13.5px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] md:px-[22px] md:py-[13px] md:text-[15px]"
             style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
           >
-            Book inspection
+            {isOwnTrade(content, 'Roofing') ? 'Book inspection' : 'Get a quote'}
           </a>
           <button
             {...mm.button}

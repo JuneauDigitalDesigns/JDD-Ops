@@ -15,13 +15,14 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { isOwnTrade } from '@/lib/townLinks';
 
 export const meta = {
   id: 'lawn-trust',
   category: 'trust',
   label: 'Lawn / Green-band coverage',
   consumes: ['extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -40,7 +41,8 @@ export default function LawnTrust({ content = CONTENT }: { content?: SiteContent
             Coverage
           </div>
           <h2 className="mt-[18px] max-w-[14ch] font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
-            Neighborhoods we mow every week.
+            {/* Lawn care's own heading; another trade's client gets LawnPlanBarCoverage's anyTrade words (approved 2026-12-04). */}
+            {isOwnTrade(content, 'Lawn Care') ? 'Neighborhoods we mow every week.' : 'Neighborhoods we serve.'}
           </h2>
           {brand.phoneHref && brand.phone && (
             <a
