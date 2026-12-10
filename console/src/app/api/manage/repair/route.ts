@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getClientContext } from '@/lib/clients';
 import { loadRepairOps } from '@/lib/repairOps';
+import { loadCallBackup } from '@/lib/callBackup';
 import { loadVercelSync } from '@/lib/vercelSync';
 import {
   loadVercelCredentials,
@@ -65,6 +66,7 @@ function isLoopback(req: Request): boolean {
 
 export type RepairAction =
   | 'twilio.voiceUrl'
+  | 'twilio.callBackup'
   | 'retell.webhook'
   | 'make.activate'
   | 'profile.forwardPhone'
@@ -109,6 +111,8 @@ export async function POST(req: Request) {
     switch (action) {
       case 'twilio.voiceUrl':
         return await repairVoiceUrl(ops, ctx.slug, site);
+      case 'twilio.callBackup':
+        return await repairCallBackup(ctx.slug, site);
       case 'retell.webhook':
         return await repairRetellWebhook(ops, ctx.slug, site);
       case 'make.activate':
@@ -218,6 +222,35 @@ async function repairVoiceUrl(ops: Awaited<ReturnType<typeof loadRepairOps>>, sl
     summary: `Re-pointed ${site.env.TWILIO_NUMBER ?? 'the number'} voiceUrl to ${url}`,
     result,
   });
+}
+
+/**
+ * Give the number its backup, or point it at the owner's current phone (lib/call-backup.js).
+ *
+ * No undo: the reversal would be a number that hangs up on callers when its site is down.
+ */
+async function repairCallBackup(slug: string, site: SiteInfo) {
+  const { twilioAccountSid, twilioAuthToken } = loadTeardownCredentials();
+  const { ensureCallBackup } = await loadCallBackup();
+  const result = await ensureCallBackup({
+    accountSid: twilioAccountSid,
+    authToken: twilioAuthToken,
+    siteSlug: site.slug,
+    phoneNumber: site.env.TWILIO_NUMBER,
+    ownerPhone: site.env.CLIENT_FORWARD_PHONE,
+  });
+  appendAudit({
+    slug,
+    siteSlug: site.slug,
+    action: 'twilio.repair',
+    ok: result.ok,
+    summary: !result.ok ? 'Call backup — failed' : result.noop ? 'Call backup — already correct' : 'Set the call backup',
+    ...(result.ok ? {} : { detail: { reason: result.reason } }),
+  });
+  if (!result.ok) return NextResponse.json({ error: result.reason ?? 'Repair failed.' }, { status: 502 });
+  return NextResponse.json(
+    result.noop ? { ok: true, changed: false, message: 'Already correct.' } : { ok: true, changed: true },
+  );
 }
 
 /** Restore the agent's post-call webhook to the Make clone recorded in .env.local. */
@@ -330,6 +363,16 @@ async function adoptPortalForwardPhone(ctx: ClientContext, site: SiteInfo) {
       }. The live site is still ringing the old number — push it from Environment.`,
     );
   }
+
+  const { twilioAccountSid, twilioAuthToken } = loadTeardownCredentials();
+  const backup = await (await loadCallBackup()).ensureCallBackup({
+    accountSid: twilioAccountSid,
+    authToken: twilioAuthToken,
+    siteSlug: site.slug,
+    phoneNumber: site.env.TWILIO_NUMBER,
+    ownerPhone: e164,
+  });
+  if (!backup.ok) warnings.push(`The call backup still rings the old number: ${backup.reason}`);
 
   appendAudit({
     slug: ctx.slug,

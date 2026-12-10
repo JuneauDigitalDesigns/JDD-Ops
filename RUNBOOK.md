@@ -61,6 +61,14 @@ Open `.env` and fill in:
 > `RETELL_SIP_DOMAIN`. Importing the number into Retell or configuring a Retell SIP trunk
 > bypasses `/api/voice` and breaks the human-first ring.
 >
+> **When the call can't be answered.** Two backups, both ringing `CLIENT_FORWARD_PHONE` for 45
+> seconds so the owner's own voicemail can pick up. Such a call is not in the portal's call log.
+> - *The AI can't take it* (Retell down, refusing or full): `/api/voice/no-answer` does it.
+> - *The client's site is down*: the number's Twilio fallback does it (`lib/call-backup.js`).
+>   onboard.js sets it on every run. For an existing number, `node scripts/call-backup.js --slug
+>   <slug>` previews and `--write` sets it, or use the button on the console's "No call backup"
+>   finding. It follows the owner's number when that is changed in the console.
+>
 > This line previously said "default 25", contradicting `onboard.js`, `voice.route.ts`,
 > CLAUDE.md and the Starter handoff, which all say 15 — and that 25 propagated into the
 > console's plan-upgrade route and the Environment field's placeholder. Above ~20s the owner's

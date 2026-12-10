@@ -152,6 +152,7 @@ import { CALL_LOG_FIELDS } from './lib/call-log-fields.js';
 import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
+import { ensureCallBackup } from './lib/call-backup.js';
 import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
 import { intakeProvisioningRefusal, withoutConsoleOnlyMeta } from './lib/mockup-guard.js';
 
@@ -1452,6 +1453,27 @@ async function createRetellAgent(content, agentPrompt, clientDir) {
   console.log(`  Agent: ${agentId}`);
   patchEnvLocal(clientDir, 'RETELL_AGENT_ID', agentId);
   return agentId;
+}
+
+/**
+ * Give the number its backup: when the client's site is down, Twilio rings the owner instead of
+ * hanging up on the caller (lib/call-backup.js). On every run, so a reused number and a changed
+ * CLIENT_FORWARD_PHONE are covered too. A failure warns and carries on: calls work without it.
+ */
+async function backUpTwilioNumber(siteSlug, clientDir, phoneNumber) {
+  if (DRY_RUN) {
+    dryLog('would set the number to ring the owner when the site is down');
+    return;
+  }
+  const result = await ensureCallBackup({
+    accountSid: process.env.TWILIO_ACCOUNT_SID,
+    authToken: process.env.TWILIO_AUTH_TOKEN,
+    siteSlug,
+    phoneNumber,
+    ownerPhone: readEnvLocal(clientDir).CLIENT_FORWARD_PHONE,
+  });
+  if (result.ok) console.log(`  Call backup ${result.noop ? 'already set' : 'set'}: if the site is down, calls ring the owner`);
+  else console.warn(`  ⚠ Call backup not set: ${result.reason}. If the site goes down, callers are cut off.`);
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -3623,6 +3645,7 @@ async function main() {
       const agentPrompt = await generateRetellPrompt(site, clientDir, siteSlug, { callbacks: placesCallbacks(intake.plan) });
       agentId = await createRetellAgent(site, agentPrompt, clientDir);
       twilioNumber = await provisionTwilioNumber(site, siteSlug, clientDir);
+      await backUpTwilioNumber(siteSlug, clientDir, twilioNumber);
 
       // The value written into the Call Log's `Site` column — the provisioning slug, and set
       // for EVERY enterprise site including the first. Tagging only sites 2+ left site 1's

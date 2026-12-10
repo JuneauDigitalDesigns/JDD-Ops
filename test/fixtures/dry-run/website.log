@@ -20,10 +20,8 @@
 [step 3] Write src/data/site.ts in local repo
   [dry-run] would splice CONTENT into <ROOT>/clients/fixture-website/repo/src/data/site.ts (1,174 chars)
 
-[step 4] Write infrastructure API routes (onboard-owned)
+[step 4] Write infrastructure API routes (onboard-owned, web-only — skipping voice routes)
   [dry-run] would write src/app/api/contact/route.ts
-  [dry-run] would write src/app/api/voice/route.ts
-  [dry-run] would write src/app/api/voice/no-answer/route.ts
   [dry-run] would write src/lib/fonts.loader.ts + src/lib/fonts/ (self-hosted fonts; the build never fetches from Google)
 
 [step 5] Write .env.local (plan=website, website-only)
