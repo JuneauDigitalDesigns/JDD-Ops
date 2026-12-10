@@ -21,6 +21,7 @@ import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
@@ -35,11 +36,11 @@ export const meta = {
   id: 'roofing-hero',
   category: 'hero',
   label: 'Roofing / Standard hero',
-  consumes: ['hero.formNote', 
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -77,7 +78,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
   return (
     <section className="relative isolate flex items-end overflow-hidden bg-inkPanel2 text-onInk lg:min-h-[660px]">
       {slide && (
-        <HeroPhotos photos={photos} position="object-[center_30%]" controlsClassName="right-4 top-4 lg:right-8 lg:top-8" />
+        <HeroPhotos photos={photos} position="object-[center_30%]" controlsClassName="bottom-4 right-4 lg:bottom-7 lg:right-8" />
       )}
       {/* Scrim climbs from the BOTTOM — sky stays visible, unlike HVAC's left-to-right scrim. */}
       <div
@@ -90,7 +91,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
         }}
       />
 
-      <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-16 sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[150px]">
+      <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-16 max-lg:pb-[76px] sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[150px]">
         <div className="min-w-0 max-w-[680px]">
           {kicker.length > 0 && (
             <span className="inline-flex items-center border-l-[3px] border-[color:var(--accent-2)] py-2 pl-[11px] pr-3 text-[12px] font-bold uppercase tracking-[0.2em] text-[color:var(--accent-2)] backdrop-blur-[6px]" style={{ background: 'color-mix(in srgb, var(--ink-panel) 55%, transparent)' }}>
@@ -125,6 +126,8 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </a>
           </div>
+
+          <HeroRating extensions={extensions} tone="onInk" className="hero-rise mt-6" />
 
           {hero.frictionReducers.length > 0 && (
             <div className="hero-rise mt-[26px] flex flex-wrap gap-2" style={{ animationDelay: '.08s' }}>

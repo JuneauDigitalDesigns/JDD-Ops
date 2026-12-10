@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { RatingLink, heroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
@@ -31,9 +32,9 @@ export const meta = {
   id: 'lawn-planbar-hero',
   category: 'hero',
   label: 'Lawn / Plan bar hero',
-  consumes: ['hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote',
+  consumes: ['extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote',
     'extensions.reviewBadge', 'services.items', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.hero.portrait'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -70,7 +71,7 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
   const photos = heroPhotos(content, placeAlt(content));
-  const review = extensions.reviewBadge;
+  const rating = heroRating(extensions); // the real rating, or null: no pill (lib/HeroRating.tsx)
   // items[0], not a find(): the <E> edit path has to name a FIXED index (LawnHero). Unpriced → no price.
   const priceFrom = services.items[0]?.priceFrom;
 
@@ -88,10 +89,14 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
         }`}
       >
         <div className="min-w-0">
-          {review && (
+          {/* The rating (lib/HeroRating.tsx): only with a real rating, and the link to the business's
+              reviews when there is one. */}
+          {rating && (
             <p className="mb-5">
               {/* American spelling, as every other client-facing word (Xander's Q3, 2026-11-21). */}
-              <span className="inline-flex bg-bgSoft px-3 py-[7px] text-[14px] font-bold text-ink">★ {review.rating} from {review.count}+ neighbors</span>
+              <RatingLink extensions={extensions} className="inline-flex items-center gap-1.5 bg-bgSoft px-3 py-[7px] text-[14px] font-bold text-ink transition-colors hover:bg-rule">
+                ★ {rating.rating}{rating.count !== null && <> from {rating.count}+ neighbors</>}
+              </RatingLink>
             </p>
           )}
           <h1 className="text-balance font-heading text-[46px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(56px,6.2vw,92px)] sm:leading-[0.95]">

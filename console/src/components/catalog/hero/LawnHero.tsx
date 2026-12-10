@@ -28,6 +28,7 @@
 import { useState } from 'react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { RatingLink, heroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
@@ -43,11 +44,11 @@ export const meta = {
   id: 'lawn-hero',
   category: 'hero',
   label: 'Lawn / Plan-picker hero',
-  consumes: ['hero.formNote', 
+  consumes: ['extensions.profiles', 'hero.formNote', 
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -88,7 +89,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
-  const review = extensions.reviewBadge;
+  const rating = heroRating(extensions); // the real rating, or null: no pill (lib/HeroRating.tsx)
   // items[0], not a find() over all items: the <E> edit path below has to name a FIXED index,
   // and a find() that lands on item 2 while the edit path says item 0 writes the operator's
   // change to the wrong service with no error anywhere. The first service is the primary one
@@ -127,17 +128,20 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
         }`}
       >
         <div className="min-w-0 max-w-[620px]">
-          {review && (
-            <span
-              className="hero-rise inline-flex items-center gap-2 rounded-full border px-[15px] py-[7px] text-[13px] font-bold text-[color:var(--accent-2)]"
+          {/* The rating pill (lib/HeroRating.tsx): only with a real rating, and the link to the
+              business's reviews when there is one. */}
+          {rating && (
+            <RatingLink
+              extensions={extensions}
+              className="hero-rise inline-flex items-center gap-2 rounded-full border px-[15px] py-[7px] text-[13px] font-bold text-[color:var(--accent-2)] transition-[filter] hover:brightness-110"
               style={{
                 borderColor: 'color-mix(in srgb, var(--accent-2) 42%, transparent)',
                 background: 'color-mix(in srgb, var(--accent-2) 18%, transparent)',
               }}
             >
               {/* American spelling, as every other client-facing word (Xander's Q3, 2026-11-21). */}
-              ★ {review.rating} from {review.count}+ neighbors
-            </span>
+              ★ {rating.rating}{rating.count !== null && <> from {rating.count}+ neighbors</>}
+            </RatingLink>
           )}
 
           {/* Visual upgrade (2026-11-21): the headline set much larger, as the canvas. */}

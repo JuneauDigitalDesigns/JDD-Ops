@@ -17,6 +17,7 @@ import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
@@ -28,11 +29,11 @@ export const meta = {
   id: 'roofing-horizon-hero',
   category: 'hero',
   label: 'Roofing / Horizon hero',
-  consumes: ['hero.formNote', 'hero.formLabel', 'hero.eyebrow',
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.formLabel', 'hero.eyebrow',
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -104,6 +105,7 @@ export default function RoofingHorizonHero({ content = CONTENT }: { content?: Si
               <ArrowRight size={17} weight="bold" aria-hidden="true" />
             </a>
           </div>
+          <HeroRating extensions={extensions} tone="onLight" className="mt-6" />
           {(kicker.length > 0 || hero.frictionReducers.length > 0) && (
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-bold uppercase tracking-[0.12em] text-inkSoft">
               {kicker.length > 0 && <li>{kicker.join(' · ')}</li>}

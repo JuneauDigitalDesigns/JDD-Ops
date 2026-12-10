@@ -19,6 +19,7 @@
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -33,11 +34,11 @@ export const meta = {
   id: 'wash-hero',
   category: 'hero',
   label: 'Pressure Washing / Hero',
-  consumes: [
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 
     'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -57,7 +58,7 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
 }
 
 export default function WashHero({ content = CONTENT }: { content?: SiteContent }) {
-  const { hero, brand, images, _meta } = content;
+  const { hero, brand, images, _meta, extensions } = content;
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
@@ -126,6 +127,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
               Call <E p="brand.phone">{brand.phone}</E>
             </a>
           </div>
+          <HeroRating extensions={extensions} tone="onInk" className="mt-6" />
 
           {license && (
             <p className="mt-5 text-[13px] font-medium tracking-[0.02em] text-onInkSoft">
