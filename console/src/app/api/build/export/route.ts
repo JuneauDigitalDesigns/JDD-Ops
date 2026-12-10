@@ -39,6 +39,7 @@ import { loadUiPinRules } from '@/lib/uiPinRules';
 import { loadSiteLayout } from '@/lib/siteLayout';
 import { loadSitePrivacy } from '@/lib/sitePrivacy';
 import { loadSiteReview } from '@/lib/siteReview';
+import { removeStaleComponents } from '@/lib/staleComponents';
 import { loadSearchConsole } from '@/lib/searchConsoleLib';
 import { refreshSearchProfileAfterExport } from '@/lib/searchProfileStore';
 import { verifyAfterDeploy } from '@/lib/searchConsoleSetup';
@@ -807,6 +808,18 @@ export async function POST(req: Request) {
           step(`Writing titles, canonicals and structured data for ${Object.keys(pages).length} page(s), and the sitemap…`);
           if (noindex) step('This mockup holds a lead: its pages ship marked noindex, and the sitemap ships empty.');
           writePageSeo(repoRoot, slug, pages, business, noindex);
+        }
+        // 3c. Remove the catalog components an earlier export placed that nothing imports any more
+        //     (a previous template's footer, nav, sections). After every page file is written, so
+        //     "used" is the real import graph of this export, and before the build, which fails on
+        //     the staged copy if a removal was wrong. Only files the console's catalog would place;
+        //     `git add -A` below commits the removals.
+        {
+          const { removed } = removeStaleComponents(
+            repoDirFor(repoRoot, slug),
+            resolve(process.cwd(), 'src', 'components', 'catalog'),
+          );
+          for (const rel of removed) step(`Removed ${rel}: no page uses it any more.`);
         }
 
         // 4. Install dependencies (already done by the confirmed @jdd/ui install, when there was one).
