@@ -80,6 +80,8 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
       {slide && (
         <HeroPhotos photos={photos} position="object-[center_30%]" controlsClassName="bottom-4 right-4 lg:bottom-7 lg:right-8" />
       )}
+      {/* The photo controls sit bottom right (2026-12-10), so the copy and card start 88px from
+          the top on desktop, the same as the bottom, and 32px on phones, instead of leaving room above. */}
       {/* Scrim climbs from the BOTTOM — sky stays visible, unlike HVAC's left-to-right scrim. */}
       <div
         className="absolute inset-0"
@@ -91,7 +93,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
         }}
       />
 
-      <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-16 max-lg:pb-[76px] sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[150px]">
+      <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-8 max-lg:pb-[76px] sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[88px]">
         <div className="min-w-0 max-w-[680px]">
           {kicker.length > 0 && (
             <span className="inline-flex items-center border-l-[3px] border-[color:var(--accent-2)] py-2 pl-[11px] pr-3 text-[12px] font-bold uppercase tracking-[0.2em] text-[color:var(--accent-2)] backdrop-blur-[6px]" style={{ background: 'color-mix(in srgb, var(--ink-panel) 55%, transparent)' }}>

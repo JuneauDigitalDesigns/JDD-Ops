@@ -201,6 +201,15 @@ test('Roofing Standard: the photo controls sit at the bottom right, never the to
   assert.ok(!cls.some((c) => /(^|:)left-/.test(c)), 'not the left');
 });
 
+test('Roofing Standard: the copy moves up into the room the top-right controls used to need', async () => {
+  const h = await render('RoofingHero', site('roofing', { badge: null, photos: 3 }));
+  const grid = /<div class="(relative mx-auto grid[^"]*)"/.exec(h)?.[1].split(/\s+/) ?? [];
+  assert.ok(grid.length, 'the hero grid');
+  assert.ok(grid.includes('lg:pt-[88px]'), 'desktop top space equals the bottom (was 150px)');
+  assert.ok(grid.includes('pt-8'), 'phone top space 32px (was 64px)');
+  assert.ok(!grid.some((c) => /^(lg:)?pt-(16|\[150px\])$/.test(c)), 'the old top space is gone');
+});
+
 test('HVAC Full frame: the hero block is anchored beside the form, not to the left edge', async () => {
   const h = await render('HvacFrameHero', site('hvac', { badge: null, photos: 3 }));
   const block = /<div class="([^"]*lg:absolute[^"]*lg:p-11[^"]*)"/.exec(h)?.[1].split(/\s+/) ?? [];
