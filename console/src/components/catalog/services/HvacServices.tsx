@@ -25,13 +25,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
 import { SeeAllServices } from '@/lib/SeeAllServices';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hvac-services',
   category: 'services',
   label: 'HVAC / Standard services grid',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -54,9 +55,9 @@ export default function HvacServices({ content = CONTENT, home = false }: { cont
                 <E p="services.eyebrow">{services.eyebrow}</E>
               </div>
             )}
-            <h2 className="mt-4 max-w-[15ch] font-heading text-[34px] font-semibold leading-[1.02] tracking-[-0.005em] text-ink lg:text-[54px]">
+            <h2 className="mt-4 font-heading text-[34px] font-semibold leading-[1.02] tracking-[-0.005em] text-ink lg:text-[54px]"><Fit ch={15}>
               <E p="services.title">{services.title}</E>
-            </h2>
+            </Fit></h2>
           </div>
           {services.sub && (
             <p className="max-w-[42ch] flex-[1_1_320px] border-l-[3px] border-rule pl-[18px] text-[17px] leading-[1.6] text-inkSoft">

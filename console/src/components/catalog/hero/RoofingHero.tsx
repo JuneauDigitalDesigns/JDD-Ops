@@ -28,6 +28,7 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}" (never a guess at what it shows). */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -40,7 +41,7 @@ export const meta = {
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -101,9 +102,9 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
             </span>
           )}
 
-          <h1 className="mt-[22px] max-w-[12ch] text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,108px)]">
+          <h1 className="mt-[22px] text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,108px)]"><Fit ch={12}>
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
-          </h1>
+          </Fit></h1>
 
           {hero.sub && (
             <p className="mt-5 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[19px]">

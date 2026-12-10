@@ -29,6 +29,7 @@ import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hero-split',
@@ -40,7 +41,7 @@ export const meta = {
     'brand.phoneHref', 'brand.phone', 'brand.short', 'brand.name',
     'images.hero.slides', 'extensions.reviewBadge',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm', '@/lib/starterForm'],
   skins: ['default', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'asymmetric-split',
@@ -157,11 +158,11 @@ export default function HeroSplit({
           )}
 
           {/* THE LCP HEADLINE. No entrance animation. Condensed display via font-heading. */}
-          <h1 className="font-heading text-[40px] font-bold leading-[1.02] tracking-[-0.005em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.45)] sm:text-[52px] lg:text-[62px]">
+          <h1 className="font-heading text-[40px] font-bold leading-[1.02] tracking-[-0.005em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.45)] sm:text-[52px] lg:text-[62px]"><Fit>
             {editing
               ? <E p="hero.headline" fit>{hero.headline}</E>
               : <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />}
-          </h1>
+          </Fit></h1>
 
           {/* THE LCP SUB. Nothing may gate its paint. */}
           {hero.sub && (

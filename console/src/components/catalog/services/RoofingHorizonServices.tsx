@@ -13,13 +13,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
 import { SeeAllServices } from '@/lib/SeeAllServices';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-services',
   category: 'services',
   label: 'Roofing / Horizon photo columns',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -42,9 +43,9 @@ export default function RoofingHorizonServices({ content = CONTENT, home = false
                 <E p="services.eyebrow">{services.eyebrow}</E>
               </p>
             )}
-            <h2 className="mt-4 max-w-[16ch] font-heading text-[clamp(36px,4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink">
+            <h2 className="mt-4 font-heading text-[clamp(36px,4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink"><Fit ch={16}>
               <E p="services.title">{services.title}</E>
-            </h2>
+            </Fit></h2>
           </div>
           {services.sub && (
             <p className="max-w-[52ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">

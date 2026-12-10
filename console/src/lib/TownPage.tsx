@@ -33,6 +33,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, MapPin, Phone } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 import { CoverImage } from '@/lib/CoverImage';
 import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCardLink';
 import type { ReviewMeta, ServiceRef } from '@/lib/serviceLinks';
@@ -95,6 +96,10 @@ type Photo = { url: string; alt: string };
  * job whose client gave a before photo; it fills the box a single photo would (give it the aspect).
  * The label is the page's own text on a dark plate, so it reads over any photo.
  */
+/** A look's heading width cap, `max-w-[Nch]`, read out so <Fit> can widen it for the words. */
+const CH_CAP = /(^|\s)max-w-\[(\d+(?:\.\d+)?)ch\]/;
+const headingCap = (cls: string): number | undefined => { const m = CH_CAP.exec(cls); return m ? Number(m[2]) : undefined; };
+
 export function BeforeAfter({ before, after, sizes, className = '' }: { before: Photo; after: Photo; sizes: string; className?: string }) {
   const plate =
     'absolute left-3 top-3 z-[1] rounded-full bg-[color:color-mix(in_srgb,var(--ink-panel)_84%,transparent)] px-[11px] py-[5px] text-[12px] font-bold uppercase leading-none tracking-[0.12em] text-onInk';
@@ -180,7 +185,8 @@ export function TownHeader({
           </ol>
         </nav>
 
-        <h1 className={look.h1}>
+        {/* The look's own `max-w-[Nch]` becomes Fit's starting cap, widened when the words need it. */}
+        <h1 className={look.h1.replace(CH_CAP, '').replace(/\s+/g, ' ').trim()}><Fit ch={headingCap(look.h1)}>
           {!page && W.areasWeServe}
           {page && (
             <>
@@ -188,7 +194,7 @@ export function TownHeader({
               {' '}{W.in} <span className={look.townTint ?? 'text-accent'}>{town}</span>
             </>
           )}
-        </h1>
+        </Fit></h1>
 
         {intro && (
           <p data-src="intro" className={look.intro}>

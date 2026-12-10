@@ -12,13 +12,14 @@ import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { FrameRail } from '@/lib/FrameRail';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hvac-frame-page-header',
   category: 'pageHeader',
   label: 'HVAC Full frame / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides', 'hero.formLabel', 'hero.cta', 'hero.formNote', 'hero.eyebrow', 'brand.phone', 'brand.phoneHref', 'services.items', 'about.pillars', 'extensions.reviewBadge', 'extensions.profiles', 'extensions.serviceArea'],
-  sharedDeps: ['@/lib/FrameRail', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/FrameRail', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -54,9 +55,9 @@ export default function HvacFramePageHeader({
         {data.eyebrow ? (
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[color:var(--accent-2)]">{field('eyebrow', data.eyebrow)}</p>
         ) : null}
-        <h1 className="mt-3.5 font-heading text-[clamp(40px,4.4vw,64px)] font-bold leading-[1.02] tracking-[-0.03em] text-onInk">
+        <h1 className="mt-3.5 font-heading text-[clamp(40px,4.4vw,64px)] font-bold leading-[1.02] tracking-[-0.03em] text-onInk"><Fit>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         {data.sub ? <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft">{field('sub', data.sub)}</p> : null}
         {data.cta ? (
           <a

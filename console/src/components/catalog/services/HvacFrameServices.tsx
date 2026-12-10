@@ -15,13 +15,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
 import { SeeAllServices } from '@/lib/SeeAllServices';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hvac-frame-services',
   category: 'services',
   label: 'HVAC Full frame / Services',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -46,9 +47,9 @@ export default function HvacFrameServices({ content = CONTENT, home = false }: {
           {services.eyebrow && (
             <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-accent"><E p="services.eyebrow">{services.eyebrow}</E></p>
           )}
-          <h2 className="mt-3.5 max-w-[20ch] font-heading text-[clamp(32px,3.6vw,52px)] font-bold leading-[1.04] tracking-[-0.025em] text-ink">
+          <h2 className="mt-3.5 font-heading text-[clamp(32px,3.6vw,52px)] font-bold leading-[1.04] tracking-[-0.025em] text-ink"><Fit ch={20}>
             <E p="services.title">{services.title}</E>
-          </h2>
+          </Fit></h2>
           {services.sub?.trim() && (
             <p className="mt-4 max-w-[54ch] text-[17px] leading-[1.6] text-inkSoft"><E p="services.sub">{services.sub}</E></p>
           )}

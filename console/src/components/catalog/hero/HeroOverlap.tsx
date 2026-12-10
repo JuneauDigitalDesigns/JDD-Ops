@@ -8,6 +8,7 @@ import { responsiveImage, responsivePicture } from '@/lib/img';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hero-overlap',
@@ -18,7 +19,7 @@ export const meta = {
     'hero.badge', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers',
     'brand.phoneHref', 'brand.phone', 'images.hero.slides',
   ],
-  sharedDeps: ['framer-motion', '@phosphor-icons/react', '@/lib/LeadForm', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/fitHeading', 'framer-motion', '@phosphor-icons/react', '@/lib/LeadForm', '@/lib/starterForm'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'full-bleed-overlay',
   /** True if this component owns a SIGNATURE motion moment (a scroll-linked transform, a pin,
@@ -123,11 +124,11 @@ export default function HeroOverlap({ content = CONTENT }: { content?: SiteConte
             <p className="text-sm font-semibold uppercase tracking-widest text-accent"><E p="hero.eyebrow">{hero.eyebrow}</E></p>
           )}
           <span className="accent-bar mt-3" aria-hidden="true" />
-          <h1 className="mt-3 font-heading text-4xl leading-tight text-ink md:text-5xl">
+          <h1 className="mt-3 font-heading text-4xl leading-tight text-ink md:text-5xl"><Fit>
             {editing
               ? <E p="hero.headline" fit>{hero.headline}</E>
               : <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />}
-          </h1>
+          </Fit></h1>
           {hero.sub && (
             <p className="mt-4 leading-relaxed text-inkSoft"><E p="hero.sub">{hero.sub}</E></p>
           )}

@@ -10,13 +10,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'wash-page-header',
   category: 'pageHeader',
   label: 'Pressure Washing / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -45,9 +46,9 @@ export default function WashPageHeader({
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="mt-3.5 max-w-[18ch] font-heading text-[clamp(38px,4.8vw,62px)] font-bold leading-[1.02] tracking-[-0.022em] text-onInk">
+          <h1 className="mt-3.5 font-heading text-[clamp(38px,4.8vw,62px)] font-bold leading-[1.02] tracking-[-0.022em] text-onInk"><Fit ch={18}>
             {field('title', data.title)}
-          </h1>
+          </Fit></h1>
           {data.sub ? (
             <p className="mt-4 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft">
               {field('sub', data.sub)}

@@ -22,13 +22,14 @@ import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCard
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { PAGER_WORDS, chunk, shownReviews } from '@/lib/sectionCaps';
 import { PagedStack, PagerRegion, ReviewAvatar, usePager } from '@/lib/ReviewPager';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-reviews',
   category: 'testimonials',
   label: 'Lawn / Plan bar rating panel and reviews',
   consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
-  sharedDeps: ['@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager', '@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -84,9 +85,9 @@ export default function LawnPlanBarReviews({ content = CONTENT }: { content?: Si
         <div className={`min-w-0 py-14 lg:py-[72px] ${review ? 'lg:pl-14' : ''}`}>
           {!review && eyebrow}
           {testimonials.title?.trim() && (
-            <h2 className={`${review ? '' : 'mt-4'} max-w-[18ch] font-heading text-[clamp(32px,3.4vw,48px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink`}>
+            <h2 className={`${review ? '' : 'mt-4'} font-heading text-[clamp(32px,3.4vw,48px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink`}><Fit ch={18}>
               <E p="testimonials.title">{testimonials.title}</E>
-            </h2>
+            </Fit></h2>
           )}
           <PagedStack
             pager={pager}

@@ -9,13 +9,14 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-about',
   category: 'about',
   label: 'Lawn / Plan bar about',
   consumes: ['images.about.feature', 'about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -35,9 +36,9 @@ export default function LawnPlanBarAbout({ content = CONTENT }: { content?: Site
               <E p="about.eyebrow">{about.eyebrow}</E>
             </p>
           )}
-          <h2 className="mt-4 max-w-[15ch] text-balance font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink">
+          <h2 className="mt-4 text-balance font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink"><Fit ch={15}>
             <E p="about.title">{about.title}</E>
-          </h2>
+          </Fit></h2>
           <p className="mt-6 max-w-[56ch] text-[17px] leading-[1.65] text-inkSoft sm:text-[19px]">
             <E p="about.body">{about.body}</E>
           </p>

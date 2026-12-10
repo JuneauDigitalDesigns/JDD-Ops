@@ -12,13 +12,14 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-about',
   category: 'about',
   label: 'Lawn / About',
   consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -32,9 +33,9 @@ export default function LawnAbout({ content = CONTENT }: { content?: SiteContent
     <section id="about" className="bg-bg py-16 lg:py-[112px]">
       <div className={`mx-auto grid max-w-[1120px] gap-10 px-5 sm:px-6 lg:gap-x-[72px] ${feature ? 'items-center lg:grid-cols-[1.15fr_1fr] lg:gap-y-16' : 'items-start lg:grid-cols-[1.05fr_0.95fr]'}`}>
         <div>
-          <h2 className="max-w-[15ch] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
+          <h2 className="text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink"><Fit ch={15}>
             <E p="about.title">{about.title}</E>
-          </h2>
+          </Fit></h2>
           <p className="mt-5 max-w-[54ch] text-[clamp(17px,1.5vw,19.5px)] leading-[1.65] text-inkSoft">
             <E p="about.body">{about.body}</E>
           </p>

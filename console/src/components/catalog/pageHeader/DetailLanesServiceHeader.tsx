@@ -20,13 +20,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'detail-lanes-service-header',
   category: 'pageHeader',
   label: 'Car Detailing Lanes / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -71,14 +72,14 @@ export default function DetailLanesServiceHeader({ content = CONTENT, serviceSlu
             <E p={`services.items.${s.index}.tag`}>{s.tag}</E>
           </p>
         )}
-        <h1 className="text-balance font-heading text-[38px] font-bold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[clamp(46px,4.6vw,66px)]">
+        <h1 className="text-balance font-heading text-[38px] font-bold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[clamp(46px,4.6vw,66px)]"><Fit>
           <E p={`services.items.${s.index}.t`}>{s.t}</E>
           {city && (
             <>
               {' '}{W.in} <span className="text-[color:var(--accent-text)]">{city}</span>
             </>
           )}
-        </h1>
+        </Fit></h1>
 
         {intro && (
           <p className="mt-5 max-w-[50ch] text-[18px] leading-[1.6] text-inkSoft sm:text-[19px]">

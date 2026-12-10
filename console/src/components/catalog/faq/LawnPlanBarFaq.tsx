@@ -8,13 +8,14 @@
 import { Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-faq',
   category: 'faq',
   label: 'Lawn / Plan bar questions',
   consumes: ['faq.eyebrow', 'faq.title', 'faq.sub', 'faq.items', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -33,9 +34,9 @@ export default function LawnPlanBarFaq({ content = CONTENT }: { content?: SiteCo
               <E p="faq.eyebrow">{faq.eyebrow}</E>
             </p>
           )}
-          <h2 className="mt-4 max-w-[14ch] font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink">
+          <h2 className="mt-4 font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink"><Fit ch={14}>
             <E p="faq.title">{faq.title}</E>
-          </h2>
+          </Fit></h2>
           {faq.sub?.trim() && (
             <p className="mt-5 max-w-[36ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[18px]">
               <E p="faq.sub">{faq.sub}</E>

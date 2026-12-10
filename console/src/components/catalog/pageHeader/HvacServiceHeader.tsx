@@ -21,13 +21,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hvac-service-header',
   category: 'pageHeader',
   label: 'HVAC / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -93,14 +94,14 @@ export default function HvacServiceHeader({ content = CONTENT, serviceSlug }: { 
             </div>
           )}
 
-          <h1 className="mt-4 max-w-[16ch] font-heading text-[42px] font-semibold leading-[0.98] tracking-[-0.005em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] [text-wrap:balance] sm:text-[clamp(44px,6.2vw,84px)]">
+          <h1 className="mt-4 font-heading text-[42px] font-semibold leading-[0.98] tracking-[-0.005em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] [text-wrap:balance] sm:text-[clamp(44px,6.2vw,84px)]"><Fit ch={16}>
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && (
               <>
                 {' '}{W.in} <span className="text-accent">{city}</span>
               </>
             )}
-          </h1>
+          </Fit></h1>
 
           {intro && (
             <p className="mt-5 max-w-[50ch] text-[17px] leading-[1.62] text-onInkSoft sm:text-[18px]">

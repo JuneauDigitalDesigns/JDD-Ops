@@ -36,6 +36,7 @@ import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 import { isOwnTrade } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}" (never a guess at what it shows). */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -48,7 +49,7 @@ export const meta = {
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -146,7 +147,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
 
           {/* Visual upgrade (2026-11-21): the headline set much larger, as the canvas. */}
           <h1 className="mt-6 text-balance font-heading text-[46px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(52px,6.4vw,92px)]">
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
           </h1>
 
           {hero.sub && (

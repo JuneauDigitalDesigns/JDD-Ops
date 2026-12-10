@@ -18,13 +18,14 @@ import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-final-cta',
   category: 'finalCta',
   label: 'Roofing / Horizon closing',
   consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'finalCta.cta'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -67,9 +68,9 @@ export default function RoofingHorizonFinalCta({
               <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
             </p>
           )}
-          <h2 className="mt-5 max-w-[16ch] text-balance font-heading text-[clamp(42px,5.6vw,84px)] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink">
+          <h2 className="mt-5 text-balance font-heading text-[clamp(42px,5.6vw,84px)] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink"><Fit ch={16}>
             <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
-          </h2>
+          </Fit></h2>
         </div>
         <div className="min-w-0 lg:pb-1.5">
           {finalCta.sub && (

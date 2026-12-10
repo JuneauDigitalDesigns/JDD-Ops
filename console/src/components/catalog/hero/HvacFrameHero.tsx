@@ -26,6 +26,7 @@ import { formNote } from '@/lib/formNote';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 import { FrameRail } from '@/lib/FrameRail';
+import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}". */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -39,7 +40,7 @@ export const meta = {
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
     'services.items', 'about.pillars', 'extensions.reviewBadge', 'extensions.profiles', 'extensions.serviceArea',
   ],
-  sharedDeps: ['@/lib/FrameRail', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/FrameRail', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -98,7 +99,7 @@ export default function HvacFrameHero({ content = CONTENT }: { content?: SiteCon
           </p>
         )}
         <h1 className="mt-4 font-heading text-[42px] font-bold leading-[0.98] tracking-[-0.03em] text-onInk sm:text-[clamp(44px,5vw,72px)]">
-          <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+          <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
         </h1>
         {hero.sub && (
           <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]">

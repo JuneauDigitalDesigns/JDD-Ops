@@ -15,13 +15,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'plumbing-page-header',
   category: 'pageHeader',
   label: 'Plumbing / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -51,9 +52,9 @@ export default function PlumbingPageHeader({
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="max-w-[18ch] text-balance font-heading text-[clamp(52px,5vw,72px)] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk">
+          <h1 className="text-balance font-heading text-[clamp(52px,5vw,72px)] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk"><Fit ch={18}>
             {field('title', data.title)}
-          </h1>
+          </Fit></h1>
           {data.sub ? (
             <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.65] text-onInkSoft sm:text-[18px]">
               {field('sub', data.sub)}

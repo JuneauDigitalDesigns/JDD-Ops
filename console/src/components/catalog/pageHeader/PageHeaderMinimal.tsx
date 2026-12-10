@@ -7,13 +7,14 @@
 import type { PageHeaderContent } from '@/data/site';
 import type { SkinId } from '@/lib/skins';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'page-header-minimal',
   category: 'pageHeader',
   label: 'Page header / Minimal',
   consumes: ['subpages.*.header'],
-  sharedDeps: [],
+  sharedDeps: ['@/lib/fitHeading', ],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'inline-strip',
   signature: false,
@@ -34,9 +35,9 @@ export default function PageHeaderMinimal({
   return (
     <section id="page-header" className="border-b border-rule bg-bg">
       <div className="mx-auto flex max-w-6xl flex-col gap-x-6 gap-y-2 px-5 py-12 sm:px-6 lg:flex-row lg:items-baseline">
-        <h1 className="font-heading text-3xl font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-4xl"><Fit>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         {data.sub && (
           <p className="text-[15px] leading-relaxed text-inkSoft sm:text-base">
             {field('sub', data.sub)}

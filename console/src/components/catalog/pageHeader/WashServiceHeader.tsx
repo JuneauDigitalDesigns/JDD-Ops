@@ -19,13 +19,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'wash-service-header',
   category: 'pageHeader',
   label: 'Pressure Washing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -87,14 +88,14 @@ export default function WashServiceHeader({ content = CONTENT, serviceSlug }: { 
             </span>
           )}
 
-          <h1 className="mt-4 max-w-[16ch] font-heading text-[40px] font-bold leading-[1.0] tracking-[-0.022em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.3)] sm:text-[clamp(40px,5.4vw,68px)]">
+          <h1 className="mt-4 font-heading text-[40px] font-bold leading-[1.0] tracking-[-0.022em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.3)] sm:text-[clamp(40px,5.4vw,68px)]"><Fit ch={16}>
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && (
               <>
                 {' '}{W.in} <span className="text-[color:var(--accent-2)]">{city}</span>
               </>
             )}
-          </h1>
+          </Fit></h1>
 
           {intro && (
             <p className="mt-5 max-w-[52ch] text-[17px] leading-[1.62] text-onInkSoft sm:text-[18px]">

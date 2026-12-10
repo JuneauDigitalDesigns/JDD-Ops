@@ -20,13 +20,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-service-header',
   category: 'pageHeader',
   label: 'Lawn / Plan bar service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -74,10 +75,10 @@ export default function LawnPlanBarServiceHeader({ content = CONTENT, serviceSlu
               </span>
             </p>
           )}
-          <h1 className="mt-5 max-w-[16ch] text-balance font-heading text-[42px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(50px,5.6vw,84px)]">
+          <h1 className="mt-5 text-balance font-heading text-[42px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(50px,5.6vw,84px)]"><Fit ch={16}>
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && <>{' '}{W.in} <span className="text-[color:var(--accent-text)]">{city}</span></>}
-          </h1>
+          </Fit></h1>
           {intro && (
             <p className="mt-6 max-w-[54ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">
               <E p={`services.items.${s.index}.page.intro`}>{intro}</E>

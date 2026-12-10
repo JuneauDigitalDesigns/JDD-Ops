@@ -25,13 +25,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'detail-service-header',
   category: 'pageHeader',
   label: 'Car Detailing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -93,14 +94,14 @@ export default function DetailServiceHeader({ content = CONTENT, serviceSlug }: 
         )}
         <div className="mx-auto h-[2px] w-[72px] bg-accent" aria-hidden="true" />
 
-        <h1 className="mt-[22px] font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(48px,6.4vw,88px)]">
+        <h1 className="mt-[22px] font-heading text-[40px] font-extrabold leading-[0.98] tracking-[-0.016em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(48px,6.4vw,88px)]"><Fit>
           <E p={`services.items.${s.index}.t`}>{s.t}</E>
           {city && (
             <>
               {' '}{W.in} <span className="text-accent">{city}</span>
             </>
           )}
-        </h1>
+        </Fit></h1>
 
         {intro && (
           <p className="mx-auto mt-5 max-w-[52ch] text-[17px] leading-[1.62] text-onInkSoft sm:text-[18.5px]">

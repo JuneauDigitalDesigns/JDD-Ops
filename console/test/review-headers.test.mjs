@@ -92,7 +92,7 @@ for (const [vertical, T] of TRADES) {
       const h = await render(T, site(vertical, badge));
       const t = text(h);
       assert.ok(t.includes(EYEBROW), `${T} (${badge ? 'rated' : 'no rating'}): no eyebrow`);
-      assert.match(h, /<h2\b[^>]*>[^]*?What drivers say after we hand back the keys[^]*?<\/h2>/, `${T} (${badge ? 'rated' : 'no rating'}): the title is not the section's heading`);
+      assert.match(h, /<h2\b[^>]*>[^]*?What[ \u00A0]drivers[ \u00A0]say[ \u00A0]after[ \u00A0]we[ \u00A0]hand[ \u00A0]back[ \u00A0]the[ \u00A0]keys[^]*?<\/h2>/, `${T} (${badge ? 'rated' : 'no rating'}): the title is not the section's heading`);
       // The header comes before the reviews.
       assert.ok(t.indexOf(TITLE) < t.indexOf('They did an incredible job'), `${T}: the title is not above the reviews`);
       if (badge) {

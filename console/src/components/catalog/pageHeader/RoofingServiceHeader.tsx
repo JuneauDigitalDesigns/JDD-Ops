@@ -27,13 +27,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-service-header',
   category: 'pageHeader',
   label: 'Roofing / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -104,14 +105,14 @@ export default function RoofingServiceHeader({ content = CONTENT, serviceSlug }:
             </span>
           )}
 
-          <h1 className="mt-[22px] max-w-[14ch] text-balance font-heading text-[42px] font-extrabold leading-[0.96] tracking-[-0.024em] text-onInk sm:text-[clamp(46px,6.6vw,92px)] sm:leading-[0.94]">
+          <h1 className="mt-[22px] text-balance font-heading text-[42px] font-extrabold leading-[0.96] tracking-[-0.024em] text-onInk sm:text-[clamp(46px,6.6vw,92px)] sm:leading-[0.94]"><Fit ch={14}>
             <E p={`services.items.${s.index}.t`}>{s.t}</E>
             {city && (
               <>
                 {' '}{W.in} <span className="text-[color:var(--accent-2)]">{city}</span>
               </>
             )}
-          </h1>
+          </Fit></h1>
 
           {intro && (
             <p className="mt-5 max-w-[50ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[19px]">

@@ -190,7 +190,7 @@ test('the service page carries the approved fields: price, jump links, detail, e
 
 test('the town page: "Roofing in {Town}" with the town in the readable accent, its intro, one review featured, the notes beside their heading', async () => {
   const head = await render('pageHeader/RoofingHorizonTownHeader', { content: site(), townSlug: 'maitland' });
-  assert.match(head, /Roofing in <span class="text-\[color:var\(--accent-text\)\]">Maitland<\/span>/);
+  assert.match(head, /Roofing[ \u00A0]in[ \u00A0]<span class="text-\[color:var\(--accent-text\)\]">Maitland<\/span>/);
   assert.match(head, /data-src="intro"/);
   assert.match(head, /<a href="\/areas" /);
   assert.equal(await render('pageHeader/RoofingHorizonTownHeader', { content: site(), townSlug: 'nowhere' }), '', 'no such town, no header');

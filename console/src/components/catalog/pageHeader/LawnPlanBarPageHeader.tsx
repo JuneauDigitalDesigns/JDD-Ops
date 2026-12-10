@@ -11,13 +11,14 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-page-header',
   category: 'pageHeader',
   label: 'Lawn / Plan bar page header',
   consumes: ['subpages.*.header', 'images.hero.slides', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -51,9 +52,9 @@ export default function LawnPlanBarPageHeader({
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="max-w-[18ch] text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(54px,6.2vw,92px)] sm:leading-[0.95]">
+          <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(54px,6.2vw,92px)] sm:leading-[0.95]"><Fit ch={18}>
             {field('title', data.title)}
-          </h1>
+          </Fit></h1>
           {data.sub ? (
             <p className="mt-5 max-w-[52ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">{field('sub', data.sub)}</p>
           ) : null}

@@ -122,7 +122,7 @@ test('the Studio draws each town page: its header and body find the town, as on 
   const draw = (cc) => renderToStaticMarkup(React.createElement(React.Fragment, null, ...oviedo.sections.map((ref, i) => React.createElement(React.Fragment, { key: i }, renderSection(ref, oviedo, [], cc)))));
 
   const html = draw(studioPreviewContent(c, comp));
-  assert.match(html, /Car Detailing in .*Oviedo/, 'the header');
+  assert.match(html, /Car[ \u00A0]Detailing[ \u00A0]in[ \u00A0].*Oviedo/, 'the header');
   assert.match(html, /What our Oviedo customers say/, 'the body, with the town\'s reviews');
   assert.match(html, /You would never know\./);
   // The content PageStudio used to draw from had no areaPages: the header and body drew nothing.
