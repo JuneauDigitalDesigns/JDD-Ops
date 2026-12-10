@@ -43,6 +43,8 @@ function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null
 }
 
 /** Where the rail rides on a wide desktop, so the card sits exactly where the rail lands (48px below 1376 wide). */
+// The headline block is anchored by its RIGHT edge, 64px from the card (Xander 2026-12-09: "more towards
+// the center", as the hero's), so it sits beside the form instead of against the page's left edge.
 const REST_RIGHT = 'max(48px, calc((100vw - 1280px) / 2 + 48px))';
 
 export default function HvacFrameFinalCta({ content = CONTENT, serviceSlug }: { content?: SiteContent; serviceSlug?: string }) {
@@ -54,14 +56,14 @@ export default function HvacFrameFinalCta({ content = CONTENT, serviceSlug }: { 
   const photo = slides[2] ?? slides[1] ?? slides[0];
 
   return (
-    <section id="cta" className="relative isolate flex flex-col bg-inkPanel text-onInk lg:flow-root lg:min-h-[720px]">
+    <section id="cta" className="relative isolate flex flex-col bg-inkPanel text-onInk lg:flow-root lg:min-h-[720px]" style={{ ['--frame-rest-right' as string]: REST_RIGHT }}>
       {photo?.url && (
         <div className="relative h-[300px] overflow-hidden sm:h-[400px] lg:absolute lg:inset-0 lg:h-auto">
           <CoverImage url={photo.url} alt={photo.alt ?? ''} sizes="100vw" />
         </div>
       )}
 
-      <div className="relative z-[2] bg-inkPanel px-5 py-10 sm:px-8 lg:absolute lg:bottom-16 lg:left-12 lg:max-w-[calc(100%-520px)] lg:rounded-[6px] lg:p-11 xl:max-w-[600px]">
+      <div className="relative z-[2] bg-inkPanel px-5 py-10 sm:px-8 lg:absolute lg:bottom-16 lg:right-[calc(var(--frame-rest-right)+436px)] lg:max-w-[calc(100%-548px)] lg:rounded-[6px] lg:p-11 xl:max-w-[600px]">
         {finalCta.eyebrow && <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[color:var(--accent-2)]"><E p="finalCta.eyebrow">{finalCta.eyebrow}</E></p>}
         <h2 className="mt-3.5 font-heading text-[clamp(32px,3.4vw,48px)] font-bold leading-[1.04] tracking-[-0.025em] text-onInk">
           <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
@@ -83,7 +85,6 @@ export default function HvacFrameFinalCta({ content = CONTENT, serviceSlug }: { 
       <div
         data-frame-rest=""
         className="shadow-brand-3 relative z-[3] mx-4 mb-10 mt-0 rounded-[18px] bg-bg p-6 text-ink sm:mx-8 lg:my-16 lg:ml-auto lg:w-[372px] lg:[margin-right:var(--frame-rest-right)]"
-        style={{ ['--frame-rest-right' as string]: REST_RIGHT }}
       >
         <h3 className="font-heading text-[20px] font-bold leading-[1.2] tracking-[-0.01em] text-ink">
           {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}

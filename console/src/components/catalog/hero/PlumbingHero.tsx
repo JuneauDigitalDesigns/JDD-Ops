@@ -28,6 +28,7 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
@@ -42,8 +43,8 @@ export const meta = {
   id: 'plumbing-hero',
   category: 'hero',
   label: 'Plumbing / Split intake hero',
-  consumes: ['hero.formNote', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -63,7 +64,7 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
 }
 
 export default function PlumbingHero({ content = CONTENT }: { content?: SiteContent }) {
-  const { hero, brand, images, _meta } = content;
+  const { hero, brand, images, _meta, extensions } = content;
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
@@ -73,6 +74,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
     <header className="grid grid-cols-1 bg-inkPanel2 text-onInk lg:min-h-[640px] lg:grid-cols-[1.02fr_0.98fr]">
       <div className="flex items-center px-5 pb-10 pt-14 sm:px-6 lg:py-[88px] lg:pl-0 lg:pr-14">
         <div className="w-full max-w-[560px] lg:ml-auto lg:pl-6">
+          <HeroRating extensions={extensions} tone="onInk" className="hero-rise mb-5" />
           <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </h1>

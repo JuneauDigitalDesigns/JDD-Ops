@@ -18,6 +18,7 @@
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { CoverImage } from '@/lib/CoverImage';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -31,8 +32,8 @@ export const meta = {
   id: 'detail-lanes-hero',
   category: 'hero',
   label: 'Car Detailing Lanes / Hero with service photos',
-  consumes: ['hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks'],
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -51,7 +52,7 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
 }
 
 export default function DetailLanesHero({ content = CONTENT }: { content?: SiteContent }) {
-  const { hero, brand, images, services, _meta } = content;
+  const { hero, brand, images, services, _meta, extensions } = content;
   const mode = leadModeFor(_meta?.selectedPlan);
   // On Starter the heading defaults to "Tell us what you need" and stays editable (lib/starterForm.ts).
   const formLabel = mode === 'email' ? starterFormHeading(content) : hero.formLabel?.trim();
@@ -92,6 +93,7 @@ export default function DetailLanesHero({ content = CONTENT }: { content?: SiteC
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </a>
           </div>
+          <HeroRating extensions={extensions} tone="onLight" className="mt-6" />
           {hero.frictionReducers.length > 0 && (
             <ul className="hero-rise mt-7 flex flex-wrap gap-x-7 gap-y-2" style={{ animationDelay: '.08s' }}>
               {hero.frictionReducers.map((f, i) => (

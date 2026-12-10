@@ -29,8 +29,8 @@
 import { PhoneCall, Check, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { RatingLink, RatingStars, heroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
-import { ratingStars } from '@/lib/reviewStars';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
@@ -45,12 +45,12 @@ export const meta = {
   id: 'hvac-hero',
   category: 'hero',
   label: 'HVAC / Standard hero',
-  consumes: ['hero.formNote', 
+  consumes: ['extensions.profiles', 'hero.formNote', 
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
     'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured',
     'extensions.reviewBadge', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/insured'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -73,9 +73,8 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
 
 export default function HvacHero({ content = CONTENT }: { content?: SiteContent }) {
   const { hero, brand, extensions, images, _meta } = content;
-  const review = extensions.reviewBadge;
-  // The badge's stars are its real rating, rounded, the rest faded; none without one.
-  const badgeStars = ratingStars(review?.rating);
+  // The business's real rating, or null: then no rating box at all (lib/HeroRating.tsx).
+  const rating = heroRating(extensions);
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
@@ -117,13 +116,17 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
         }`}
       >
         <div className="max-w-[640px]">
-          {review && (
-            <div className="hero-rise inline-flex flex-wrap items-center gap-[9px] rounded-[8px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_5%,transparent)] py-[7px] pl-3 pr-3.5 text-[15px] font-bold text-onInk">
-              {badgeStars && (
-                <span className="tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
-)} {review.rating}
-              <span className="font-semibold text-onInkSoft">from {review.count}+ verified reviews</span>
-            </div>
+          {/* The rating box (lib/HeroRating.tsx): only with a real rating, and the link to the
+              business's reviews when there is one. */}
+          {rating && (
+            <RatingLink
+              extensions={extensions}
+              className="hero-rise inline-flex flex-wrap items-center gap-[9px] rounded-[8px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_5%,transparent)] py-[7px] pl-3 pr-3.5 text-[15px] font-bold text-onInk transition-colors hover:border-onInkSoft"
+            >
+              <RatingStars extensions={extensions} className="!tracking-[2px]" />
+              {rating.rating}
+              {rating.count !== null && <span className="font-semibold text-onInkSoft">from {rating.count}+ verified reviews</span>}
+            </RatingLink>
           )}
 
           <h1 className="mt-[18px] font-heading text-[42px] font-medium leading-[0.98] tracking-[-0.015em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(44px,6vw,76px)]">

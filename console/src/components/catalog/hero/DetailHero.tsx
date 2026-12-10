@@ -27,6 +27,7 @@
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
@@ -40,8 +41,8 @@ export const meta = {
   id: 'detail-hero',
   category: 'hero',
   label: 'Car Detailing / Centred vignette hero',
-  consumes: ['hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm'],
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -64,7 +65,7 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
 const panel = (pct: number) => `color-mix(in srgb, var(--ink-panel) ${pct}%, transparent)`;
 
 export default function DetailHero({ content = CONTENT }: { content?: SiteContent }) {
-  const { hero, brand, images, _meta } = content;
+  const { hero, brand, images, _meta, extensions } = content;
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
@@ -118,6 +119,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
             <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </a>
         </div>
+        <HeroRating extensions={extensions} tone="onInk" className="hero-rise mt-6 justify-center" />
 
         {hero.frictionReducers.length > 0 && (
           <div

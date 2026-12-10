@@ -10,12 +10,14 @@
 //   1280 and wider   the rail (lib/FrameRail.tsx): the form rides down the right of the page
 //   1024 to 1279     a card in the hero, over the photo's right side
 //   phones/tablets   the card under the headline block, pulled up over the join
-// Several hero photos are a carousel (Xander 2026-11-11); its controls sit at the photo's lower right.
+// Several hero photos are a carousel (Xander 2026-11-11); its controls sit at the photo's lower right,
+// under the headline block's right corner from 1024 wide.
 // Every colour is a palette token.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { HeroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -37,7 +39,7 @@ export const meta = {
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
     'services.items', 'about.pillars', 'extensions.reviewBadge', 'extensions.profiles', 'extensions.serviceArea',
   ],
-  sharedDeps: ['@/lib/FrameRail', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
+  sharedDeps: ['@/lib/FrameRail', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -56,6 +58,17 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
   );
 }
 
+/**
+ * Where the headline block sits from 1024 wide (Xander 2026-12-09: "more towards the center and
+ * closer to the lead form"). It is anchored by its RIGHT edge, a fixed gap from the form: 56px from
+ * the hero's own card (1024 to 1279, 40px in and 380px wide), 64px from the rail (1280 and wider,
+ * 372px wide at RAIL_RIGHT, as lib/FrameRail.tsx places it). It sits 88px up, so the photo controls
+ * fit under its right corner, the photo's lower right beside the form; they used to sit where the
+ * block now is.
+ */
+const RAIL_RIGHT = 'max(48px, calc((100vw - 1280px) / 2 + 48px))';
+const CONTROLS = 'bottom-4 right-4 lg:bottom-7 lg:right-[476px] xl:right-[calc(var(--frame-rail-right)+436px)]';
+
 export default function HvacFrameHero({ content = CONTENT }: { content?: SiteContent }) {
   const { hero, brand, _meta } = content;
   const photos = heroPhotos(content, placeAlt(content));
@@ -70,14 +83,15 @@ export default function HvacFrameHero({ content = CONTENT }: { content?: SiteCon
       data-frame-top=""
       data-frame-panel="hero"
       className="relative isolate flex flex-col bg-inkPanel text-onInk xl:z-30 lg:block lg:min-h-[820px] xl:min-h-[860px]"
+      style={{ ['--frame-rail-right' as string]: RAIL_RIGHT }}
     >
       <div className="relative h-[440px] overflow-hidden sm:h-[520px] lg:absolute lg:inset-0 lg:h-auto">
         {photos.length > 0 && (
-          <HeroPhotos photos={photos} position="object-[60%_50%]" controlsClassName="bottom-4 right-4 lg:bottom-8 lg:right-10 xl:right-[460px]" />
+          <HeroPhotos photos={photos} position="object-[60%_50%]" controlsClassName={CONTROLS} />
         )}
       </div>
 
-      <div className="relative z-[2] bg-inkPanel px-5 pb-12 pt-8 sm:px-6 lg:absolute lg:bottom-12 lg:left-12 lg:max-w-[calc(100%-540px)] lg:rounded-[6px] lg:p-11 xl:max-w-[640px]">
+      <div className="relative z-[2] bg-inkPanel px-5 pb-12 pt-8 sm:px-6 lg:absolute lg:bottom-[88px] lg:right-[476px] lg:max-w-[calc(100%-540px)] lg:rounded-[6px] lg:p-11 xl:right-[calc(var(--frame-rail-right)+436px)] xl:max-w-[640px]">
         {hero.eyebrow && (
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[color:var(--accent-2)]">
             <E p="hero.eyebrow">{hero.eyebrow}</E>
@@ -107,6 +121,7 @@ export default function HvacFrameHero({ content = CONTENT }: { content?: SiteCon
             Call <E p="brand.phone">{brand.phone}</E>
           </a>
         </div>
+        <HeroRating extensions={content.extensions} tone="onInk" className="mt-6" />
         {license && (
           <p className="mt-5 text-[13px] font-medium text-onInkSoft">
             {/* "& insured" only for a client marked insured (lib/insured.ts, 2026-11-14). */}
