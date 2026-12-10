@@ -298,7 +298,8 @@ test('review photos are never stock: initials show, and old stock headshots go',
   assert.deepEqual(own.content.images.testimonials.avatars, ['upload://a.jpg']);
 
   // The review sections draw initials when there is no photo.
-  assert.match(read('src/components/catalog/testimonials/DetailReviews.tsx'), /\{avatars\[i\] \? \(/);
+  assert.match(read('src/components/catalog/testimonials/DetailReviews.tsx'), /\{photoAt\(at\) \? \(/);
+  assert.match(read('src/components/catalog/testimonials/DetailReviews.tsx'), /<ReviewAvatar name=\{t\.a\}/);
 });
 
 // Q2 (Xander, 2026-11-19: "Client photos only"): once one hero photo is the client's, no stock rotates

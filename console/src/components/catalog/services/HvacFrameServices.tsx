@@ -13,13 +13,15 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'hvac-frame-services',
   category: 'services',
   label: 'HVAC Full frame / Services',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -27,10 +29,12 @@ export const meta = {
 /** Approved word for word (the service pages' own "Starting at", 2026-11-10; "Details" as WashServices). */
 const WORDS = { startingAt: 'Starting at', details: 'Details' } as const;
 
-export default function HvacFrameServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function HvacFrameServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.HvacFrameServices, home);
   const withPhoto = refs.filter((r) => services.items[r.index].image?.url?.trim());
   const tiles = withPhoto.slice(0, 2);
   const rows = refs.filter((r) => !tiles.includes(r));
@@ -116,6 +120,7 @@ export default function HvacFrameServices({ content = CONTENT }: { content?: Sit
               })}
             </ul>
           )}
+          <SeeAllServices more={more} wrap="mt-8" className="rounded-[10px] border-[1.5px] border-ink px-5 py-3 text-[15px] text-ink hover:bg-ink hover:text-bg" />
         </div>
       </div>
     </section>

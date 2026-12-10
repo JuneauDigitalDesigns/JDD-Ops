@@ -147,7 +147,7 @@ test('home reviews: the rating, the town, source and date under each name; edit 
   assert.match(text(h), /Based on 180\+ verified reviews/);
   assert.match(h, /See all reviews on Google/);
   assert.doesNotMatch(text(h), /Blank/);
-  assert.match(readFileSync(path.join(CATALOG, 'testimonials/RoofingHorizonReviews.tsx'), 'utf8'), /testimonials\.items\.map\(\(t, i\) => \(\{ t, i \}\)\)/);
+  assert.match(readFileSync(path.join(CATALOG, 'testimonials/RoofingHorizonReviews.tsx'), 'utf8'), /shownReviews\(testimonials\.items\)/);
 });
 
 test('coverage: Roofing\'s words, the phone, and each town with a page links to it', async () => {

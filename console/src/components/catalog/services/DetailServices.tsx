@@ -29,13 +29,15 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E, Ico } from '@/lib/editable';
 import { serviceIcon } from '@/lib/icons';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'detail-services',
   category: 'services',
   label: 'Car Detailing / Priced package cards',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -44,10 +46,12 @@ export const meta = {
 // section size, and a card with a photo carries its round accent badge on the photo's edge; a card
 // without one keeps the badge in its body.
 
-export default function DetailServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function DetailServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.DetailServices, home);
 
   return (
     <section className="bg-bg py-16 sm:py-[112px]">
@@ -142,6 +146,7 @@ export default function DetailServices({ content = CONTENT }: { content?: SiteCo
             );
           })}
         </div>
+        <SeeAllServices more={more} wrap="mt-10 flex justify-center sm:mt-12" className="rounded-[10px] border border-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] px-6 py-3 text-[14px] uppercase tracking-[0.12em] text-accent hover:bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)]" />
       </div>
     </section>
   );

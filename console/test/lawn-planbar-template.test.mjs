@@ -174,7 +174,7 @@ test('reviews: the rating panel runs to the screen edge, then the reviews with t
   assert.match(text(h), /Based on 180\+ verified reviews/);
   assert.match(h, /See all reviews on Google/);
   assert.doesNotMatch(text(h), /Blank/);
-  assert.match(readFileSync(path.join(CATALOG, 'testimonials/LawnPlanBarReviews.tsx'), 'utf8'), /testimonials\.items\.map\(\(t, i\) => \(\{ t, i \}\)\)/);
+  assert.match(readFileSync(path.join(CATALOG, 'testimonials/LawnPlanBarReviews.tsx'), 'utf8'), /shownReviews\(testimonials\.items\)/);
   const noRating = site();
   noRating.extensions.reviewBadge = null;
   assert.doesNotMatch(await render('testimonials/LawnPlanBarReviews', { content: noRating }), /data-planbar-panel/, 'no rating, no panel');

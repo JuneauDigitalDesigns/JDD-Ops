@@ -10,13 +10,15 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'lawn-planbar-services',
   category: 'services',
   label: 'Lawn / Plan bar service columns',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -31,10 +33,12 @@ function columnLines(k: number): string {
   return `${md} ${lg}`;
 }
 
-export default function LawnPlanBarServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function LawnPlanBarServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.LawnPlanBarServices, home);
 
   return (
     <section className="bg-bg pt-16 lg:pt-[104px]">
@@ -97,6 +101,7 @@ export default function LawnPlanBarServices({ content = CONTENT }: { content?: S
             );
           })}
         </ul>
+        <SeeAllServices more={more} wrap="mx-auto max-w-[1280px] px-5 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-[88px]" className="rounded-none border-2 border-ink px-5 py-3 text-[15px] font-bold text-ink hover:bg-ink hover:text-bg" />
       </div>
     </section>
   );

@@ -68,6 +68,18 @@ import HvacFrameTownHeader from '@/components/catalog/pageHeader/HvacFrameTownHe
 import DetailLanesTownHeader from '@/components/catalog/pageHeader/DetailLanesTownHeader';
 import WashTownBody from '@/components/catalog/trust/WashTownBody';
 import HvacFrameTownBody from '@/components/catalog/trust/HvacFrameTownBody';
+import HvacServices from '@/components/catalog/services/HvacServices';
+import HvacFrameServices from '@/components/catalog/services/HvacFrameServices';
+import RoofingServices from '@/components/catalog/services/RoofingServices';
+import RoofingHorizonServices from '@/components/catalog/services/RoofingHorizonServices';
+import LawnServices from '@/components/catalog/services/LawnServices';
+import LawnPlanBarServices from '@/components/catalog/services/LawnPlanBarServices';
+import PlumbingServices from '@/components/catalog/services/PlumbingServices';
+import PlumbingDeskServices from '@/components/catalog/services/PlumbingDeskServices';
+import DetailServices from '@/components/catalog/services/DetailServices';
+import DetailLanesServices from '@/components/catalog/services/DetailLanesServices';
+import WashServices from '@/components/catalog/services/WashServices';
+import { HOME_SERVICES } from '@/lib/sectionCaps';
 import DetailLanesTownBody from '@/components/catalog/trust/DetailLanesTownBody';
 import LawnTownHeader from '@/components/catalog/pageHeader/LawnTownHeader';
 import LawnTownBody from '@/components/catalog/trust/LawnTownBody';
@@ -87,6 +99,22 @@ import type { CategoryEntry } from './categories';
 import { navHref, type PageInstance, type SectionRef, type SiteComposition } from '@/lib/pages';
 
 export type ComposedNode = { key: string; node: ReactNode };
+
+/** The services sections the HOME page hands `home` (at most HOME_SERVICES[name] services, then a
+ *  button to /services), exactly as sectionSlugAttrs does at export. Every other page lists all. */
+const HOME_SERVICES_RENDER: Record<string, (p: { content: SiteContent }) => ReactNode> = {
+  HvacServices: (p) => <HvacServices {...p} home />,
+  HvacFrameServices: (p) => <HvacFrameServices {...p} home />,
+  RoofingServices: (p) => <RoofingServices {...p} home />,
+  RoofingHorizonServices: (p) => <RoofingHorizonServices {...p} home />,
+  LawnServices: (p) => <LawnServices {...p} home />,
+  LawnPlanBarServices: (p) => <LawnPlanBarServices {...p} home />,
+  PlumbingServices: (p) => <PlumbingServices {...p} home />,
+  PlumbingDeskServices: (p) => <PlumbingDeskServices {...p} home />,
+  DetailServices: (p) => <DetailServices {...p} home />,
+  DetailLanesServices: (p) => <DetailLanesServices {...p} home />,
+  WashServices: (p) => <WashServices {...p} home />,
+};
 
 /** The sections that take `serviceSlug` on a per-service page, by name. Kept in step with
  *  SERVICE_PAGE_SECTIONS (lib/servicePageSections.ts), which the export uses for the same job. */
@@ -195,6 +223,9 @@ export function renderSection(
   categories: CategoryEntry[],
   effective: SiteContent,
 ): ReactNode {
+  if (page.route === '' && HOME_SERVICES[ref.name] && HOME_SERVICES_RENDER[ref.name]) {
+    return HOME_SERVICES_RENDER[ref.name]({ content: effective });
+  }
   if (ref.name === 'HvacNav') {
     return <HvacNav content={effective} currentPath={navHref(page.route)} />;
   }

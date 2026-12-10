@@ -22,21 +22,25 @@ import { serviceIcon } from '@/lib/icons';
 import { imageAt } from '@/lib/localImage';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'lawn-services',
   category: 'services',
   label: 'Lawn / Photo-band services',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-export default function LawnServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function LawnServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.LawnServices, home);
 
   return (
     // Visual upgrade (Xander, 2026-11-21): the head at the site's section size with the lede beside
@@ -121,6 +125,7 @@ export default function LawnServices({ content = CONTENT }: { content?: SiteCont
             );
           })}
         </div>
+        <SeeAllServices more={more} wrap="mt-10 flex justify-center lg:mt-12" className="rounded-full border-[1.5px] border-accent px-6 py-3 text-[15px] font-bold text-accent hover:bg-accent hover:text-accentFg" />
       </div>
     </section>
   );

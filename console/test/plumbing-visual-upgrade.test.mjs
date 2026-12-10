@@ -198,7 +198,10 @@ test('home reviews: the town, source and date when given, and the big quote mark
   const h = await render('testimonials/PlumbingReviews.tsx', { content: full() });
   assert.match(h, /<a [^>]*href="https:\/\/g\.page\/r\/abc"[^>]*>Google<\/a>/);
   assert.match(text(h), /January 2026/);
-  assert.equal((h.match(/[“”]|&[lr]dquo;/g) ?? []).length, 1, 'one quote mark');
+  // Since paging (2026-12-09) each review is the featured card in its turn: one mark per review, never
+  // one per card beside it.
+  const shown = full().testimonials.items.filter((t) => t.q?.trim()).length;
+  assert.equal((h.match(/[“”]|&[lr]dquo;/g) ?? []).length, shown, 'one quote mark per featured review');
 });
 
 test("the inner page header is the navy split panel with the second hero photo, no watermark", async () => {

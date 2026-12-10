@@ -11,21 +11,25 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'plumbing-desk-services',
   category: 'services',
   label: 'Plumbing / Front desk service rows',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-export default function PlumbingDeskServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function PlumbingDeskServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.PlumbingDeskServices, home);
   const pics = refs.filter((r) => services.items[r.index].image?.url?.trim()).slice(0, 3);
 
   return (
@@ -80,6 +84,7 @@ export default function PlumbingDeskServices({ content = CONTENT }: { content?: 
             );
           })}
         </ul>
+        <SeeAllServices more={more} wrap="mt-9 flex justify-center" className="rounded-full bg-accent px-6 py-3 text-[15px] font-bold text-accentFg hover:brightness-95" />
       </div>
 
       {pics.length > 0 && (

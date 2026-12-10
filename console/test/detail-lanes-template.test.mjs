@@ -160,7 +160,7 @@ test('home reviews: the rating, the town, source and date under each name, the l
   assert.match(h, /See all reviews on Google/);
   assert.match(h, /Read on Google/);
   assert.doesNotMatch(text(h), /Blank/);
-  assert.match(readFileSync(path.join(CATALOG, 'testimonials/DetailLanesReviews.tsx'), 'utf8'), /testimonials\.items\.map\(\(t, i\) => \(\{ t, i \}\)\)/);
+  assert.match(readFileSync(path.join(CATALOG, 'testimonials/DetailLanesReviews.tsx'), 'utf8'), /shownReviews\(testimonials\.items\)/);
 });
 
 test('the closing band is the page\'s one accent band, #cta, and a service page\'s form opens with the service', async () => {
