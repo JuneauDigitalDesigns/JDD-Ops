@@ -9,13 +9,14 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-coverage',
   category: 'trust',
   label: 'Lawn / Plan bar coverage',
   consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -35,9 +36,9 @@ export default function LawnPlanBarCoverage({ content = CONTENT }: { content?: S
       <div className="mx-auto grid max-w-[1280px] px-5 sm:px-8 lg:grid-cols-3 lg:px-12">
         <div className="min-w-0 py-14 lg:py-[88px] lg:pr-10">
           <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-text)]">{COVERAGE_WORDS.eyebrow}</p>
-          <h2 className="mt-4 max-w-[14ch] font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink">
+          <h2 className="mt-4 font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink"><Fit ch={14}>
             {isOwnTrade(content, 'Lawn Care') ? COVERAGE_WORDS.title : COVERAGE_WORDS.anyTrade}
-          </h2>
+          </Fit></h2>
           {brand.phoneHref && brand.phone && (
             <a href={brand.phoneHref} className="mt-7 inline-block font-heading text-[26px] font-extrabold tracking-[-0.015em] text-[color:var(--accent-text)] lg:text-[28px]">
               <E p="brand.phone">{brand.phone}</E>

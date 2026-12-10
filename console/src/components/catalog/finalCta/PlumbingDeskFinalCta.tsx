@@ -17,13 +17,14 @@ import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'plumbing-desk-final-cta',
   category: 'finalCta',
   label: 'Plumbing / Front desk closing',
   consumes: ['hero.formNote', 'hero.formLabel', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers', 'brand.phone', 'brand.phoneHref', 'services.items'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -62,9 +63,9 @@ export default function PlumbingDeskFinalCta({
             <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
           </p>
         )}
-        <h2 className="max-w-[16ch] text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(40px,4.2vw,56px)]">
+        <h2 className="text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(40px,4.2vw,56px)]"><Fit ch={16}>
           <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
-        </h2>
+        </Fit></h2>
         {finalCta.sub && (
           <p className="max-w-[50ch] text-[17px] leading-[1.55] text-inkSoft sm:text-[19px]">
             <E p="finalCta.sub">{finalCta.sub}</E>

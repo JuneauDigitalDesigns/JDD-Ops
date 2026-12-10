@@ -18,13 +18,14 @@ import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { AREA_WORDS, areaHref, isOwnTrade, townHeaderPhoto, townIntro, townPageFor, tradeFor } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-town-header',
   category: 'pageHeader',
   label: 'Roofing / Horizon town page header',
   consumes: ['areaPages', 'areaCopy', 'extensions.serviceArea', 'work.projects', 'services.items', 'servicePages', 'brand.address', 'hero.formNote', 'hero.formLabel', 'finalCta.cta'],
-  sharedDeps: ['@/lib/townLinks', '@/lib/serviceLinks', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/townLinks', '@/lib/serviceLinks', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -68,7 +69,7 @@ export default function RoofingHorizonTownHeader({
         </nav>
 
         <div className="mt-7 grid gap-8 lg:mt-9 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-16">
-          <h1 className="max-w-[15ch] text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink sm:text-[clamp(56px,7.4vw,108px)] sm:leading-[0.92]">
+          <h1 className="text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink sm:text-[clamp(56px,7.4vw,108px)] sm:leading-[0.92]"><Fit ch={15}>
             {!page && W.areasWeServe}
             {page && (
               <>
@@ -76,7 +77,7 @@ export default function RoofingHorizonTownHeader({
                 {' '}{W.in} <span className="text-[color:var(--accent-text)]">{town}</span>
               </>
             )}
-          </h1>
+          </Fit></h1>
           {intro && (
             <div className="min-w-0 lg:pb-1.5">
               <p data-src="intro" className="max-w-[48ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">

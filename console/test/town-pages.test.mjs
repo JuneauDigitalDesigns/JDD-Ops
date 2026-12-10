@@ -391,9 +391,9 @@ test('the Studio renders town page sections with their slugs, as the export does
   const c = tracewell();
   const html = (pageType, route, name, categoryId) =>
     renderToStaticMarkup(renderSection({ categoryId, name }, { route, pageType, label: 'x', templateId: 't', navVisible: false, sections: [] }, [], c));
-  assert.match(html('area', 'areas/maitland', 'HvacTownHeader', 'pageHeader'), /HVAC in[\s\S]*Maitland/);
-  assert.match(html('spoke', `areas/maitland/${SLUG}`, 'HvacTownHeader', 'pageHeader'), /<h1[^>]*><span>AC Installation &amp; Service<\/span> in <span[^>]*>Maitland</);
+  assert.match(html('area', 'areas/maitland', 'HvacTownHeader', 'pageHeader'), /HVAC[ \u00A0]in[\s\S]*Maitland/);
+  assert.match(html('spoke', `areas/maitland/${SLUG}`, 'HvacTownHeader', 'pageHeader'), /<h1[^>]*>(?:<span data-fit=""[^>]*>)?<span>AC[ \u00A0]Installation[ \u00A0]&amp;[ \u00A0]Service<\/span>[ \u00A0]in[ \u00A0]<span[^>]*>Maitland</);
   assert.match(html('spoke', `areas/maitland/${SLUG}`, 'HvacFinalCta', 'finalCta'), /Service: AC Installation &amp; Service/, "a spoke's form opens with its service");
-  assert.match(html('areas', 'areas', 'HvacTownHeader', 'pageHeader'), /Areas we serve/);
+  assert.match(html('areas', 'areas', 'HvacTownHeader', 'pageHeader'), /Areas[ \u00A0]we[ \u00A0]serve/);
   assert.match(html('area', 'areas/maitland', 'RoofingTownBody', 'trust'), /Recent jobs in Maitland/);
 });

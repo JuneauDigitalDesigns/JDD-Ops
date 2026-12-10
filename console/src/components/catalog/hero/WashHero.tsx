@@ -26,6 +26,7 @@ import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}" (never a guess at what it shows). */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -38,7 +39,7 @@ export const meta = {
     'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -101,7 +102,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
           )}
 
           <h1 className="mt-5 font-heading text-[42px] font-bold leading-[1.0] tracking-[-0.022em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.3)] sm:text-[clamp(44px,6.4vw,92px)]">
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
           </h1>
 
           {hero.sub && (

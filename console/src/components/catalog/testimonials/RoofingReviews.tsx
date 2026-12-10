@@ -36,13 +36,14 @@ import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCard
 import { profileReviewsLink } from '@/lib/reviewLinks';
 import { chunk, shownReviews } from '@/lib/sectionCaps';
 import { PagedStack, PagerArrow, PagerRegion, ReviewAvatar, usePager } from '@/lib/ReviewPager';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-reviews',
   category: 'testimonials',
   label: 'Roofing / Dark aggregate + pull-quotes',
   consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
-  sharedDeps: ['@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager', '@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -82,9 +83,9 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
               </div>
             )}
             {testimonials.title?.trim() && (
-              <h2 className="mt-4 max-w-[18ch] font-heading text-[clamp(32px,4.2vw,52px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
+              <h2 className="mt-4 font-heading text-[clamp(32px,4.2vw,52px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={18}>
                 <E p="testimonials.title">{testimonials.title}</E>
-              </h2>
+              </Fit></h2>
             )}
           </div>
         )}

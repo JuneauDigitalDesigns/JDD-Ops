@@ -15,13 +15,14 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { areasIndex } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'detail-lanes-service-area',
   category: 'trust',
   label: 'Car Detailing Lanes / Service area',
   consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles', 'areaPages', 'brand.address', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -40,7 +41,7 @@ export default function DetailLanesServiceArea({ content = CONTENT }: { content?
         <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[color:var(--accent-text)]">
           {radius ? 'Mobile radius' : 'Service area'}
         </p>
-        <h2 className="mt-4 max-w-[22ch] text-balance font-heading text-[clamp(32px,3.2vw,46px)] font-bold leading-[1.08] tracking-[-0.03em] text-ink">
+        <h2 className="mt-4 text-balance font-heading text-[clamp(32px,3.2vw,46px)] font-bold leading-[1.08] tracking-[-0.03em] text-ink"><Fit ch={22}>
           {radius ? (
             <>
               We come to you, <E p="extensions.serviceRadiusMiles">{radius}</E> miles out from the studio.
@@ -48,7 +49,7 @@ export default function DetailLanesServiceArea({ content = CONTENT }: { content?
           ) : (
             'Serving the whole area, studio or mobile.'
           )}
-        </h2>
+        </Fit></h2>
         <ul className="mt-9 flex flex-wrap gap-x-10 gap-y-3 sm:mt-11">
           {towns.map((town, i) => {
             const href = hrefFor(town);

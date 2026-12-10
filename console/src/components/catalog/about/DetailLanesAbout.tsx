@@ -11,13 +11,14 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
 import { pillarIcon } from '@/lib/icons';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'detail-lanes-about',
   category: 'about',
   label: 'Car Detailing Lanes / About',
   consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/icons'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable', '@/lib/icons'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -33,9 +34,9 @@ export default function DetailLanesAbout({ content = CONTENT }: { content?: Site
       <div className="mx-auto max-w-[1248px] px-5 sm:px-8 lg:px-12">
         <div className={`grid items-center gap-10 ${feature ? 'lg:grid-cols-[7fr_5fr] lg:gap-16' : ''}`}>
           <div>
-            <h2 className="max-w-[18ch] text-balance font-heading text-[clamp(32px,3.2vw,46px)] font-bold leading-[1.06] tracking-[-0.03em] text-ink">
+            <h2 className="text-balance font-heading text-[clamp(32px,3.2vw,46px)] font-bold leading-[1.06] tracking-[-0.03em] text-ink"><Fit ch={18}>
               <E p="about.title">{about.title}</E>
-            </h2>
+            </Fit></h2>
             <p className="mt-6 max-w-[58ch] text-[18px] leading-[1.65] text-inkSoft sm:text-[19px]">
               <E p="about.body">{about.body}</E>
             </p>

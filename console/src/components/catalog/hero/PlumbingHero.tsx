@@ -35,6 +35,7 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}" (never a guess at what it shows). */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -44,7 +45,7 @@ export const meta = {
   category: 'hero',
   label: 'Plumbing / Split intake hero',
   consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -76,7 +77,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
         <div className="w-full max-w-[560px] lg:ml-auto lg:pl-6">
           <HeroRating extensions={extensions} tone="onInk" className="hero-rise mb-5" />
           <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
           </h1>
 
           {hero.sub && (

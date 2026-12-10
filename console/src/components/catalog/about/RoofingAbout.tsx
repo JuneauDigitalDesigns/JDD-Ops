@@ -10,13 +10,14 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-about',
   category: 'about',
   label: 'Roofing / About',
   consumes: ['images.about.feature', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -31,9 +32,9 @@ export default function RoofingAbout({ content = CONTENT }: { content?: SiteCont
     <section id="about" className="bg-bg py-16 lg:py-[120px]">
       <div className={`mx-auto grid max-w-[1120px] items-start gap-12 px-5 sm:px-6 ${feature ? 'lg:grid-cols-[1.15fr_1fr] lg:gap-[72px]' : ''}`}>
         <div>
-          <h2 className="max-w-[14ch] font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
+          <h2 className="font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={14}>
             <E p="about.title">{about.title}</E>
-          </h2>
+          </Fit></h2>
           <p className="mt-[22px] max-w-[54ch] text-[17px] leading-[1.65] text-inkSoft lg:text-[19px]">
             <E p="about.body">{about.body}</E>
           </p>

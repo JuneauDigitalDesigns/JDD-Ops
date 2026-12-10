@@ -13,13 +13,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'detail-page-header',
   category: 'pageHeader',
   label: 'Car Detailing / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -68,12 +69,12 @@ export default function DetailPageHeader({
           </p>
         ) : null}
         <h1
-          className={`mx-auto mt-5 max-w-[18ch] text-balance font-heading text-[clamp(52px,8vw,116px)] font-extrabold leading-[0.98] tracking-[-0.02em] ${
+          className={`mx-auto mt-5 text-balance font-heading text-[clamp(52px,8vw,116px)] font-extrabold leading-[0.98] tracking-[-0.02em] ${
             onPhoto ? 'text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)]' : 'text-ink'
           }`}
-        >
+        ><Fit ch={18}>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         {data.sub ? (
           <p className={`mx-auto mt-5 max-w-[48ch] text-[17px] leading-[1.65] sm:text-[18px] ${onPhoto ? 'text-onInkSoft' : 'text-inkSoft'}`}>
             {field('sub', data.sub)}

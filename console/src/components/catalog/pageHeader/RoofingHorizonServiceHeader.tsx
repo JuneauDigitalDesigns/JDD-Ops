@@ -21,13 +21,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, goToQuoteForm, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-service-header',
   category: 'pageHeader',
   label: 'Roofing / Horizon service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -71,10 +72,10 @@ export default function RoofingHorizonServiceHeader({ content = CONTENT, service
                 <E p={`services.items.${s.index}.tag`}>{s.tag}</E>
               </p>
             )}
-            <h1 className="max-w-[15ch] text-balance font-heading text-[44px] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink sm:text-[clamp(52px,6.6vw,96px)] sm:leading-[0.92]">
+            <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink sm:text-[clamp(52px,6.6vw,96px)] sm:leading-[0.92]"><Fit ch={15}>
               <E p={`services.items.${s.index}.t`}>{s.t}</E>
               {city && <>{' '}{W.in} <span className="text-[color:var(--accent-text)]">{city}</span></>}
-            </h1>
+            </Fit></h1>
             {intro && (
               <p className="mt-6 max-w-[54ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">
                 <E p={`services.items.${s.index}.page.intro`}>{intro}</E>

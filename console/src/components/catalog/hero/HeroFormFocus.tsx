@@ -24,6 +24,7 @@ import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { skinClasses, type SkinId } from '@/lib/skins';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hero-form',
@@ -33,7 +34,7 @@ export const meta = {
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.cta',
     'hero.frictionReducers', 'brand.phone', 'brand.phoneHref',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm', '@/lib/starterForm'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/skins', '@/lib/LeadForm', '@/lib/starterForm'],
   skins: ['default', 'soft'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'form-led-split',
@@ -75,9 +76,9 @@ export default function HeroFormFocus({
       <div className="mx-auto grid max-w-6xl gap-9 px-5 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-14">
         <div>
           <span className="accent-bar" aria-hidden="true" />
-          <h1 className={`mt-5 font-heading text-[34px] font-extrabold leading-[1.05] tracking-[-0.015em] sm:text-[42px] lg:text-[54px] ${s.heading}`}>
+          <h1 className={`mt-5 font-heading text-[34px] font-extrabold leading-[1.05] tracking-[-0.015em] sm:text-[42px] lg:text-[54px] ${s.heading}`}><Fit>
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
-          </h1>
+          </Fit></h1>
           {hero.sub && (
             <p className={`mt-4 max-w-[46ch] text-[17px] leading-relaxed sm:text-[18px] ${s.body}`}>
               <E p="hero.sub">{hero.sub}</E>

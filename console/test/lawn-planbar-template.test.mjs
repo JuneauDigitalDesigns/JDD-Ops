@@ -115,7 +115,7 @@ test('the hero: the photo first, then the headline, then the form; the emphasis 
   const at = (re) => h.search(re);
   assert.ok(at(/<img/) < at(/<h1/) && at(/<h1/) < at(/<form/), 'photo, then headline, then form');
   assert.equal((h.match(/<form/g) ?? []).length, 1, 'one form');
-  assert.match(h, /A <span class="text-\[color:var\(--accent-text\)\]">Greener<\/span> Lawn Starts Here/);
+  assert.match(h, /A[ \u00A0]<span class="text-\[color:var\(--accent-text\)\]">Greener<\/span> Lawn Starts Here/);
   assert.match(text(h), /★ 4\.9 from 180\+ neighbors/);
   assert.match(text(h), /Get a free lawn quote, no obligation\. Tell us what's going on\. We'll call you right back\./);
 });
@@ -231,7 +231,7 @@ test('the service page carries the approved fields: price "/ visit", jump links,
 
 test('the town page: "Lawn Care in {Town}" with the town in the readable accent, its intro, the phone, no form; one review featured, the notes beside their heading', async () => {
   const head = await render('pageHeader/LawnPlanBarTownHeader', { content: site(), townSlug: 'maitland' });
-  assert.match(head, /Lawn Care in <span class="text-\[color:var\(--accent-text\)\]">Maitland<\/span>/);
+  assert.match(head, /Lawn Care[ \u00A0]in[ \u00A0]<span class="text-\[color:var\(--accent-text\)\]">Maitland<\/span>/);
   assert.match(head, /data-src="intro"/);
   assert.match(head, /<a href="\/areas" /);
   assert.doesNotMatch(head, /<form/);

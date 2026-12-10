@@ -28,13 +28,14 @@ import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
 import { SeeAllServices } from '@/lib/SeeAllServices';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-services',
   category: 'services',
   label: 'Roofing / Ruled-row services',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -57,9 +58,9 @@ export default function RoofingServices({ content = CONTENT, home = false }: { c
                 <E p="services.eyebrow">{services.eyebrow}</E>
               </div>
             )}
-            <h2 className="mt-4 max-w-[13ch] font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
+            <h2 className="mt-4 font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={13}>
               <E p="services.title">{services.title}</E>
-            </h2>
+            </Fit></h2>
           </div>
           <p className="max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
             <E p="services.sub">{services.sub}</E>

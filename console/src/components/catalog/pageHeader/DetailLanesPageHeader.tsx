@@ -12,13 +12,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'detail-lanes-page-header',
   category: 'pageHeader',
   label: 'Car Detailing Lanes / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -51,9 +52,9 @@ export default function DetailLanesPageHeader({
             {field('eyebrow', data.eyebrow)}
           </p>
         ) : null}
-        <h1 className="mt-4 max-w-[18ch] text-balance font-heading text-[40px] font-bold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(46px,4.6vw,68px)]">
+        <h1 className="mt-4 text-balance font-heading text-[40px] font-bold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(46px,4.6vw,68px)]"><Fit ch={18}>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         {data.sub ? (
           <p className="mt-5 max-w-[50ch] text-[18px] leading-[1.6] text-inkSoft sm:text-[19px]">
             {field('sub', data.sub)}

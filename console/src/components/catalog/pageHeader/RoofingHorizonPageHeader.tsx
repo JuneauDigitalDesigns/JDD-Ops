@@ -17,13 +17,14 @@ import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-page-header',
   category: 'pageHeader',
   label: 'Roofing / Horizon page header',
   consumes: ['subpages.*.header', 'images.hero.slides', 'hero.formNote', 'hero.formLabel', 'finalCta.cta'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -59,9 +60,9 @@ export default function RoofingHorizonPageHeader({
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="max-w-[16ch] text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink sm:text-[clamp(56px,7vw,104px)] sm:leading-[0.92]">
+          <h1 className="text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.02em] text-ink sm:text-[clamp(56px,7vw,104px)] sm:leading-[0.92]"><Fit ch={16}>
             {field('title', data.title)}
-          </h1>
+          </Fit></h1>
         </div>
         {(data.sub || data.cta) && (
           <div className="min-w-0 lg:pb-1.5">

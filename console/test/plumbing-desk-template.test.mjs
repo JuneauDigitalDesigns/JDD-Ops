@@ -143,7 +143,7 @@ test('Contact: the panel is the page header, with the photo on the left, the pag
   c.subpages = { contact: { header: { eyebrow: 'Contact', title: 'Call or send us the details', sub: 'We answer fast.', cta: null }, seo: { title: '', description: '' } } };
   const h = await render('contact/PlumbingDeskContact', { content: c });
   assert.match(h, /data-desk-contact=""/);
-  assert.match(h, /<h1[^>]*>.*Call or send us the details/s);
+  assert.match(h, /<h1[^>]*>.*Call[ \u00A0]or[ \u00A0]send[ \u00A0]us[ \u00A0]the[ \u00A0]details/s);
   assert.match(h, /<textarea[^>]*name="message"/);
   assert.match(h, /lg:ml-auto/, 'the panel on the right');
   assert.ok(h.search(/<img/) < h.search(/<h1/), 'the photo first');
@@ -245,7 +245,7 @@ test('the service page carries the approved fields: price, jump links, detail, e
 
 test('the town page: "Plumbing in {Town}" with the town in the readable accent, its intro, the notes beside their heading', async () => {
   const head = await render('pageHeader/PlumbingDeskTownHeader', { content: site(), townSlug: 'maitland' });
-  assert.match(head, /Plumbing in <span class="text-\[color:var\(--accent-text\)\]">Maitland<\/span>/);
+  assert.match(head, /Plumbing[ \u00A0]in[ \u00A0]<span class="text-\[color:var\(--accent-text\)\]">Maitland<\/span>/);
   assert.match(head, /data-src="intro"/);
   assert.match(head, /<a href="\/areas" /);
   assert.equal(await render('pageHeader/PlumbingDeskTownHeader', { content: site(), townSlug: 'nowhere' }), '', 'no such town, no header');

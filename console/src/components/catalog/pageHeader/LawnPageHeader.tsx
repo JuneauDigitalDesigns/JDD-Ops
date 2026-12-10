@@ -14,13 +14,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-page-header',
   category: 'pageHeader',
   label: 'Lawn / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -69,9 +70,9 @@ export default function LawnPageHeader({
             {field('eyebrow', data.eyebrow)}
           </p>
         ) : null}
-        <h1 className="max-w-[18ch] text-balance font-heading text-[clamp(52px,8vw,116px)] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk">
+        <h1 className="text-balance font-heading text-[clamp(52px,8vw,116px)] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk"><Fit ch={18}>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         {data.sub ? (
           <p className="mt-5 max-w-[48ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]">
             {field('sub', data.sub)}

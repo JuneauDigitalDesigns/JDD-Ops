@@ -13,13 +13,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hvac-page-header',
   category: 'pageHeader',
   label: 'HVAC / Page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -48,9 +49,9 @@ export default function HvacPageHeader({
               {field('eyebrow', data.eyebrow)}
             </p>
           ) : null}
-          <h1 className="max-w-[18ch] font-heading text-[clamp(48px,5vw,72px)] font-semibold leading-[0.98] tracking-[-0.01em] text-onInk [text-wrap:balance]">
+          <h1 className="font-heading text-[clamp(48px,5vw,72px)] font-semibold leading-[0.98] tracking-[-0.01em] text-onInk [text-wrap:balance]"><Fit ch={18}>
             {field('title', data.title)}
-          </h1>
+          </Fit></h1>
           {data.sub ? (
               <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft sm:text-[18px]">
               {field('sub', data.sub)}

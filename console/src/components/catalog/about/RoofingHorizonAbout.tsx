@@ -8,13 +8,14 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-about',
   category: 'about',
   label: 'Roofing / Horizon about',
   consumes: ['images.about.feature', 'about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -35,9 +36,9 @@ export default function RoofingHorizonAbout({ content = CONTENT }: { content?: S
               <E p="about.eyebrow">{about.eyebrow}</E>
             </p>
           )}
-          <h2 className="mt-4 max-w-[14ch] font-heading text-[clamp(34px,3.6vw,50px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink">
+          <h2 className="mt-4 font-heading text-[clamp(34px,3.6vw,50px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink"><Fit ch={14}>
             <E p="about.title">{about.title}</E>
-          </h2>
+          </Fit></h2>
         </div>
         <div>
           <p className="max-w-[56ch] text-[20px] font-medium leading-[1.5] text-ink lg:text-[clamp(22px,2.2vw,30px)] lg:leading-[1.42]">

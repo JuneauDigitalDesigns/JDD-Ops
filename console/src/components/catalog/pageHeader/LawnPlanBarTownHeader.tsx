@@ -15,13 +15,14 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { AREA_WORDS, areaHref, townHeaderPhoto, townIntro, townPageFor, tradeFor } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-town-header',
   category: 'pageHeader',
   label: 'Lawn / Plan bar town page header',
   consumes: ['areaPages', 'areaCopy', 'extensions.serviceArea', 'work.projects', 'services.items', 'servicePages', 'brand.address', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/townLinks', '@/lib/serviceLinks', '@/lib/CoverImage', '@/lib/editable', '@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/townLinks', '@/lib/serviceLinks', '@/lib/CoverImage', '@/lib/editable', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -68,7 +69,7 @@ export default function LawnPlanBarTownHeader({
               )}
             </ol>
           </nav>
-          <h1 className="mt-6 max-w-[16ch] text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(54px,6.2vw,92px)] sm:leading-[0.95]">
+          <h1 className="mt-6 text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(54px,6.2vw,92px)] sm:leading-[0.95]"><Fit ch={16}>
             {!page && W.areasWeServe}
             {page && (
               <>
@@ -76,7 +77,7 @@ export default function LawnPlanBarTownHeader({
                 {' '}{W.in} <span className="text-[color:var(--accent-text)]">{town}</span>
               </>
             )}
-          </h1>
+          </Fit></h1>
           {intro && (
             <p data-src="intro" className="mt-6 max-w-[52ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">
               <E p={intro.path}>{intro.text}</E>

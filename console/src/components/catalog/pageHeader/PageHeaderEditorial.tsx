@@ -13,6 +13,7 @@
 import type { PageHeaderContent } from '@/data/site';
 import type { SkinId } from '@/lib/skins';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 import { ArrowRight } from '@phosphor-icons/react';
 
 export const meta = {
@@ -20,7 +21,7 @@ export const meta = {
   category: 'pageHeader',
   label: 'Page header / Editorial',
   consumes: ['subpages.*.header'],
-  sharedDeps: ['@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'editorial-index',
   signature: false,
@@ -45,9 +46,9 @@ export default function PageHeaderEditorial({
           <span aria-hidden className="font-heading text-sm font-bold tabular-nums text-inkSoft">01</span>
           {data.eyebrow && <span className="text-sm font-semibold text-inkSoft">{field('eyebrow', data.eyebrow)}</span>}
         </div>
-        <h1 className="mt-3 max-w-3xl font-heading text-4xl font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">
+        <h1 className="mt-3 max-w-3xl font-heading text-4xl font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl"><Fit>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         <hr className="mt-6 border-0 border-t border-rule" />
         {data.sub && (
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-inkSoft sm:text-lg">

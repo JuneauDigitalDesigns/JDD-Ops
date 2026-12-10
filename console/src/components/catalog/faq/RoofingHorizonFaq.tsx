@@ -8,13 +8,14 @@
 import { Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-faq',
   category: 'faq',
   label: 'Roofing / Horizon questions',
   consumes: ['faq.eyebrow', 'faq.title', 'faq.sub', 'faq.items'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -34,9 +35,9 @@ export default function RoofingHorizonFaq({ content = CONTENT }: { content?: Sit
               <E p="faq.eyebrow">{faq.eyebrow}</E>
             </p>
           )}
-          <h2 className="mt-4 max-w-[14ch] font-heading text-[clamp(34px,3.6vw,50px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink">
+          <h2 className="mt-4 font-heading text-[clamp(34px,3.6vw,50px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink"><Fit ch={14}>
             <E p="faq.title">{faq.title}</E>
-          </h2>
+          </Fit></h2>
           {faq.sub?.trim() && (
             <p className="mt-5 max-w-[36ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[18px]">
               <E p="faq.sub">{faq.sub}</E>

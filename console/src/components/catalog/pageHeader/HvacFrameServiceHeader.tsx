@@ -16,13 +16,14 @@ import { FrameRail } from '@/lib/FrameRail';
 import { primaryCity, serviceBySlug, servicePhoto, serviceQuestions } from '@/lib/serviceLinks';
 import { SERVICE_UPGRADE_WORDS, servicePrice } from '@/lib/servicePage';
 import { priceFactors } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'hvac-frame-service-header',
   category: 'pageHeader',
   label: 'HVAC Full frame / Service page header',
   consumes: ['services.items', 'brand.address', 'brand.phone', 'brand.phoneHref', 'extensions.serviceArea', 'work.projects', 'extensions.customerQuestions', 'hero.formLabel', 'hero.cta', 'hero.formNote', 'hero.eyebrow', 'about.pillars', 'extensions.reviewBadge', 'extensions.profiles'],
-  sharedDeps: ['@/lib/FrameRail', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/FrameRail', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/servicePage', '@/lib/townLinks', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/ReviewCardLink', '@/lib/reviewLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -65,10 +66,10 @@ export default function HvacFrameServiceHeader({ content = CONTENT, serviceSlug 
             <E p={`services.items.${s.index}.tag`}>{s.tag}</E>
           </span>
         )}
-        <h1 className="mt-4 font-heading text-[40px] font-bold leading-[1.0] tracking-[-0.03em] text-onInk sm:text-[clamp(40px,4.4vw,64px)]">
+        <h1 className="mt-4 font-heading text-[40px] font-bold leading-[1.0] tracking-[-0.03em] text-onInk sm:text-[clamp(40px,4.4vw,64px)]"><Fit>
           <E p={`services.items.${s.index}.t`}>{s.t}</E>
           {city && <>{' '}{W.in} <span className="text-[color:var(--accent-2)]">{city}</span></>}
-        </h1>
+        </Fit></h1>
         {intro && <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.6] text-onInkSoft"><E p={`services.items.${s.index}.page.intro`}>{intro}</E></p>}
         <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
           {price && (

@@ -24,6 +24,7 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-horizon-hero',
@@ -33,7 +34,7 @@ export const meta = {
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -79,7 +80,7 @@ export default function RoofingHorizonHero({ content = CONTENT }: { content?: Si
             </p>
           )}
           <h1 className="text-balance font-heading text-[52px] font-extrabold leading-[0.92] tracking-[-0.02em] text-ink sm:text-[clamp(60px,8.2vw,124px)] sm:leading-[0.9]">
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
           </h1>
         </div>
 

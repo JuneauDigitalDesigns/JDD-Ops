@@ -14,13 +14,14 @@
 import { CONTENT, type PageHeaderContent, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'plumbing-desk-page-header',
   category: 'pageHeader',
   label: 'Plumbing / Front desk page header',
   consumes: ['subpages.*.header', 'images.hero.slides'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -50,9 +51,9 @@ export default function PlumbingDeskPageHeader({
         {data.eyebrow ? (
           <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-text)]">{field('eyebrow', data.eyebrow)}</p>
         ) : null}
-        <h1 className="max-w-[18ch] text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(40px,4.4vw,60px)]">
+        <h1 className="text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(40px,4.4vw,60px)]"><Fit ch={18}>
           {field('title', data.title)}
-        </h1>
+        </Fit></h1>
         {data.sub ? (
           <p className="max-w-[56ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">{field('sub', data.sub)}</p>
         ) : null}

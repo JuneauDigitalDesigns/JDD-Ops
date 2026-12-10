@@ -14,6 +14,7 @@
 import type { PageHeaderContent } from '@/data/site';
 import type { SkinId } from '@/lib/skins';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 import { ArrowRight } from '@phosphor-icons/react';
 
 export const meta = {
@@ -21,7 +22,7 @@ export const meta = {
   category: 'pageHeader',
   label: 'Page header / Overlap',
   consumes: ['subpages.*.header'],
-  sharedDeps: ['@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'overlap-split',
   signature: false,
@@ -48,9 +49,9 @@ export default function PageHeaderOverlap({
       </div>
       <div className="mx-auto -mt-14 max-w-6xl px-5 sm:px-6">
         <div className="rounded-panel border border-rule bg-bg p-7 shadow-slab sm:p-9">
-          <h1 className="max-w-3xl font-heading text-4xl font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">
+          <h1 className="max-w-3xl font-heading text-4xl font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl"><Fit>
             {field('title', data.title)}
-          </h1>
+          </Fit></h1>
           {data.sub && (
             <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-inkSoft sm:text-lg">
               {field('sub', data.sub)}

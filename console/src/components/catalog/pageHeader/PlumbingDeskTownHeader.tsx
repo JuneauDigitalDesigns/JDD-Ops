@@ -13,13 +13,14 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { AREA_WORDS, areaHref, townHeaderPhoto, townIntro, townPageFor, tradeFor } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'plumbing-desk-town-header',
   category: 'pageHeader',
   label: 'Plumbing / Front desk town page header',
   consumes: ['areaPages', 'areaCopy', 'extensions.serviceArea', 'work.projects', 'services.items', 'servicePages', 'brand.address', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/townLinks', '@/lib/serviceLinks', '@/lib/CoverImage', '@/lib/editable', '@phosphor-icons/react'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/townLinks', '@/lib/serviceLinks', '@/lib/CoverImage', '@/lib/editable', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -60,7 +61,7 @@ export default function PlumbingDeskTownHeader({
               )}
             </ol>
           </nav>
-          <h1 className="mt-5 max-w-[16ch] text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(40px,4.2vw,60px)]">
+          <h1 className="mt-5 text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(40px,4.2vw,60px)]"><Fit ch={16}>
             {!page && W.areasWeServe}
             {page && (
               <>
@@ -68,7 +69,7 @@ export default function PlumbingDeskTownHeader({
                 {' '}{W.in} <span className="text-[color:var(--accent-text)]">{town}</span>
               </>
             )}
-          </h1>
+          </Fit></h1>
           {intro && (
             <p data-src="intro" className="mt-4 max-w-[52ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">
               <E p={intro.path}>{intro.text}</E>

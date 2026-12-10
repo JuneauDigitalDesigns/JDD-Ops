@@ -27,6 +27,7 @@ import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 import { isOwnTrade } from '@/lib/townLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'lawn-planbar-hero',
@@ -34,7 +35,7 @@ export const meta = {
   label: 'Lawn / Plan bar hero',
   consumes: ['extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote',
     'extensions.reviewBadge', 'services.items', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.hero.portrait'],
-  sharedDeps: ['@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -100,7 +101,7 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
             </p>
           )}
           <h1 className="text-balance font-heading text-[46px] font-extrabold leading-[0.96] tracking-[-0.03em] text-ink sm:text-[clamp(56px,6.2vw,92px)] sm:leading-[0.95]">
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
           </h1>
           {hero.sub && (
             <p className="mt-6 max-w-[50ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">

@@ -9,13 +9,14 @@
 import { Plus } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'roofing-faq',
   category: 'faq',
   label: 'Roofing / Two-column hairline FAQ',
   consumes: ['faq.eyebrow', 'faq.title', 'faq.items'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -35,9 +36,9 @@ export default function RoofingFaq({ content = CONTENT }: { content?: SiteConten
               <E p="faq.eyebrow">{faq.eyebrow}</E>
             </div>
           )}
-          <h2 className="mt-4 max-w-[14ch] font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink">
+          <h2 className="mt-4 font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={14}>
             <E p="faq.title">{faq.title}</E>
-          </h2>
+          </Fit></h2>
         </div>
 
         <div className="mt-11 grid gap-x-14 border-t-2 border-ink md:grid-cols-2">

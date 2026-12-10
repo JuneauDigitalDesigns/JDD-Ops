@@ -28,13 +28,14 @@ import { ProfileReviewsLink, ReviewCardLink, linkedCard } from '@/lib/ReviewCard
 import { profileReviewsLink } from '@/lib/reviewLinks';
 import { PAGER_WORDS, shownReviews } from '@/lib/sectionCaps';
 import { PagedStack, PagerArrow, PagerRegion, ReviewAvatar, usePager } from '@/lib/ReviewPager';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'plumbing-reviews',
   category: 'testimonials',
   label: 'Plumbing / Featured-quote reviews',
   consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -108,9 +109,9 @@ export default function PlumbingReviews({ content = CONTENT }: { content?: SiteC
                 <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
               </div>
             )}
-            <h2 className="mt-4 max-w-[16ch] font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink">
+            <h2 className="mt-4 font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink"><Fit ch={16}>
               <E p="testimonials.title">{testimonials.title}</E>
-            </h2>
+            </Fit></h2>
           </div>
           {review && (
             <div className="flex items-center gap-[14px] rounded-full border border-rule bg-bg py-2.5 pl-3 pr-5">

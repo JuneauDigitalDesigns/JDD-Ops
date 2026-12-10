@@ -19,6 +19,7 @@ import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { displayAddress } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
   id: 'plumbing-desk-contact',
@@ -28,7 +29,7 @@ export const meta = {
     'subpages.*.header', 'images.hero.slides', 'finalCta.cta', 'brand.phone', 'brand.phoneHref', 'brand.email', 'brand.address', 'hero.formNote', 'hero.formLabel',
     'extensions.contactDetails', 'extensions.hours', 'extensions.serviceAreaBusiness',
   ],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true,
 } as const;
@@ -63,9 +64,9 @@ export default function PlumbingDeskContact({ content = CONTENT }: { content?: S
                   <E p="subpages.contact.header.eyebrow">{header.eyebrow}</E>
                 </p>
               ) : null}
-              <h1 className="text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(38px,3.8vw,54px)]">
+              <h1 className="text-balance font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[clamp(38px,3.8vw,54px)]"><Fit>
                 <E p="subpages.contact.header.title">{header.title}</E>
-              </h1>
+              </Fit></h1>
               {header.sub ? (
                 <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.6] text-inkSoft sm:text-[19px]">
                   <E p="subpages.contact.header.sub">{header.sub}</E>

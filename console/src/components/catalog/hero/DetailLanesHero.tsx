@@ -24,6 +24,7 @@ import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { primaryCity, serviceRefs } from '@/lib/serviceLinks';
+import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}". */
 const placeAlt = (c: SiteContent) => [c.brand.name, primaryCity(c)].filter(Boolean).join(' in ');
@@ -33,7 +34,7 @@ export const meta = {
   category: 'hero',
   label: 'Car Detailing Lanes / Hero with service photos',
   consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -70,7 +71,7 @@ export default function DetailLanesHero({ content = CONTENT }: { content?: SiteC
             </p>
           )}
           <h1 className="mt-5 text-balance font-heading text-[40px] font-bold leading-[1.04] tracking-[-0.03em] text-ink sm:mt-6 sm:text-[clamp(46px,4.6vw,68px)]">
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
           </h1>
           {hero.sub && (
             <p className="mt-6 max-w-[54ch] text-[18px] leading-[1.6] text-inkSoft sm:text-[19px]">
