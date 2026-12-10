@@ -180,7 +180,7 @@ test('home reviews: the town, source and date under each name; edit paths keep t
   assert.match(text(h), /Based on 180\+ verified reviews/);
   assert.match(h, /See all reviews on Google/);
   assert.doesNotMatch(text(h), /Blank/);
-  assert.match(readFileSync(path.join(CATALOG, 'testimonials/HvacFrameReviews.tsx'), 'utf8'), /testimonials\.items\.map\(\(t, i\) => \(\{ t, i \}\)\)/);
+  assert.match(readFileSync(path.join(CATALOG, 'testimonials/HvacFrameReviews.tsx'), 'utf8'), /shownReviews\(testimonials\.items\)/);
 });
 
 test('the lead forms keep their fields: the contact form has its message box', async () => {

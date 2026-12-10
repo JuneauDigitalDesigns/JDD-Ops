@@ -23,21 +23,25 @@ import { serviceIcon } from '@/lib/icons';
 import { imageAt } from '@/lib/localImage';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'hvac-services',
   category: 'services',
   label: 'HVAC / Standard services grid',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-export default function HvacServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function HvacServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.HvacServices, home);
 
   return (
     <section id="services" className="bg-bg py-16 lg:py-[104px]">
@@ -117,6 +121,7 @@ export default function HvacServices({ content = CONTENT }: { content?: SiteCont
             );
           })}
         </div>
+        <SeeAllServices more={more} wrap="mt-9 lg:mt-11" className="rounded-[10px] border-[1.5px] border-[color:var(--accent-2)] px-5 py-3 text-[15px] text-[color:var(--accent-2)] hover:bg-[color:var(--accent-2)] hover:text-onInk" />
       </div>
     </section>
   );

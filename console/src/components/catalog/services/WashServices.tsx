@@ -16,13 +16,15 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'wash-services',
   category: 'services',
   label: 'Pressure Washing / Surface cards',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -30,10 +32,12 @@ export const meta = {
 /** Approved word for word (the service pages' own "Starting at", 2026-11-10). */
 const STARTING_AT = 'Starting at';
 
-export default function WashServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function WashServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.WashServices, home);
 
   return (
     <section id="services" className="bg-bg py-16 lg:py-24">
@@ -111,6 +115,7 @@ export default function WashServices({ content = CONTENT }: { content?: SiteCont
             );
           })}
         </div>
+        <SeeAllServices more={more} wrap="mt-9 lg:mt-11" className="rounded-[10px] bg-accent px-5 py-3 text-[15px] font-bold text-accentFg hover:brightness-95" />
       </div>
     </section>
   );

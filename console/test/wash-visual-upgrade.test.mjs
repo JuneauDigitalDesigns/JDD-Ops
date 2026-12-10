@@ -184,8 +184,9 @@ test('home reviews: town, source and date under each name; the card and profile 
   assert.match(h, /Read on Google/);
   assert.match(t, /The house looks new/, 'a blank first item is skipped');
   assert.doesNotMatch(t, /Blank/);
-  // Edit paths only show in the Studio, so the source is checked: the ORIGINAL index travels with each review.
-  assert.match(src('testimonials/WashReviews.tsx'), /testimonials\.items\.map\(\(t, i\) => \(\{ t, i \}\)\)/);
+  // Edit paths only show in the Studio, so the source is checked: the ORIGINAL index travels with each review
+  // (lib/sectionCaps.ts shownReviews keeps it; section-caps.test.mjs checks that).
+  assert.match(src('testimonials/WashReviews.tsx'), /shownReviews\(testimonials\.items\)/);
 });
 
 // ── Inner pages ────────────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 import { SERVICE_PAGE_SECTIONS } from '@/lib/servicePageSections';
+import { HOME_SERVICES } from '@/lib/sectionCaps';
 
 /**
  * The catalog sections of a town page (/areas/<town>) and a town + service spoke
@@ -27,8 +28,12 @@ export const AREA_PAGE_SECTIONS: ReadonlySet<string> = new Set<string>([
  *   /areas/<t>/<s> (spoke) -> AREA_PAGE_SECTIONS get townSlug and serviceSlug; SERVICE_PAGE_SECTIONS
  *                             (the vertical's final CTA) get serviceSlug, so the form opens with
  *                             the service already chosen.
+ *   / (home)               -> the services sections in HOME_SERVICES get `home`, so they show at
+ *                             most that many services and a button to /services (Xander,
+ *                             2026-12-09); the Services page keeps listing every one.
  */
 export function sectionSlugAttrs(page: { pageType: string; route: string }, sectionName: string): string {
+  if (page.route === '' && Object.prototype.hasOwnProperty.call(HOME_SERVICES, sectionName)) return ' home';
   const parts = page.route.split('/');
   const attr = (k: string, v: string) => ` ${k}=${JSON.stringify(v)}`;
   if (page.pageType === 'service' && parts[0] === 'services' && parts.length === 2) {

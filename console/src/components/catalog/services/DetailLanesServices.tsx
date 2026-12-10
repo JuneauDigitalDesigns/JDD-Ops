@@ -15,21 +15,25 @@ import { CoverImage } from '@/lib/CoverImage';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { serviceRefs } from '@/lib/serviceLinks';
+import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
+import { SeeAllServices } from '@/lib/SeeAllServices';
 
 export const meta = {
   id: 'detail-lanes-services',
   category: 'services',
   label: 'Car Detailing Lanes / Package rows',
   consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-export default function DetailLanesServices({ content = CONTENT }: { content?: SiteContent }) {
+export default function DetailLanesServices({ content = CONTENT, home = false }: { content?: SiteContent; home?: boolean }) {
   const { services } = content;
-  const refs = serviceRefs(content);
-  if (!refs.length) return null;
+  // On the home page, the first HOME_SERVICES of them and a button to the rest (lib/sectionCaps.ts).
+  const all = serviceRefs(content);
+  if (!all.length) return null;
+  const { shown: refs, more } = homeServices(all, HOME_SERVICES.DetailLanesServices, home);
 
   return (
     <section className="bg-bg py-16 sm:py-[112px]">
@@ -103,6 +107,7 @@ export default function DetailLanesServices({ content = CONTENT }: { content?: S
             );
           })}
         </div>
+        <SeeAllServices more={more} wrap="mt-10" className="rounded-full border border-ink px-6 py-3 text-[15px] text-ink hover:bg-ink hover:text-bg" />
       </div>
     </section>
   );

@@ -203,7 +203,7 @@ test('reviews: the rating large and centred with Standard\'s count words, one re
   assert.match(h, /See all reviews on Google/);
   assert.doesNotMatch(t, /Blank/);
   assert.equal((h.match(/<figure/g) ?? []).length, 3, 'up to three, as Standard');
-  assert.match(readFileSync(path.join(CATALOG, 'testimonials/PlumbingDeskReviews.tsx'), 'utf8'), /testimonials\.items\.map\(\(t, i\) => \(\{ t, i \}\)\)/);
+  assert.match(readFileSync(path.join(CATALOG, 'testimonials/PlumbingDeskReviews.tsx'), 'utf8'), /shownReviews\(testimonials\.items\)/);
 });
 
 test('services link to their pages with "Details"; stats, FAQ and pillars keep their schema index', async () => {

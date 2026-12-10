@@ -56,9 +56,11 @@ export function ReviewCardLink({ review, className = '' }: { review: unknown; cl
 /**
  * "See all reviews on Google" (or "See all reviews"); nothing when the business has no such link.
  * `wrap` puts it in a block of that class, for a spot where it would otherwise sit beside an inline
- * neighbour (a rating pill); the block is drawn only with the link.
+ * neighbour (a rating pill); the block is drawn only with the link. `button` drops the underline: the
+ * section draws it as a button (Xander, 2026-12-09: a button to see more reviews on Google, shown
+ * only when there is a real link), same words.
  */
-export function ProfileReviewsLink({ extensions, className = '', wrap }: { extensions: unknown; className?: string; wrap?: string }) {
+export function ProfileReviewsLink({ extensions, className = '', wrap, button = false }: { extensions: unknown; className?: string; wrap?: string; button?: boolean }) {
   const editing = useEditing();
   const href = profileReviewsLink(extensions);
   if (!href) return null;
@@ -71,7 +73,12 @@ export function ProfileReviewsLink({ extensions, className = '', wrap }: { exten
   const link = editing ? (
     <span className={`${ROW} ${className}`}>{inner}</span>
   ) : (
-    <a href={href} target="_blank" rel="noopener nofollow" className={`${ROW} underline underline-offset-2 ${className}`}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener nofollow"
+      className={`${ROW} ${button ? 'transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]' : 'underline underline-offset-2'} ${className}`}
+    >
       {inner}
     </a>
   );
