@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getClientContext, siteDirFor } from '@/lib/clients';
 import { readEnvLocal } from '@/lib/intake';
 import { applyEnvUpdates } from '@/lib/envFile';
-import { loadVercelCredentials } from '@/lib/opsSecrets';
+import { loadTeardownCredentials, loadVercelCredentials } from '@/lib/opsSecrets';
+import { loadCallBackup } from '@/lib/callBackup';
 import { loadVercelSync, type ProjectEnv } from '@/lib/vercelSync';
 import {
   LOCKED_KEYS,
@@ -334,6 +335,10 @@ export async function POST(req: Request) {
     detail: { updated: written.updated, added: written.added },
   });
 
+  // The number's call backup rings the owner, so it has to follow them. Best-effort: a miss shows
+  // on Overview as "Call backup is out of date", with the button that fixes it.
+  if (changed.includes('CLIENT_FORWARD_PHONE')) await followOwnerPhone(slug, siteSlug, readEnvLocal(dir));
+
   // Mirror AIRTABLE_BASE_ID onto the portal account record. The portal reads
   // PortalSite.airtableBaseId, not .env.local — changing only one side points the
   // client's call log at a base that no longer receives their calls.
@@ -394,6 +399,28 @@ export async function POST(req: Request) {
       needsRedeploy: false,
     });
   }
+}
+
+async function followOwnerPhone(slug: string, siteSlug: string, env: SiteEnv): Promise<void> {
+  if (!env.TWILIO_NUMBER) return; // a website-only client has no number
+  const { twilioAccountSid, twilioAuthToken } = loadTeardownCredentials();
+  const { ensureCallBackup } = await loadCallBackup();
+  const result = await ensureCallBackup({
+    accountSid: twilioAccountSid,
+    authToken: twilioAuthToken,
+    siteSlug,
+    phoneNumber: env.TWILIO_NUMBER,
+    ownerPhone: env.CLIENT_FORWARD_PHONE,
+  });
+  if (result.noop) return;
+  appendAudit({
+    slug,
+    siteSlug,
+    action: 'twilio.repair',
+    ok: result.ok,
+    summary: result.ok ? 'Call backup now rings the new number' : 'Call backup — failed',
+    ...(result.ok ? {} : { detail: { reason: result.reason } }),
+  });
 }
 
 /**

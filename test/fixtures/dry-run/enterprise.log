@@ -26,6 +26,7 @@
   [dry-run] would write src/app/api/contact/route.ts
   [dry-run] would write src/app/api/voice/route.ts
   [dry-run] would write src/app/api/voice/no-answer/route.ts
+  [dry-run] would write src/app/api/review-feedback/route.ts
   [dry-run] would write src/lib/fonts.loader.ts + src/lib/fonts/ (self-hosted fonts; the build never fetches from Google)
 
 [step 5 site 1/2] Write .env.local (plan=enterprise)
@@ -50,6 +51,7 @@
   [dry-run] would search Twilio for local number (area code from brand.phone) then toll-free
   [dry-run] would purchase number and set voiceUrl → https://fixture-enterprise-1.vercel.app/api/voice
   [dry-run] would patch TWILIO_NUMBER into <ROOT>/clients/fixture-enterprise/site-1/.env.local
+  [dry-run] would set the number to ring the owner when the site is down
 
 [step 10 site 1/2] Create Airtable base "Fixture Mechanical Orlando — Calls (2 sites)"
   [dry-run] would create Airtable base "Fixture Mechanical Orlando — Calls (2 sites)" with Call Log table
@@ -120,6 +122,7 @@
   [dry-run] would write src/app/api/contact/route.ts
   [dry-run] would write src/app/api/voice/route.ts
   [dry-run] would write src/app/api/voice/no-answer/route.ts
+  [dry-run] would write src/app/api/review-feedback/route.ts
   [dry-run] would write src/lib/fonts.loader.ts + src/lib/fonts/ (self-hosted fonts; the build never fetches from Google)
 
 [step 21 site 2/2] Write .env.local (plan=enterprise)
@@ -144,6 +147,7 @@
   [dry-run] would search Twilio for local number (area code from brand.phone) then toll-free
   [dry-run] would purchase number and set voiceUrl → https://fixture-enterprise-2.vercel.app/api/voice
   [dry-run] would patch TWILIO_NUMBER into <ROOT>/clients/fixture-enterprise/site-2/.env.local
+  [dry-run] would set the number to ring the owner when the site is down
   [dry-run] would patch AIRTABLE_BASE_ID=<dry-run-base-id> in <ROOT>/clients/fixture-enterprise/site-2/.env.local
   Reusing shared Airtable base <dry-run-base-id>
   [dry-run] would patch AIRTABLE_SITE_TAG=fixture-enterprise-2 in <ROOT>/clients/fixture-enterprise/site-2/.env.local

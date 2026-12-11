@@ -18,6 +18,7 @@ import { resolveLiveUrl } from './manageSites';
 import { checkCanonical } from './canonicalCheck';
 import { loadProvisionedFields } from './provisionedFields';
 import { loadReconcileProbes } from './reconcileProbes';
+import { loadCallBackup } from './callBackup';
 import { accountStoreConfigured, getAccount } from './accountStore';
 import { clientRecordsConfigured, getClientRecordBySlug } from './clientRecord';
 import { reconcileBilling, type SubscriptionHealth } from './reconcileBilling';
@@ -718,6 +719,37 @@ async function reconcileVoice(
             },
           }),
         );
+      }
+
+      // What rings if this site is down. Without it Twilio hangs up on the caller.
+      const { probeCallBackup } = await loadCallBackup();
+      const backup = await probeCallBackup({
+        accountSid: a.twilioAccountSid,
+        authToken: a.twilioAuthToken,
+        phoneNumber: number,
+        ownerPhone: site.env.CLIENT_FORWARD_PHONE,
+      });
+      if (backup.state === 'none' || backup.state === 'stale') {
+        const none = backup.state === 'none';
+        findings.push(
+          f({
+            id: 'twilio.callBackup',
+            severity: 'amber',
+            area: 'voice',
+            siteSlug,
+            title: none ? 'No call backup' : 'Call backup is out of date',
+            detail: none
+              ? 'If this site goes down, callers are cut off. The backup rings the owner’s phone instead.'
+              : 'If this site goes down, calls no longer ring the owner’s current phone.',
+            fix: {
+              route: '/api/manage/repair',
+              body: { slug: a.ctx.slug, siteSlug, action: 'twilio.callBackup' },
+              label: none ? 'Set up' : 'Update',
+            },
+          }),
+        );
+      } else if (backup.state === null && !quiet) {
+        findings.push(unknownFinding('twilio.callBackup', 'voice', siteSlug, 'Call backup not checked', backup.reason ?? 'Twilio did not answer.'));
       }
 
       // Proactive A2P check: the number exists but is not in the campaign's sender pool, so

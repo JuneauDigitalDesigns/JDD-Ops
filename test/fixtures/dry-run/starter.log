@@ -25,6 +25,7 @@
   [dry-run] would write src/app/api/contact/route.ts
   [dry-run] would write src/app/api/voice/route.ts
   [dry-run] would write src/app/api/voice/no-answer/route.ts
+  [dry-run] would write src/app/api/review-feedback/route.ts
   [dry-run] would write src/lib/fonts.loader.ts + src/lib/fonts/ (self-hosted fonts; the build never fetches from Google)
 
 [step 5] Write .env.local (plan=starter)
@@ -49,6 +50,7 @@
   [dry-run] would search Twilio for local number (area code from brand.phone) then toll-free
   [dry-run] would purchase number and set voiceUrl → https://fixture-starter.vercel.app/api/voice
   [dry-run] would patch TWILIO_NUMBER into <ROOT>/clients/fixture-starter/.env.local
+  [dry-run] would set the number to ring the owner when the site is down
 
 [step 10] Create Airtable base "Fixture Electric LLC — Calls"
   [dry-run] would create Airtable base "Fixture Electric LLC — Calls" with Call Log table

@@ -23,6 +23,8 @@
 
 import 'dotenv/config';
 
+import { listVoiceAgents } from '../lib/retell-list.js';
+
 // Keep in sync with MAX_CALL_DURATION_MS in onboard.js.
 const DEFAULT_MAX_CALL_DURATION_MS = 600_000;
 
@@ -55,29 +57,12 @@ async function main() {
   if (!apiKey) fail('RETELL_API_KEY not set in .env');
   const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 
-  const listRes = await fetch('https://api.retellai.com/list-agents', { headers });
-  if (!listRes.ok) fail(`Retell list-agents returned ${listRes.status}: ${await listRes.text().catch(() => '')}`);
-  const all = await listRes.json();
-  if (!Array.isArray(all)) fail(`Unexpected list-agents response: ${JSON.stringify(all).slice(0, 200)}`);
-
-  // list-agents returns one row per agent VERSION, not per agent — a single agent
-  // edited 19 times comes back 19 times, under whatever name it carried at the time.
-  // Collapse to the highest version per agent_id, which is what an unversioned
-  // update-agent call targets. Without this the script would PATCH the same agent
-  // once per historical version.
-  const latest = new Map();
-  for (const row of all) {
-    const prev = latest.get(row.agent_id);
-    if (!prev || (row.version ?? 0) > (prev.version ?? 0)) latest.set(row.agent_id, row);
-  }
-
-  const agents = [...latest.values()]
+  const all = await listVoiceAgents(apiKey);
+  const agents = all
     .filter((a) => (only.length ? only.includes(a.agent_id) : true))
     .filter((a) => !skip.includes(a.agent_id));
 
-  console.log(
-    `list-agents returned ${all.length} version rows across ${latest.size} distinct agent(s).`,
-  );
+  console.log(`list-agents returned ${all.length} agent(s).`);
 
   if (!agents.length) fail('No agents matched. Check --agent / --skip values against list-agents.');
 
@@ -90,7 +75,17 @@ async function main() {
   for (const a of agents) {
     const id = a.agent_id;
     const name = a.agent_name || '(unnamed)';
-    const current = a.max_call_duration_ms;
+    // The list no longer carries settings, so ask for each agent's own.
+    let current;
+    try {
+      const res = await fetch(`https://api.retellai.com/get-agent/${id}`, { headers });
+      if (!res.ok) throw new Error(`get-agent returned ${res.status}`);
+      current = (await res.json()).max_call_duration_ms;
+    } catch (err) {
+      failed++;
+      console.error(`  ! ${id}  ${name} — ${err.message}`);
+      continue;
+    }
 
     if (current === value) {
       already++;

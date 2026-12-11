@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Twilio action callback after <Dial> completes.
-// DialCallStatus: "completed" = client answered; "no-answer"/"busy"/"failed" = connect Retell AI.
+// Twilio action callback after <Dial> completes. Three legs, each tried when the one before it
+// didn't connect:
+//
+//   1. The owner's phone (/api/voice). No ?leg.
+//   2. The Retell AI agent.                     ?leg=ai
+//   3. The backup: the owner's phone again.     ?leg=owner
+//
+// DialCallStatus: "completed" = that leg connected, so the call is over.
+//
+// Leg 3 rings long enough for the owner's own voicemail to pick up. On leg 1 voicemail is the
+// failure (it beats the AI to the call); here it is better than a dead line.
+//
+// The whole site being down is the other case, and can't be handled here: lib/call-backup.js in
+// jdd-ops gives the number a fallback that Twilio runs itself.
 //
 // Retell custom-telephony (bring-your-own-Twilio) flow:
 //   1. POST https://api.retellai.com/v2/register-phone-call  → returns call_id
@@ -25,26 +37,59 @@ function spokenPhoneDigits(raw: unknown): string {
   return `${say(ten.slice(0, 3))}, ${say(ten.slice(3, 6))}, ${say(ten.slice(6))}`;
 }
 
+// A standalone copy of the same function in voice.route.ts.
+function toE164(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (/^\+\d{8,15}$/.test(trimmed)) return trimmed;
+  const d = trimmed.replace(/\D/g, '');
+  if (d.length === 10) return `+1${d}`;
+  if (d.length === 11 && d.startsWith('1')) return `+${d}`;
+  return null;
+}
+
+/** Retell answers in about a second. Twilio gives up on this whole request at 15. */
+const RETELL_TIMEOUT_MS = 6_000;
+/** How long the AI may take to pick up before the caller is sent on. */
+const AI_RING_SECONDS = 20;
+const BACKUP_RING_SECONDS = 45;
+
+const twiml = (body: string) =>
+  new NextResponse(`<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`, {
+    headers: { 'Content-Type': 'text/xml' },
+  });
+
+const unableToConnect = () => twiml('<Say>We are unable to connect your call at this time.</Say>');
+
+/** Leg 3. Without an owner's number there is nobody left to ring. */
+function ringOwnerAgain(req: NextRequest) {
+  const owner = toE164(process.env.CLIENT_FORWARD_PHONE ?? '');
+  if (!owner) return unableToConnect();
+  const callerId = toE164(process.env.TWILIO_NUMBER ?? '');
+  return twiml(
+    `<Dial timeout="${BACKUP_RING_SECONDS}"${callerId ? ` callerId="${callerId}"` : ''}` +
+      ` action="${req.nextUrl.origin}/api/voice/no-answer?leg=owner" method="POST">` +
+      `<Number>${owner}</Number></Dial>`,
+  );
+}
+
 export async function POST(req: NextRequest) {
   const formData   = await req.formData();
   const dialStatus = formData.get('DialCallStatus') as string | null;
 
-  if (dialStatus === 'completed') {
-    return new NextResponse(
-      '<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
-      { headers: { 'Content-Type': 'text/xml' } },
-    );
+  if (dialStatus === 'completed') return twiml('');
+
+  const leg = req.nextUrl.searchParams.get('leg');
+  if (leg === 'owner') return unableToConnect();
+  if (leg === 'ai') {
+    // Visible in the Vercel function log: the AI was registered but never picked up.
+    console.error(`[no-answer] the AI did not pick up (${dialStatus}); ringing the owner again`);
+    return ringOwnerAgain(req);
   }
 
   const agentId = process.env.RETELL_AGENT_ID;
   const apiKey  = process.env.RETELL_API_KEY;
 
-  if (!agentId || !apiKey) {
-    return new NextResponse(
-      '<?xml version="1.0" encoding="UTF-8"?><Response><Say>We are unable to connect your call at this time.</Say></Response>',
-      { headers: { 'Content-Type': 'text/xml' } },
-    );
-  }
+  if (!agentId || !apiKey) return ringOwnerAgain(req);
 
   const fromNumber = (formData.get('From') as string | null) ?? undefined;
   const toNumber   = (formData.get('To') as string | null) ?? undefined;
@@ -53,6 +98,7 @@ export async function POST(req: NextRequest) {
   try {
     const res = await fetch('https://api.retellai.com/v2/register-phone-call', {
       method: 'POST',
+      signal: AbortSignal.timeout(RETELL_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
@@ -72,19 +118,12 @@ export async function POST(req: NextRequest) {
     if (!callId) throw new Error('No call_id in Retell response: ' + JSON.stringify(data));
   } catch (err) {
     console.error('[no-answer] Retell register-phone-call failed:', err);
-    return new NextResponse(
-      '<?xml version="1.0" encoding="UTF-8"?><Response><Say>We are unable to connect your call at this time.</Say></Response>',
-      { headers: { 'Content-Type': 'text/xml' } },
-    );
+    return ringOwnerAgain(req);
   }
 
   const sipDomain = process.env.RETELL_SIP_DOMAIN || 'sip.retellai.com';
-  const twiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Dial>
-    <Sip>sip:${callId}@${sipDomain}</Sip>
-  </Dial>
-</Response>`;
-
-  return new NextResponse(twiml, { headers: { 'Content-Type': 'text/xml' } });
+  return twiml(
+    `<Dial timeout="${AI_RING_SECONDS}" action="${req.nextUrl.origin}/api/voice/no-answer?leg=ai" method="POST">` +
+      `<Sip>sip:${callId}@${sipDomain}</Sip></Dial>`,
+  );
 }

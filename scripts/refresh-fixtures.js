@@ -34,6 +34,7 @@ import { fileURLToPath } from 'node:url';
 // The recorder and the readiness module must never disagree about WHICH policies matter, so
 // the list is imported rather than restated here.
 import { KNOWN_POLICIES } from '../lib/a2p-readiness.js';
+import { listCalls } from '../lib/retell-list.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = resolve(ROOT, 'test', 'fixtures');
@@ -249,31 +250,20 @@ async function main() {
   console.log('Retell:');
   if (process.env.RETELL_API_KEY) {
     try {
-      const res = await fetch('https://api.retellai.com/v2/list-calls', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.RETELL_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ limit: 1000, sort_order: 'descending' }),
-      });
-      const calls = res.ok ? await res.json() : null;
-      if (!Array.isArray(calls)) {
-        console.error(`  ✗ list-calls: HTTP ${res.status}`);
-        failed++;
-      } else {
-        const shapes = new Map();
-        for (const c of calls) {
-          const shape = {
-            direction: c.direction ?? null,
-            call_status: c.call_status ?? null,
-            disconnection_reason: c.disconnection_reason ?? null,
-            in_voicemail: c.call_analysis?.in_voicemail ?? null,
-          };
-          const key = JSON.stringify(shape);
-          const prev = shapes.get(key);
-          // The smallest id, so the example is stable across refreshes as new calls arrive.
-          if (!prev || c.call_id < prev.example_call_id) shapes.set(key, { ...shape, example_call_id: c.call_id });
-        }
-        save('retell/call-outcomes.json', [...shapes.values()].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
+      const shapes = new Map();
+      for (const c of await listCalls(process.env.RETELL_API_KEY)) {
+        const shape = {
+          direction: c.direction ?? null,
+          call_status: c.call_status ?? null,
+          disconnection_reason: c.disconnection_reason ?? null,
+          in_voicemail: c.call_analysis?.in_voicemail ?? null,
+        };
+        const key = JSON.stringify(shape);
+        const prev = shapes.get(key);
+        // The smallest id, so the example is stable across refreshes as new calls arrive.
+        if (!prev || c.call_id < prev.example_call_id) shapes.set(key, { ...shape, example_call_id: c.call_id });
       }
+      save('retell/call-outcomes.json', [...shapes.values()].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
     } catch (e) {
       console.error(`  ✗ list-calls: ${e?.message ?? e}`);
       failed++;

@@ -6,6 +6,7 @@ import { sanitizeProjectName } from '@jdd/schema';
 import { listClientContexts } from '@/lib/clients';
 import { clientRecordsConfigured, listClientRecords } from '@/lib/clientRecord';
 import { loadVercelSync } from '@/lib/vercelSync';
+import { loadRetellList } from '@/lib/retellList';
 import {
   loadVercelCredentials,
   loadRetellApiKey,
@@ -164,20 +165,10 @@ export async function GET() {
   const retellKey = loadRetellApiKey();
   if (retellKey) {
     try {
-      const res = await fetch('https://api.retellai.com/list-agents', {
-        headers: { Authorization: `Bearer ${retellKey}` },
-        cache: 'no-store',
-      });
-      if (!res.ok) throw new Error(`list-agents returned ${res.status}`);
-      const body = (await res.json()) as { agent_id?: string; agent_name?: string }[];
-      // list-agents returns one row PER VERSION, so the same agent appears repeatedly.
-      // Deduping by id is required or a three-version agent reports as three orphans.
-      const seen = new Set<string>();
-      for (const a of Array.isArray(body) ? body : []) {
+      const { listVoiceAgents } = await loadRetellList();
+      for (const a of await listVoiceAgents(retellKey)) {
         const id = a.agent_id;
-        if (!id || seen.has(id)) continue;
-        seen.add(id);
-        if (agents.has(id)) continue;
+        if (!id || agents.has(id)) continue;
         orphans.push({
           vendor: 'retell',
           id,
