@@ -2,10 +2,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // RoofingHero — "structural / weatherproof" hero, premium pass (2026-11-09, approved mockup).
 // A full-bleed photograph under a scrim that climbs from the BOTTOM (not left-to-right like
-// HVAC's) so the sky stays legible — a roof needs sky. Copy sits bottom-left: the hardcoded
-// kicker on a frosted panel with the emphasis-colour bar, an Archivo 800 headline up to 78px with
-// the emphasis word in accent2, the sub, the accent phone button + a ghost link to /contact, and
-// the squared uppercase reducer tags.
+// HVAC's) so the sky stays legible — a roof needs sky. Copy sits bottom-left: an Archivo 800
+// headline (no kicker above it since 2026-12-15) sized so it fits the column beside the form, with
+// the emphasis phrase in accent2 kept on one line, the sub, the accent phone button + a ghost link
+// to /contact, and the squared uppercase reducer tags. Below lg an extra even shade sits over the
+// photo, because the copy starts near the top, over the bright sky.
 //
 // The right column is the storm-damage card: the one urgent object on the page, and the hero's
 // lead form (D9), so no second form is added. It is the real @jdd/ui <LeadForm> (not the
@@ -37,8 +38,7 @@ export const meta = {
   id: 'roofing-hero',
   category: 'hero',
   label: 'Roofing / Standard hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 
-    'brand.license', 'extensions.trustBadges',
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
   sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
@@ -54,7 +54,7 @@ function Headline({ text, emphasis }: { text: string; emphasis: string | null })
   return (
     <>
       {text.slice(0, i)}
-      <span className="text-[color:var(--accent-2)]">{emphasis}</span>
+      <span className="inline-block text-[color:var(--accent-2)]">{emphasis}</span>
       {text.slice(i + emphasis.length)}
     </>
   );
@@ -65,13 +65,6 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
   const slide = images.hero?.slides?.[0]?.url ?? images.hero?.portrait;
   // Every general work photo, photo 1 first (Xander 2026-11-11: more than one goes in a carousel).
   const photos = heroPhotos(content, placeAlt(content));
-  // The kicker states only the client's own facts (Xander 2026-11-10, wording file section D
-  // row 1): "Licensed" only with a license number, then the client's certification badges.
-  // Hidden when there are none. It used to say "Licensed · Bonded · GAF Certified" to every roofer.
-  const kicker = [brand.license?.trim() ? 'Licensed' : '', ...(extensions?.trustBadges ?? [])]
-    .map((k) => k?.trim() ?? '')
-    .filter(Boolean)
-    .slice(0, 3);
   const mode = leadModeFor(_meta?.selectedPlan);
   // Roofing's own form words for a roofing client; the client's own for anyone else.
   const own = isOwnTrade(content, 'Roofing');
@@ -93,16 +86,12 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
             'color-mix(in srgb, var(--ink-panel) 84%, transparent) 74%, color-mix(in srgb, var(--ink-panel) 96%, transparent) 100%)',
         }}
       />
+      {/* Below lg the copy starts near the top, over the bright sky: an extra even shade keeps it readable. */}
+      <div className="absolute inset-0 lg:hidden" aria-hidden="true" style={{ background: 'color-mix(in srgb, var(--ink-panel) 50%, transparent)' }} />
 
       <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-8 max-lg:pb-[76px] sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[88px]">
         <div className="min-w-0 max-w-[680px]">
-          {kicker.length > 0 && (
-            <span className="inline-flex items-center border-l-[3px] border-[color:var(--accent-2)] py-2 pl-[11px] pr-3 text-[12px] font-bold uppercase tracking-[0.2em] text-[color:var(--accent-2)] backdrop-blur-[6px]" style={{ background: 'color-mix(in srgb, var(--ink-panel) 55%, transparent)' }}>
-              {kicker.join(' · ')}
-            </span>
-          )}
-
-          <h1 className="mt-[22px] text-balance font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,108px)]"><Fit ch={12}>
+          <h1 className="font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,100px)] lg:text-[clamp(52px,calc((min(100vw,1120px)_-_470px)/6.4),100px)]"><Fit>
             <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
           </Fit></h1>
 

@@ -65,7 +65,7 @@ export default function RoofingFooter({ content = CONTENT }: { content?: SiteCon
   return (
     <footer className="bg-inkPanel pb-8 pt-16 text-onInkSoft">
       <div className="mx-auto max-w-[1120px] px-5 text-center sm:px-6 md:text-left">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.3fr_0.9fr_0.9fr_1.45fr] lg:gap-8">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
             <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 md:items-start' : 'items-center justify-center gap-[11px] md:justify-start'} text-onInk`}>
@@ -133,7 +133,7 @@ export default function RoofingFooter({ content = CONTENT }: { content?: SiteCon
               <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start break-all py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
+              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start [overflow-wrap:anywhere] py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
                 <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
               </a>
             )}
