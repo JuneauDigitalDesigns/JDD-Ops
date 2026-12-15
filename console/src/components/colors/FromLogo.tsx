@@ -5,9 +5,15 @@
 // contrast-checked and fixed (lib/palette-gen). "Use these colors" goes through the Studio's own
 // palette edit, one undoable step, exactly like picking a preset.
 //
-// The state lives in useFromLogo(), which ColorsDrawer holds, so closing the drawer keeps the logo,
-// the colours and the options.
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+// Saved per client since 2026-12-15 (Xander: "the generated colors should be recorded and stay and be
+// accessible by batch ... across every template"). The logo, the colours, the note, every batch and
+// the pick live in clients/{slug}/ (lib/palette-gen/store.ts), so a reload, leaving the client or a
+// template switch loses nothing. Every batch shows on every template: each palette is WORN on the
+// template in view (lib/palette-gen/wear.ts), checked and fixed for its pairs, so nothing goes on a
+// template unchecked, and on the template it was made for it is exactly as generated.
+//
+// The state lives in useFromLogo(), which PageStudio holds and hands to the drawer.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { X } from '@phosphor-icons/react';
 import type { Brand } from '@/data/site';
 import { PALETTE_SLOTS, type PresetPalette } from '@/data/palette-presets';
@@ -15,6 +21,8 @@ import { extractColors } from '@/lib/palette-gen/extract';
 import { rgbToHex } from '@/lib/palette-gen/oklch';
 import { NOTE_MAX, type PaletteOption, type PickedColor } from '@/lib/palette-gen/generate';
 import { paletteRolesFor } from '@/lib/palette-gen/roles';
+import { wearOn, type WornPalette } from '@/lib/palette-gen/wear';
+import type { StoredBatch, StoredPick, PaletteStore } from '@/lib/palette-gen/store';
 import { FROM_LOGO as W } from '@/lib/color-presets-copy';
 import { Dots, Thumb, type Swatch } from './ColorThumb';
 
@@ -22,44 +30,26 @@ import { Dots, Thumb, type Swatch } from './ColorThumb';
 const SEND_MAX = 1024;
 const MEASURE_MAX = 240;
 const HEX = /^#?[0-9A-Fa-f]{6}$/;
+const MAX_BATCHES = 40;
+/** Chips and note are saved this long after the last change. */
+const SAVE_DELAY = 600;
 
 type Chip = { hex: string; share: number | null; source: PickedColor['source']; background: boolean; on: boolean };
 
-export type FromLogoState = ReturnType<typeof useFromLogo>;
-
-export function useFromLogo() {
-  const [preview, setPreview] = useState<string | null>(null);
-  const [send, setSend] = useState<string | null>(null);
-  const [chips, setChips] = useState<Chip[]>([]);
-  const [note, setNote] = useState('');
-  const [options, setOptions] = useState<PaletteOption[] | null>(null);
-  // Every batch made for this logo, oldest first, so the operator can look back at them all
-  // (Xander, 2026-11-29). `options` is the latest; `history` is all of them.
-  const [history, setHistory] = useState<PaletteOption[][]>([]);
-  // The template the options were made for: switching templates hides them (their roles differ).
-  const [forTemplate, setForTemplate] = useState<string | null>(null);
-  const [batch, setBatch] = useState(0);
-  const [avoid, setAvoid] = useState<string[]>([]);
-  // Every name shown so far, so a regenerate never reuses one (D2: the site keeps a palette by name).
-  const [shownNames, setShownNames] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [applied, setApplied] = useState<string | null>(null);
-  const pickCanvas = useRef<HTMLCanvasElement | null>(null);
-
-  const load = useCallback((file: File) => {
-    setError(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const k = Math.min(1, SEND_MAX / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-          const w = Math.max(1, Math.round((img.naturalWidth || SEND_MAX) * k));
-          const h = Math.max(1, Math.round((img.naturalHeight || SEND_MAX / 2) * k));
-          const big = document.createElement('canvas');
-          big.width = w; big.height = h;
-          big.getContext('2d')!.drawImage(img, 0, 0, w, h);
+/** An image drawn at the size the model gets, and measured on an unsmoothed small copy when asked. */
+function rasterize(src: string, measure: boolean): Promise<{ big: HTMLCanvasElement; png: string; found: Chip[] }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, SEND_MAX / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || SEND_MAX) * k));
+        const h = Math.max(1, Math.round((img.naturalHeight || SEND_MAX / 2) * k));
+        const big = document.createElement('canvas');
+        big.width = w; big.height = h;
+        big.getContext('2d')!.drawImage(img, 0, 0, w, h);
+        let found: Chip[] = [];
+        if (measure) {
           const m = Math.min(1, MEASURE_MAX / Math.max(w, h));
           const small = document.createElement('canvas');
           small.width = Math.max(1, Math.round(w * m)); small.height = Math.max(1, Math.round(h * m));
@@ -68,32 +58,129 @@ export function useFromLogo() {
           // edge (navy on white measured as a 4% grey-blue that is in no logo).
           sx.imageSmoothingEnabled = false;
           sx.drawImage(big, 0, 0, small.width, small.height);
-          const found = extractColors(sx.getImageData(0, 0, small.width, small.height).data, small.width, small.height);
-          const png = big.toDataURL('image/png');
-          pickCanvas.current = big;
-          setPreview(png);
-          setSend(png.slice(png.indexOf(',') + 1));
-          setChips(found.map((c) => ({ ...c, source: 'image', on: !c.background })));
-          setOptions(null);
-          setHistory([]);
-          setAvoid([]);
-          setBatch(0);
-        } catch {
-          setError(W.unreadable);
+          found = extractColors(sx.getImageData(0, 0, small.width, small.height).data, small.width, small.height)
+            .map((c) => ({ ...c, source: 'image' as const, on: !c.background }));
         }
-      };
-      img.onerror = () => setError(W.unreadable);
-      img.src = reader.result as string;
+        resolve({ big, png: big.toDataURL('image/png'), found });
+      } catch (e) {
+        reject(e);
+      }
+    };
+    img.onerror = () => reject(new Error('unreadable'));
+    img.src = src;
+  });
+}
+
+export type FromLogoState = ReturnType<typeof useFromLogo>;
+
+export function useFromLogo({ slug, session }: { slug: string; session: string | null }) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const [send, setSend] = useState<string | null>(null);
+  const [logoId, setLogoId] = useState<string | null>(null);
+  const [chips, setChipsState] = useState<Chip[]>([]);
+  const [note, setNoteState] = useState('');
+  // Every batch for this client, oldest first, on every template (Xander, 2026-12-15).
+  const [batches, setBatches] = useState<StoredBatch[]>([]);
+  // The palette last applied with "Use these colors": its name and source (store.ts StoredPick).
+  const [pick, setPick] = useState<StoredPick | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [applied, setApplied] = useState<string | null>(null);
+  const pickCanvas = useRef<HTMLCanvasElement | null>(null);
+  // The chips and note as last saved, so a save only goes out when the operator changed them.
+  const lastSaved = useRef<string>('');
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const post = useCallback(async (body: Record<string, unknown>) => {
+    const res = await fetch('/api/build/palette/store', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, session, ...body }),
+    });
+    if (!res.ok) throw new Error(`save ${res.status}`);
+    return (await res.json()) as { logoId: string | null; pick: StoredPick | null };
+  }, [slug, session]);
+
+  // Open on the client's saved history: the logo, its colours, the note, every batch and the pick.
+  useEffect(() => {
+    let live = true;
+    setLoaded(false);
+    (async () => {
+      try {
+        const res = await fetch(`/api/build/palette/store?slug=${encodeURIComponent(slug)}${session ? `&session=${encodeURIComponent(session)}` : ''}`);
+        if (!res.ok) throw new Error(String(res.status));
+        const { store, logo } = (await res.json()) as { store: PaletteStore; logo: string | null };
+        if (!live) return;
+        setChipsState(store.colors);
+        setNoteState(store.note);
+        setBatches(store.batches);
+        setPick(store.pick);
+        setLogoId(store.logoId);
+        lastSaved.current = JSON.stringify({ colors: store.colors, note: store.note });
+        if (logo) {
+          const r = await rasterize(logo, false);
+          if (!live) return;
+          pickCanvas.current = r.big;
+          setPreview(r.png);
+          setSend(r.png.slice(r.png.indexOf(',') + 1));
+        } else {
+          pickCanvas.current = null;
+          setPreview(null);
+          setSend(null);
+        }
+      } catch {
+        if (live) setNotice(W.loadFailed);
+      } finally {
+        if (live) setLoaded(true);
+      }
+    })();
+    return () => { live = false; };
+  }, [slug, session]);
+
+  // Chips and note save themselves a moment after the last change (never while still loading).
+  useEffect(() => {
+    if (!loaded) return;
+    const now = JSON.stringify({ colors: chips, note });
+    if (now === lastSaved.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      post({ colors: chips, note }).then(() => { lastSaved.current = now; }).catch(() => { /* retried on the next change */ });
+    }, SAVE_DELAY);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [chips, note, loaded, post]);
+
+  const load = useCallback((file: File) => {
+    setError(null);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const r = await rasterize(reader.result as string, true);
+        const data = r.png.slice(r.png.indexOf(',') + 1);
+        pickCanvas.current = r.big;
+        setPreview(r.png);
+        setSend(data);
+        setChipsState(r.found);
+        // Saved at once with its colours; the batches stay (they are the client's, on every logo).
+        lastSaved.current = JSON.stringify({ colors: r.found, note });
+        post({ logo: data, colors: r.found, note }).then((j) => setLogoId(j.logoId)).catch(() => setNotice(W.notSaved));
+      } catch {
+        setError(W.unreadable);
+      }
     };
     reader.onerror = () => setError(W.unreadable);
     reader.readAsDataURL(file);
-  }, []);
+  }, [note, post]);
+
+  const setChips = useCallback((f: (cs: Chip[]) => Chip[]) => setChipsState(f), []);
+  const setNote = useCallback((v: string) => setNoteState(v), []);
 
   const addHex = useCallback((raw: string, source: PickedColor['source']) => {
     const v = raw.trim();
     if (!HEX.test(v)) return false;
     const hex = (v.startsWith('#') ? v : `#${v}`).toUpperCase();
-    setChips((cs) => (cs.some((c) => c.hex === hex) ? cs : [...cs, { hex, share: null, source, background: false, on: true }]));
+    setChipsState((cs) => (cs.some((c) => c.hex === hex) ? cs : [...cs, { hex, share: null, source, background: false, on: true }]));
     return true;
   }, []);
 
@@ -109,46 +196,66 @@ export function useFromLogo() {
     if (!send || busy) return;
     setBusy(true);
     setError(null);
-    // The first batch for this logo builds its first palette straight on the brand colours; a
-    // regenerate (there is already a batch) is free to reinterpret.
-    const firstFromLogo = history.length === 0 || forTemplate !== templateId;
+    setNotice(null);
+    // The first batch for a logo builds its first palette straight on its colours. The route knows
+    // for sure (it reads the saved history); this is its fallback.
+    const firstFromLogo = !batches.some((b) => b.logoId && b.logoId === logoId);
+    // Regenerates differ from everything already shown, and never reuse a name (D2).
+    const avoid = batches.flatMap((b) => b.options.flatMap((o) => [o.palette.accent, o.palette.bgSoft])).slice(-48);
+    const takenNames = [...batches.flatMap((b) => b.options.map((o) => o.name)), ...(savedName ? [savedName] : [])].slice(-60);
     try {
       const res = await fetch('/api/build/palette/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          slug,
+          session,
           templateId,
           image: { mediaType: 'image/png', data: send },
           colors: chips.filter((c) => c.on).map(({ hex, share, source }) => ({ hex, share, source })),
           note,
           avoid,
-          takenNames: [...shownNames, ...(savedName ? [savedName] : [])],
+          takenNames,
           firstFromLogo,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(json.options)) throw new Error(json.error || `The palette request failed (${res.status}).`);
-      const got = json.options as PaletteOption[];
-      // A template switch starts the history over (its roles, and so its palettes, differ).
-      const fresh = forTemplate !== templateId;
-      setOptions(got);
-      setHistory((h) => [...(fresh ? [] : h), got]);
-      setForTemplate(templateId);
-      setBatch((b) => (fresh ? 1 : b + 1));
-      setAvoid((a) => [...(fresh ? [] : a), ...got.flatMap((o) => [o.palette.accent, o.palette.bgSoft])].slice(-48));
-      setShownNames((n) => [...(fresh ? [] : n), ...got.map((o) => o.name)].slice(-60));
+      const saved = json.batch as StoredBatch | null;
+      if (!saved) setNotice(W.notSaved);
+      setBatches((bs) => {
+        const batch: StoredBatch = saved ?? {
+          n: (bs[bs.length - 1]?.n ?? 0) + 1,
+          at: new Date().toISOString(),
+          templateId,
+          logoId,
+          note,
+          options: json.options as PaletteOption[],
+        };
+        return [...bs, batch].slice(-MAX_BATCHES);
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  }, [send, busy, chips, note, avoid, shownNames, history.length, forTemplate]);
+  }, [send, busy, batches, logoId, slug, session, chips, note]);
 
-  return { preview, chips, setChips, note, setNote, options, history, forTemplate, batch, busy, error, applied, setApplied, load, addHex, pickAt, generate };
+  /** "Use these colors": remember the pick, by name and source, for this client. */
+  const savePick = useCallback((name: string, source: PresetPalette, templateId: string) => {
+    setPick({ name, source, templateId, at: new Date().toISOString() });
+    post({ pick: { name, source, templateId } }).catch(() => setNotice(W.notSaved));
+  }, [post]);
+
+  return {
+    preview, chips, setChips, note, setNote, batches, pick, loaded, busy, error, notice, applied, setApplied,
+    load, addHex, pickAt, generate, savePick,
+  };
 }
 
 const same = (a: Swatch, b: PresetPalette) => PALETTE_SLOTS.every((s) => (a[s] ?? '').toString().toLowerCase() === b[s].toLowerCase());
 const meta = (c: Chip) => (c.background ? (c.on ? W.backgroundOn : W.background) : c.source === 'hand' ? W.byHand : c.source === 'picked' ? W.picked : '');
+const templateName = (id: string) => paletteRolesFor(id)?.name ?? id;
 
 export default function FromLogo({
   state: s, templateId, brand, thumb, currentPalette, savedName, onApply,
@@ -160,8 +267,11 @@ export default function FromLogo({
   currentPalette: Swatch;
   /** The name of the generated palette the site wears now, if any: never offered again. */
   savedName: string | null;
-  /** Only ever called from "Use these colors": a generated palette is never applied by itself (D2). */
-  onApply: (palette: PresetPalette, name: string) => void;
+  /**
+   * Only ever called from "Use these colors": a generated palette is never applied by itself (D2).
+   * `palette` is the palette worn on this template; `source` is it as generated, for `sourceTemplate`.
+   */
+  onApply: (palette: PresetPalette, name: string, source: PresetPalette, sourceTemplate: string) => void;
 }) {
   const roles = paletteRolesFor(templateId);
   const [picking, setPicking] = useState(false);
@@ -169,10 +279,17 @@ export default function FromLogo({
   const [hexBad, setHexBad] = useState(false);
   // The Batches window: all palettes from all batches, in place of the latest-batch list.
   const [showBatches, setShowBatches] = useState(false);
+  // Every palette of every batch, worn on the template in view (wear.ts), worked out once per change.
+  const worn = useMemo(() => {
+    const m = new Map<string, WornPalette | null>();
+    for (const b of s.batches) b.options.forEach((o, i) => m.set(`${b.n}:${i}`, wearOn(o.palette, templateId)));
+    return m;
+  }, [s.batches, templateId]);
   if (!roles) return null;
   const used = s.chips.filter((c) => c.on).length;
-  const options = s.forTemplate === templateId ? s.options : null;
-  const history = s.forTemplate === templateId ? s.history : [];
+  const latest = s.batches[s.batches.length - 1] ?? null;
+  const total = s.batches.reduce((n, b) => n + b.options.length, 0);
+  const apply = (b: StoredBatch, o: PaletteOption, w: WornPalette) => { onApply(w.palette, o.name, o.palette, b.templateId); s.setApplied(o.name); };
 
   return (
     <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
@@ -305,21 +422,26 @@ export default function FromLogo({
           </div>
         )}
         {s.error && <p role="alert" className="rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">{s.error}</p>}
+        {s.notice && <p className="rounded-lg border border-rule px-3 py-2 text-xs text-fg2">{s.notice}</p>}
       </div>
 
       {/* ── Options ── */}
       <div className="min-w-0" aria-live="polite">
         <div className="mb-3 flex flex-wrap items-center gap-2.5">
-          <h3 className="text-[15px] font-bold">{showBatches ? W.allBatches(history.reduce((n, b) => n + b.length, 0)) : W.title(roles.name)}</h3>
-          {!showBatches && s.batch > 0 && <span className="text-[12.5px] text-fg3">{W.batch(s.batch)}</span>}
+          <h3 className="text-[15px] font-bold">{showBatches ? W.allBatches(total) : W.title(roles.name)}</h3>
+          {!showBatches && latest && (
+            <span className="text-[12.5px] text-fg3">
+              {latest.templateId === templateId ? W.batch(latest.n) : W.batchMadeFor(latest.n, templateName(latest.templateId))}
+            </span>
+          )}
           <div className="ml-auto flex items-center gap-2">
-            {history.length > 0 && (
+            {s.batches.length > 0 && (
               <button type="button" className="btn btn-xs" aria-pressed={showBatches} onClick={() => setShowBatches((v) => !v)}>
-                {showBatches ? W.backToLatest : W.batches(history.length)}
+                {showBatches ? W.backToLatest : W.batches(s.batches.length)}
               </button>
             )}
-            {options && !showBatches && (
-              <button type="button" className="btn btn-xs" disabled={s.busy || used === 0} onClick={() => s.generate(templateId, savedName)}>
+            {latest && !showBatches && (
+              <button type="button" className="btn btn-xs" disabled={s.busy || used === 0 || !s.preview} onClick={() => s.generate(templateId, savedName)}>
                 {W.regenerate}
               </button>
             )}
@@ -328,22 +450,25 @@ export default function FromLogo({
 
         {showBatches ? (
           <div className="grid gap-4">
-            {history.map((batchOptions, bi) => (
-              <div key={bi} className="grid gap-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-fg3">{W.batch(bi + 1)}</p>
+            {/* Newest first: the history grows with every batch, on every template. */}
+            {[...s.batches].reverse().map((b) => (
+              <div key={b.n} className="grid gap-2" data-batch={b.n}>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-fg3">{W.batchFor(b.n, templateName(b.templateId))}</p>
                 <div className="grid gap-2">
-                  {batchOptions.map((o) => {
-                    const on = same(currentPalette, o.palette);
+                  {b.options.map((o, i) => {
+                    const w = worn.get(`${b.n}:${i}`);
+                    const usable = !!w?.ok;
+                    const on = !!w && same(currentPalette, w.palette);
                     return (
-                      <div key={`${bi}-${o.name}`} data-batch-option={o.name}
+                      <div key={`${b.n}-${o.name}`} data-batch-option={o.name}
                         className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border px-3 py-2 ${on ? 'border-accent ring-1 ring-accent' : 'border-rule'}`}>
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <Dots palette={o.palette} size={15} />
+                          <Dots palette={w?.palette ?? o.palette} size={15} />
                           <span className="truncate text-[13.5px] font-bold">{o.name}</span>
-                          {o.fixes.length > 0 && <span className="shrink-0 rounded-full bg-[rgba(200,132,42,.14)] px-1.5 py-0.5 text-[10.5px] font-bold text-fg2">{W.adjusted(o.fixes.length)}</span>}
+                          {!usable && <span className="shrink-0 text-[11px] text-fg3">{W.notHere}</span>}
                         </div>
-                        <button type="button" className={`btn btn-xs ${on ? '' : 'btn-accent'}`} aria-pressed={on}
-                          onClick={() => { onApply(o.palette, o.name); s.setApplied(o.name); }}>
+                        <button type="button" className={`btn btn-xs ${on ? '' : 'btn-accent'}`} aria-pressed={on} disabled={!usable}
+                          onClick={() => { if (w?.ok) apply(b, o, w); }}>
                           {on ? W.onSite : W.use}
                         </button>
                       </div>
@@ -361,52 +486,60 @@ export default function FromLogo({
             </p>
             {[0, 1, 2].map((i) => <div key={i} className="h-[170px] animate-pulse rounded-xl border border-rule bg-surface motion-reduce:animate-none" />)}
           </div>
-        ) : !options ? (
+        ) : !latest ? (
           <p className="rounded-xl border border-dashed border-rule px-4 py-10 text-center text-sm text-fg3">{W.empty}</p>
         ) : (
           <div className="grid gap-3.5">
-            {options.length < 3 && <p className="text-sm text-fg2">{W.short(options.length)}</p>}
-            {options.map((o) => {
-              const on = same(currentPalette, o.palette);
-              const passN = o.pairs.filter((x) => x.pass).length;
+            {latest.options.length < 3 && <p className="text-sm text-fg2">{W.short(latest.options.length)}</p>}
+            {latest.options.map((o, i) => {
+              const w = worn.get(`${latest.n}:${i}`);
+              const usable = !!w?.ok;
+              const palette = w?.palette ?? o.palette;
+              const pairs = w?.pairs ?? o.pairs;
+              const here = latest.templateId === templateId;
+              // On its own template: what fixing the answer took. Elsewhere: what this template took.
+              const fixes = here ? o.fixes : (w?.fixes ?? []);
+              const on = !!w && same(currentPalette, w.palette);
+              const passN = pairs.filter((x) => x.pass).length;
               const from = [...new Set(Object.values(o.sources).filter((v): v is string => !!v && /^#[0-9A-Fa-f]{6}$/.test(v)).map((v) => v.toUpperCase()))];
               return (
                 <article
-                  key={`${s.batch}-${o.name}`}
+                  key={`${latest.n}-${o.name}`}
                   data-option={o.name}
                   className={`grid overflow-hidden rounded-xl border bg-surface xl:grid-cols-[250px_minmax(0,1fr)] ${on ? 'border-accent ring-2 ring-accent' : 'border-rule'}`}
                 >
                   <span className="border-b border-rule xl:border-b-0 xl:border-r">
-                    <Thumb brand={brand} palette={o.palette}>{thumb}</Thumb>
+                    <Thumb brand={brand} palette={palette}>{thumb}</Thumb>
                   </span>
                   <div className="grid min-w-0 content-start gap-2.5 px-3.5 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-[15.5px] font-extrabold">{o.name}</h4>
-                      <span className="rounded-full bg-[rgba(47,122,75,.12)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ok)]">{W.pass(passN, o.pairs.length)}</span>
-                      {o.fixes.length > 0 && <span className="rounded-full bg-[rgba(200,132,42,.14)] px-2 py-0.5 text-[11.5px] font-bold text-fg2">{W.adjusted(o.fixes.length)}</span>}
+                      {usable && <span className="rounded-full bg-[rgba(47,122,75,.12)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ok)]">{W.pass(passN, pairs.length)}</span>}
+                      {fixes.length > 0 && <span className="rounded-full bg-[rgba(200,132,42,.14)] px-2 py-0.5 text-[11.5px] font-bold text-fg2">{W.adjusted(fixes.length)}</span>}
                     </div>
                     {o.why && <p className="text-[13px] text-fg2">{o.why}</p>}
                     <div className="grid grid-cols-8 gap-1">
                       {PALETTE_SLOTS.map((slot) => (
                         <div key={slot} className={`grid min-w-0 gap-1 ${roles.accent2 === 'unused' && slot === 'accent2' ? 'opacity-40' : ''}`}>
-                          <span className="block h-[22px] rounded-[5px]" style={{ backgroundColor: o.palette[slot], boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14)' }} title={`${slot} ${o.palette[slot]}`} />
+                          <span className="block h-[22px] rounded-[5px]" style={{ backgroundColor: palette[slot], boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14)' }} title={`${slot} ${palette[slot]}`} />
                           <span className="text-[10px] leading-tight text-fg3 [overflow-wrap:anywhere]">{roles.slots[slot].label}</span>
                         </div>
                       ))}
                     </div>
-                    {o.fixes.map((f) => (
+                    {fixes.map((f) => (
                       <p key={f.slot} className="rounded-lg border border-[rgba(200,132,42,.3)] bg-[rgba(200,132,42,.08)] px-2.5 py-1.5 text-[12.5px] text-fg2">
-                        <b>{W.fixedLead}</b>{' '}
+                        <b>{here ? W.fixedLead : W.adjustedHere}</b>{' '}
                         {W.fixed(roles.slots[f.slot].label, f.from, f.to, f.pair, f.before.toFixed(2), f.after.toFixed(2))}
                       </p>
                     ))}
+                    {!usable && <p className="text-[12.5px] text-fg2">{W.notHere}</p>}
                     <details>
                       <summary className="cursor-pointer text-[12.5px] font-semibold text-fg2">{W.pairs}</summary>
                       <div className="mt-1.5 overflow-x-auto">
                         <table className="w-full border-collapse text-xs">
                           <tbody>
-                            {o.pairs.map((x, i) => (
-                              <tr key={i} className="border-t border-rule">
+                            {pairs.map((x, j) => (
+                              <tr key={j} className="border-t border-rule">
                                 <td className="px-1.5 py-1">{x.label}</td>
                                 <td className="px-1.5 py-1"><span className="inline-block rounded px-1 text-[10px] font-bold" style={{ background: x.bg, color: x.fg }}>Aa</span></td>
                                 <td className="px-1.5 py-1 text-right font-mono tabular-nums">{x.ratio.toFixed(2)}</td>
@@ -423,7 +556,8 @@ export default function FromLogo({
                         type="button"
                         className={`btn btn-sm ${on ? '' : 'btn-accent'}`}
                         aria-pressed={on}
-                        onClick={() => { onApply(o.palette, o.name); s.setApplied(o.name); }}
+                        disabled={!usable}
+                        onClick={() => { if (w?.ok) apply(latest, o, w); }}
                       >
                         {on ? W.onSite : W.use}
                       </button>

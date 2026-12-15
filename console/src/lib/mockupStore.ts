@@ -22,6 +22,7 @@ import { vercelAppHost } from '@jdd/schema';
 import { fillMockupFromLead, localImageRefs, promotedDraft, promotedEnvelope, promotedSite, renameRefs, type PromoteInput } from './mockupFill';
 import type { QueuedLead } from './leadTypes';
 import type { SiteContent } from '@jdd/schema';
+import { promotePaletteFiles } from './palette-gen/store';
 
 type Site = SiteContent & { _meta?: Record<string, unknown> };
 type Json = Record<string, unknown>;
@@ -326,5 +327,8 @@ export async function promoteFiles(input: {
   if (draft) {
     writeJsonAtomic(to.draftFile, promotedDraft(renameRefs(draft, rename), { site, changed, now: input.now ?? Date.now() }));
   }
+  // The Colors drawer's palette history for this lead (lib/palette-gen/store.ts): the batches, the
+  // logo and the pick become the new client's, so the palette chosen during the build keeps its name.
+  promotePaletteFiles(from.dir, to.dir, input.session);
   return { slug: newSlug, changed, restaged: Object.keys(rename).length, missingImages };
 }

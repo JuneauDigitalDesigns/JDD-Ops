@@ -23,7 +23,7 @@ import type { ColorPreset, PresetPalette } from '@/data/palette-presets';
 import { COLORS, FROM_LOGO } from '@/lib/color-presets-copy';
 import { paletteRolesFor } from '@/lib/palette-gen/roles';
 import { Dots, Thumb, type Swatch } from './ColorThumb';
-import FromLogo, { useFromLogo } from './FromLogo';
+import FromLogo, { type FromLogoState } from './FromLogo';
 
 export type ColorsDrawerProps = {
   open: boolean;
@@ -47,10 +47,16 @@ export type ColorsDrawerProps = {
   /** z-index of the tab; the scrim and drawer stack above it. */
   zIndex?: number;
   /**
-   * Studio only (trade mockups included): the template in use, how to apply a generated palette with
-   * its name, and the name of the one the site wears now (shown instead of "Current colors", D2).
+   * Studio only (trade mockups included): the template in use, the tab's saved state (PageStudio holds
+   * it: lib/palette-gen/store.ts keeps it per client), how to apply a generated palette with its name
+   * and source, and the name of the one the site wears now (shown instead of "Current colors", D2).
    */
-  fromLogo?: { templateId: string; onApply: (palette: PresetPalette, name: string) => void; savedName: string | null };
+  fromLogo?: {
+    templateId: string;
+    state: FromLogoState;
+    onApply: (palette: PresetPalette, name: string, source: PresetPalette, sourceTemplate: string) => void;
+    savedName: string | null;
+  };
 };
 
 export default function ColorsDrawer({
@@ -58,8 +64,6 @@ export default function ColorsDrawer({
   brand, thumb, onPick, footer, placement, zIndex = 30, fromLogo,
 }: ColorsDrawerProps) {
   const tabRef = useRef<HTMLButtonElement>(null);
-  // Held here, not in the tab, so closing the drawer keeps the logo, its colours and the options.
-  const logo = useFromLogo();
   const [source, setSource] = useState<'presets' | 'logo'>('presets');
   const logoTab = !!fromLogo && !!paletteRolesFor(fromLogo.templateId);
   const onLogo = logoTab && source === 'logo';
@@ -77,7 +81,7 @@ export default function ColorsDrawer({
   const pos = placement === 'fixed' ? 'fixed' : 'absolute';
   const currentCard = showCurrent && selectedId === null;
   // After "Use these colors", say where it went; a preset picked since then clears it (selectedId).
-  const foot = onLogo ? (logo.applied && selectedId === null ? FROM_LOGO.applied(logo.applied) : null) : footer;
+  const foot = onLogo ? (fromLogo?.state.applied && selectedId === null ? FROM_LOGO.applied(fromLogo.state.applied) : null) : footer;
 
   return (
     <>
@@ -156,7 +160,7 @@ export default function ColorsDrawer({
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5 md:px-[22px] md:py-[18px]">
               {onLogo && fromLogo ? (
                 <FromLogo
-                  state={logo}
+                  state={fromLogo.state}
                   templateId={fromLogo.templateId}
                   brand={brand}
                   thumb={thumb}

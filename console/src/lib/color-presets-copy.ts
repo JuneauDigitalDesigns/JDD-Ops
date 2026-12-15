@@ -61,6 +61,13 @@ export const FROM_LOGO = {
   batches: (n: number) => `Batches (${n})`,
   allBatches: (n: number) => `All ${n} palettes`,
   backToLatest: 'Back',
+  // Batches are saved per client and shown on every template (Xander approved, 2026-12-15).
+  batchMadeFor: (n: number, template: string) => `Batch ${n} · made for ${template}`,
+  batchFor: (n: number, template: string) => `Batch ${n} · ${template}`,
+  adjustedHere: 'Adjusted for this template:',
+  notHere: "Can't be made readable on this template.",
+  notSaved: "This batch couldn't be saved, so it lasts only until you leave this client.",
+  loadFailed: "The saved palettes couldn't be loaded. New ones still work.",
   regenerate: 'Regenerate',
   empty: 'Three palettes appear here, each shown on this template.', // NEW
   sending: (n: number) => `Sending the logo, ${n} color${n === 1 ? '' : 's'} and your note to Sonnet…`,
