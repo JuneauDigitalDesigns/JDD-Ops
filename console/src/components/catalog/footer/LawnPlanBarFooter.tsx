@@ -60,7 +60,7 @@ export default function LawnPlanBarFooter({ content = CONTENT }: { content?: Sit
   return (
     <footer className="border-t border-rule bg-bg pb-8 text-inkSoft">
       <div className="mx-auto max-w-[1280px] px-5 text-center sm:px-8 md:text-left lg:px-12">
-        <div className="grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] lg:gap-x-0">
+        <div className="grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-[1.3fr_0.9fr_0.9fr_1.6fr] lg:gap-x-0">
           {/* Brand */}
           <div className={`${cell} max-lg:border-t-0 md:col-span-2 lg:col-span-1`}>
             <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 md:items-start' : 'items-center justify-center gap-[11px] md:justify-start'} text-ink`}>
@@ -128,7 +128,7 @@ export default function LawnPlanBarFooter({ content = CONTENT }: { content?: Sit
               <Phone size={17} weight="fill" className="mt-1 shrink-0 text-[color:var(--accent-text)]" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start break-all py-[5px] text-[15.5px] text-inkSoft transition-colors hover:text-[color:var(--accent-text)]">
+              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start [overflow-wrap:anywhere] py-[5px] text-[15.5px] text-inkSoft transition-colors hover:text-[color:var(--accent-text)]">
                 <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-[color:var(--accent-text)]" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
               </a>
             )}

@@ -59,7 +59,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
   return (
     <footer className="bg-inkPanel pb-8 pt-16 text-onInkSoft">
       <div className="mx-auto max-w-[1120px] px-5 text-center sm:px-6 sm:text-left">
-        <div className="grid grid-cols-2 gap-7 md:gap-10 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
+        <div className="grid grid-cols-2 gap-7 md:gap-10 lg:grid-cols-[1.3fr_0.9fr_0.9fr_1.45fr] lg:gap-8">
           <div className="col-span-2 lg:col-span-1">
             <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 sm:items-start' : 'items-center justify-center gap-[11px] sm:justify-start'} text-onInk`}>
               <BrandBox content={content} mark="wordmark" radius="rounded-full" />
@@ -124,7 +124,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
               <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className={`${contact} break-all transition-colors hover:text-onInk`}>
+              <a href={`mailto:${brand.email}`} className={`${contact} [overflow-wrap:anywhere] transition-colors hover:text-onInk`}>
                 <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
               </a>
             )}
