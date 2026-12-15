@@ -9,6 +9,7 @@ import type { SiteContent } from '@/data/site';
 import { VERTICALS, presetFor, type VerticalId } from '@/lib/verticals';
 import { effectiveContent } from '@/lib/effectiveContent';
 import { studioSeedPalette, withColorPreset, withGeneratedPalette } from '@/lib/colorPresetEdits';
+import type { GeneratedPick } from '@/lib/palette-gen/wear';
 import type { PresetPalette } from '@/data/palette-presets';
 import { stepVariants, stepTransition } from '@/lib/step-motion';
 import { defaultSkin, isValidSkin, type SkinId } from '@/lib/skins';
@@ -759,9 +760,9 @@ export default function BuildWizard({
     setEdits((e) => withColorPreset(e, palette));
   }, [studioCheckpoint]);
   // "Use these colors" in the drawer's From a logo tab: never called any other way (D2, 2026-11-28).
-  const applyGeneratedPalette = useCallback((palette: PresetPalette, name: string) => {
+  const applyGeneratedPalette = useCallback((palette: PresetPalette, name: string, source?: PresetPalette) => {
     studioCheckpoint();
-    setEdits((e) => withGeneratedPalette(e, palette, name));
+    setEdits((e) => withGeneratedPalette(e, palette, name, source));
   }, [studioCheckpoint]);
   // Replace the whole working copy from the JSON editor: the pasted object becomes the
   // imported baseline and per-field edits/generated are cleared so it's authoritative.
@@ -793,22 +794,25 @@ export default function BuildWizard({
   // ── Page composition setters (multi-page studio) ─────────────────────────
   // Apply the whole-site vertical template. Defaults to the current intake vertical; pass an
   // explicit id to apply any vertical's template (used by the "show all" QA mode in PageStudio).
-  const applyVertical = useCallback((id?: TemplateId) => {
+  const applyVertical = useCallback((id?: TemplateId, carry?: { palette: PresetPalette; generated: GeneratedPick | null } | null) => {
     const target = id ?? vertical;
     const next = applyTemplate(target);
     if (!next) return;
     studioCheckpoint();
     setSiteComposition(ensureSectionIds(next));
-    // The template owns the palette + type across the whole site: apply the vertical preset's
-    // brand.palette/typography and drop any per-section color overrides, so every token-driven
-    // surface renders the template's colors (fixes off-template/"pink" section backgrounds).
-    // A Standard brings its industry preset's; another template its own palette and font.
+    // The template owns the type across the whole site, and the palette unless the operator picked
+    // one: drop any per-section color overrides, so every token-driven surface renders the site's
+    // colors (fixes off-template/"pink" section backgrounds). A Standard brings its industry preset's
+    // palette; another template its own palette and font.
+    // A pick stays on (Xander, 2026-12-15: "when a color is selected, it should persist"): PageStudio
+    // passes `carry` (lib/palette-gen/wear.ts carryPalette), the same-named preset or the palette
+    // made from the logo, worn and checked on the new template. With none, the template's default.
     const look = templateLook(target);
-    setEdits((e) => ({
-      ...Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith('sectionStyles.'))),
-      'brand.palette': look.palette,
-      'brand.typography': look.typography,
-    }));
+    setEdits((e) => {
+      const base = { ...e, 'brand.typography': look.typography };
+      if (carry?.generated) return withGeneratedPalette(base, carry.palette, carry.generated.name, carry.generated.source);
+      return withColorPreset(base, (carry?.palette ?? look.palette) as PresetPalette);
+    });
   }, [vertical, studioCheckpoint]);
   /**
    * Swap a chrome slot's (nav/footer/seo) variant and/or skin. One function covers both the
@@ -1226,7 +1230,7 @@ export default function BuildWizard({
                   categories={categories}
                   vertical={vertical}
                   slug={slug}
-                  onApplyVerticalTemplate={(id) => applyVertical(id)}
+                  onApplyVerticalTemplate={(id, carry) => applyVertical(id, carry)}
                   onSetChrome={setChrome}
                   setField={setField}
                   onResetEdits={resetEdits}

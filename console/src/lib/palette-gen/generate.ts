@@ -15,9 +15,10 @@
  *
  * Pure and CLIENT-SAFE (the route is the only caller that talks to Anthropic).
  */
-import { PALETTE_SLOTS, type PaletteSlot, type PresetPalette, defaultColorPreset, presetsForTemplate } from '@/data/palette-presets';
+import { PALETTE_SLOTS, type PaletteSlot, type PresetPalette, presetsForTemplate } from '@/data/palette-presets';
 import { paletteRolesFor, type TemplatePaletteRoles } from './roles';
-import { fixPalette, type PaletteFix } from './fix';
+import type { PaletteFix } from './fix';
+import { wearOn } from './wear';
 import type { PairCheck } from './check';
 import { deltaE } from './oklch';
 
@@ -215,14 +216,12 @@ export function nearCopy(a: PresetPalette, b: PresetPalette): boolean {
 
 /** Each option checked and fixed; the unfixable, the near copies and the taken names dropped. */
 export function checkOptions(raw: RawOption[], templateId: string, keep: PaletteOption[] = [], takenNames: string[] = []): { options: PaletteOption[]; dropped: number } {
-  const roles = paletteRolesFor(templateId);
-  if (!roles) throw new PaletteGenError('TEMPLATE', 'This template has no palette roles.');
-  const unusedAccent2 = roles.accent2 === 'unused' ? defaultColorPreset(templateId)?.palette.accent2 : undefined;
+  if (!paletteRolesFor(templateId)) throw new PaletteGenError('TEMPLATE', 'This template has no palette roles.');
   const options: PaletteOption[] = [];
   let dropped = 0;
   for (const o of raw) {
-    const palette = unusedAccent2 ? { ...o.palette, accent2: unusedAccent2 } : o.palette;
-    const r = fixPalette(palette, roles);
+    // One implementation of "this palette on this template" (wear.ts), shared with the history.
+    const r = wearOn(o.palette, templateId)!;
     const taken = new Set([...takenNames, ...keep.map((k) => k.name), ...options.map((k) => k.name)].map(nameKey));
     if (!r.ok || taken.has(nameKey(o.name)) || [...keep, ...options].some((k) => nearCopy(k.palette, r.palette))) { dropped++; continue; }
     options.push({
@@ -230,7 +229,7 @@ export function checkOptions(raw: RawOption[], templateId: string, keep: Palette
       why: o.why,
       palette: r.palette,
       fixes: r.fixes,
-      pairs: r.pairs.map(({ label, fg, bg, ratio, min, pass }) => ({ label, fg, bg, ratio, min, pass })),
+      pairs: r.pairs,
       sources: o.sources,
     });
   }

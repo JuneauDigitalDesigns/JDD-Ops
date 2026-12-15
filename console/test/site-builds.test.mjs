@@ -19,6 +19,7 @@ import {
 import { previewOf } from '../src/lib/mockups.ts';
 import { draftLagsSite, siteFingerprint } from '../src/lib/siteDrift.ts';
 import { sourceOf } from '../src/lib/intake-sources.ts';
+import { appendBatch, savePick, readStore } from '../src/lib/palette-gen/store.ts';
 
 const realFetch = globalThis.fetch;
 let root;
@@ -154,6 +155,19 @@ test('Promote creates the client from the mockup, with the order\'s plan and det
   assert.equal(site.images.hero.portrait, 'upload://promoted-aaaa1111bbbb2222.webp');
   assert.equal(readFileSync(join(stageDir, 'promoted-aaaa1111bbbb2222.webp'), 'utf8'), 'webp-2048');
   assert.deepEqual(out.missingImages, []);
+});
+
+test('Promote carries this lead\'s palette history and pick to the new client (2026-12-15)', async () => {
+  await startSiteBuild({ repoRoot: root, slug: MOCKUP, lead: A, session: 's-a' });
+  const p = presetFor('roofing').brand.palette;
+  const from = mockupPaths(root, MOCKUP).dir;
+  appendBatch(from, 's-a', { templateId: 'roofing', note: '', options: [{ name: 'Bayside Copper', why: '', palette: p, fixes: [], pairs: [], sources: {} }] });
+  savePick(from, 's-a', { name: 'Bayside Copper', source: p, templateId: 'roofing', at: '2026-11-27T12:00:00.000Z' });
+  await promoteFiles({ repoRoot: root, mockupSlug: MOCKUP, newSlug: 'bayside-roofing-co', promote: promoteInput(), session: 's-a', stageDir: join(root, 'uploads') });
+  const s = readStore(mockupPaths(root, 'bayside-roofing-co').dir, null);
+  assert.equal(s.pick?.name, 'Bayside Copper', 'the palette picked in the build keeps its name on the client');
+  assert.equal(s.batches.length, 1);
+  assert.equal(s.session, null);
 });
 
 test('Promote unpaid flags the client Awaiting payment', async () => {

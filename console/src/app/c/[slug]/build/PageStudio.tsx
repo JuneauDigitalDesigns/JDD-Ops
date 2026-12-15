@@ -19,7 +19,9 @@ import { homeLegacyView } from '@/lib/pages';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
-import { generatedPaletteName } from '@/lib/colorPresetEdits';
+import { useFromLogo } from '@/components/colors/FromLogo';
+import { wornGenerated } from '@/lib/colorPresetEdits';
+import { carryPalette, type GeneratedPick } from '@/lib/palette-gen/wear';
 import { EditProvider } from '@/lib/editable';
 import { TEMPLATES, templatesFor, templateIdFor, verticalOfTemplate, type TemplateId } from './vertical-templates';
 import { VERTICALS } from '@/lib/verticals';
@@ -82,12 +84,16 @@ export default function PageStudio({
   categories: CategoryEntry[];
   vertical: VerticalId;
   slug: string;
-  onApplyVerticalTemplate: (id: TemplateId) => void;
+  /**
+   * Apply a whole-site template. `carry` is the palette to keep (lib/palette-gen/wear.ts
+   * carryPalette: the pick, worn on the new template); null puts the template's default on.
+   */
+  onApplyVerticalTemplate: (id: TemplateId, carry?: { palette: PresetPalette; generated: GeneratedPick | null } | null) => void;
   onSetChrome: (categoryId: 'nav' | 'footer' | 'seo', name: string, skin?: SkinId) => void;
   /** The Colors drawer's pick: the whole palette as one undo step (lib/colorPresetEdits.ts). */
   onApplyColorPreset: (palette: PresetPalette) => void;
   /** The Colors drawer's "Use these colors": a palette made from the logo, with its name, as one undo step. */
-  onApplyGeneratedPalette: (palette: PresetPalette, name: string) => void;
+  onApplyGeneratedPalette: (palette: PresetPalette, name: string, source?: PresetPalette) => void;
   onResetEdits: () => void;
   setField: (path: string, value: unknown) => void;
   onUndo: () => void;
@@ -199,6 +205,15 @@ export default function PageStudio({
     const refs = [composition.chrome.nav, ...activePage.sections.slice(0, 1)];
     return refs.map((ref, i) => <Fragment key={i}>{renderSection(ref, activePage, categories, previewContent)}</Fragment>);
   }, [composition.chrome.nav, activePage, categories, previewContent]);
+
+  // The "From a logo" tab's saved history for this client (lib/palette-gen/store.ts), held here so it
+  // outlives the drawer, and the palette made from the logo that the site wears now: by the site's own
+  // mark, or by the saved pick once an export has stripped the mark (Xander, 2026-12-15).
+  const fromLogo = useFromLogo({ slug, session: previewSession ?? null });
+  const generatedNow = useMemo(
+    () => wornGenerated(previewContent, fromLogo.pick ? { name: fromLogo.pick.name, source: fromLogo.pick.source } : null, appliedTemplate),
+    [previewContent, fromLogo.pick, appliedTemplate],
+  );
 
   return (
     <div className="flex h-full overflow-hidden bg-bgDeep">
@@ -319,7 +334,15 @@ export default function PageStudio({
             brand={previewContent.brand}
             thumb={colorThumb}
             onPick={(p) => onApplyColorPreset(p.palette)}
-            fromLogo={appliedTemplate ? { templateId: appliedTemplate, onApply: onApplyGeneratedPalette, savedName: generatedPaletteName(previewContent) } : undefined}
+            fromLogo={appliedTemplate ? {
+              templateId: appliedTemplate,
+              state: fromLogo,
+              onApply: (palette, name, source, sourceTemplate) => {
+                onApplyGeneratedPalette(palette, name, source);
+                fromLogo.savePick(name, source, sourceTemplate);
+              },
+              savedName: generatedNow?.name ?? null,
+            } : undefined}
           />
         </div>
       </div>
@@ -358,7 +381,16 @@ export default function PageStudio({
                 <button
                   key={id}
                   type="button"
-                  onClick={() => { onApplyVerticalTemplate(id); setTemplatesOpen(false); }}
+                  onClick={() => {
+                    // The palette the operator picked stays on through a template switch (carryPalette).
+                    onApplyVerticalTemplate(id, carryPalette({
+                      current: previewContent.brand.palette,
+                      fromTemplate: appliedTemplate,
+                      toTemplate: id,
+                      generated: generatedNow,
+                    }));
+                    setTemplatesOpen(false);
+                  }}
                   aria-pressed={id === appliedTemplate}
                   className={[
                     'flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors',
