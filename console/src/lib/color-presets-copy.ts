@@ -61,7 +61,7 @@ export const FROM_LOGO = {
   batches: (n: number) => `Batches (${n})`,
   allBatches: (n: number) => `All ${n} palettes`,
   backToLatest: 'Back',
-  // NEW (2026-12-15): batches are saved per client and shown on every template. Needs his OK.
+  // Batches are saved per client and shown on every template (Xander approved, 2026-12-15).
   batchMadeFor: (n: number, template: string) => `Batch ${n} · made for ${template}`,
   batchFor: (n: number, template: string) => `Batch ${n} · ${template}`,
   adjustedHere: 'Adjusted for this template:',
