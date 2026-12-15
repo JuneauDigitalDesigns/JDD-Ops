@@ -122,11 +122,11 @@ test('the scanner sees claims across multi-line JSX text and HTML entities', () 
 
 // Rows 1 and 3 are wired to the client's facts. Checked as source: both components import
 // @/data/site, whose @jdd/schema values the tsx test loader can't resolve yet.
-test("row 1: the Roofing hero kicker states only the client's own license and badges", () => {
-  const s = readFileSync(join(CATALOG, 'hero/RoofingHero.tsx'), 'utf8');
-  assert.ok(!stripComments(s).includes('Licensed · Bonded · GAF Certified'), 'the fixed kicker is back');
-  assert.ok(s.includes("[brand.license?.trim() ? 'Licensed' : '', ...(extensions?.trustBadges ?? [])]"), 'the kicker is not built from the facts');
-  assert.ok(s.includes('{kicker.length > 0 && ('), 'the kicker must hide without facts');
+// The kicker itself was removed on 2026-12-15 (approved on the _e2e_test_growth repo).
+test('row 1: the Roofing hero has no kicker, so no fixed claim above the headline', () => {
+  const s = stripComments(readFileSync(join(CATALOG, 'hero/RoofingHero.tsx'), 'utf8'));
+  assert.ok(!s.includes('Licensed · Bonded · GAF Certified'), 'the fixed kicker is back');
+  assert.ok(!/\bkicker\b/.test(s), "the kicker is back; if it returns, it states only the client's own facts");
 });
 
 test("row 3: the emergency bar shows only the client's announcement, hidden without one", () => {

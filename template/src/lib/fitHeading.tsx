@@ -12,8 +12,8 @@
 // 1. Joins each short word (three letters or fewer: and, in, of, the, &, AC) to a neighbour with a
 //    no-break space, the neighbour that keeps the joined group shorter (max GROUP_MAX characters).
 //    So a line can break only where a short word isn't left alone, at any width, in any font.
-//    Not in the Studio editor: there the text is the field being edited, and a no-break space
-//    would be saved into it.
+//    The Studio editor shows the same (so it previews the site); its <E> turns the no-break
+//    spaces back into plain ones when it saves a field, so they never reach the client's text.
 // 2. Widens the design's width cap (`ch`, which replaces the heading's own `max-w-[Nch]`) to the
 //    longest group when it needs to, so a group never has to overflow it. A character is budgeted
 //    1ch: measured in all 16 heading fonts lib/fonts ships, ordinary words run 0.59 to 0.97ch.
@@ -28,7 +28,6 @@ import {
   Children, cloneElement, isValidElement, useLayoutEffect, useRef,
   type CSSProperties, type ReactElement, type ReactNode, type RefObject,
 } from 'react';
-import { useEditing } from '@/lib/editable';
 
 /** A word this short (letters and digits counted, not punctuation) is never left alone on a line. */
 const SHORT = 3;
@@ -152,11 +151,10 @@ function useShrinkToFit(ref: RefObject<HTMLSpanElement | null>, key: string) {
  * for a heading whose words aren't in its children.
  */
 export function Fit({ ch, text, children }: { ch?: number; text?: string; children: ReactNode }) {
-  const editing = useEditing();
   const ref = useRef<HTMLSpanElement>(null);
   const words = text ?? textOf(children);
   useShrinkToFit(ref, words);
-  const body = editing ? children : joinChildren(children, joinPlan(words).joins, { i: 0 });
+  const body = joinChildren(children, joinPlan(words).joins, { i: 0 });
   return (
     <span ref={ref} data-fit="" style={headingFit(words, { ch })}>
       {body}

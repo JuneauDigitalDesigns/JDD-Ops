@@ -156,18 +156,31 @@ const withHeadline = (vertical, headline, headlineEmphasis = null) => {
   return c;
 };
 
-test('Roofing Standard with the E2E headline: "and" stays with "AC repair", the cap is 14ch, the emphasis survives', async () => {
+test('Roofing Standard with the E2E headline: "and" stays with "AC repair", no width cap, the emphasis survives', async () => {
   const html = await renderHero('RoofingHero', withHeadline('roofing', E2E, 'in Orlando'));
   const fit = fitOf(html);
   assert.ok(fit, 'the h1 renders through <Fit>');
-  assert.equal(fit.ch, 14);
+  // Since 2026-12-15 (taken from the _e2e_test_growth repo) the font is sized to the column beside
+  // the form, so the heading has no ch cap of its own.
+  assert.equal(fit.ch, null);
   assert.deepEqual(groupsOf(fit.text), [`AC${NBSP}repair${NBSP}and`, 'installation', `in${NBSP}Orlando`]);
-  assert.match(html, new RegExp(`<span class="text-\\[color:var\\(--accent-2\\)\\]">in${NBSP}Orlando</span>`), 'the emphasised phrase is still drawn in accent2');
+  assert.match(html, new RegExp(`<span class="inline-block text-\\[color:var\\(--accent-2\\)\\]">in${NBSP}Orlando</span>`), 'the emphasised phrase is still drawn in accent2');
 });
 
-test('in the Studio editor the heading text is left exactly as typed (no no-break spaces to save)', async () => {
-  const html = await renderHero('RoofingHero', withHeadline('roofing', E2E), { editing: true });
-  assert.ok(!html.includes(NBSP), 'a no-break space would be saved into the field');
+// The Studio preview is an EditProvider. Until 2026-12-15 <Fit> skipped the joining there, so the
+// Studio still showed AC repair / and / installation after the fix had shipped.
+test('in the Studio editor the heading is joined exactly as on the site', async () => {
+  const site = fitOf(await renderHero('RoofingHero', withHeadline('roofing', E2E)));
+  const studio = fitOf(await renderHero('RoofingHero', withHeadline('roofing', E2E), { editing: true }));
+  assert.deepEqual(groupsOf(studio.text), [`AC${NBSP}repair${NBSP}and`, 'installation', `in${NBSP}Orlando`]);
+  assert.deepEqual(studio, site);
+});
+
+test('an edited field is saved with plain spaces, never the no-break spaces <Fit> adds', () => {
+  const s = readFileSync(path.join(CONSOLE, 'src/lib/editable.tsx'), 'utf8');
+  const blur = /onBlur=\{\(e\) => ctx\.setField\(p, ([^\r\n]*)\)\}/.exec(s);
+  assert.ok(blur, 'E saves on blur');
+  assert.ok(blur[1].includes(".replace(/\\u00A0/g, ' ')"), 'the no-break spaces must become plain spaces before setField');
 });
 
 for (const [name, vertical] of HEROES) {

@@ -126,7 +126,9 @@ export function E({
       style={style}
       className="cursor-text rounded-sm outline-none transition-colors focus:bg-amber-50 focus:ring-1 focus:ring-amber-300 hover:bg-amber-50/40"
       onFocus={(e) => ctx.onSelect?.(p, e.currentTarget)}
-      onBlur={(e) => ctx.setField(p, e.currentTarget.textContent ?? '')}
+      // <Fit> (lib/fitHeading) joins a heading's short words with no-break spaces; they are layout,
+      // not the client's text, so they go back to plain spaces before the field is saved.
+      onBlur={(e) => ctx.setField(p, (e.currentTarget.textContent ?? '').replace(/\u00A0/g, ' '))}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && fit) {
           e.preventDefault();
