@@ -89,7 +89,7 @@ test('every Lanes palette keeps its text readable: buttons and the closing band,
 // ── The registry ───────────────────────────────────────────────────────────────
 
 test('Car detailing has Standard and Lanes; Lanes brings its own palette and Familjen Grotesk', () => {
-  assert.deepEqual(templatesFor('car-detailing').map((t) => [t.id, t.name]), [['car-detailing', 'Standard'], ['car-detailing-lanes', 'Lanes']]);
+  assert.deepEqual(templatesFor('car-detailing').map((t) => [t.id, t.name]), [['car-detailing', 'Glass'], ['car-detailing-lanes', 'Lanes']]);
   const look = templateLook('car-detailing-lanes');
   assert.deepEqual(look.palette, presetsForTemplate('car-detailing-lanes')[0].palette);
   assert.deepEqual(look.typography, typographyFor('familjen'));

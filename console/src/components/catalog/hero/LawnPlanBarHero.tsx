@@ -21,6 +21,7 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { RatingLink, heroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
+import { FormReassurance } from '@/lib/FormReassurance';
 import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
@@ -33,9 +34,9 @@ export const meta = {
   id: 'lawn-planbar-hero',
   category: 'hero',
   label: 'Lawn / Plan bar hero',
-  consumes: ['extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote',
+  consumes: ['extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote', 'hero.frictionReducers',
     'extensions.reviewBadge', 'services.items', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.hero.portrait'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -174,6 +175,7 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
               className="mt-4"
               submitLabel={<E p="hero.cta">{hero.cta}</E>}
             />
+            <FormReassurance items={hero.frictionReducers} path="hero.frictionReducers" className="mt-3.5 border-t border-rule pt-3" />
           </div>
         )}
       </div>

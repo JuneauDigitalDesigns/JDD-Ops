@@ -28,6 +28,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Phone } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
+import { FormReassurance } from '@/lib/FormReassurance';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
@@ -50,7 +51,7 @@ export const RAIL_MIN_TOP = 24;
 
 type RailContent = {
   brand: { phone?: string; phoneHref?: string };
-  hero: { eyebrow?: string | null; formLabel?: string | null; cta: string };
+  hero: { eyebrow?: string | null; formLabel?: string | null; cta: string; frictionReducers?: string[] | null };
   services: { items: { t: string; priceFrom?: string | null }[] };
   about: { pillars: { t?: string | null }[] };
   extensions: { reviewBadge?: { rating?: number | string; count?: number | string } | null; serviceArea?: string[] | null };
@@ -146,6 +147,8 @@ export function FrameRail({ content }: { content: RailContent & { extensions: { 
         )}
         <p className="mt-1.5 text-[13.5px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
         <LeadForm mode={mode} surface="light" className="mt-3.5" submitLabel={<E p="hero.cta">{hero.cta}</E>} />
+        {/* Only on a screen tall enough: the rail is fixed, and with the lines it runs off a 720 high one. */}
+        <FormReassurance items={hero.frictionReducers} path="hero.frictionReducers" className="mt-3.5 border-t border-rule pt-3 [@media(max-height:799px)]:hidden" />
       </div>
       )}
 
@@ -215,3 +218,4 @@ export function FrameRail({ content }: { content: RailContent & { extensions: { 
     </aside>
   );
 }
+

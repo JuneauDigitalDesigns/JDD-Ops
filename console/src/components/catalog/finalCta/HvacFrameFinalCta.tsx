@@ -18,13 +18,14 @@ import { leadModeFor } from '@/lib/leadMode';
 import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
+import { FormReassurance } from '@/lib/FormReassurance';
 
 export const meta = {
   id: 'hvac-frame-final-cta',
   category: 'finalCta',
   label: 'HVAC Full frame / Final CTA',
-  consumes: ['hero.formNote', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'extensions.trustBadges', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/CoverImage', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
+  consumes: ['hero.formNote', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'finalCta.cta', 'extensions.trustBadges', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/FormReassurance', '@/lib/CoverImage', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -69,6 +70,7 @@ export default function HvacFrameFinalCta({ content = CONTENT, serviceSlug }: { 
           <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
         </h2>
         {finalCta.sub?.trim() && <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.6] text-onInkSoft"><E p="finalCta.sub">{finalCta.sub}</E></p>}
+        <FormReassurance items={finalCta.frictionReducers} path="finalCta.frictionReducers" tone="onInk" className="mt-6" />
         {brand.phoneHref && (
           <a
             href={brand.phoneHref}
