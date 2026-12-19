@@ -34,13 +34,31 @@ const refsOf = (comp) => [comp.chrome.nav, comp.chrome.footer, comp.chrome.seo, 
 test('every Standard keeps its industry id; HVAC also has Full frame', () => {
   for (const [vertical, t] of Object.entries(VERTICAL_TEMPLATES)) {
     assert.equal(t.id, vertical, `${vertical}: the Standard id is the industry id`);
-    assert.equal(t.name, 'Standard');
   }
-  assert.deepEqual(templatesFor('hvac').map((t) => [t.id, t.name]), [['hvac', 'Standard'], ['hvac-frame', 'Full frame']]);
+  assert.deepEqual(templatesFor('hvac').map((t) => [t.id, t.name]), [['hvac', 'Ledger'], ['hvac-frame', 'Full frame']]);
   assert.equal(templateById('hvac-frame').vertical, 'hvac');
   assert.equal(verticalOfTemplate('hvac-frame'), 'hvac');
   assert.equal(verticalOfTemplate('roofing'), 'roofing');
   assert.equal(templateById('nope'), null);
+});
+
+// Every template works for every industry (Xander, 2026-12-16: "make the template picker agnostic
+// to the industry"). The Studio lists them all in one list, so six cards named "Standard" could not
+// be told apart; each Standard got a name from its look, approved word for word on 2026-12-19.
+test('one list of every template, each with its own name that names no trade', () => {
+  assert.deepEqual(TEMPLATES.map((t) => [t.id, t.name]), [
+    ['hvac', 'Ledger'], ['hvac-frame', 'Full frame'],
+    ['roofing', 'Estimate'], ['roofing-horizon', 'Horizon'],
+    ['lawn-care', 'Garden'], ['lawn-planbar', 'Plan bar'],
+    ['plumbing', 'Split panel'], ['plumbing-desk', 'Front desk'],
+    ['car-detailing', 'Glass'], ['car-detailing-lanes', 'Lanes'],
+    ['pressure-washing', 'Photo cards'],
+  ]);
+  assert.equal(new Set(TEMPLATES.map((t) => t.name.toLowerCase())).size, TEMPLATES.length, 'no two cards share a name');
+  const studio = readFileSync(path.join(ROOT, 'src/app/c/[slug]/build/PageStudio.tsx'), 'utf8');
+  assert.match(studio, /\{TEMPLATES\.map\(\(tmpl\)/, 'the popover lists every template');
+  assert.doesNotMatch(studio, /aria-label="Industry"|templatesIndustry|templatesFor\(/, 'with no industry row in front of it');
+  assert.match(studio, /\{tmpl\.name\}/, 'each card shows its own name');
 });
 
 test('every template builds a valid composition whose components the export accepts, with its own nav and footer', () => {

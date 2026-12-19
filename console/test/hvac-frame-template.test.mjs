@@ -121,6 +121,31 @@ test('a page with its own form keeps the rail off; the closing card is where the
   assert.match(decode(cta), /Service: AC Installation/, "a service page's closing form opens with the service");
 });
 
+// Shipped 2026-12-19: Full frame was the one template that showed neither list, so a client's
+// "Same-day service" and "Upfront pricing" lines reached no page on it (the HVAC Growth audit across
+// every template found it). Each list shows beside its own form, and an empty one draws nothing.
+test("the hero's and the closing section's reassurance lines show beside their forms, and only when there are any", async () => {
+  const c = site();
+  c.hero.frictionReducers = ['Hero line one', 'Hero line two'];
+  c.finalCta.frictionReducers = ['Closing line one', 'Closing line two'];
+  const h = await render('hero/HvacFrameHero', { content: c });
+  const rail = h.slice(h.indexOf('<aside'), h.indexOf('</aside>'));
+  for (const where of [rail, h.slice(0, h.indexOf('<aside'))]) {
+    assert.match(text(where), /Hero line one.*Hero line two/, 'the rail and the card below 1280 both carry them');
+  }
+  assert.ok(readFileSync(path.join(CONSOLE, 'src/lib/FormReassurance.tsx'), 'utf8').includes('<E p={`${path}.${i}`}>'), 'each line stays editable at its own index');
+  // The rail is fixed: measured at 1280x720, the lines took it 55px past the screen's foot (718px
+  // without them). On a screen under 800px high only the rail's copy steps aside.
+  assert.match(rail, /<ul data-reassure="" class="[^"]*\[@media\(max-height:799px\)\]:hidden/);
+  assert.doesNotMatch(h.slice(0, h.indexOf('<aside')), /max-height:799px/, 'the card below 1280 keeps them');
+  const cta = await render('finalCta/HvacFrameFinalCta', { content: c });
+  assert.match(text(cta), /Closing line one.*Closing line two/);
+  c.hero.frictionReducers = [];
+  c.finalCta.frictionReducers = [];
+  const empty = (await render('hero/HvacFrameHero', { content: c })) + (await render('finalCta/HvacFrameFinalCta', { content: c }));
+  assert.doesNotMatch(empty, /<ul[^>]*data-reassure/, 'no empty list');
+});
+
 test('the sections tell the rail which panel to show', async () => {
   for (const [rel, panel] of [['services/HvacFrameServices', 'services'], ['about/HvacFrameAbout', 'about'], ['testimonials/HvacFrameReviews', 'reviews'], ['trust/HvacFrameServiceArea', 'area'], ['faq/HvacFrameFaq', 'faq']]) {
     assert.match(await render(rel, { content: site() }), new RegExp(`data-frame-panel="${panel}"`), rel);

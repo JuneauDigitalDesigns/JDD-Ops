@@ -22,6 +22,7 @@ import { E } from '@/lib/editable';
 import { HeroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
+import { FormReassurance } from '@/lib/FormReassurance';
 import { leadModeFor } from '@/lib/leadMode';
 import { starterFormHeading } from '@/lib/starterForm';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
@@ -36,10 +37,10 @@ export const meta = {
   category: 'hero',
   label: 'Pressure Washing / Hero',
   consumes: ['extensions.reviewBadge', 'extensions.profiles', 
-    'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
+    'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -150,6 +151,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
               className="mt-3.5"
               submitLabel={<E p="hero.cta">{hero.cta}</E>}
             />
+            <FormReassurance items={hero.frictionReducers} path="hero.frictionReducers" className="mt-3.5 border-t border-rule pt-3" />
           </div>
         )}
       </div>

@@ -26,6 +26,7 @@ import { formNote } from '@/lib/formNote';
 import { HeroPhotos, heroPhotos } from '@/lib/PhotoCarousel';
 import { primaryCity } from '@/lib/serviceLinks';
 import { FrameRail } from '@/lib/FrameRail';
+import { FormReassurance } from '@/lib/FormReassurance';
 import { Fit } from '@/lib/fitHeading';
 
 /** A client photo's alt when it came with none: facts only, "{business} in {city}". */
@@ -36,11 +37,11 @@ export const meta = {
   category: 'hero',
   label: 'HVAC Full frame / Hero',
   consumes: [
-    'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote',
+    'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
     'services.items', 'about.pillars', 'extensions.reviewBadge', 'extensions.profiles', 'extensions.serviceArea',
   ],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/FrameRail', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/FrameRail', '@/lib/FormReassurance', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -139,6 +140,7 @@ export default function HvacFrameHero({ content = CONTENT }: { content?: SiteCon
           </h2>
           <p className="mt-1.5 text-[13.5px] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>
           <LeadForm mode={mode} surface="light" className="mt-3.5" submitLabel={<E p="hero.cta">{hero.cta}</E>} />
+          <FormReassurance items={hero.frictionReducers} path="hero.frictionReducers" className="mt-3.5 border-t border-rule pt-3" />
         </div>
       )}
 

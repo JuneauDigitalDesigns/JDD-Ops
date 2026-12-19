@@ -718,51 +718,56 @@ const townPages = (P: string) => ({ areaSections: townSections(P), spokeSections
  */
 export type TemplateId = string;
 
-/** The name the Studio shows inside an industry. */
-export const STANDARD_NAME = 'Standard';
-
 export type SiteTemplate = VerticalTemplate & {
   id: TemplateId;
   vertical: VerticalId;
-  /** The name inside its industry: "Standard", "Full frame". */
+  /** The name the Studio's one list shows, naming no trade: "Ledger", "Full frame". Every template
+   *  works for every industry (Xander, 2026-12-16), so each Standard has a name from its look too,
+   *  approved word for word on 2026-12-19. */
   name: string;
   /** Set when the template has its own font; the Standard ones use their industry's. */
   pairingId?: string;
 };
 
 /** Each industry's Standard template, keyed by the industry. */
-const STANDARDS: Partial<Record<VerticalId, VerticalTemplate>> = {
+const STANDARDS: Partial<Record<VerticalId, VerticalTemplate & { name: string }>> = {
   hvac: {
+    name: 'Ledger',
     label: 'HVAC — Standard',
     build: hvacTemplate,
     serviceSections: () => [S('pageHeader', 'HvacServiceHeader'), S('services', 'HvacServiceDetail'), S('finalCta', 'HvacFinalCta')],
     ...townPages('Hvac'),
   },
   roofing: {
+    name: 'Estimate',
     label: 'Roofing — Standard',
     build: roofingTemplate,
     serviceSections: () => [S('pageHeader', 'RoofingServiceHeader'), S('services', 'RoofingServiceDetail'), S('finalCta', 'RoofingFinalCta')],
     ...townPages('Roofing'),
   },
   'lawn-care': {
+    name: 'Garden',
     label: 'Lawn Care — Standard',
     build: lawnTemplate,
     serviceSections: () => [S('pageHeader', 'LawnServiceHeader'), S('services', 'LawnServiceDetail'), S('finalCta', 'LawnFinalCta')],
     ...townPages('Lawn'),
   },
   plumbing: {
+    name: 'Split panel',
     label: 'Plumbing — Standard',
     build: plumbingTemplate,
     serviceSections: () => [S('pageHeader', 'PlumbingServiceHeader'), S('services', 'PlumbingServiceDetail'), S('finalCta', 'PlumbingFinalCta')],
     ...townPages('Plumbing'),
   },
   'car-detailing': {
+    name: 'Glass',
     label: 'Car Detailing — Standard',
     build: detailTemplate,
     serviceSections: () => [S('pageHeader', 'DetailServiceHeader'), S('services', 'DetailServiceDetail'), S('finalCta', 'DetailFinalCta')],
     ...townPages('Detail'),
   },
   'pressure-washing': {
+    name: 'Photo cards',
     label: 'Pressure Washing — Standard',
     build: washTemplate,
     serviceSections: () => [S('pageHeader', 'WashServiceHeader'), S('services', 'WashServiceDetail'), S('finalCta', 'WashFinalCta')],
@@ -826,8 +831,8 @@ const OTHER_TEMPLATES: Partial<Record<VerticalId, SiteTemplate[]>> = {
 };
 
 export const TEMPLATES: SiteTemplate[] = [
-  ...(Object.entries(STANDARDS) as [VerticalId, VerticalTemplate][]).flatMap(([vertical, t]) => [
-    { ...t, id: vertical, vertical, name: STANDARD_NAME },
+  ...(Object.entries(STANDARDS) as [VerticalId, VerticalTemplate & { name: string }][]).flatMap(([vertical, t]) => [
+    { ...t, id: vertical, vertical },
     ...(OTHER_TEMPLATES[vertical] ?? []),
   ]),
 ];

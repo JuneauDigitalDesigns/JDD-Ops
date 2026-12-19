@@ -263,7 +263,7 @@ test('the footer keeps the privacy link and the credit', async () => {
 // ── The registry ───────────────────────────────────────────────────────────────
 
 test('Plumbing lists Standard then Front desk; Front desk brings its own palette and Public Sans, and a saved site is recognised', () => {
-  assert.deepEqual(templatesFor('plumbing').map((t) => [t.id, t.name, t.label]), [['plumbing', 'Standard', 'Plumbing — Standard'], ['plumbing-desk', 'Front desk', 'Plumbing — Front desk']]);
+  assert.deepEqual(templatesFor('plumbing').map((t) => [t.id, t.name, t.label]), [['plumbing', 'Split panel', 'Plumbing — Standard'], ['plumbing-desk', 'Front desk', 'Plumbing — Front desk']]);
   const look = templateLook('plumbing-desk');
   assert.deepEqual(look.palette, DESK_PRESETS[0].palette, 'Harbor by default');
   assert.match(look.typography.fontHeading, /--font-public-sans/);

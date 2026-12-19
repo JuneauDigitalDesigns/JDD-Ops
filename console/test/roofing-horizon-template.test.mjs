@@ -210,7 +210,7 @@ test('the contact form keeps its message box, and the footer keeps the privacy l
 // ── The registry ───────────────────────────────────────────────────────────────
 
 test('Roofing lists Standard then Horizon; Horizon brings its own palette and Barlow, and a saved site is recognised', () => {
-  assert.deepEqual(templatesFor('roofing').map((t) => [t.id, t.name, t.label]), [['roofing', 'Standard', 'Roofing — Standard'], ['roofing-horizon', 'Horizon', 'Roofing — Horizon']]);
+  assert.deepEqual(templatesFor('roofing').map((t) => [t.id, t.name, t.label]), [['roofing', 'Estimate', 'Roofing — Standard'], ['roofing-horizon', 'Horizon', 'Roofing — Horizon']]);
   const look = templateLook('roofing-horizon');
   assert.deepEqual(look.palette, ROOFING_HORIZON_PRESETS[0].palette, 'Brick by default');
   assert.match(look.typography.fontHeading, /--font-barlow/);

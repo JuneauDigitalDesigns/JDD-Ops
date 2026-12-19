@@ -23,8 +23,7 @@ import { useFromLogo } from '@/components/colors/FromLogo';
 import { wornGenerated } from '@/lib/colorPresetEdits';
 import { carryPalette, type GeneratedPick } from '@/lib/palette-gen/wear';
 import { EditProvider } from '@/lib/editable';
-import { TEMPLATES, templatesFor, templateIdFor, verticalOfTemplate, type TemplateId } from './vertical-templates';
-import { VERTICALS } from '@/lib/verticals';
+import { TEMPLATES, templateIdFor, type TemplateId } from './vertical-templates';
 import { renderSection } from './compose-page';
 import { pageNodes } from './page-nodes';
 import { studioPreviewContent } from './studio-preview';
@@ -122,15 +121,12 @@ export default function PageStudio({
   const templatesBtnRef = useRef<HTMLButtonElement>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [templatesPos, setTemplatesPos] = useState<{ top: number; left: number; width: number } | null>(null);
-  // Industry first, then its templates (Xander, 2026-11-28). Opens on the applied template's industry.
-  const [templatesIndustry, setTemplatesIndustry] = useState<VerticalId>(vertical);
   const placeTemplates = useCallback(() => {
     const r = templatesBtnRef.current?.getBoundingClientRect();
     if (r) setTemplatesPos(popoverPosition(r, document.documentElement.clientWidth, TEMPLATES_WIDTH));
   }, []);
   const openTemplates = () => {
     placeTemplates();
-    setTemplatesIndustry(verticalOfTemplate(templateIdFor(composition)) ?? vertical);
     setTemplatesOpen(true);
   };
   useEffect(() => {
@@ -359,25 +355,9 @@ export default function PageStudio({
               Templates
               <span className="normal-case tracking-normal text-fg3">· each applies to the whole site</span>
             </div>
-            {/* The industries that have templates; the applied one's industry is open first. */}
-            <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Industry">
-              {VERTICALS.filter((v) => TEMPLATES.some((t) => t.vertical === v.id)).map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setTemplatesIndustry(v.id)}
-                  aria-pressed={v.id === templatesIndustry}
-                  className={[
-                    'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-                    v.id === templatesIndustry ? 'border-accent bg-accent text-[var(--accent-ink)]' : 'border-rule bg-surface/50 text-fg2 hover:border-accent/50',
-                  ].join(' ')}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {templatesFor(templatesIndustry).map((tmpl) => ({ id: tmpl.id, tmpl })).map(({ id, tmpl }) => (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2">
+              {/* Every template, for any industry (Xander, 2026-12-16): the client's own words fill each one. */}
+              {TEMPLATES.map((tmpl) => ({ id: tmpl.id, tmpl })).map(({ id, tmpl }) => (
                 <button
                   key={id}
                   type="button"

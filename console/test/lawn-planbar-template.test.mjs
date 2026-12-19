@@ -258,7 +258,7 @@ test('the contact form keeps its message box; the light footer keeps the privacy
 // ── The registry ───────────────────────────────────────────────────────────────
 
 test('Lawn Care lists Standard then Plan bar; Plan bar brings Lawn\'s palettes and Albert Sans, and a saved site is recognised', () => {
-  assert.deepEqual(templatesFor('lawn-care').map((t) => [t.id, t.name, t.label]), [['lawn-care', 'Standard', 'Lawn Care — Standard'], ['lawn-planbar', 'Plan bar', 'Lawn Care — Plan bar']]);
+  assert.deepEqual(templatesFor('lawn-care').map((t) => [t.id, t.name, t.label]), [['lawn-care', 'Garden', 'Lawn Care — Standard'], ['lawn-planbar', 'Plan bar', 'Lawn Care — Plan bar']]);
   const look = templateLook('lawn-planbar');
   assert.deepEqual(look.palette, { ...presetFor('lawn-care').brand.palette, ...TEMPLATE_COLOR_PRESETS['lawn-planbar'][0].palette }, 'Meadow by default');
   assert.match(look.typography.fontHeading, /--font-albert-sans/);
