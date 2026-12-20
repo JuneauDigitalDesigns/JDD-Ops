@@ -16,7 +16,7 @@ export const meta = {
   id: 'hvac-frame-about',
   category: 'about',
   label: 'HVAC Full frame / About',
-  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.about.feature'],
+  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.about.feature', 'images.owner.portrait', 'images.crew.photo'],
   sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -25,7 +25,10 @@ export const meta = {
 export default function HvacFrameAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions, images } = content;
   const ownerName = extensions.ownerName?.trim();
-  const feature = images.about?.feature?.trim();
+  // 2026-12-20: the owner's own photo beside their name; never stock (Intake › Photos, Owner photo).
+  const ownerPhoto = (content.images?.owner?.portrait ?? '').trim();
+  // 2026-12-20: with no About photo, the crew or truck photo takes its place (never stock).
+  const feature = (images.about?.feature || images.crew?.photo)?.trim();
   const pillars = about.pillars.map((p, i) => ({ p, i })).filter(({ p }) => p.t?.trim());
 
   const block = (
@@ -38,10 +41,17 @@ export default function HvacFrameAbout({ content = CONTENT }: { content?: SiteCo
       </h2>
       <p className="mt-4 text-[16.5px] leading-[1.65] text-onInkSoft"><E p="about.body">{about.body}</E></p>
       {ownerName ? (
-        <p className="mt-4 text-[15px] font-semibold text-onInk">
-          <E p="extensions.ownerName">{ownerName}</E>
-          <span className="font-normal text-onInkSoft"> · Owner</span>
-        </p>
+        <div className="mt-4 flex items-center gap-3">
+          {ownerPhoto && (
+            <span className="relative isolate block h-14 w-14 shrink-0 overflow-hidden bg-bgSoft">
+              <CoverImage url={ownerPhoto} alt={ownerName} sizes="56px" />
+            </span>
+          )}
+          <p className="text-[15px] font-semibold text-onInk">
+            <E p="extensions.ownerName">{ownerName}</E>
+            <span className="font-normal text-onInkSoft"> · Owner</span>
+          </p>
+        </div>
       ) : null}
       {pillars.length > 0 && (
         <ul className="mt-6 grid gap-2.5">

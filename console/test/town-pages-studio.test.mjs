@@ -136,7 +136,7 @@ test('the Studio draws each town page: its header and body find the town, as on 
   assert.ok(!('areaPages' in c) && !('servicePages' in c), 'the saved content is left as it was');
 
   const studio = read('src/app/c/[slug]/build/PageStudio.tsx');
-  assert.match(studio, /\(\) => studioPreviewContent\(effective, composition\)/);
+  assert.match(studio, /\(\) => studioPreviewContent\(fillImagePlaceholders\(effective, vertical\)\.content, composition\)/);
 });
 
 // The Studio's nav had no "Areas" link (2026-11-19). _e2e_test_starter had the /areas index and
@@ -163,6 +163,6 @@ test('the exact case: the Studio nav links to /areas, and its menu to each town 
   assert.doesNotMatch(before, /href="\/areas"/);
 
   const wizard = read('src/app/c/[slug]/build/BuildWizard.tsx');
-  assert.match(wizard, /studioPreviewContent\(fillImagePlaceholders\(effective, vertical, \{ includeWork: true \}\)\.content, siteComposition\)/);
+  assert.match(wizard, /studioPreviewContent\(fillImagePlaceholders\(effective, vertical\)\.content, siteComposition\)/);
   assert.match(wizard, /buildCategories\(previewContent\)/);
 });

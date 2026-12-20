@@ -2,8 +2,7 @@
 // these cards should have its own image with it. These will be the first image provided by a client
 // for that specific service"). The photo is services.items[i].image: the client's first photo of the
 // service (Intake › Photos, Services › Photos, and the onboarding form's photo 1), or, with none,
-// the stock stand-in fillImagePlaceholders gives that slot in the Studio preview and the export
-// alike. Through <CoverImage>: the pipeline's srcset, lazy, with width and height. No invented photos.
+// no photo: since 2026-12-20 stock fills only the hero. Through <CoverImage>: the pipeline's srcset, lazy, with width and height. No invented photos.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -37,11 +36,10 @@ test("a card shows its service's own photo through the pipeline, lazy, with widt
   assert.doesNotMatch(second, /<img /, 'no photo, no image (and nothing invented)');
 });
 
-test('with no client photo, the card shows the same stand-in the Studio and the export give the slot', async () => {
+test('with no client photo, the card shows no photo: stock fills only the hero (2026-12-20)', async () => {
   const { content, filled } = fillImagePlaceholders(site([null, null]), 'car-detailing');
-  assert.ok(filled.includes('services.items.0.image'), 'the stand-in is fillImagePlaceholders\'s, marked as filled');
-  const h = await html(content);
-  assert.ok(h.includes(content.services.items[0].image.url.replace(/&/g, '&amp;').split('?')[0]), 'the stand-in drawn on the card');
+  assert.ok(!filled.includes('services.items.0.image'), 'no stand-in for a service photo');
+  assert.doesNotMatch(await html(content), /<img /, 'no photo drawn on the cards');
 });
 
 test("a client's photo is never replaced by a stand-in", async () => {

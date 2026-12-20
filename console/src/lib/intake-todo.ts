@@ -182,7 +182,7 @@ export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?
   });
 
   // ── Photos (Intake › Photos, approved as drawn 2026-11-19) ──
-  // A place still on its stock stand-in, by the template's own places. The monogram and the
+  // A place still on its stock stand-in or empty, by the template's own places. The monogram and the
   // wordmark are optional: without them the name shows as text (Xander's fallbacks, 2026-11-19).
   // A place the template doesn't show never asks.
   if (ctx.photos) {
@@ -197,11 +197,19 @@ export function intakeTodo(gate: ServiceGate, ctx: SourceContext & { unreviewed?
     if (places.includes('logo') && !state.logo.url) {
       out.push({ step: 'photos', key: 'photos.logo', label: T.wordmarkLabel, detail: T.wordmarkDetail, status: 'notGiven', optional: true, path: 'images.footer.logoImage' });
     }
-    if (places.includes('about') && state.about.standIn) {
-      out.push({ step: 'photos', key: 'photos.about', label: PHOTO_WORDS.about.title, detail: T.heroDetail, status: 'notGiven', optional: false, path: 'images.about.feature' });
+    // 2026-12-20: the owner and the crew or truck, the business's own proof. Never a stand-in.
+    if (places.includes('owner') && !state.owner.url) {
+      out.push({ step: 'photos', key: 'photos.owner', label: T.ownerLabel, detail: T.ownerDetail, status: 'notGiven', optional: false, path: 'images.owner.portrait' });
+    }
+    if (places.includes('crew') && !state.crew.url) {
+      out.push({ step: 'photos', key: 'photos.crew', label: T.crewLabel, detail: T.crewDetail, status: 'notGiven', optional: false, path: 'images.crew.photo' });
+    }
+    // Since 2026-12-20 an empty About photo shows nothing ("Hero only, labelled").
+    if (places.includes('about') && (!state.about.url || state.about.standIn)) {
+      out.push({ step: 'photos', key: 'photos.about', label: PHOTO_WORDS.about.title, detail: T.aboutDetail, status: 'notGiven', optional: false, path: 'images.about.feature' });
     }
     const total = places.includes('services') ? state.services.length : 0;
-    const given = state.services.filter((x) => !x.standIn).length;
+    const given = state.services.filter((x) => x.url && !x.standIn).length;
     if (total > 0 && given < total) {
       out.push({ step: 'photos', key: 'photos.services', label: T.servicesLabel, detail: fill(T.servicesDetail, { given, total }), status: 'notGiven', optional: false, path: 'services.items' });
     }

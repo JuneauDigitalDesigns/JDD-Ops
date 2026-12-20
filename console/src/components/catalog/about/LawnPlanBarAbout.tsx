@@ -15,7 +15,7 @@ export const meta = {
   id: 'lawn-planbar-about',
   category: 'about',
   label: 'Lawn / Plan bar about',
-  consumes: ['images.about.feature', 'about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
+  consumes: ['images.about.feature', 'about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.owner.portrait', 'images.crew.photo'],
   sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
@@ -24,7 +24,10 @@ export const meta = {
 export default function LawnPlanBarAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions } = content;
   const ownerName = extensions.ownerName?.trim();
-  const feature = (content.images?.about?.feature ?? '').trim();
+  // 2026-12-20: the owner's own photo beside their name; never stock (Intake › Photos, Owner photo).
+  const ownerPhoto = (content.images?.owner?.portrait ?? '').trim();
+  // 2026-12-20: with no About photo, the crew or truck photo takes its place (never stock).
+  const feature = (content.images?.about?.feature || content.images?.crew?.photo || '').trim();
   const pillars = about.pillars.map((p, i) => ({ p, i })).filter(({ p }) => p.t?.trim());
 
   return (
@@ -43,10 +46,17 @@ export default function LawnPlanBarAbout({ content = CONTENT }: { content?: Site
             <E p="about.body">{about.body}</E>
           </p>
           {ownerName ? (
-            <p className="mt-6 text-[15.5px] font-bold text-ink">
-              <E p="extensions.ownerName">{ownerName}</E>
-              <span className="font-normal text-inkSoft"> · Owner</span>
-            </p>
+            <div className="mt-6 flex items-center gap-3">
+              {ownerPhoto && (
+                <span className="relative isolate block h-14 w-14 shrink-0 overflow-hidden bg-bgSoft">
+                  <CoverImage url={ownerPhoto} alt={ownerName} sizes="56px" />
+                </span>
+              )}
+              <p className="text-[15.5px] font-bold text-ink">
+                <E p="extensions.ownerName">{ownerName}</E>
+                <span className="font-normal text-inkSoft"> · Owner</span>
+              </p>
+            </div>
           ) : null}
         </div>
         {feature && (

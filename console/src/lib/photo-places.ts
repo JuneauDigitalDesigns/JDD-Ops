@@ -10,8 +10,8 @@
  * What is a stock stand-in is decided by the code that puts the stock there,
  * fillImagePlaceholders (data/image-placeholders.ts), through its `filled` paths. That is the one
  * place that knows a stand-in from a client photo, even after the export has turned both into
- * /img/<hash>. Nothing here writes stock into a site: a place left empty keeps the stand-in the
- * preview and the export already give it.
+ * /img/<hash>. Nothing here writes stock into a site. Since 2026-12-20 only the hero has a
+ * stand-in ("Hero only, labelled"); every other place left empty shows nothing on the site.
  */
 import type { SiteContent } from '@/data/site';
 import type { SiteComposition } from '@/lib/pages';
@@ -23,16 +23,19 @@ import { fillImagePlaceholders } from '@/data/image-placeholders';
  * nav bar would be a monogram, and then the one in the footer would be a word mark"). The wordmark
  * keeps the key and field the single logo had, so an existing client's logo stays their wordmark.
  */
-export type PhotoPlaceId = 'hero' | 'monogram' | 'logo' | 'about' | 'services' | 'reviews';
+export type PhotoPlaceId = 'hero' | 'monogram' | 'logo' | 'owner' | 'crew' | 'about' | 'services' | 'reviews';
 
-/** The order the step lists them in: the mockup's, the two marks where the Logo was, the About photo after them. */
-export const PLACE_ORDER: readonly PhotoPlaceId[] = ['hero', 'monogram', 'logo', 'about', 'services', 'reviews'];
+/** The order the step lists them in: the mockup's, the two marks where the Logo was, then the
+ *  owner and the crew or truck (2026-12-20, the shot list's order), the About photo after them. */
+export const PLACE_ORDER: readonly PhotoPlaceId[] = ['hero', 'monogram', 'logo', 'owner', 'crew', 'about', 'services', 'reviews'];
 
 /** The content field each place writes. */
 export const PLACE_PATH: Record<PhotoPlaceId, string> = {
   hero: 'images.hero.slides',
   monogram: 'images.nav.logoImage',
   logo: 'images.footer.logoImage',
+  owner: 'images.owner.portrait',
+  crew: 'images.crew.photo',
   about: 'images.about.feature',
   services: 'services.items[].image',
   reviews: 'images.testimonials.avatars',
@@ -49,6 +52,10 @@ export const SECTIONS_SHOWING: Record<Exclude<PhotoPlaceId, 'services'>, readonl
   logo: ['DetailFooter', 'FooterColumns', 'HvacFooter', 'LawnFooter', 'PlumbingFooter', 'RoofingFooter', 'WashFooter', 'HvacFrameFooter', 'DetailLanesFooter', 'RoofingHorizonFooter', 'PlumbingDeskFooter', 'LawnPlanBarFooter'],
   about: ['AboutFeature', 'DetailAbout', 'HvacAbout', 'LawnAbout', 'PlumbingAbout', 'RoofingAbout', 'WashAbout', 'HvacFrameAbout', 'DetailLanesAbout', 'RoofingHorizonAbout', 'LawnPlanBarAbout', 'RoofingHorizonCoverage', 'PlumbingDeskAbout'],
   reviews: ['DetailReviews', 'LawnReviews', 'TestimonialsGrid'],
+  // 2026-12-20: the owner's photo sits beside their name in every About that names the owner; the
+  // crew or truck photo takes the About photo's place when the client has no About photo.
+  owner: ['AboutSticky', 'AboutStory', 'DetailAbout', 'DetailLanesAbout', 'HvacAbout', 'HvacFrameAbout', 'LawnAbout', 'LawnPlanBarAbout', 'PlumbingAbout', 'PlumbingDeskAbout', 'RoofingAbout', 'RoofingHorizonAbout', 'WashAbout'],
+  crew: ['AboutFeature', 'DetailAbout', 'HvacAbout', 'LawnAbout', 'PlumbingAbout', 'RoofingAbout', 'WashAbout', 'HvacFrameAbout', 'DetailLanesAbout', 'RoofingHorizonAbout', 'LawnPlanBarAbout', 'RoofingHorizonCoverage', 'PlumbingDeskAbout'],
 };
 
 /** A hero takes one to five photos (the approved "One to five photos; they rotate in this order."). */
@@ -73,6 +80,10 @@ export interface PhotoState {
   monogram: { url: string };
   /** The wordmark. */
   logo: { url: string };
+  owner: { url: string };
+  crew: { url: string };
+  /** `standIn` stays for a draft whose About photo is still a previous run's stock: the fill takes it
+   *  out, so it is false whenever this is read through fillImagePlaceholders. */
   about: { url: string; standIn: boolean };
   /** Own-page services only: a page photo shows nowhere else. */
   services: Array<{ index: number; name: string; url: string; standIn: boolean; jobs: number }>;
@@ -125,6 +136,8 @@ export function photoState(
     hero: { slides, client },
     monogram: { url: str(effective.images?.nav?.logoImage) },
     logo: { url: str(effective.images?.footer?.logoImage) },
+    owner: { url: str(effective.images?.owner?.portrait) },
+    crew: { url: str(effective.images?.crew?.photo) },
     about: { url: str(shown.images?.about?.feature), standIn: stock.has('images.about.feature') },
     services,
     reviews,

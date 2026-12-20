@@ -15,13 +15,14 @@ import { CONTENT, type SiteContent } from '@/data/site';
 import { E, Ico } from '@/lib/editable';
 import { pillarIcon } from '@/lib/icons';
 import { skinClasses, type SkinId } from '@/lib/skins';
+import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
   id: 'about-story',
   category: 'about',
   label: 'About / Story',
-  consumes: ['about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/skins', '@/lib/icons'],
+  consumes: ['about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.owner.portrait'],
+  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/skins', '@/lib/icons'],
   skins: ['default', 'soft'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'asymmetric-split',
@@ -42,6 +43,8 @@ export default function AboutStory({
   const dark = skin === 'inverted' || skin === 'contrast';
   const { about, extensions } = content;
   const ownerName = extensions.ownerName;
+  // 2026-12-20: the owner's own photo beside their name; never stock (Intake › Photos, Owner photo).
+  const ownerPhoto = (content.images?.owner?.portrait ?? '').trim();
 
   return (
     <section id="about" className={`${s.section} py-14 lg:py-20`}>
@@ -57,10 +60,17 @@ export default function AboutStory({
               never invented. The name is a real person the client named, which is exactly the
               specificity that stops the About read as generic. */}
           {ownerName && ownerName.trim() ? (
-            <p className={`mt-5 text-[15px] font-bold ${s.heading}`}>
-              <E p="extensions.ownerName">{ownerName}</E>
-              <span className={`font-normal ${s.body}`}> · Owner</span>
-            </p>
+            <div className="mt-5 flex items-center gap-3">
+              {ownerPhoto && (
+                <span className="relative isolate block h-14 w-14 shrink-0 overflow-hidden bg-bgSoft">
+                  <CoverImage url={ownerPhoto} alt={ownerName} sizes="56px" />
+                </span>
+              )}
+              <p className={`text-[15px] font-bold ${s.heading}`}>
+                <E p="extensions.ownerName">{ownerName}</E>
+                <span className={`font-normal ${s.body}`}> · Owner</span>
+              </p>
+            </div>
           ) : null}
         </div>
 

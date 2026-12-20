@@ -1,25 +1,20 @@
 // Image placeholders for the studio build catalog — and for export.
 //
-// Several catalog components render nothing (Work) or fall back to gray numeral
-// tiles (services/testimonials) when the effective content carries no imagery —
-// and the vertical presets intentionally ship empty work/service/avatar images.
-// `fillImagePlaceholders` fills those empty (or preset-picsum) image slots with
-// per-vertical curated topical stock.
+// Stock fills ONE place: the home hero, while the client has no photo of their own (Xander,
+// 2026-12-20, "Hero only, labelled"; Intake › Photos keeps it on Still to do). Every other photo
+// place (the About photo, each service's photo, the owner, the crew or truck, the jobs, the review
+// photos) is the client's or nothing, and a section draws no photo without one. Stock a previous
+// run wrote in any of those is taken out here. Until 2026-12-20 this filled the About photo and
+// every service photo too, and the Studio preview added five invented jobs (`includeWork`, now
+// ignored); the sample sets stay below so sampleProjects.ts can still catch one that leaked.
 //
-// THESE URLS SHIP. The build preview and the exported repo both run through this
-// transform, so a client who supplied no photography gets the placeholder rather
-// than a gray tile or a dead picsum hotlink. That is deliberate: the preview and
-// the deployed site must agree. Every slot filled here is reported back in
-// `filled` and recorded at `_meta.placeholder_images` by the export route, so a
-// placeholder stays distinguishable from a real client photo — and so a later
-// re-export re-evaluates it instead of mistaking it for one.
+// THE HERO STAND-IN SHIPS. The build preview and the exported repo both run through this
+// transform, so the preview and the deployed site agree. Every slot filled here is reported back in
+// `filled` and recorded at `_meta.placeholder_images` by the export route, so a placeholder stays
+// distinguishable from a real client photo — and so a later re-export re-evaluates it instead of
+// mistaking it for one.
 //
-// The one exception is `opts.includeWork`, which injects five fully fabricated
-// case studies (invented locations, years and scope). Those are copy, not
-// imagery, and must never reach a client site — jdd-ops CLAUDE.md forbids
-// inventing values. Only the preview passes it.
-//
-// Two places never take stock beside the client's own (Xander, 2026-11-19, Intake › Photos):
+// The hero, and review photos, as before (Xander, 2026-11-19, Intake › Photos):
 //   · the hero: once one slide is the client's, the rotation is the client's photos only, and a
 //     stand-in portrait gives way to the first of them;
 //   · review photos: never stock. A stranger's face beside a real, named review is an invented
@@ -273,8 +268,7 @@ export type PlaceholderFill = {
  * from the vertical's curated set, alongside the dotted paths of what was filled.
  *
  * Genuine client images (present, non-picsum, not a carried-over placeholder) are
- * always preserved. Pass `includeWork: true` for the builder preview only — it
- * injects fabricated sample projects that must not reach a client site.
+ * always preserved. `includeWork` is ignored since 2026-12-20: the preview no longer adds jobs.
  */
 export function fillImagePlaceholders(
   effective: SiteContent,
@@ -349,31 +343,32 @@ export function fillImagePlaceholders(
     }
   }
 
-  // About feature image.
-  if (needsFill('images.about.feature', c.images.about.feature)) {
-    c.images.about.feature = set.aboutFeature.url;
-    mark('images.about.feature');
-  }
-
-  // Service item images — cycle the curated set across items lacking an image.
+  // Stock fills only the hero (Xander, 2026-12-20, "Hero only, labelled"). The About photo and
+  // each service's photo are the client's or nothing: a section draws no photo without one. Stock a
+  // previous run wrote there (a literal placeholder URL, its localized /img/<hash>, or preset
+  // picsum) is taken out; the client's own is kept. The preview's invented jobs are gone too
+  // (`includeWork` is accepted and ignored, so an old caller can't bring them back).
+  //
+  // A slot a previous run recorded as filled (`_meta.placeholder_images`) whose value is still an
+  // Unsplash photo, literal or localized from one, is stock even when the table has since moved
+  // on to other photos (the lead mockups carry such slots). A client's upload never comes from
+  // images.unsplash.com.
+  const unsplashOriginals = new Set(
+    Object.entries(effective._meta?.local_images ?? {})
+      .filter(([original]) => /^https:\/\/images\.unsplash\.com\//.test(original))
+      .map(([, localized]) => localized),
+  );
+  const recordedStock = (path: string, v: unknown): boolean =>
+    prior.has(path) && typeof v === 'string' &&
+    (/^https:\/\/images\.unsplash\.com\//.test(v) || unsplashOriginals.has(v));
+  const stockOrPicsum = (path: string, v: unknown): boolean =>
+    isOwnPlaceholder(v, localizedOwn) || (isPresent(v) && needsPlaceholder(v)) || recordedStock(path, v);
+  if (stockOrPicsum('images.about.feature', c.images.about.feature)) c.images.about.feature = '';
   if (Array.isArray(c.services?.items)) {
-    c.services.items = c.services.items.map((it, i) => {
-      const path = `services.items.${i}.image`;
-      if (needsFill(path, it.image?.url)) {
-        const ph = set.serviceImages[i % set.serviceImages.length];
-        mark(path);
-        return { ...it, image: { url: ph.url, alt: it.image?.alt || ph.alt } };
-      }
-      return it;
-    });
+    c.services.items = c.services.items.map((it, i) =>
+      stockOrPicsum(`services.items.${i}.image`, it.image?.url) ? { ...it, image: null } : it);
   }
-
-  // Work projects — PREVIEW ONLY (see the header note). These carry invented
-  // locations, years and scope, so they must never be serialized into a client
-  // repo. Not recorded in `filled`: this injects copy, not imagery.
-  if (opts.includeWork && !c.work?.projects?.length) {
-    c.work = { ...c.work, hidden: false, projects: set.workProjects.map((p) => ({ ...p })) };
-  }
+  void opts;
 
   // Review photos are never stock (Xander, 2026-11-19): without one, the review sections draw the
   // reviewer's initials. Stock a previous run wrote (a literal placeholder URL or its localized

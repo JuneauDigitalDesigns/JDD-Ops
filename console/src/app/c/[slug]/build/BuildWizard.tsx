@@ -442,17 +442,16 @@ export default function BuildWizard({
   // The service names and tags the intake picked are the client's, not the preset's sample copy,
   // though they match it (picked from the industry's menu). The same check skips them (copyRisks.ts).
   const servicePicks = useMemo(() => intakeServicePicks(imported, edits), [imported, edits]);
-  // Fill empty/preset image slots with per-vertical topical stock so the build catalog
-  // renders. The export route runs the same transform on the server, so what's previewed
-  // here is what ships — except `includeWork`, whose fabricated sample projects are
-  // preview-only and are never serialized into a client repo.
+  // Fill an empty hero with per-vertical topical stock, the one place stock may go (Xander,
+  // 2026-12-20, "Hero only, labelled"). The export route runs the same transform on the server, so
+  // what's previewed here is what ships.
   //
   // The routing the export writes (`nav`, `servicePages`, `areaPages`) and staged uploads, from
   // the one function PageStudio uses too (./studio-preview.ts). These categories draw every
   // catalog section, the nav included, so without `nav` here the Studio's nav showed the intake's
   // four links and never "Areas", although the export writes it (2026-11-19, _e2e_test_starter).
   const previewContent = useMemo(
-    () => studioPreviewContent(fillImagePlaceholders(effective, vertical, { includeWork: true }).content, siteComposition),
+    () => studioPreviewContent(fillImagePlaceholders(effective, vertical).content, siteComposition),
     [effective, vertical, siteComposition],
   );
   const categories = useMemo(() => buildCategories(previewContent), [previewContent]);

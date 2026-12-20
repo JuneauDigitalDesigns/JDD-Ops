@@ -4,12 +4,19 @@
  * five for states the mockup doesn't draw, which he approved the same day (S1 to S5, marked below).
  * Don't reword one without his sign-off; test/intake-photos-step.test.mjs pins each.
  *
+ * The stock rule changed on 2026-12-20 ("Hero only, labelled"): the intro, the shot list, the owner
+ * and crew places and their Still to do rows, and the service photos' Still to do detail are the
+ * draft Xander approved word for word that day ("Approve as drafted"). `todo.aboutDetail` is NEW and
+ * waits on his sign-off.
+ *
  * `{template}`, `{n}`, `{given}` and `{total}` are filled in; the rest is literal.
  */
 export const PHOTO_WORDS = {
   stepLabel: 'Photos',
   title: 'Photos',
-  intro: 'Every place the {template} template shows a photo. Upload the client\'s own. A place left empty keeps its stock stand-in and stays on Still to do.',
+  intro: 'Every place the {template} template shows a photo. Upload the client\'s own. Only the home hero keeps a stock stand-in while it\'s empty, and it stays on Still to do. Every other place shows nothing until there\'s a photo.',
+  /** 2026-12-20: what to ask the client for, under the intro. */
+  shotList: 'Ask the client for these, taken on a phone in daylight: themselves, the crew or the truck, and three to six recent jobs with the town and the year of each.',
 
   hero: {
     title: 'Home hero',
@@ -50,6 +57,18 @@ export const PHOTO_WORDS = {
     clientPhoto: 'Client photo',
     jobPhotos: 'Job photos ›',
     more: 'Show {n} more services',
+  },
+  /** 2026-12-20: the owner's photo (images.owner.portrait). */
+  owner: {
+    title: 'Owner photo',
+    line: 'Beside the owner\'s name on the home page and in About. Without one, the name shows alone.',
+    rules: 'Portrait 4:5 · at least 1200 px wide · up to 8 MB',
+  },
+  /** 2026-12-20: the crew at work, or the truck (images.crew.photo). */
+  crew: {
+    title: 'Crew or truck',
+    line: 'The crew at work, or the truck with the business name on it. Without one, no crew photo shows.',
+    rules: 'Landscape 3:2 · at least 1536 px wide · up to 8 MB',
   },
   /** S4: the About photo place, on templates that show one. */
   about: {
@@ -94,7 +113,14 @@ export const PHOTO_WORDS = {
     wordmarkLabel: 'Wordmark',
     wordmarkDetail: 'The footer shows the business name as text, beside the monogram if there is one.',
     servicesLabel: 'Service photos',
-    servicesDetail: '{given} of {total} services have a photo of their own. Their pages show stock stand-ins.',
+    servicesDetail: '{given} of {total} services have a photo of their own. Their pages show no photo until they do.',
+    /** 2026-12-20. */
+    ownerLabel: 'Owner photo',
+    ownerDetail: 'The owner\'s name shows without a face.',
+    crewLabel: 'Crew or truck',
+    crewDetail: 'No crew or truck photo on the site.',
+    /** NEW (2026-12-20), waiting on Xander's sign-off: the About photo is no longer a stand-in. */
+    aboutDetail: 'No photo beside the About story.',
   },
 } as const;
 

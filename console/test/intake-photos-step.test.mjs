@@ -79,12 +79,13 @@ test('which sections show each place is the catalog\'s own consumes', () => {
 test('a site lists only the places its template shows', () => {
   const detail = VERTICAL_TEMPLATES['car-detailing'].build();
   // Car detailing draws the About photo since its visual upgrade (Xander, 2026-11-26).
-  assert.deepEqual(photoPlaces(detail), ['hero', 'monogram', 'logo', 'about', 'reviews'], 'no service pages yet');
+  // The owner and the crew or truck (2026-12-20) come with the About section, after the two marks.
+  assert.deepEqual(photoPlaces(detail), ['hero', 'monogram', 'logo', 'owner', 'crew', 'about', 'reviews'], 'no service pages yet');
   const withPages = syncServicePages(detail, [{ slug: 'ceramic-coating', label: 'Ceramic Coating' }]);
-  assert.deepEqual(photoPlaces(withPages), ['hero', 'monogram', 'logo', 'about', 'services', 'reviews'], 'the two marks where the Logo was');
+  assert.deepEqual(photoPlaces(withPages), ['hero', 'monogram', 'logo', 'owner', 'crew', 'about', 'services', 'reviews'], 'the two marks where the Logo was');
   // The monogram's nav and the wordmark's footer are each enough on their own.
   const footerless = { ...detail, chrome: { ...detail.chrome, footer: { categoryId: 'footer', name: 'FooterMinimal' } } };
-  assert.deepEqual(photoPlaces(footerless), ['hero', 'monogram', 'about', 'reviews'], 'FooterMinimal draws no logo: no wordmark place');
+  assert.deepEqual(photoPlaces(footerless), ['hero', 'monogram', 'owner', 'crew', 'about', 'reviews'], 'FooterMinimal draws no logo: no wordmark place');
   // A template with an About photo lists it after the two marks (the canvas note: "HVAC adds an About photo").
   assert.ok(photoPlaces(VERTICAL_TEMPLATES.hvac.build()).includes('about'));
   // A section the site doesn't use asks for nothing.
@@ -92,7 +93,7 @@ test('a site lists only the places its template shows', () => {
   assert.deepEqual(photoPlaces(bare), []);
 });
 
-test('each place says what the site will show: stand-in or the client\'s', () => {
+test('each place says what the site will show: the hero\'s stand-in, or the client\'s photo, or none', () => {
   const preset = presetFor('car-detailing');
   const own = (preset.services.items ?? []).slice(0, 3).map((_, index) => ({ index, slug: `s${index}` }));
   const before = photoState(preset, 'car-detailing', own);
@@ -100,7 +101,11 @@ test('each place says what the site will show: stand-in or the client\'s', () =>
   assert.ok(before.hero.slides.length > 0 && before.hero.slides.every((s) => s.standIn));
   assert.equal(before.logo.url, '');
   assert.equal(before.monogram.url, '');
-  assert.ok(before.services.every((s) => s.standIn));
+  // Since 2026-12-20 only the hero has a stand-in: no service photo, no About photo, no owner or crew.
+  assert.ok(before.services.every((s) => !s.url && !s.standIn));
+  assert.equal(before.about.url, '');
+  assert.equal(before.owner.url, '');
+  assert.equal(before.crew.url, '');
 
   const after = photoState({
     ...preset,
@@ -109,6 +114,8 @@ test('each place says what the site will show: stand-in or the client\'s', () =>
       hero: { ...preset.images.hero, slides: [{ url: 'upload://a.jpg', alt: '' }] },
       footer: { ...preset.images.footer, logoImage: 'upload://logo.svg' },
       nav: { logoImage: 'upload://mark.svg' },
+      owner: { portrait: 'upload://owner.jpg' },
+      crew: { photo: 'upload://truck.jpg' },
     },
     services: { ...preset.services, items: preset.services.items.map((it, i) => (i === 1 ? { ...it, image: { url: 'upload://s.jpg', alt: it.t } } : it)) },
     work: { ...preset.work, projects: [{ t: 'x', service: 's1', caption: 'x', image: { url: 'upload://j.jpg', alt: 'x' } }] },
@@ -117,7 +124,9 @@ test('each place says what the site will show: stand-in or the client\'s', () =>
   assert.equal(after.hero.slides[0].standIn, false);
   assert.equal(after.logo.url, 'upload://logo.svg', 'the wordmark');
   assert.equal(after.monogram.url, 'upload://mark.svg', 'the monogram, its own');
-  assert.deepEqual(after.services.map((s) => s.standIn), [true, false, true]);
+  assert.deepEqual(after.services.map((s) => Boolean(s.url)), [false, true, false]);
+  assert.equal(after.owner.url, 'upload://owner.jpg');
+  assert.equal(after.crew.url, 'upload://truck.jpg');
   assert.equal(after.services[1].jobs, 1, 'job photos are counted by the service\'s slug');
 });
 
@@ -133,7 +142,8 @@ test('Still to do: a Photos group, in the approved words', () => {
     // M5 and W5, approved word for word on 2026-11-19.
     ['Monogram', 'The nav shows the business name alone.', 'notGiven', true, 'images.nav.logoImage'],
     ['Wordmark', 'The footer shows the business name as text, beside the monogram if there is one.', 'notGiven', true, 'images.footer.logoImage'],
-    ['Service photos', `0 of ${total} services have a photo of their own. Their pages show stock stand-ins.`, 'notGiven', false, 'services.items'],
+    // 2026-12-20, approved word for word.
+    ['Service photos', `0 of ${total} services have a photo of their own. Their pages show no photo until they do.`, 'notGiven', false, 'services.items'],
   ]);
   assert.equal(attentionByStep(items).photos, 2, 'the optional monogram and wordmark never nag');
   assert.equal(items.find((i) => i.label === 'Wordmark').key, 'photos.logo', 'the wordmark keeps the logo\'s key');
@@ -144,6 +154,20 @@ test('Still to do: a Photos group, in the approved words', () => {
     photos: { places, state: photoState({ ...preset, images: { ...preset.images, nav: { logoImage: 'upload://m.svg' } } }, 'car-detailing', own) },
   }).filter((i) => i.step === 'photos').map((i) => i.label);
   assert.ok(!withMark.includes('Monogram') && withMark.includes('Wordmark'));
+
+  // The owner and the crew or truck, and the About photo, when the template shows them (2026-12-20).
+  const proof = intakeTodo(ALL_PAGES, { ...ctxFor(preset), photos: { places: ['owner', 'crew', 'about'], state: photoState(preset, 'car-detailing', own) } })
+    .filter((i) => i.step === 'photos');
+  assert.deepEqual(proof.map((i) => [i.label, i.detail, i.optional, i.path]), [
+    ['Owner photo', 'The owner\'s name shows without a face.', false, 'images.owner.portrait'],
+    ['Crew or truck', 'No crew or truck photo on the site.', false, 'images.crew.photo'],
+    ['About photo', 'No photo beside the About story.', false, 'images.about.feature'],
+  ]);
+  const given = intakeTodo(ALL_PAGES, {
+    ...ctxFor(preset),
+    photos: { places: ['owner', 'crew'], state: photoState({ ...preset, images: { ...preset.images, owner: { portrait: 'upload://o.jpg' }, crew: { photo: 'upload://c.jpg' } } }, 'car-detailing', own) },
+  }).filter((i) => i.step === 'photos');
+  assert.equal(given.length, 0, 'each row goes once its photo is in');
 
   // A place the template doesn't show asks for nothing.
   const none = intakeTodo(ALL_PAGES, { ...ctxFor(preset), photos: { places: [], state: photoState(preset, 'car-detailing', own) } });
@@ -184,7 +208,22 @@ test('the help line to the deleted Studio picker is gone', () => {
 test('every word is the approved mockup\'s', () => {
   // Word for word from https://claude.ai/artifact/PuUEpTXZFkd4nk1RzBrMj6 (approved 2026-11-19).
   const W = PHOTO_WORDS;
-  assert.equal(fill(W.intro, { template: sentenceName('Car Detailing') }), 'Every place the Car detailing template shows a photo. Upload the client\'s own. A place left empty keeps its stock stand-in and stays on Still to do.');
+  // The intro and the shot list: Xander's word-for-word approval of 2026-12-20 ("Approve as drafted").
+  assert.equal(fill(W.intro, { template: sentenceName('Car Detailing') }), 'Every place the Car detailing template shows a photo. Upload the client\'s own. Only the home hero keeps a stock stand-in while it\'s empty, and it stays on Still to do. Every other place shows nothing until there\'s a photo.');
+  assert.equal(W.shotList, 'Ask the client for these, taken on a phone in daylight: themselves, the crew or the truck, and three to six recent jobs with the town and the year of each.');
+  assert.deepEqual(W.owner, {
+    title: 'Owner photo',
+    line: 'Beside the owner\'s name on the home page and in About. Without one, the name shows alone.',
+    rules: 'Portrait 4:5 · at least 1200 px wide · up to 8 MB',
+  });
+  assert.deepEqual(W.crew, {
+    title: 'Crew or truck',
+    line: 'The crew at work, or the truck with the business name on it. Without one, no crew photo shows.',
+    rules: 'Landscape 3:2 · at least 1536 px wide · up to 8 MB',
+  });
+  assert.deepEqual([W.todo.ownerLabel, W.todo.ownerDetail, W.todo.crewLabel, W.todo.crewDetail],
+    ['Owner photo', 'The owner\'s name shows without a face.', 'Crew or truck', 'No crew or truck photo on the site.']);
+  assert.match(read('src/lib/photo-wording.ts'), /NEW \(2026-12-20\), waiting on Xander's sign-off[^\n]*\n\s*aboutDetail:/, 'the About row\'s line is marked NEW');
   assert.equal(W.hero.title, 'Home hero');
   assert.equal(W.hero.line, 'Behind the headline on the home page. One to five photos; they rotate in this order.');
   assert.equal(W.hero.rules, 'Landscape 16:10 · at least 2048 px wide · JPEG, PNG, WebP, AVIF or GIF · up to 8 MB each');

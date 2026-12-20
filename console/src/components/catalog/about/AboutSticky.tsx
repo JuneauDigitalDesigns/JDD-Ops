@@ -9,13 +9,14 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { skinClasses, type SkinId } from '@/lib/skins';
+import { CoverImage } from '@/lib/CoverImage';
 
 export const meta = {
   id: 'about-sticky',
   category: 'about',
   label: 'About / Sticky',
-  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName'],
-  sharedDeps: ['@/lib/skins'],
+  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.owner.portrait'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/skins'],
   skins: ['default', 'soft'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
   archetype: 'sticky-swap',
@@ -34,6 +35,8 @@ export default function AboutSticky({
   if (!about || !about.body) return null;
   const pillars = about.pillars ?? [];
   const ownerName = content.extensions?.ownerName;
+  // 2026-12-20: the owner's own photo beside their name; never stock (Intake › Photos, Owner photo).
+  const ownerPhoto = (content.images?.owner?.portrait ?? '').trim();
 
   return (
     <section id="about" className={`py-24 ${s.section}`}>
@@ -43,10 +46,17 @@ export default function AboutSticky({
           <h2 className={`mt-2 font-heading text-3xl font-bold tracking-[-0.01em] ${s.heading} md:text-4xl`}><E p="about.title">{about.title}</E></h2>
           {/* Owner byline (decision 29), guarded: renders only when intake supplied the name. */}
           {ownerName && ownerName.trim() ? (
-            <p className={`mt-3 text-sm font-bold ${s.heading}`}>
-              <E p="extensions.ownerName">{ownerName}</E>
-              <span className={`font-normal ${s.body}`}> · Owner</span>
-            </p>
+            <div className="mt-3 flex items-center gap-3">
+              {ownerPhoto && (
+                <span className="relative isolate block h-14 w-14 shrink-0 overflow-hidden bg-bgSoft">
+                  <CoverImage url={ownerPhoto} alt={ownerName} sizes="56px" />
+                </span>
+              )}
+              <p className={`text-sm font-bold ${s.heading}`}>
+                <E p="extensions.ownerName">{ownerName}</E>
+                <span className={`font-normal ${s.body}`}> · Owner</span>
+              </p>
+            </div>
           ) : null}
         </div>
         <div>
