@@ -6,8 +6,8 @@
  *
  * The stock rule changed on 2026-12-20 ("Hero only, labelled"): the intro, the shot list, the owner
  * and crew places and their Still to do rows, and the service photos' Still to do detail are the
- * draft Xander approved word for word that day ("Approve as drafted"). `todo.aboutDetail` is NEW and
- * waits on his sign-off.
+ * draft Xander approved word for word that day ("Approve as drafted"), and `todo.aboutDetail` was
+ * approved the same day ("I also approve no photo beside the about story").
  *
  * `{template}`, `{n}`, `{given}` and `{total}` are filled in; the rest is literal.
  */
@@ -119,7 +119,7 @@ export const PHOTO_WORDS = {
     ownerDetail: 'The owner\'s name shows without a face.',
     crewLabel: 'Crew or truck',
     crewDetail: 'No crew or truck photo on the site.',
-    /** NEW (2026-12-20), waiting on Xander's sign-off: the About photo is no longer a stand-in. */
+    /** Approved by Xander, 2026-12-20: the About photo is no longer a stand-in. */
     aboutDetail: 'No photo beside the About story.',
   },
 } as const;

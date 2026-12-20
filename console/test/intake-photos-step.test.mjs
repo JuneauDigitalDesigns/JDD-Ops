@@ -223,7 +223,7 @@ test('every word is the approved mockup\'s', () => {
   });
   assert.deepEqual([W.todo.ownerLabel, W.todo.ownerDetail, W.todo.crewLabel, W.todo.crewDetail],
     ['Owner photo', 'The owner\'s name shows without a face.', 'Crew or truck', 'No crew or truck photo on the site.']);
-  assert.match(read('src/lib/photo-wording.ts'), /NEW \(2026-12-20\), waiting on Xander's sign-off[^\n]*\n\s*aboutDetail:/, 'the About row\'s line is marked NEW');
+  assert.match(read('src/lib/photo-wording.ts'), /Approved by Xander, 2026-12-20[^\n]*\n\s*aboutDetail: 'No photo beside the About story\.'/, 'the About row\'s line, approved word for word');
   assert.equal(W.hero.title, 'Home hero');
   assert.equal(W.hero.line, 'Behind the headline on the home page. One to five photos; they rotate in this order.');
   assert.equal(W.hero.rules, 'Landscape 16:10 · at least 2048 px wide · JPEG, PNG, WebP, AVIF or GIF · up to 8 MB each');

@@ -104,7 +104,7 @@ test('the preview maps staged refs, the saved draft keeps them, and the thumbnai
   // Both draw from studioPreviewContent (./studio-preview.ts), which maps them: BuildWizard for the
   // catalog sections, PageStudio for the ones it draws itself.
   assert.match(wizard, /studioPreviewContent\(fillImagePlaceholders\(/, 'the Studio preview shows staged photos');
-  assert.match(read('src/app/c/[slug]/build/PageStudio.tsx'), /studioPreviewContent\(fillImagePlaceholders\(effective, vertical\)\.content, composition\)/, 'and so do the sections PageStudio draws itself');
+  assert.match(read('src/app/c/[slug]/build/PageStudio.tsx'), /studioPreviewContent\(fillImagePlaceholders\(effective, vertical, \{ sample: showsSampleContent\(slug\) \}\)\.content, composition\)/, 'and so do the sections PageStudio draws itself');
   assert.match(read('src/app/c/[slug]/build/studio-preview.ts'), /return withStagedPreviews\(\{/);
   assert.doesNotMatch(wizard, /const effective = useMemo\([^;]*withStagedPreviews/s, 'effective (saved, exported) keeps upload:// refs');
   for (const f of ['src/components/wizard/intake/ServicesStep.tsx', 'src/components/fields/index.tsx', 'src/app/c/[slug]/build/brand/ImageTile.tsx']) {

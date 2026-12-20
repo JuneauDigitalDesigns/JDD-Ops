@@ -92,5 +92,5 @@ test('the Studio preview no longer adds invented jobs', () => {
 
 test('the Studio\'s page frames show what the export ships, not the unfilled content', () => {
   const studio = readFileSync(new URL('../src/app/c/[slug]/build/PageStudio.tsx', import.meta.url), 'utf8');
-  assert.match(studio, /studioPreviewContent\(fillImagePlaceholders\(effective, vertical\)\.content, composition\)/);
+  assert.match(studio, /studioPreviewContent\(fillImagePlaceholders\(effective, vertical, \{ sample: showsSampleContent\(slug\) \}\)\.content, composition\)/);
 });
