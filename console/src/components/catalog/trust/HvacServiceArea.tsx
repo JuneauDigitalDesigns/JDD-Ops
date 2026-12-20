@@ -8,16 +8,16 @@
 // become a two-column list. Reads extensions.serviceArea + brand phone; returns null with no towns
 // (d5-degradation). Every colour is a palette token: the band is --accent-2-soft.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MapPin } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { areaRefs, areaHref } from '@/lib/townLinks';
 
 export const meta = {
   id: 'hvac-service-area',
   category: 'trust',
   label: 'HVAC / Service area',
-  consumes: ['extensions.serviceArea', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -26,17 +26,14 @@ export default function HvacServiceArea({ content = CONTENT }: { content?: SiteC
   const { brand } = content;
   const towns = content.extensions.serviceArea ?? [];
   if (!towns.length) return null;
+  // A town with its own page links to it (2026-12-20); the rest stay plain text.
+  const pages = new Map(areaRefs(content).map((a) => [a.town.toLowerCase(), a.slug]));
 
   return (
-    <section id="areas" className="relative overflow-hidden bg-[color:var(--accent-2-soft)] py-14 lg:py-[72px]">
-      <div className="relative mx-auto grid max-w-[1120px] items-center gap-9 px-5 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
+    <section id="areas" className="bg-bgSoft py-14 lg:py-[88px]">
+      <div className="mx-auto grid max-w-[1120px] items-start gap-9 px-5 sm:px-6 lg:grid-cols-2 lg:gap-16">
         <div>
-          <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
-            <span className="accent-bar !h-[3px] !w-[34px]" aria-hidden="true" />
-            Service area
-          </div>
-          <h2 className="mt-4 flex items-center gap-3 font-heading text-[32px] font-semibold leading-[1.02] text-ink lg:text-[46px]">
-            <MapPin size={28} weight="fill" className="text-accent" aria-hidden="true" />
+          <h2 className="font-heading text-[32px] font-semibold leading-[1.02] text-ink lg:text-[46px]">
             Where we work
           </h2>
           <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
@@ -47,17 +44,21 @@ export default function HvacServiceArea({ content = CONTENT }: { content?: SiteC
           </a>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-[10px]">
-          {towns.map((town, i) => (
-            <span
-              key={town}
-              className="flex items-center gap-[7px] rounded-[9px] border border-rule bg-bg px-[14px] py-[9px] text-[14.5px] font-bold text-ink transition-[background-color,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[color:var(--accent-2)] hover:bg-[color:var(--accent-2-soft)] sm:text-[15px]"
-            >
-              {i === 0 && <MapPin size={14} weight="fill" className="text-accent" aria-hidden="true" />}
-              <E p={`extensions.serviceArea.${i}`}>{town}</E>
-            </span>
-          ))}
-        </div>
+        <ul className="grid grid-cols-2 gap-x-6 border-t border-rule">
+          {towns.map((town, i) => {
+            const slug = pages.get(town.trim().toLowerCase());
+            const label = <E p={`extensions.serviceArea.${i}`}>{town}</E>;
+            return (
+              <li key={town} className="border-b border-rule">
+                {slug ? (
+                  <a href={areaHref(slug)} className="block py-3 text-[15.5px] font-semibold text-ink hover:underline">{label}</a>
+                ) : (
+                  <span className="block py-3 text-[15.5px] font-semibold text-ink">{label}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

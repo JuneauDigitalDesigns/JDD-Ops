@@ -1,15 +1,14 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // HvacFooter — Northstar "Home — Standard" footer, premium pass (2026-11-09, approved mockup).
-// A deep-navy footer: brand column (accent-bar mark + blurb + credential badges), the client's
+// A deep-navy footer: brand column (wordmark or name + blurb + credential badges), the client's
 // link columns (footerColumns: the client's services and pages, never footer.cols), a derived Contact column, and a
 // legal bottom bar with the license line. Reads brand.* + footer.* + extensions.trustBadges.
+// Ledger on its own proof (2026-12-20): 4px corners, sentence-case column headings, no contact icons;
+// every line and link is kept (ledger-own-proof.test.mjs holds the list).
 // Every colour is a palette token (ink-panel, on-ink, rule-ink, accent), so the Studio reaches it.
 // ─────────────────────────────────────────────────────────────────────────────
-import {
-  Phone, EnvelopeSimple, MapPin, Clock,
-  SealCheck, HouseLine, GlobeSimple,
-} from '@phosphor-icons/react';
+import { MapPin, SealCheck, HouseLine, GlobeSimple } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { hasReviewFunnel } from '@/lib/leadMode';
@@ -60,7 +59,7 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
             <a href="/" className={`flex ${wordmark ? 'flex-col items-center gap-2 md:items-start' : 'items-center justify-center gap-[11px] md:justify-start'} text-onInk`}>
-              <BrandBox content={content} mark="wordmark" radius="rounded-[10px]" />
+              <BrandBox content={content} mark="wordmark" radius="rounded-[4px]" />
               <span className="font-heading text-[22px] font-semibold leading-none tracking-[-0.01em] empty:hidden">
                 {!wordmark && <E p="brand.name">{brand.name}</E>}
                 {brand.tagline && <small className="mt-0.5 block font-sans text-[11px] font-medium text-onInkSoft"><E p="brand.tagline">{brand.tagline}</E></small>}
@@ -70,7 +69,7 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
             {badges.length > 0 && (
               <div className="mt-[18px] flex flex-wrap justify-center gap-2 md:justify-start">
                 {badges.map((b, i) => (
-                  <span key={b} className="rounded-full border border-ruleInk px-3 py-1.5 text-[12px] text-onInkSoft">
+                  <span key={b} className="rounded-[4px] border border-ruleInk px-3 py-1.5 text-[12px] text-onInkSoft">
                     <E p={`extensions.trustBadges.${i}`}>{b}</E>
                   </span>
                 ))}
@@ -78,7 +77,7 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
             )}
             {profiles.length > 0 && (
               <div className="mt-6">
-                <h4 className="mb-3 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{FIND_US_ON}</h4>
+                <h4 className="mb-3 font-sans text-[14px] font-bold text-onInk">{FIND_US_ON}</h4>
                 <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
@@ -110,7 +109,7 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
           {/* Client link columns */}
           {footerColumns(content).map((c, ci) => (
             <div key={c.h || ci}>
-              <h4 className="mb-3.5 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{c.h}</h4>
+              <h4 className="mb-3.5 font-sans text-[14px] font-bold text-onInk">{c.h}</h4>
               {c.links.map((l, li) => (
                 <a key={l.href + li} href={l.href} className={col}><E p={l.path}>{l.label}</E></a>
               ))}
@@ -119,24 +118,20 @@ export default function HvacFooter({ content = CONTENT }: { content?: SiteConten
 
           {/* Derived contact column */}
           <div>
-            <h4 className="mb-3.5 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">Contact</h4>
-            <a href={brand.phoneHref} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
-              <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
+            <h4 className="mb-3.5 font-sans text-[14px] font-bold text-onInk">Contact</h4>
+            <a href={brand.phoneHref} className="flex items-start justify-center md:justify-start py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk"><E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
-                <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
+              <a href={`mailto:${brand.email}`} className="flex items-start justify-center md:justify-start py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk"><E p="brand.email">{brand.email}</E>
               </a>
             )}
             {address && (
-              <span className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
-                <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <span className="flex items-start justify-center md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
                 {address === brand.address ? <E p="brand.address">{brand.address}</E> : address}
               </span>
             )}
             {hours.length > 0 && (
-              <div className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
-                <Clock size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <div className="flex items-start justify-center md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {hours.map(([d, h]) => (
                     <div key={d} className="contents">

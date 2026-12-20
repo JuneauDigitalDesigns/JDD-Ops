@@ -33,7 +33,7 @@ export const meta = {
   id: 'hvac-reviews',
   category: 'testimonials',
   label: 'HVAC / Reviews',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  consumes: ['testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
   sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -51,44 +51,24 @@ function Stars({ count, size }: { count: number; size: number }) {
   );
 }
 
-function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
-  const stars = reviewStars(t); // its own rating, or no stars row
-    if (featured) {
-    return (
-      <figure className="shadow-brand-1 relative m-0 flex flex-col overflow-hidden rounded-[14px] border border-rule bg-bg p-7 lg:p-11">
-        <span className="accent-bar absolute inset-x-0 top-0 !h-1 !w-auto !rounded-none" aria-hidden="true" />
-        <span className="font-heading text-[88px] font-semibold leading-[0.6] text-[color:var(--accent-2-soft)]" aria-hidden="true">
-          &ldquo;
-        </span>
-        <blockquote className="mt-4 flex-1 text-[clamp(19px,1.9vw,24px)] font-medium leading-[1.5] text-ink">
-          <E p={`testimonials.items.${i}.q`}>{t.q}</E>
-        </blockquote>
-        <figcaption className="mt-7 flex items-center gap-3.5 border-t border-rule pt-[22px]">
-          <ReviewAvatar name={t.a} size={46} />
-          <span className="min-w-0 leading-[1.3]">
-            <b className="block text-[15.5px] text-ink"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
-            {t.r && <small className="text-[13.5px] text-inkSoft"><E p={`testimonials.items.${i}.r`}>{t.r}</E></small>}
-          </span>
-          {stars && <span className="ml-auto"><Stars count={stars} size={15} /></span>}
-        </figcaption>
-        <ReviewCardLink review={t} className="mt-5 text-[14px] text-[color:var(--accent-2)]" />
-      </figure>
-    );
-  }
+/** One review as a plain quote under a rule (2026-12-20): no card and no shadow; its own stars when it has a rating, the
+ *  reviewer's initial, name and role, and the link to the review itself when there is one. */
+function Quote({ t, i }: { t: Item; i: number }) {
+  const stars = reviewStars(t); // its own rating, or no stars
   return (
-    <figure className={`shadow-brand-1 m-0 flex flex-col rounded-[14px] border border-rule bg-bg p-6 transition-[border-color] duration-300 hover:border-[color:var(--accent-2-strong)] lg:px-7 lg:py-[26px] ${linkedCard(t)}`}>
-      <figcaption className="flex items-center gap-3 text-[13.5px] text-inkSoft">
-        <ReviewAvatar name={t.a} size={36} />
+    <figure className={`m-0 flex flex-col border-t border-ruleInk pt-5 ${linkedCard(t)}`}>
+      {stars && <span className="mb-3"><Stars count={stars} size={14} /></span>}
+      <blockquote className="flex-1 text-[16.5px] leading-[1.6] text-onInk">
+        <E p={`testimonials.items.${i}.q`}>{t.q}</E>
+      </blockquote>
+      <figcaption className="mt-4 flex items-center gap-3 text-[13.5px] text-onInkSoft">
+        <ReviewAvatar name={t.a} size={36} className="!rounded-[4px]" />
         <span className="min-w-0 leading-[1.35]">
-          <b className="block text-ink"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
+          <b className="block text-onInk"><E p={`testimonials.items.${i}.a`}>{t.a}</E></b>
           {t.r && <E p={`testimonials.items.${i}.r`}>{t.r}</E>}
         </span>
       </figcaption>
-      {stars && <span className="mt-3"><Stars count={stars} size={14} /></span>}
-      <blockquote className={`flex-1 text-[15.5px] leading-[1.6] text-ink ${stars ? 'mt-2' : 'mt-3'}`}>
-        <E p={`testimonials.items.${i}.q`}>{t.q}</E>
-      </blockquote>
-      <ReviewCardLink review={t} className="mt-3 text-[13.5px] text-[color:var(--accent-2)]" />
+      <ReviewCardLink review={t} className="mt-3 text-[13.5px] text-onInk" />
     </figure>
   );
 }
@@ -104,30 +84,22 @@ export default function HvacReviews({ content = CONTENT }: { content?: SiteConte
   const badgeStars = ratingStars(review?.rating);
   const from = pager.index * PER_PAGE + 1;
   const to = Math.min(from + PER_PAGE - 1, items.length);
-  const arrow = 'h-11 w-11 rounded-[10px] border border-rule bg-bg text-ink hover:border-[color:var(--accent-2)] hover:text-[color:var(--accent-2)]';
+  const arrow = 'h-11 w-11 rounded-[4px] border border-ruleInk text-onInk hover:border-onInk';
 
   return (
-    <section id="reviews" className="bg-bgSoft py-16 lg:py-[100px]">
+    <section id="reviews" className="bg-inkPanel py-16 text-onInk lg:py-[100px]">
       <PagerRegion pager={pager} from={from} to={to} of={items.length} className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-          <div className="min-w-0 flex-[1_1_360px]">
-            {testimonials.eyebrow && (
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
-                <span className="accent-bar !h-[3px] !w-[34px]" aria-hidden="true" />
-                <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
-              </div>
-            )}
-            <h2 className="mt-4 font-heading text-[34px] font-semibold leading-[1.02] text-ink lg:text-[54px]">
-              <E p="testimonials.title">{testimonials.title}</E>
-            </h2>
-          </div>
+          <h2 className="min-w-0 flex-[1_1_360px] font-heading text-[34px] font-semibold leading-[1.02] text-onInk lg:text-[50px]">
+            <E p="testimonials.title">{testimonials.title}</E>
+          </h2>
           {review && (
-            <div className="flex items-center gap-[18px] rounded-[12px] border border-rule bg-bg px-[22px] py-3.5">
-              <span className="font-heading text-[48px] font-semibold leading-none text-ink lg:text-[54px]">{review.rating}</span>
-              <span className="flex flex-col items-start gap-1">
+            <div className="flex flex-col items-start gap-1 lg:items-end">
+              <span className="flex items-center gap-3">
+                <span className="font-heading text-[48px] font-semibold leading-none text-onInk">{review.rating}</span>
                 {badgeStars && <Stars count={badgeStars.filled} size={18} />}
-                <span className="text-[13.5px] font-semibold text-inkSoft">Based on {review.count}+ verified reviews</span>
               </span>
+              <span className="text-[13.5px] font-semibold text-onInkSoft">Based on {review.count}+ verified reviews</span>
             </div>
           )}
         </div>
@@ -135,21 +107,11 @@ export default function HvacReviews({ content = CONTENT }: { content?: SiteConte
         <PagedStack
           pager={pager}
           className="mt-9 lg:mt-11"
-          pages={pages.map((page) => {
-            const [first, ...rest] = page;
-            return (
-              <div className={`grid h-full gap-6 ${rest.length ? 'lg:grid-cols-[1.5fr_1fr]' : 'max-w-[760px]'}`}>
-                <Quote t={first.t} i={first.i} featured />
-                {rest.length > 0 && (
-                  <div className="grid gap-6">
-                    {rest.map(({ t, i }) => (
-                      <Quote key={i} t={t} i={i} featured={false} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          pages={pages.map((page) => (
+            <div className="grid h-full gap-x-12 gap-y-10 lg:grid-cols-3">
+              {page.map(({ t, i }) => <Quote key={i} t={t} i={i} />)}
+            </div>
+          ))}
         />
 
         {/* The pager (square arrows and "1 / 4") and the button to every review, each only when there is one. */}
@@ -158,7 +120,7 @@ export default function HvacReviews({ content = CONTENT }: { content?: SiteConte
             {pager.many ? (
               <div className="flex items-center gap-2.5">
                 <PagerArrow dir="prev" onClick={pager.prev} className={arrow} />
-                <span className="min-w-[52px] text-center font-heading text-[15px] font-semibold tabular-nums text-inkSoft" aria-hidden="true">
+                <span className="min-w-[52px] text-center font-heading text-[15px] font-semibold tabular-nums text-onInkSoft" aria-hidden="true">
                   {pager.index + 1} / {pager.count}
                 </span>
                 <PagerArrow dir="next" onClick={pager.next} className={arrow} />
@@ -167,7 +129,7 @@ export default function HvacReviews({ content = CONTENT }: { content?: SiteConte
             <ProfileReviewsLink
               extensions={extensions}
               button
-              className="rounded-[10px] border-[1.5px] border-[color:var(--accent-2)] bg-bg px-5 py-3 text-[14.5px] text-[color:var(--accent-2)] hover:bg-[color:var(--accent-2)] hover:text-onInk"
+              className="rounded-[4px] border-[1.5px] border-onInk px-5 py-3 text-[14.5px] text-onInk hover:bg-onInk hover:text-ink"
             />
           </div>
         )}

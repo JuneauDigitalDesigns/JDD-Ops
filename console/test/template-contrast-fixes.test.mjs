@@ -24,11 +24,14 @@ const src = (p) => readFileSync(fileURLToPath(new URL(`../src/components/catalog
 /** CSS color-mix(in srgb, A p%, B) is `mix(B, A, p)`: mix(a, b, t) moves a toward b by t. */
 const cssMix = (a, pct, b) => mix(b, a, pct / 100);
 
-test('1. HVAC emphasis on the dark bands uses --accent-on-ink, which clears AA there', () => {
+test('1. HVAC emphasis on the dark bands: none since 2026-12-20, and --accent-on-ink still clears AA there', () => {
+  // Ledger on its own proof (Xander approved the mockup, 2026-12-20): the hero and closing headlines
+  // are one colour, so there is no accent phrase on the dark band to fail. The accent-on-ink check
+  // stays for the dark band's links and anything that comes back.
   for (const f of ['hero/HvacHero.tsx', 'finalCta/HvacFinalCta.tsx']) {
     const s = src(f);
-    assert.match(s, /<span className="text-\[color:var\(--accent-on-ink,var\(--accent\)\)\]">\{emphasis\}<\/span>/, f);
-    assert.doesNotMatch(s, /<span className="text-accent">\{emphasis\}<\/span>/, f);
+    assert.doesNotMatch(s, /\{emphasis\}/, `${f}: no accent phrase`);
+    assert.doesNotMatch(s, /headlineEmphasis/, `${f}: the emphasis field is not read`);
   }
   for (const p of presetsForTemplate('hvac')) {
     const v = varsFor(p.palette);
