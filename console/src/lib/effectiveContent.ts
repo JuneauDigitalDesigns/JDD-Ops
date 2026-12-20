@@ -61,8 +61,7 @@ export function effectiveContent(
   const quoted: SiteContent = known ? shipped : { ...shipped, _meta: { ...shipped._meta, industry: vertical } };
   // Work ships hidden+empty in every preset. Once it has projects (added via the Brand
   // drawer, AI copy, or a seed) the section must show — in the preview AND the exported
-  // content. Left hidden while empty, so an untouched Work section stays off (and the
-  // preview still injects sample projects via fillImagePlaceholders's includeWork).
+  // content. Left hidden while empty, so an untouched Work section stays off.
   if (quoted.work?.projects?.length && quoted.work.hidden) {
     return { ...quoted, work: { ...quoted.work, hidden: false } };
   }

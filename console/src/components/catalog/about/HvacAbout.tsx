@@ -15,7 +15,7 @@ export const meta = {
   id: 'hvac-about',
   category: 'about',
   label: 'HVAC / About',
-  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.about.feature'],
+  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.pillars', 'extensions.ownerName', 'images.about.feature', 'images.owner.portrait', 'images.crew.photo'],
   sharedDeps: ['@/lib/CoverImage', '@/lib/editable'],
   signature: false,
   verticalTemplate: true,
@@ -24,7 +24,10 @@ export const meta = {
 export default function HvacAbout({ content = CONTENT }: { content?: SiteContent }) {
   const { about, extensions, images } = content;
   const ownerName = extensions.ownerName?.trim();
-  const feature = images.about?.feature;
+  // 2026-12-20: the owner's own photo beside their name; never stock (Intake › Photos, Owner photo).
+  const ownerPhoto = (content.images?.owner?.portrait ?? '').trim();
+  // 2026-12-20: with no About photo, the crew or truck photo takes its place (never stock).
+  const feature = images.about?.feature || images.crew?.photo;
 
   return (
     <section id="about" className="bg-bg py-16 lg:py-[112px]">
@@ -43,10 +46,17 @@ export default function HvacAbout({ content = CONTENT }: { content?: SiteContent
             <E p="about.body">{about.body}</E>
           </p>
           {ownerName ? (
-            <p className="mt-5 text-[15.5px] font-bold text-ink">
-              <E p="extensions.ownerName">{ownerName}</E>
-              <span className="font-normal text-inkSoft"> · Owner</span>
-            </p>
+            <div className="mt-5 flex items-center gap-3">
+              {ownerPhoto && (
+                <span className="relative isolate block h-14 w-14 shrink-0 overflow-hidden bg-bgSoft">
+                  <CoverImage url={ownerPhoto} alt={ownerName} sizes="56px" />
+                </span>
+              )}
+              <p className="text-[15.5px] font-bold text-ink">
+                <E p="extensions.ownerName">{ownerName}</E>
+                <span className="font-normal text-inkSoft"> · Owner</span>
+              </p>
+            </div>
           ) : null}
 
           {about.pillars.length > 0 && (

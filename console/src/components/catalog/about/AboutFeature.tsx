@@ -17,7 +17,7 @@ export const meta = {
   id: 'about-feature',
   category: 'about',
   label: 'About / Mission-led',
-  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.stats', 'images.about.feature', 'brand.short', 'brand.name'],
+  consumes: ['about.eyebrow', 'about.title', 'about.body', 'about.stats', 'images.about.feature', 'brand.short', 'brand.name', 'images.crew.photo'],
   sharedDeps: ['framer-motion', '@/lib/useCountUp', '@/lib/skins', '@/lib/motion'],
   skins: ['default', 'soft', 'inverted'],
   /** Structural archetype, from src/lib/archetypes.ts. Unique within the category. */
@@ -53,7 +53,8 @@ export default function AboutFeature({
   const { about, images, brand } = content;
   const statsRef = useRef<HTMLDivElement>(null);
   const [statsIn, setStatsIn] = useState(false);
-  const img = images.about.feature;
+  // 2026-12-20: with no About photo, the crew or truck photo takes its place (never stock).
+  const img = images.about.feature || images.crew?.photo;
 
   useEffect(() => {
     const el = statsRef.current;

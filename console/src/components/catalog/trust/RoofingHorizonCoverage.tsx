@@ -15,7 +15,7 @@ export const meta = {
   id: 'roofing-horizon-coverage',
   category: 'trust',
   label: 'Roofing / Horizon coverage',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.about.feature'],
+  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.about.feature', 'images.crew.photo'],
   sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -30,7 +30,8 @@ export default function RoofingHorizonCoverage({ content = CONTENT }: { content?
   const pages = areaRefs(content);
   const pageFor = (town: string) => pages.find((a) => a.town.trim().toLowerCase() === town.trim().toLowerCase());
   const slide = content.images?.hero?.slides?.[2];
-  const feature = (content.images?.about?.feature ?? '').trim();
+  // 2026-12-20: with no About photo, the crew or truck photo takes its place (never stock).
+  const feature = (content.images?.about?.feature || content.images?.crew?.photo || '').trim();
   const photo = slide?.url ? { url: slide.url, alt: slide.alt || brand.name } : feature ? { url: feature, alt: brand.name } : null;
 
   return (

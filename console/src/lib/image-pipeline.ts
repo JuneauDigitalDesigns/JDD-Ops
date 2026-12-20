@@ -62,6 +62,11 @@ function collectSlots(c: SiteContent): Slot[] {
   if (imgs?.about) {
     slots.push({ ratioKey: 'aboutFeature', get: () => imgs.about.feature, set: (v) => { imgs.about.feature = v; } });
   }
+  // @jdd/schema v1.51.0: the owner's photo (portrait, like the About photo) and the crew or truck.
+  const owner = imgs?.owner;
+  if (owner) slots.push({ ratioKey: 'aboutFeature', get: () => owner.portrait, set: (v) => { owner.portrait = v; } });
+  const crew = imgs?.crew;
+  if (crew) slots.push({ ratioKey: 'work', get: () => crew.photo, set: (v) => { crew.photo = v; } });
   const items = c.services?.items;
   if (Array.isArray(items)) {
     items.forEach((_, i) => slots.push({

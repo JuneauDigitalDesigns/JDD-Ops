@@ -94,8 +94,7 @@ const SHELL_SAFE_ARG = /^[A-Za-z0-9:_./#-]+$/;
  * filled at `_meta.placeholder_images`, so a placeholder stays distinguishable from a real
  * client photo and a later re-export re-evaluates it rather than trusting it.
  *
- * `includeWork` is deliberately NOT passed: that block injects fabricated case studies with
- * invented locations and years, which must not reach a client site.
+ * Since 2026-12-20 it fills only the hero ("Hero only, labelled").
  */
 function withPlaceholders(
   content: SiteContent,
