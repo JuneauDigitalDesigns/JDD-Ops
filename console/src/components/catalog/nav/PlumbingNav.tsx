@@ -16,6 +16,10 @@
 // Every colour is a palette token: the mark reads --accent-bar, the bar reads bg/rule, so the
 // Studio's brand pane and the per-section overrides reach all of it. On a phone the number
 // becomes an icon button and the CTA a compact nowrap pill, so nothing overflows at 375px.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): the menus and the callback button cast no shadow and the button does not lift;
+// the buttons and menu items take 12px corners. Links, menus and the phone are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone, List, X, CaretDown } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -119,7 +123,7 @@ export default function PlumbingNav({
                 </button>
                 <div
                   {...menu.d.panel}
-                  className="shadow-brand-3 absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[20px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
+                  className="absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[12px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
                 >
                   <ul>
                     {menu.items.map((s) => (
@@ -127,7 +131,7 @@ export default function PlumbingNav({
                         <a
                           href={s.href}
                           aria-current={currentPath === s.href ? 'page' : undefined}
-                          className={`block whitespace-nowrap rounded-full px-4 py-[11px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-[color:var(--accent-2-soft)] hover:text-accent aria-[current=page]:text-accent ${focusRing}`}
+                          className={`block whitespace-nowrap rounded-[8px] px-4 py-[11px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-[color:var(--accent-2-soft)] hover:text-accent aria-[current=page]:text-accent ${focusRing}`}
                         >
                           {s.text}
                         </a>
@@ -154,8 +158,7 @@ export default function PlumbingNav({
           </a>
           <a
             href="/contact"
-            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-full bg-accent px-3 py-[10px] text-[13.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:px-[14px] sm:py-[11px] md:px-[22px] md:py-[13px] md:text-[15px]"
-            style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
+            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-[12px] bg-accent px-3 py-[10px] text-[13.5px] font-bold text-accentFg transition-[filter] hover:brightness-105 sm:px-[14px] sm:py-[11px] md:px-[22px] md:py-[13px] md:text-[15px]"
           >
             {isOwnTrade(content, 'Plumbing') ? 'Get a plumber' : 'Get a quote'}
           </a>
@@ -173,7 +176,7 @@ export default function PlumbingNav({
       <div
         {...mm.panel}
         data-lenis-prevent=""
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
@@ -192,7 +195,7 @@ export default function PlumbingNav({
                       <a
                         href={s.href}
                         aria-current={currentPath === s.href ? 'page' : undefined}
-                        className={`block rounded-full px-4 py-3 text-[15px] font-semibold text-inkSoft transition-colors hover:bg-[color:var(--accent-2-soft)] hover:text-accent aria-[current=page]:bg-[color:var(--accent-2-soft)] aria-[current=page]:text-accent ${focusRing}`}
+                        className={`block rounded-[8px] px-4 py-3 text-[15px] font-semibold text-inkSoft transition-colors hover:bg-[color:var(--accent-2-soft)] hover:text-accent aria-[current=page]:bg-[color:var(--accent-2-soft)] aria-[current=page]:text-accent ${focusRing}`}
                       >
                         {s.text}
                       </a>
@@ -205,8 +208,7 @@ export default function PlumbingNav({
         </ul>
         <a
           href={brand.phoneHref}
-          className="mt-[18px] flex w-full items-center justify-center gap-2.5 rounded-full bg-accent px-5 py-3.5 font-heading text-[17px] font-extrabold tracking-[-0.01em] text-accentFg"
-          style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
+          className="mt-[18px] flex w-full items-center justify-center gap-2.5 rounded-[12px] bg-accent px-5 py-3.5 font-heading text-[17px] font-extrabold tracking-[-0.01em] text-accentFg"
         >
           <Phone size={18} weight="fill" aria-hidden="true" />
           Call <E p="brand.phone">{brand.phone}</E>

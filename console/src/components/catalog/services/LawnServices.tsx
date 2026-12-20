@@ -14,8 +14,13 @@
 // nowhere. Every card carries id="<slug>". Edit paths use the ORIGINAL services.items index, so a
 // blank item ahead of a filled one can't send an edit to the wrong service (the old filtered index
 // could).
+//
+// Own-proof restyle (Xander approved the canvas "Garden template mockup: built on the business's own
+// proof", 2026-12-20): no section label, no icon badge sitting on a service photo (the
+// icon stays only on a card with no photo, where it is the card's one picture), no shadows, lift or
+// staggered arrival, the tag in sentence case and Details with no arrow. Photos, links, ids, the home cap
+// and See all are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
-import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E, Ico } from '@/lib/editable';
 import { serviceIcon } from '@/lib/icons';
@@ -29,8 +34,8 @@ export const meta = {
   id: 'lawn-services',
   category: 'services',
   label: 'Lawn / Photo-band services',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/icons', '@/lib/localImage', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -49,13 +54,7 @@ export default function LawnServices({ content = CONTENT, home = false }: { cont
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
           <div>
-            {services.eyebrow && (
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
-                <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
-                <E p="services.eyebrow">{services.eyebrow}</E>
-              </div>
-            )}
-            <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
+            <h2 className="text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
               <E p="services.title">{services.title}</E>
             </h2>
           </div>
@@ -64,18 +63,17 @@ export default function LawnServices({ content = CONTENT, home = false }: { cont
           </p>
         </div>
 
-        <div className="rv-stagger mt-9 grid gap-5 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-6">
+        <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-6">
           {refs.map((ref) => {
             const i = ref.index;
             const item = services.items[i];
             const photo = item.image?.url;
             const Card = ref.href ? 'a' : 'div';
+            // The icon only on a card with no photo, where it is the card's one picture.
             const tile = (
               <span
-                className={`grid h-14 w-14 place-items-center rounded-full text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-accentFg ${
-                  photo ? 'shadow-brand-2 absolute bottom-[-28px] left-[22px] z-[1] bg-bg' : 'mb-5'
-                }`}
-                style={photo ? undefined : { background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))' }}
+                className="mb-5 grid h-14 w-14 place-items-center rounded-full text-accent"
+                style={{ background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))' }}
               >
                 <Ico p={`services.items.${i}.icon`} icon={serviceIcon(item.icon, item.tag)} size={26} />
               </span>
@@ -85,7 +83,7 @@ export default function LawnServices({ content = CONTENT, home = false }: { cont
                 key={ref.slug}
                 id={ref.slug}
                 {...(ref.href ? { href: ref.href } : {})}
-                className="group scroll-mt-24 hover-lift shadow-brand-1 flex flex-col overflow-hidden rounded-[22px] border border-rule bg-bg hover:shadow-brand-3"
+                className="group scroll-mt-24 flex flex-col overflow-hidden rounded-[22px] border border-rule bg-bg transition-colors duration-200 hover:border-accent"
               >
                 {photo && (
                   <div
@@ -94,10 +92,9 @@ export default function LawnServices({ content = CONTENT, home = false }: { cont
                     <div className="absolute inset-0 isolate overflow-hidden">
                       <CoverImage url={photo} alt={item.image?.alt ?? item.t} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
                     </div>
-                    {tile}
                   </div>
                 )}
-                <div className={`flex flex-1 flex-col px-5 pb-5 lg:px-[26px] lg:pb-6 ${photo ? 'pt-10' : 'pt-[26px]'}`}>
+                <div className={`flex flex-1 flex-col px-5 pb-5 lg:px-[26px] lg:pb-6 ${photo ? 'pt-[22px]' : 'pt-[26px]'}`}>
                   {!photo && tile}
                   <h3 className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-ink">
                     <E p={`services.items.${i}.t`}>{item.t}</E>
@@ -109,13 +106,10 @@ export default function LawnServices({ content = CONTENT, home = false }: { cont
                   )}
                   {(item.tag || ref.href) && (
                     <div className="mt-auto pt-[18px]">
-                      <div className="flex items-center gap-2 border-t border-rule pt-[18px] text-[13px] font-bold uppercase tracking-[0.04em] text-accent">
+                      <div className="flex items-center gap-2 border-t border-rule pt-[18px] text-[14px] font-bold text-inkSoft">
                         {item.tag && <E p={`services.items.${i}.tag`}>{item.tag}</E>}
                         {ref.href && (
-                          <span className="ml-auto flex items-center gap-1.5 text-[14px] normal-case tracking-normal">
-                            Details
-                            <ArrowRight size={16} weight="bold" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-[3px]" />
-                          </span>
+                          <span className="ml-auto text-accent group-hover:underline">Details</span>
                         )}
                       </div>
                     </div>

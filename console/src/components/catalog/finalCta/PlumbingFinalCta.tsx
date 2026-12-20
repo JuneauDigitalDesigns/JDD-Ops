@@ -14,8 +14,12 @@
 // and eyebrow a touch of accent into it, the emphasis and checks a little accent2 into it. On the
 // Plumbing blue each measures 4.5:1 or better.
 // Fixed design, no skin.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): no section label, the headline in one colour, the reassurances as plain
+// 12px tiles with no check icons, and no shadow under the form card. The accent band, the form and a
+// service page's message are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
-import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
@@ -24,30 +28,20 @@ import { formNote } from '@/lib/formNote';
 import { starterFormHeading } from '@/lib/starterForm';
 import { serviceBySlug, serviceMessage } from '@/lib/serviceLinks';
 
-/** On the accent band: the body and eyebrow, and the emphasis (accent2 into the readable foreground). */
+/** On the accent band: the body text. */
 const SOFT = 'text-[color:color-mix(in_srgb,var(--accent-fg)_88%,var(--accent))]';
-const EMPH = 'text-[color:color-mix(in_srgb,var(--accent-2)_25%,var(--accent-fg))]';
 
-/** Headline with an optional emphasis phrase in the light blue, matching `.pl-cta h2 .em`. */
-function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className={EMPH}>{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline, in one colour (own-proof restyle, 2026-12-20). */
+function CtaHeadline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export const meta = {
   id: 'plumbing-final-cta',
   category: 'finalCta',
   label: 'Plumbing / Accent-band final CTA',
-  consumes: ['hero.formNote', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
+  consumes: ['hero.formNote', 'finalCta.headline', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers'],
+  sharedDeps: ['@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -73,14 +67,8 @@ export default function PlumbingFinalCta({
     >
       <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <div>
-          {finalCta.eyebrow && (
-            <div className={`flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] ${SOFT}`}>
-              <span className="h-[2px] w-[22px] rounded-full bg-current" aria-hidden="true" />
-              <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
-            </div>
-          )}
-          <h2 className="mt-[18px] text-balance font-heading text-[clamp(38px,5vw,66px)] font-extrabold leading-[1.0] tracking-[-0.022em] text-accentFg">
-            <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
+          <h2 className="text-balance font-heading text-[clamp(38px,5vw,66px)] font-extrabold leading-[1.0] tracking-[-0.022em] text-accentFg">
+            <CtaHeadline text={finalCta.headline} />
           </h2>
           <p className={`mt-5 max-w-[46ch] text-[17px] leading-[1.65] sm:text-[18px] ${SOFT}`}>
             <E p="finalCta.sub">{finalCta.sub}</E>
@@ -90,10 +78,9 @@ export default function PlumbingFinalCta({
               {finalCta.frictionReducers.map((f, i) => (
                 <span
                   key={f}
-                  className="flex items-center gap-2 rounded-full px-[15px] py-[9px] text-[14px] font-bold text-accentFg"
+                  className="rounded-[12px] px-[15px] py-[9px] text-[14px] font-bold text-accentFg"
                   style={{ background: 'color-mix(in srgb, var(--accent-fg) 12%, transparent)' }}
                 >
-                  <CheckCircle size={18} weight="fill" className={`shrink-0 ${EMPH}`} aria-hidden="true" />
                   <E p={`finalCta.frictionReducers.${i}`}>{f}</E>
                 </span>
               ))}
@@ -102,8 +89,7 @@ export default function PlumbingFinalCta({
         </div>
 
         <div
-          className="rounded-[20px] bg-bg p-6 text-ink sm:p-7"
-          style={{ boxShadow: '0 40px 80px -40px color-mix(in srgb, var(--ink-panel) 70%, transparent)' }}
+          className="rounded-[12px] bg-bg p-6 text-ink sm:p-7"
         >
           <h3 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-ink">
             {mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <E p="finalCta.cta">{finalCta.cta}</E>}

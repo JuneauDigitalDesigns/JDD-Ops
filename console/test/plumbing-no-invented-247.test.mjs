@@ -64,7 +64,8 @@ test('PlumbingTrust: no 24/7 promise for a client whose hours do not say so', as
     assert.ok(!t.includes('every hour'), `"every hour" shown with hours ${JSON.stringify(hours)}`);
     assert.deepEqual(claimsIn(t), [], `claims ${claimsIn(t)} with hours ${JSON.stringify(hours)}`);
     // Left out cleanly: the rest of the section is still there, with no new words.
-    assert.ok(t.includes('Coverage'), 'the eyebrow stays');
+    // The "Coverage" label went with the own-proof restyle (Split panel canvas, 2026-12-20).
+    assert.ok(!t.includes('Coverage'), 'no section label');
     assert.ok(t.includes("Not on the list? Call. We'll tell you straight whether we can get to you."), 'the lede stays');
     for (const town of TOWNS) assert.ok(t.includes(town), `${town} stays`);
   }

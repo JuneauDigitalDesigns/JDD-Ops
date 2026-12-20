@@ -5,6 +5,9 @@
 // with 44px accent numerals — deliberately quieter than Hvac/RoofingStats. Phone: a 2×2 ledger
 // (rules between the pairs and between the rows, none on the outer edge). Reads about.stats;
 // returns null when empty. Every colour is a palette token. Fixed design, no skin.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): the numerals in ink, not the accent.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -34,7 +37,7 @@ export default function PlumbingStats({ content = CONTENT }: { content?: SiteCon
             } ${i === 0 ? '' : 'sm:border-l sm:border-rule sm:pl-[30px]'}`}
           >
             {/* One line per figure (visual upgrade, 2026-11-21): "Same Day" no longer breaks. */}
-            <div className="whitespace-nowrap font-heading text-[30px] font-extrabold leading-none tracking-[-0.03em] text-accent tabular-nums sm:text-[clamp(32px,3.2vw,44px)]">
+            <div className="whitespace-nowrap font-heading text-[30px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums sm:text-[clamp(32px,3.2vw,44px)]">
               <E p={`about.stats.${i}.n`}>{s.n}</E>
             </div>
             <div className="mt-2.5 text-[14px] font-semibold leading-[1.35] text-inkSoft sm:text-[14.5px]">

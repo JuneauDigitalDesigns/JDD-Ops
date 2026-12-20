@@ -12,6 +12,10 @@
 //   about.seasons absent -> the rail is not rendered (we do not describe a programme the
 //                           client doesn't actually run)
 // Every colour is a palette token (the icon tile is accent mixed into bg). Fixed design, no skin.
+//
+// Own-proof restyle (Xander approved the canvas "Garden template mockup: built on the business's own
+// proof", 2026-12-20): the numerals are ink, not the accent, and "Your year with us" is
+// sentence case with no accent bar. Both halves still hide without the client's own figures.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -47,7 +51,7 @@ export default function LawnStats({ content = CONTENT }: { content?: SiteContent
                   i % 2 === 0 ? 'pl-0' : 'border-l border-rule'
                 } ${i >= 2 ? 'border-t border-rule' : ''} lg:border-t-0 ${i > 0 ? 'lg:border-l lg:border-rule lg:pl-7' : 'lg:pl-0'}`}
               >
-                <div className="whitespace-nowrap font-heading text-[32px] font-extrabold leading-none tracking-[-0.03em] text-accent sm:text-[clamp(34px,3.4vw,46px)]">
+                <div className="whitespace-nowrap font-heading text-[32px] font-extrabold leading-none tracking-[-0.03em] text-ink sm:text-[clamp(34px,3.4vw,46px)]">
                   <E p={`about.stats.${i}.n`}>{s.n}</E>
                 </div>
                 <div className="mt-2.5 text-[14px] font-semibold leading-[1.35] text-inkSoft sm:text-[14.5px]">
@@ -60,21 +64,17 @@ export default function LawnStats({ content = CONTENT }: { content?: SiteContent
 
         {seasons.length > 0 && (
           <div className={stats.length ? 'mt-[34px] border-t border-rule pt-7' : ''}>
-            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-              <span className="accent-bar !h-[3px] !w-7" aria-hidden="true" />
-              Your year with us
-            </div>
+            <div className="text-[15px] font-bold text-ink">Your year with us</div>
             <div className="relative mt-[18px] grid grid-cols-2 gap-5 md:grid-cols-4">
               {/* The timeline's rule: one hairline the season dots sit on (desktop only). */}
               <span className="absolute left-0 right-0 top-1 hidden h-px bg-rule md:block" aria-hidden="true" />
               {seasons.map((s, i) => (
                 <div key={s.key} className="relative min-w-0 pt-[22px]">
                   <span
-                    className="absolute left-0 top-0 h-[9px] w-[9px] rounded-full bg-accent"
-                    style={{ boxShadow: '0 0 0 4px var(--bg-soft)' }}
+                    className="absolute left-0 top-0 h-[9px] w-[9px] rounded-full bg-accent outline outline-[4px] outline-[color:var(--bg-soft)]"
                     aria-hidden="true"
                   />
-                  <div className="text-[11.5px] font-extrabold uppercase leading-none tracking-[0.15em] text-accent">
+                  <div className="text-[14px] font-bold leading-none text-ink">
                     <E p={`about.seasons.${i}.label`}>{s.label}</E>
                   </div>
                   <div className="mt-1.5 text-[14px] leading-[1.5] text-inkSoft">

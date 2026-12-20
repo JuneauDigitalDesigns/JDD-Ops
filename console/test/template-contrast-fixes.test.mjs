@@ -46,16 +46,15 @@ test('3. Plumbing final CTA band: flat accent, every line on it legible for ever
   assert.match(s, /className="bg-accent py-16 text-accentFg/);
   assert.doesNotMatch(s, /gradient\(/, 'no glow and no wash');
   assert.match(s, /const SOFT = 'text-\[color:color-mix\(in_srgb,var\(--accent-fg\)_88%,var\(--accent\)\)\]'/);
-  assert.match(s, /const EMPH = 'text-\[color:color-mix\(in_srgb,var\(--accent-2\)_25%,var\(--accent-fg\)\)\]'/);
+  // The emphasis and the check icons went with the own-proof restyle (2026-12-20): one-colour headline.
+  assert.doesNotMatch(s, /const EMPH/);
   for (const p of presetsForTemplate('plumbing')) {
     const v = varsFor(p.palette);
     const band = p.palette.accent;
     const fg = v['--accent-fg'];
     const soft = cssMix(fg, 88, band); // the eyebrow and the body
-    const emph = cssMix(p.palette.accent2, 25, fg); // the emphasis and the checks
     assert.ok(contrast(fg, band) >= AA, `${p.id} headline ${contrast(fg, band).toFixed(2)}`);
     assert.ok(contrast(soft, band) >= AA, `${p.id} body ${contrast(soft, band).toFixed(2)}`);
-    assert.ok(contrast(emph, band) >= AA, `${p.id} emphasis ${contrast(emph, band).toFixed(2)}`);
   }
 });
 

@@ -194,14 +194,12 @@ test('the About page draws the About photo the client gave, and nothing without 
   assert.doesNotMatch(await render('about/PlumbingAbout.tsx', { content: c }), /<img /);
 });
 
-test('home reviews: the town, source and date when given, and the big quote mark on the featured card only', async () => {
+test('home reviews: the town, source and date when given, and no decorative quote mark', async () => {
   const h = await render('testimonials/PlumbingReviews.tsx', { content: full() });
   assert.match(h, /<a [^>]*href="https:\/\/g\.page\/r\/abc"[^>]*>Google<\/a>/);
   assert.match(text(h), /January 2026/);
-  // Since paging (2026-12-09) each review is the featured card in its turn: one mark per review, never
-  // one per card beside it.
-  const shown = full().testimonials.items.filter((t) => t.q?.trim()).length;
-  assert.equal((h.match(/[“”]|&[lr]dquo;/g) ?? []).length, shown, 'one quote mark per featured review');
+  // The big quote mark went with the own-proof restyle (Split panel canvas, 2026-12-20).
+  assert.equal((h.match(/[“”]|&[lr]dquo;/g) ?? []).length, 0, 'no decorative quote mark');
 });
 
 test("the inner page header is the navy split panel with the second hero photo, no watermark", async () => {

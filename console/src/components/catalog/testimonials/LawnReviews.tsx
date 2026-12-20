@@ -20,6 +20,11 @@
 // the section never grows; round arrows with a dot per set, centred under them, a fade between sets
 // (lib/ReviewPager.tsx). The initial avatar is Google-style (colour steady per name). The link to
 // every review is a button under the pager.
+//
+// Own-proof restyle (Xander approved the canvas "Garden template mockup: built on the business's own
+// proof", 2026-12-20): no section label, no decorative quote mark, no card shadows, and the
+// rating in ink, not the accent. The featured review, the pager, stars, avatars, review details and
+// links are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -35,7 +40,7 @@ export const meta = {
   id: 'lawn-reviews',
   category: 'testimonials',
   label: 'Lawn / Hairline reviews',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
+  consumes: ['testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
   sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -50,21 +55,12 @@ function Quote({ t, i, avatar, featured }: { t: Item; i: number; avatar: string 
   const size = featured ? 'h-[52px] w-[52px] text-[21px]' : 'h-11 w-11 text-[18px]';
   return (
     <figure
-      className={`shadow-brand-1 m-0 flex flex-col rounded-[22px] border border-rule bg-bg transition-[border-color,box-shadow] duration-300 hover:border-[color:color-mix(in_srgb,var(--accent)_35%,var(--rule))] hover:shadow-brand-2 ${
+      className={`m-0 flex flex-col rounded-[22px] border border-rule bg-bg transition-colors duration-300 hover:border-[color:color-mix(in_srgb,var(--accent)_35%,var(--rule))] ${
         featured ? 'justify-center p-7 lg:p-11' : 'p-6 lg:p-7'
       } ${linkedCard(t)}`}
     >
-      {featured && (
-        <span
-          className="block font-heading text-[96px] font-black leading-[0.6]"
-          style={{ color: 'color-mix(in srgb, var(--accent) 14%, var(--bg))' }}
-          aria-hidden="true"
-        >
-          &ldquo;
-        </span>
-      )}
       {stars && (
-        <div className={`text-[15px] tracking-[2px] text-[color:var(--star)] ${featured ? 'mt-3' : ''}`} aria-hidden="true">
+        <div className="text-[15px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
           {'★'.repeat(stars)}
         </div>
       )}
@@ -120,18 +116,12 @@ export default function LawnReviews({ content = CONTENT }: { content?: SiteConte
     <section className="bg-bg py-16 lg:py-[112px]">
       <PagerRegion pager={pager} from={from} to={to} of={items.length} className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="mx-auto max-w-[720px] text-center">
-          {testimonials.eyebrow && (
-            <div className="flex items-center justify-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
-              <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
-              <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
-            </div>
-          )}
-          <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
+          <h2 className="text-balance font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.025em] text-ink">
             <E p="testimonials.title">{testimonials.title}</E>
           </h2>
           {review && (
             <div className="mt-6 inline-flex items-center gap-3.5 rounded-full border border-rule bg-bg py-2.5 pl-4 pr-5">
-              <span className="font-heading text-[30px] font-extrabold leading-none tracking-[-0.02em] text-accent">{review.rating}</span>
+              <span className="font-heading text-[30px] font-extrabold leading-none tracking-[-0.02em] text-ink">{review.rating}</span>
               <span className="flex flex-col items-start gap-0.5">
                 {badgeStars && (
                   <span className="text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>

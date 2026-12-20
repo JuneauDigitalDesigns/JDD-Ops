@@ -17,6 +17,10 @@
 // gold the mockup's --accent-bar draws; this palette's own --accent-bar is the steel accent2), so
 // the Studio's brand pane and per-section overrides reach all of it. On a phone the number becomes
 // an icon button, the CTA a compact nowrap pill and the name wraps rather than truncating, so nothing overflows at 375px.
+//
+// Own-proof restyle (Xander approved the canvas "Glass template mockup: built on the business's own
+// proof", 2026-12-20): the menus and the call button cast no shadow and the button does not lift; the
+// button takes 8px corners. Links, menus and the phone are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone, List, X, CaretDown } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -120,7 +124,7 @@ export default function DetailNav({
                 </button>
                 <div
                   {...menu.d.panel}
-                  className="shadow-brand-3 absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[12px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
+                  className="absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[12px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
                 >
                   <ul>
                     {menu.items.map((s) => (
@@ -155,8 +159,7 @@ export default function DetailNav({
           </a>
           <a
             href="/contact"
-            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-full bg-accent px-[14px] py-[11px] text-[14px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] md:rounded-[8px] md:px-[22px] md:py-[13px] md:text-[15px]"
-            style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-[8px] bg-accent px-[14px] py-[11px] text-[14px] font-bold text-accentFg transition-[filter] hover:brightness-105 md:rounded-[8px] md:px-[22px] md:py-[13px] md:text-[15px]"
           >
             {isOwnTrade(content, 'Car Detailing') ? 'Book a detail' : 'Get a quote'}
           </a>
@@ -174,7 +177,7 @@ export default function DetailNav({
       <div
         {...mm.panel}
         data-lenis-prevent=""
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
