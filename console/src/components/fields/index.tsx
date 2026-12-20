@@ -11,7 +11,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { SiteContent } from '@/data/site';
 import { getPath } from '@/lib/merge';
-import { FONT_PAIRINGS, pairingIdFromStack, typographyFor } from '@/lib/fonts';
+import { FONT_PAIRINGS, pairingIdOf, typographyFor } from '@/lib/fonts';
 import { previewSrc } from '@/lib/stagedUploads';
 
 // Shared form primitives for the studio's structured editors (BrandDrawer + the wizard's
@@ -161,7 +161,7 @@ export function PairingSelect({
   content: SiteContent; setField: SetField; label: string;
 }) {
   const current = str(content, 'brand.typography.fontSans');
-  const currentId = pairingIdFromStack(current);
+  const currentId = pairingIdOf({ fontSans: current, fontHeading: str(content, 'brand.typography.fontHeading') });
   return (
     <label className="block">
       <span className={LABEL_CLS}>{label}</span>

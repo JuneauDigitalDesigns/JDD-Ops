@@ -45,7 +45,7 @@ export const CONTENT: SiteContent = {
     },
 
     typography: {
-      fontSans:          "var(--font-inter), system-ui, sans-serif",
+      fontSans:          "var(--font-public-sans), system-ui, sans-serif",
       fontHeading:       "var(--font-oswald), system-ui, sans-serif",
       headingWeight:     600,
       bodyWeight:        400,

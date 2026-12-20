@@ -173,6 +173,13 @@
     line-height: var(--heading-line-height, 1.15);
     color: inherit;
   }
+  /* The font is the client's (the Fonts drawer, 2026-12-20): a page's main headings take their weight
+     and tracking from it, not from the template's utilities, which were tuned for one font. Two
+     classes and an element outrank a utility. The site has the same rule (template globals.css). */
+  .studio-chrome :is(h1, h2).font-heading:where(:not(.onboard-chrome *)) {
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-tracking, normal);
+  }
 
   /* ── /manage scope ───────────────────────────────────────────────────────
      A LAYOUT HOOK ONLY — it no longer carries any tokens.

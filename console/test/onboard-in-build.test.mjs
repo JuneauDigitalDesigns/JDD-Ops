@@ -163,7 +163,12 @@ test('the Studio heading rule keeps the specificity of one class, so utilities s
     const bare = sel.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '');
     return (bare.match(/\.[a-z-]+|:(?!where)[a-z-]+/g) ?? []).length;
   };
-  for (const r of rules) assert.equal(specificity(r), 1, `${r}: one class, as before`);
+  // The one exception outranks utilities on purpose: a SITE's main headings (h1/h2 carrying
+  // .font-heading, which only the site's own components use) take the client's font weight and
+  // tracking over the template's utilities (the Fonts drawer, 2026-12-20; studio-fonts.test.mjs).
+  const siteHeadings = (r) => r.startsWith('.studio-chrome :is(h1, h2).font-heading');
+  assert.equal(rules.filter(siteHeadings).length, 1);
+  for (const r of rules.filter((x) => !siteHeadings(x))) assert.equal(specificity(r), 1, `${r}: one class, as before`);
 });
 
 // A client shaped like the fixtures: one site, receptionist on.

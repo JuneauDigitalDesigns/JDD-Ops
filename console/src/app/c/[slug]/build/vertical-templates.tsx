@@ -884,6 +884,15 @@ export function templateLook(id: TemplateId): Look {
 }
 
 /**
+ * The font a site wears after a template is applied (Xander, 2026-12-20: "any template could
+ * technically use any font"). The font is the client's, picked in the Studio's Fonts drawer, so a
+ * template keeps whatever the site already has; only a site with no font yet takes the template's.
+ */
+export function typographyAfterTemplate(edits: Record<string, unknown>, look: Look): Look['typography'] {
+  return (edits['brand.typography'] as Look['typography'] | undefined) ?? look.typography;
+}
+
+/**
  * The template a composition was built from, or null when it is not one of them.
  *
  * Matched on the chrome (nav + footer), which every template sets and which is unique to it.

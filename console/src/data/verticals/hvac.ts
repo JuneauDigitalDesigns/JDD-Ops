@@ -38,7 +38,7 @@ export const CONTENT: SiteContent = {
     // Mockup type pairing: Oswald (condensed display) + Inter (body), both loaded by the
     // template's fonts.loader.ts and the console font loader.
     typography: {
-      fontSans:          "var(--font-inter), system-ui, sans-serif",
+      fontSans:          "var(--font-public-sans), system-ui, sans-serif",
       fontHeading:       "var(--font-oswald), system-ui, sans-serif",
       headingWeight:     600,
       bodyWeight:        400,
