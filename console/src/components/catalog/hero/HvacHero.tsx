@@ -1,11 +1,14 @@
 'use client';
 // ─────────────────────────────────────────────────────────────────────────────
 // HvacHero — Northstar "Home — Standard" hero, premium pass (2026-11-09, approved mockup).
+// Ledger on its own proof (Xander approved the mockup, 2026-12-20): one-colour headline, 4px
+// corners, no card shadow or accent bar, no decorative icons (the phone icon stays), and the owner
+// line (hero.trust) under the reassurances. Every feature below is unchanged.
 //
 // A full-bleed photograph under a LIGHTER left→right scrim than before (the photo now reads on the
 // right) with a navy colour-blend wash so any client photo takes one grade. Copy on the left: steel
 // eyebrow is not used here (the rating line opens the hero), a condensed headline up to 76px whose
-// emphasis word is the brand ACCENT (editable; gold is reserved for stars), the sub, the accent
+// emphasis word was the brand ACCENT until 2026-12-20 (now one colour), the sub, the accent
 // phone button + ghost "Book a visit", the two-column ✓ reducer grid, and the license line when
 // intake supplied one.
 //
@@ -26,7 +29,7 @@
 // so the Studio's palette pane and per-section overrides reach the whole hero. The two literal
 // rgba() values are shadow alphas, not colours.
 // ─────────────────────────────────────────────────────────────────────────────
-import { PhoneCall, Check, ArrowRight } from '@phosphor-icons/react';
+import { PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { RatingLink, RatingStars, heroRating } from '@/lib/HeroRating';
@@ -47,7 +50,7 @@ export const meta = {
   category: 'hero',
   label: 'HVAC / Standard hero',
   consumes: ['extensions.profiles', 'hero.formNote', 
-    'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel',
+    'hero.headline', 'hero.sub', 'hero.trust', 'hero.cta', 'hero.formLabel',
     'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured',
     'extensions.reviewBadge', 'images.hero.slides',
   ],
@@ -56,20 +59,10 @@ export const meta = {
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Headline with the emphasised phrase in the brand accent (editable), matching `.hero h1 .em`. */
-function Headline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      {/* --accent-on-ink: the accent legible on the dark band. --accent-text is darkened for a
-          light ground and measured 2.2:1 here (2026-11-15, colour presets D6). */}
-      <span className="text-[color:var(--accent-on-ink,var(--accent))]">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline in one colour (Ledger on its own proof, Xander 2026-12-20): no accent word.
+ *  The emphasis field stays in the content for the templates that still use it. */
+function Headline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export default function HvacHero({ content = CONTENT }: { content?: SiteContent }) {
@@ -122,7 +115,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
           {rating && (
             <RatingLink
               extensions={extensions}
-              className="hero-rise inline-flex flex-wrap items-center gap-[9px] rounded-[8px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_5%,transparent)] py-[7px] pl-3 pr-3.5 text-[15px] font-bold text-onInk transition-colors hover:border-onInkSoft"
+              className="hero-rise inline-flex flex-wrap items-center gap-[9px] rounded-[4px] border border-ruleInk bg-[color:color-mix(in_srgb,var(--on-ink)_5%,transparent)] py-[7px] pl-3 pr-3.5 text-[15px] font-bold text-onInk transition-colors hover:border-onInkSoft"
             >
               <RatingStars extensions={extensions} className="!tracking-[2px]" />
               {rating.rating}
@@ -131,7 +124,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
           )}
 
           <h1 className="mt-[18px] font-heading text-[42px] font-medium leading-[0.98] tracking-[-0.015em] text-onInk [text-shadow:0_3px_18px_rgba(0,0,0,0.35)] sm:text-[clamp(44px,6vw,76px)]">
-            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
+            <Fit><Headline text={hero.headline} /></Fit>
           </h1>
 
           {hero.sub && (
@@ -143,18 +136,16 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
           <div className="hero-rise mt-8 flex flex-wrap gap-[14px]" style={{ animationDelay: '.08s' }}>
             <a
               href={brand.phoneHref}
-              className="inline-flex w-full items-center justify-center gap-[10px] rounded-[10px] bg-accent px-[22px] py-[14px] font-heading text-[21px] font-semibold tracking-[0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:w-auto"
-              style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
+              className="inline-flex w-full items-center justify-center gap-[10px] rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[21px] font-semibold tracking-[0.01em] text-accentFg transition-[filter] hover:brightness-105 sm:w-auto"
             >
               <PhoneCall size={20} weight="fill" aria-hidden="true" />
               <E p="brand.phone">{brand.phone}</E>
             </a>
             <a
               href="/contact"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] border-2 border-ruleInk px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-colors hover:border-accent hover:text-accent sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-[4px] border-2 border-ruleInk px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-colors hover:border-onInk sm:w-auto"
             >
               <E p="hero.cta">{hero.cta}</E>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </a>
           </div>
 
@@ -164,16 +155,22 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
               style={{ animationDelay: '.16s' }}
             >
               {hero.frictionReducers.map((f, i) => (
-                <span key={f} className="flex items-center gap-2.5 border-b border-ruleInk py-[13px] text-[14.5px] font-semibold leading-[1.3] text-onInk">
-                  <Check size={16} weight="bold" className="shrink-0 text-accent" aria-hidden="true" />
+                <span key={f} className="flex items-center border-b border-ruleInk py-[13px] text-[14.5px] font-semibold leading-[1.3] text-onInk">
                   <E p={`hero.frictionReducers.${i}`}>{f}</E>
                 </span>
               ))}
             </div>
           )}
 
+          {/* The owner line (hero.trust): the client's own words, drawn since 2026-12-20. */}
+          {hero.trust?.trim() && (
+            <p className="mt-4 max-w-[52ch] text-[14.5px] leading-[1.5] text-onInkSoft">
+              <E p="hero.trust">{hero.trust}</E>
+            </p>
+          )}
+
           {license && (
-            <p className="mt-4 text-[13px] font-medium tracking-[0.02em] text-onInkSoft">
+            <p className="mt-2 text-[13px] font-medium tracking-[0.02em] text-onInkSoft">
               {/* "& insured" only for a client marked insured (lib/insured.ts, 2026-11-14). */}
               {isInsured(content) ? 'Licensed & insured' : 'Licensed'} · <E p="brand.license">{license}</E>
             </p>
@@ -183,9 +180,8 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
         {/* The lead form: the shared <LeadForm>, same props as the final CTA. Empty formLabel = off. */}
         {formLabel && (
           <div
-            className="shadow-brand-3 relative z-[1] w-full overflow-hidden rounded-[14px] bg-bg p-6 pt-[30px] text-ink sm:p-7 sm:pt-[33px] lg:max-w-[460px] lg:justify-self-end"
+            className="relative z-[1] w-full overflow-hidden rounded-[4px] bg-bg p-6 text-ink sm:p-7 lg:max-w-[460px] lg:justify-self-end"
           >
-            <span className="accent-bar absolute inset-x-0 top-0 !h-[5px] !w-auto !rounded-none" aria-hidden="true" />
             <h2 className="font-heading text-[20px] font-semibold leading-[1.15] text-ink sm:text-[22px]">
               <E p="hero.formLabel">{formLabel}</E>
             </h2>

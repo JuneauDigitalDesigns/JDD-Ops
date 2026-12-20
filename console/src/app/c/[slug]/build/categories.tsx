@@ -242,6 +242,8 @@ import HvacFrameTownBody, { meta as hvacFrameTownBodyMeta } from '@/components/c
 import DetailLanesTownBody, { meta as detailLanesTownBodyMeta } from '@/components/catalog/trust/DetailLanesTownBody';
 import WashWork, { meta as washWorkMeta } from '@/components/catalog/work/WashWork';
 import HvacFrameWork, { meta as hvacFrameWorkMeta } from '@/components/catalog/work/HvacFrameWork';
+import HvacJobs, { meta as hvacJobsMeta } from '@/components/catalog/work/HvacJobs';
+import HvacOwner, { meta as hvacOwnerMeta } from '@/components/catalog/about/HvacOwner';
 import WashServiceArea, { meta as washServiceAreaMeta } from '@/components/catalog/trust/WashServiceArea';
 import HvacFrameServiceArea, { meta as hvacFrameServiceAreaMeta } from '@/components/catalog/trust/HvacFrameServiceArea';
 import DetailLanesServiceArea, { meta as detailLanesServiceAreaMeta } from '@/components/catalog/trust/DetailLanesServiceArea';
@@ -433,6 +435,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'AboutStory',    id: aboutStoryMeta.id,    label: aboutStoryMeta.label,    skins: skinsFor('AboutStory'),    render: (skin) => <AboutStory content={effective} skin={skin} /> },
         { name: 'AboutSticky',   id: aboutStickyMeta.id,   label: aboutStickyMeta.label,   skins: skinsFor('AboutSticky'),   render: (skin) => <AboutSticky content={effective} skin={skin} /> },
         { name: 'HvacAbout',     id: hvacAboutMeta.id,     label: hvacAboutMeta.label,     skins: skinsFor('HvacAbout'),     render: () => <HvacAbout content={effective} /> },
+        { name: 'HvacOwner', id: hvacOwnerMeta.id, label: hvacOwnerMeta.label, skins: skinsFor('HvacOwner'), render: () => <HvacOwner content={effective} /> },
         { name: 'RoofingAbout',  id: roofingAboutMeta.id,  label: roofingAboutMeta.label,  skins: skinsFor('RoofingAbout'),  render: () => <RoofingAbout content={effective} /> },
         { name: 'RoofingHorizonAbout',  id: roofingHorizonAboutMeta.id,  label: roofingHorizonAboutMeta.label,  skins: skinsFor('RoofingHorizonAbout'),  render: () => <RoofingHorizonAbout content={effective} /> },
         { name: 'PlumbingDeskAbout',  id: plumbingDeskAboutMeta.id,  label: plumbingDeskAboutMeta.label,  skins: skinsFor('PlumbingDeskAbout'),  render: () => <PlumbingDeskAbout content={effective} /> },
@@ -488,6 +491,7 @@ export function buildCategories(effective: SiteContent): CategoryEntry[] {
         { name: 'BeforeAfter', id: beforeAfterMeta.id, label: beforeAfterMeta.label, skins: skinsFor('BeforeAfter'), render: (skin) => <BeforeAfter content={effective} skin={skin} /> },
         { name: 'WashWork', id: washWorkMeta.id, label: washWorkMeta.label, skins: skinsFor('WashWork'), render: () => <WashWork content={effective} /> },
         { name: 'HvacFrameWork', id: hvacFrameWorkMeta.id, label: hvacFrameWorkMeta.label, skins: skinsFor('HvacFrameWork'), render: () => <HvacFrameWork content={effective} /> },
+        { name: 'HvacJobs', id: hvacJobsMeta.id, label: hvacJobsMeta.label, skins: skinsFor('HvacJobs'), render: () => <HvacJobs content={effective} /> },
         { name: 'WorkSpotlight', id: workSpotlightMeta.id, label: workSpotlightMeta.label, skins: skinsFor('WorkSpotlight'), render: (skin) => <WorkSpotlight content={effective} skin={skin} /> },
         { name: 'WorkMasonry', id: workMasonryMeta.id, label: workMasonryMeta.label, skins: skinsFor('WorkMasonry'), render: (skin) => <WorkMasonry content={effective} skin={skin} /> },
       ],

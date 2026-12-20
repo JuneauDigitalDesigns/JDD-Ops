@@ -80,7 +80,7 @@ export default function HvacNav({
     >
       <div className="mx-auto flex h-[64px] w-fit min-w-[min(100%,1120px)] max-w-full items-center gap-3 px-5 sm:gap-7 sm:px-6 md:h-[74px]">
         <a href="/" data-nav-group="brand" className="flex min-w-0 items-center gap-[11px] lg:shrink-0 group-data-[fit~=wrap]/bar:shrink">
-          <BrandBox content={content} mark="monogram" radius="rounded-[10px]" ring />
+          <BrandBox content={content} mark="monogram" radius="rounded-[4px]" ring />
           <span className="min-w-0 font-heading text-[18px] font-semibold leading-none tracking-[-0.01em] text-ink md:text-[22px] lg:shrink-0 lg:whitespace-nowrap group-data-[fit~=wrap]/bar:shrink group-data-[fit~=wrap]/bar:whitespace-normal">
             <E p="brand.name">{brand.name}</E>
             {brand.tagline && (
@@ -118,7 +118,7 @@ export default function HvacNav({
                 </button>
                 <div
                   {...menu.d.panel}
-                  className="shadow-brand-3 absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[14px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
+                  className="absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[4px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
                 >
                   <ul>
                     {menu.items.map((s) => (
@@ -126,7 +126,7 @@ export default function HvacNav({
                         <a
                           href={s.href}
                           aria-current={currentPath === s.href ? 'page' : undefined}
-                          className={`block whitespace-nowrap rounded-[8px] px-3 py-[11px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-bgSoft hover:text-accent aria-[current=page]:text-accent ${focusRing}`}
+                          className={`block whitespace-nowrap rounded-[4px] px-3 py-[11px] text-[14.5px] font-semibold text-ink transition-colors hover:bg-bgSoft hover:text-accent aria-[current=page]:text-accent ${focusRing}`}
                         >
                           {s.text}
                         </a>
@@ -147,13 +147,13 @@ export default function HvacNav({
           <a
             href={brand.phoneHref}
             aria-label={`Call ${brand.phone}`}
-            className="grid h-[42px] w-[42px] place-items-center rounded-[10px] border border-rule text-accent xl:hidden group-data-[fit~=phone]/bar:grid"
+            className="grid h-[42px] w-[42px] place-items-center rounded-[4px] border border-rule text-accent xl:hidden group-data-[fit~=phone]/bar:grid"
           >
             <Phone size={18} weight="fill" aria-hidden="true" />
           </a>
           <a
             href="/contact"
-            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-full bg-accent px-[14px] py-[11px] text-[14px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] md:rounded-[10px] md:px-[22px] md:py-[13px] md:text-[15px]"
+            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-[4px] bg-accent px-[14px] py-[11px] text-[14px] font-bold text-accentFg transition-[filter] hover:brightness-105 md:rounded-[4px] md:px-[22px] md:py-[13px] md:text-[15px]"
             style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 50%, transparent)' }}
           >
             Book a visit
@@ -161,7 +161,7 @@ export default function HvacNav({
           <button
             {...mm.button}
             aria-label={mm.open ? 'Close menu' : 'Open menu'}
-            className={`grid h-[42px] w-[42px] place-items-center rounded-[10px] text-ink lg:hidden group-data-[fit~=menu]/bar:grid ${focusRing}`}
+            className={`grid h-[42px] w-[42px] place-items-center rounded-[4px] text-ink lg:hidden group-data-[fit~=menu]/bar:grid ${focusRing}`}
           >
             {mm.open ? <X size={20} weight="bold" aria-hidden="true" /> : <List size={20} weight="bold" aria-hidden="true" />}
           </button>
@@ -172,7 +172,7 @@ export default function HvacNav({
       <div
         {...mm.panel}
         data-lenis-prevent=""
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
@@ -204,7 +204,7 @@ export default function HvacNav({
         </ul>
         <a
           href={brand.phoneHref}
-          className="mt-[18px] flex w-full items-center justify-center gap-2.5 rounded-[10px] bg-accent px-5 py-3.5 font-heading text-[17px] font-semibold text-accentFg"
+          className="mt-[18px] flex w-full items-center justify-center gap-2.5 rounded-[4px] bg-accent px-5 py-3.5 font-heading text-[17px] font-semibold text-accentFg"
         >
           <Phone size={18} weight="fill" aria-hidden="true" />
           Call <E p="brand.phone">{brand.phone}</E>

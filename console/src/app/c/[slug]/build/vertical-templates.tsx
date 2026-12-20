@@ -65,6 +65,10 @@ function hvacTemplate(): SiteComposition {
       page('home', 'hvac:home', [
         S('hero', 'HvacHero'),
         S('stats', 'HvacStatBand'),
+        // The business's own proof (Xander approved the Ledger mockup, 2026-12-20): the owner,
+        // then the client's recent jobs. Each renders nothing without its photos or name.
+        S('about', 'HvacOwner'),
+        S('work', 'HvacJobs'),
         S('services', 'HvacServices'),
         S('trust', 'HvacServiceArea'),
         S('testimonials', 'HvacReviews'),

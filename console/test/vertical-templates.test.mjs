@@ -239,6 +239,9 @@ test('the HVAC home section order exactly matches the Northstar Standard tab (D6
   assert.deepEqual(home.sections.map((s) => s.name), [
     'HvacHero',
     'HvacStatBand',
+    // Ledger on its own proof (Xander approved the mockup, 2026-12-20): the owner, then recent jobs.
+    'HvacOwner',
+    'HvacJobs',
     'HvacServices',
     'HvacServiceArea',
     'HvacReviews',

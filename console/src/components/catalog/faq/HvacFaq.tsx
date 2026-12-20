@@ -15,7 +15,7 @@ export const meta = {
   id: 'hvac-faq',
   category: 'faq',
   label: 'HVAC / FAQ accordion',
-  consumes: ['faq.eyebrow', 'faq.title', 'faq.items'],
+  consumes: ['faq.title', 'faq.items'],
   sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -30,13 +30,7 @@ export default function HvacFaq({ content = CONTENT }: { content?: SiteContent }
     <section id="faq" className="bg-bg py-16 lg:py-[104px]">
       <div className="mx-auto grid max-w-[1120px] gap-9 px-5 sm:px-6 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-[72px]">
         <div>
-          {faq.eyebrow && (
-            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
-              <span className="accent-bar !h-[3px] !w-[34px]" aria-hidden="true" />
-              <E p="faq.eyebrow">{faq.eyebrow}</E>
-            </div>
-          )}
-          <h2 className="mt-4 font-heading text-[34px] font-semibold leading-[1.02] text-ink lg:text-[54px]">
+          <h2 className="font-heading text-[34px] font-semibold leading-[1.02] text-ink lg:text-[50px]">
             <E p="faq.title">{faq.title}</E>
           </h2>
         </div>
@@ -48,10 +42,10 @@ export default function HvacFaq({ content = CONTENT }: { content?: SiteContent }
                 <span className="w-[34px] shrink-0 font-heading text-[17px] font-semibold tabular-nums text-inkSoft" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className="flex-1 text-[17px] font-bold leading-[1.35] text-ink transition-colors group-open:text-accent">
+                <span className="flex-1 text-[17px] font-bold leading-[1.35] text-ink">
                   <E p={`faq.items.${i}.q`}>{item.q}</E>
                 </span>
-                <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] border-[1.5px] border-rule text-ink transition-[transform,background-color,border-color,color] duration-300 group-open:rotate-45 group-open:border-accent group-open:bg-accent group-open:text-accentFg" aria-hidden="true">
+                <span className="grid h-[34px] w-[34px] shrink-0 place-items-center text-inkSoft transition-transform duration-300 group-open:rotate-45" aria-hidden="true">
                   <Plus size={16} weight="bold" />
                 </span>
               </summary>
