@@ -100,12 +100,12 @@ export const CATALOG: Record<string, readonly string[]> = {
                  'HvacTownBody', 'DetailTownBody', 'LawnTownBody', 'PlumbingTownBody', 'RoofingTownBody', 'RoofingHorizonTownBody', 'PlumbingDeskTownBody', 'LawnPlanBarTownBody', 'WashTownBody', 'HvacFrameTownBody', 'DetailLanesTownBody'],
   // New section category (decision 18). Reads about.pillars; no new schema field.
   differentiators: ['DifferentiatorsIndex', 'DifferentiatorsPanels', 'DifferentiatorsRail'],
-  about:        ['AboutFeature', 'AboutStory', 'AboutSticky', 'HvacAbout', 'HvacOwner', 'RoofingAbout', 'RoofingHorizonAbout', 'PlumbingDeskAbout', 'LawnPlanBarAbout', 'LawnAbout', 'PlumbingAbout', 'DetailAbout', 'WashAbout', 'HvacFrameAbout', 'DetailLanesAbout'],
+  about:        ['AboutFeature', 'AboutStory', 'AboutSticky', 'HvacAbout', 'HvacOwner', 'RoofingOwner', 'RoofingAbout', 'RoofingHorizonAbout', 'PlumbingDeskAbout', 'LawnPlanBarAbout', 'LawnAbout', 'PlumbingAbout', 'DetailAbout', 'WashAbout', 'HvacFrameAbout', 'DetailLanesAbout'],
   services:     ['ServicesGrid', 'ServicesAccordion', 'ServicesPanel', 'ServicesShowcase', 'ServicesSpotlight', 'HvacServices', 'RoofingServices', 'RoofingHorizonServices', 'PlumbingDeskServices', 'LawnPlanBarServices', 'LawnServices', 'PlumbingServices', 'DetailServices', 'WashServices', 'HvacFrameServices', 'DetailLanesServices',
                  // The body of a per-service page, blocks 4–12, one per vertical.
                  'HvacServiceDetail', 'DetailServiceDetail', 'LawnServiceDetail', 'PlumbingServiceDetail', 'RoofingServiceDetail', 'RoofingHorizonServiceDetail', 'PlumbingDeskServiceDetail', 'LawnPlanBarServiceDetail', 'WashServiceDetail', 'HvacFrameServiceDetail', 'DetailLanesServiceDetail'],
   // Reframed from portfolio to recent jobs: a trades client has jobs nearby, not a portfolio.
-  work:         ['RecentJobsGrid', 'BeforeAfter', 'WorkSpotlight', 'WorkMasonry', 'WashWork', 'HvacFrameWork', 'HvacJobs'],
+  work:         ['RecentJobsGrid', 'BeforeAfter', 'WorkSpotlight', 'WorkMasonry', 'WashWork', 'HvacFrameWork', 'HvacJobs', 'RoofingJobs'],
   // New section category (decision 18). Reads about.stats; StatsBand is the one count-up.
   stats:        ['StatsBand', 'StatsLedger', 'HvacStatBand', 'RoofingStats', 'RoofingHorizonStats', 'PlumbingDeskStats', 'LawnPlanBarStats', 'LawnStats', 'PlumbingStats', 'DetailStats', 'WashStats', 'HvacFrameStats', 'DetailLanesStats'],
   faq:          ['FaqAccordion', 'FaqStickyAside', 'FaqIndex', 'HvacFaq', 'RoofingFaq', 'RoofingHorizonFaq', 'PlumbingDeskFaq', 'LawnPlanBarFaq', 'LawnFaq', 'PlumbingFaq', 'DetailFaq', 'WashFaq', 'HvacFrameFaq', 'DetailLanesFaq'],

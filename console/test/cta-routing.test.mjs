@@ -71,6 +71,10 @@ const isFooterUtilityLink = (base, href) =>
  *  Horizon and Front desk draw their own town headers (white ground), so that link sits in the catalog file. */
 const isTownPageNav = (base, href) => (base === 'RoofingHorizonTownHeader.tsx' || base === 'PlumbingDeskTownHeader.tsx') && href === '/areas';
 
+/** Estimate's owner block links to the About page as navigation, under the menu's own label
+ *  (Xander approved the Estimate own-proof mockup, 2026-12-20). Scoped to that file and that href. */
+const isOwnerAboutLink = (base, href) => base === 'RoofingOwner.tsx' && href === '/about';
+
 test('every <a> in the Roofing*/Plumbing*/Detail* catalog has an href (no dead CTA links)', () => {
   const bad = [];
   for (const file of verticalFiles()) {
@@ -95,6 +99,7 @@ test('every literal non-phone, non-mailto Roofing*/Plumbing*/Detail* CTA href is
       if (isServicePageNav(base, a.href)) continue;
       if (isFooterUtilityLink(base, a.href)) continue;
       if (isTownPageNav(base, a.href)) continue;
+      if (isOwnerAboutLink(base, a.href)) continue;
       if (a.href !== '/contact') bad.push(`${base}: href="${a.href}"`);
     }
   }

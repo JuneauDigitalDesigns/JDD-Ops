@@ -8,6 +8,8 @@
 //
 // Colours are palette tokens: the bar is ink-panel, numerals var(--accent-2) (the editable
 // accent2 slot that replaced the hardcoded amber), labels on-ink-soft, dividers on-ink mixes.
+// Own-proof restyle (canvas "Estimate template mockup", approved 2026-12-20): the numerals are
+// plain on-ink and the labels sentence case, so the accent stays on actions.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -38,10 +40,10 @@ export default function RoofingStats({ content = CONTENT }: { content?: SiteCont
                 i >= 2 ? 'border-t lg:border-t-0' : ''
               } ${i === 0 ? 'lg:border-l-0 lg:pl-0' : 'lg:border-l lg:pl-7'}`}
             >
-              <div className="font-heading text-[42px] font-extrabold leading-none tracking-[-0.03em] text-[color:var(--accent-2)] tabular-nums lg:text-[clamp(48px,5vw,68px)]">
+              <div className="font-heading text-[42px] font-extrabold leading-none tracking-[-0.03em] text-onInk tabular-nums lg:text-[clamp(48px,5vw,68px)]">
                 <E p={`about.stats.${i}.n`}>{s.n}</E>
               </div>
-              <div className="mt-3 text-[12px] font-bold uppercase leading-[1.3] tracking-[0.14em] text-onInkSoft">
+              <div className="mt-3 text-[14px] font-semibold leading-[1.3] text-onInkSoft">
                 <E p={`about.stats.${i}.l`}>{s.l}</E>
               </div>
             </div>

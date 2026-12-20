@@ -16,8 +16,11 @@
 //
 // Colours are palette tokens: ground and scrim are ink-panel, the hardcoded amber is now
 // var(--accent-2) (the editable accent2 slot), greys on dark are on-ink-soft.
+//
+// Own-proof restyle (Xander approved the canvas "Estimate template mockup: built on the business's
+// own proof", 2026-12-20): no eyebrow, the headline in one colour, and the reassurances as plain text
+// under a hairline with no check icons. The photo band, the one-row form and the service message stay.
 // ─────────────────────────────────────────────────────────────────────────────
-import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
@@ -31,23 +34,15 @@ export const meta = {
   id: 'roofing-final-cta',
   category: 'finalCta',
   label: 'Roofing / Photo-band final CTA',
-  consumes: ['finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.frictionReducers', 'images.hero.slides', 'services.items', 'finalCta.cta'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks', '@/lib/townLinks'],
+  consumes: ['finalCta.headline', 'finalCta.sub', 'finalCta.frictionReducers', 'images.hero.slides', 'services.items', 'finalCta.cta'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/serviceLinks', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="text-[color:var(--accent-2)]">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline in one colour (own-proof restyle, 2026-12-20): no accent phrase. */
+function CtaHeadline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export default function RoofingFinalCta({
@@ -85,14 +80,8 @@ export default function RoofingFinalCta({
       />
 
       <div className="relative mx-auto max-w-[1120px] px-5 sm:px-6">
-        {finalCta.eyebrow && (
-          <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
-            <span className="h-[2px] w-[22px] bg-[color:var(--accent-2)]" aria-hidden="true" />
-            <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
-          </div>
-        )}
-        <h2 className="mt-[18px] text-balance font-heading text-[clamp(38px,5.4vw,72px)] font-extrabold leading-[0.96] tracking-[-0.026em] text-onInk"><Fit ch={18}>
-          <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
+        <h2 className="text-balance font-heading text-[clamp(38px,5.4vw,72px)] font-extrabold leading-[0.96] tracking-[-0.026em] text-onInk"><Fit ch={18}>
+          <CtaHeadline text={finalCta.headline} />
         </Fit></h2>
         <p className="mt-[18px] max-w-[50ch] text-[17px] leading-[1.65] text-onInkSoft lg:text-[18px]">
           <E p="finalCta.sub">{finalCta.sub}</E>
@@ -110,8 +99,7 @@ export default function RoofingFinalCta({
         {finalCta.frictionReducers.length > 0 && (
           <div className="mt-[26px] flex max-w-[780px] flex-wrap gap-x-[26px] gap-y-2.5 border-t border-ruleInk pt-[18px]">
             {finalCta.frictionReducers.map((f, i) => (
-              <span key={f} className="flex items-center gap-2 text-[14.5px] font-bold text-onInk">
-                <CheckCircle size={15} weight="fill" className="text-[color:var(--accent-2)]" aria-hidden="true" />
+              <span key={f} className="text-[14.5px] font-bold text-onInk">
                 <E p={`finalCta.frictionReducers.${i}`}>{f}</E>
               </span>
             ))}
