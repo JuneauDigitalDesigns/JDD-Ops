@@ -41,6 +41,15 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: var(--heading-weight);
 }
 
+/* The font is the client's, picked in the Studio's Fonts drawer for any template (2026-12-20), so a
+   page's main headings take their weight and tracking from it, not from the template, which tuned
+   them with utilities for one font. Element + class outranks a single utility. The Studio preview
+   has the same rule (console/src/app/globals.css; console/test/studio-fonts.test.mjs). */
+h1.font-heading, h2.font-heading {
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking, normal);
+}
+
 /* The premium accent-bar motif. Reads the derived gradient (--accent-bar) from paletteVars, so
    it recolors with the brand/section accent2 with no per-component change. Width/placement are
    the component's job; this is the shared material. */

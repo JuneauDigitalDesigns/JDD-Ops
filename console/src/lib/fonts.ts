@@ -30,13 +30,13 @@ export interface FontPairing {
   id: string;
   label: string;
   /** The CSS variable both loaders define via next/font. For a two-family pairing this is the
-   *  BODY family (what `fontSans` names and what pairingIdFromStack keys on). */
+   *  BODY family (what `fontSans` names). */
   varName: string;
   /** The full font-family stack written into brand.typography (the body/fontSans stack). */
   stack: string;
   /** Two-family pairings only (decision 7 was "one family"; the condensed-display pass relaxes
    *  it): a SEPARATE display family for headings. When unset, headings reuse `stack`/`varName`.
-   *  The body `stack` must stay unique across pairings so pairingIdFromStack can still key on it. */
+   *  Body and heading stacks TOGETHER must be unique across pairings: pairingIdOf keys on both. */
   displayVarName?: string;
   displayStack?: string;
   /** Display treatment. `weight` must be a weight the display family actually ships. */
@@ -50,18 +50,18 @@ export const FONT_PAIRINGS: FontPairing[] = [
   {
     id: 'oswald',
     label: 'Oswald Condensed',
-    // Two-family: a condensed industrial DISPLAY (Oswald) over a clean humanist BODY (Inter).
-    // This is the reference look (Atlantic Compressor = Oswald + Geist, Air Service = Bebas +
-    // Inter) and the premium default. `varName`/`stack` are the BODY (Inter) so fontSans and
-    // pairingIdFromStack key on it; Inter is used by no other pairing, so the body stack stays
-    // unique. Oswald ships 200–700 (no 800), so the display weight is 600.
-    varName: '--font-inter',
-    stack: 'var(--font-inter), system-ui, sans-serif',
+    // Two-family: a condensed industrial DISPLAY (Oswald) over a plain upright BODY (Public Sans).
+    // The body was Inter until 2026-12-20, when Inter was retired from every pairing: it is the face
+    // the research names first as the mark of an AI-made site. `varName`/`stack` are the BODY, which
+    // Public Sans also uses on its own; pairingIdOf tells the two apart by the heading face.
+    // Oswald ships 200–700 (no 800), so the display weight is 600.
+    varName: '--font-public-sans',
+    stack: 'var(--font-public-sans), system-ui, sans-serif',
     displayVarName: '--font-oswald',
     displayStack: 'var(--font-oswald), system-ui, sans-serif',
     display: { weight: 600, tracking: '0.005em', lineHeight: 1.0 },
     body: { weight: 400 },
-    note: 'Condensed industrial headings over a quiet humanist body. The trade-brand look, and the premium default.',
+    note: 'Condensed industrial headings over a plain upright body. The trade-brand look.',
   },
   {
     id: 'instrument',
@@ -199,10 +199,13 @@ export function typographyFor(id: string | null | undefined) {
   };
 }
 
-/** The pairing whose `stack` matches an authored brand.typography value, or null for a system
- *  stack or a stack from the retired FONT_OPTIONS registry. The Brand drawer uses this to show
- *  which pairing is selected without storing a separate id in the schema. */
-export function pairingIdFromStack(stack: string | null | undefined): string | null {
-  if (!stack) return null;
-  return FONT_PAIRINGS.find((p) => p.stack === stack)?.id ?? null;
+/** The pairing a site's brand.typography wears, matched on its body AND heading faces (two pairings
+ *  share a body face), or null for a system stack, a stack from the retired FONT_OPTIONS registry, or
+ *  a retired pairing such as Oswald over Inter. The Fonts drawer uses this to show which pairing is
+ *  selected without storing a separate id in the schema, and shows null as the site's own font
+ *  rather than reassigning it. */
+export function pairingIdOf(t: { fontSans?: string | null; fontHeading?: string | null } | null | undefined): string | null {
+  if (!t?.fontSans) return null;
+  const heading = t.fontHeading || t.fontSans;
+  return FONT_PAIRINGS.find((p) => p.stack === t.fontSans && (p.displayStack ?? p.stack) === heading)?.id ?? null;
 }

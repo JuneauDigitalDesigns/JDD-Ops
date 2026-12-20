@@ -30,7 +30,8 @@ import { fillImagePlaceholders } from '@/data/image-placeholders';
 import { photoPlaces } from '@/lib/photo-places';
 import PageStudio from './PageStudio';
 import { defaultCompositionFor } from './page-templates';
-import { applyTemplate, applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages, templateLook, type TemplateId } from './vertical-templates';
+import { applyTemplate, applyVerticalTemplate, areaPageRoutes, servicePageSlugs, syncAreaPages, syncServicePages, templateLook, typographyAfterTemplate, type TemplateId } from './vertical-templates';
+import { typographyFor } from '@/lib/fonts';
 import { chosenServicePages } from './service-page-sync';
 import { chosenAreaPages, chosenSpokePages, keptSpokes, type ApprovedSpoke } from './area-page-sync';
 import { studioPreviewContent } from './studio-preview';
@@ -759,6 +760,11 @@ export default function BuildWizard({
     studioCheckpoint();
     setEdits((e) => withColorPreset(e, palette));
   }, [studioCheckpoint]);
+  // A pairing from the Studio's Fonts drawer: all six typography fields together, one undo step.
+  const applyFont = useCallback((id: string) => {
+    studioCheckpoint();
+    setEdits((e) => ({ ...e, 'brand.typography': typographyFor(id) }));
+  }, [studioCheckpoint]);
   // "Use these colors" in the drawer's From a logo tab: never called any other way (D2, 2026-11-28).
   const applyGeneratedPalette = useCallback((palette: PresetPalette, name: string, source?: PresetPalette) => {
     studioCheckpoint();
@@ -800,16 +806,16 @@ export default function BuildWizard({
     if (!next) return;
     studioCheckpoint();
     setSiteComposition(ensureSectionIds(next));
-    // The template owns the type across the whole site, and the palette unless the operator picked
-    // one: drop any per-section color overrides, so every token-driven surface renders the site's
-    // colors (fixes off-template/"pink" section backgrounds). A Standard brings its industry preset's
-    // palette; another template its own palette and font.
+    // The template owns the palette unless the operator picked one: drop any per-section color
+    // overrides, so every token-driven surface renders the site's colors (fixes off-template/"pink"
+    // section backgrounds). A Standard brings its industry preset's palette; another template its own.
+    // The font is the client's (the Fonts drawer, 2026-12-20), so it stays: typographyAfterTemplate.
     // A pick stays on (Xander, 2026-12-15: "when a color is selected, it should persist"): PageStudio
     // passes `carry` (lib/palette-gen/wear.ts carryPalette), the same-named preset or the palette
     // made from the logo, worn and checked on the new template. With none, the template's default.
     const look = templateLook(target);
     setEdits((e) => {
-      const base = { ...e, 'brand.typography': look.typography };
+      const base = { ...e, 'brand.typography': typographyAfterTemplate(e, look) };
       if (carry?.generated) return withGeneratedPalette(base, carry.palette, carry.generated.name, carry.generated.source);
       return withColorPreset(base, (carry?.palette ?? look.palette) as PresetPalette);
     });
@@ -1235,6 +1241,7 @@ export default function BuildWizard({
                   setField={setField}
                   onResetEdits={resetEdits}
                   onApplyColorPreset={applyColorPreset}
+                  onApplyFont={applyFont}
                   onApplyGeneratedPalette={applyGeneratedPalette}
                   onUndo={studioHistory.undo}
                   onRedo={studioHistory.redo}

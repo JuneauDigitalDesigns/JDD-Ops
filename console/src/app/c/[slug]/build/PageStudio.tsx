@@ -19,6 +19,8 @@ import { homeLegacyView } from '@/lib/pages';
 import { defaultSkin, supportsSkin, type SkinId } from '@/lib/skins';
 import { matchColorPreset, presetsForTemplate, type PresetPalette } from '@/data/palette-presets';
 import ColorsDrawer from '@/components/colors/ColorsDrawer';
+import FontsDrawer from '@/components/fonts/FontsDrawer';
+import { pairingIdOf } from '@/lib/fonts';
 import { useFromLogo } from '@/components/colors/FromLogo';
 import { wornGenerated } from '@/lib/colorPresetEdits';
 import { carryPalette, type GeneratedPick } from '@/lib/palette-gen/wear';
@@ -63,6 +65,7 @@ export default function PageStudio({
   onSetChrome,
   onApplyColorPreset,
   onApplyGeneratedPalette,
+  onApplyFont,
   onResetEdits, setField,
   onUndo, onRedo, canUndo, canRedo,
   alreadyDeployed = false, onExported, brandName, reverts, briefFacts = '', servicePicks, siteFingerprint, previewSession,
@@ -93,6 +96,8 @@ export default function PageStudio({
   onApplyColorPreset: (palette: PresetPalette) => void;
   /** The Colors drawer's "Use these colors": a palette made from the logo, with its name, as one undo step. */
   onApplyGeneratedPalette: (palette: PresetPalette, name: string, source?: PresetPalette) => void;
+  /** The Fonts drawer's pick: a pairing id (lib/fonts.ts), all six typography fields as one undo step. */
+  onApplyFont: (id: string) => void;
   onResetEdits: () => void;
   setField: (path: string, value: unknown) => void;
   onUndo: () => void;
@@ -108,6 +113,8 @@ export default function PageStudio({
   const [activeRoute, setActiveRoute] = useState('');
   // The Colors drawer (data/palette-presets.ts). Replaced the per-section hover editor, 2026-11-15.
   const [colorsOpen, setColorsOpen] = useState(false);
+  // The Fonts drawer (lib/fonts.ts FONT_PAIRINGS): any font on any template (Xander, 2026-12-20).
+  const [fontsOpen, setFontsOpen] = useState(false);
   const [launchOpen, setLaunchOpen] = useState(false);
   const [deployOpen, setDeployOpen] = useState(false);
   // The read-only "Also on every site" panel: the fixed standalone pages (/review, /privacy) that
@@ -322,7 +329,7 @@ export default function PageStudio({
             placement="absolute"
             zIndex={30}
             open={colorsOpen}
-            onOpenChange={setColorsOpen}
+            onOpenChange={(o) => { setColorsOpen(o); if (o) setFontsOpen(false); }}
             presets={colorPresets}
             selectedId={colorSelected}
             currentPalette={previewContent.brand.palette}
@@ -340,6 +347,17 @@ export default function PageStudio({
               savedName: generatedNow?.name ?? null,
             } : undefined}
           />
+          {!colorsOpen && (
+            <FontsDrawer
+              zIndex={30}
+              open={fontsOpen}
+              onOpenChange={setFontsOpen}
+              selectedId={pairingIdOf(previewContent.brand.typography)}
+              brand={previewContent.brand}
+              thumb={colorThumb}
+              onPick={onApplyFont}
+            />
+          )}
         </div>
       </div>
 

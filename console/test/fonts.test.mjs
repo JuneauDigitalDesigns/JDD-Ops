@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readInstalled } from './helpers/read-source.mjs';
-import { FONT_PAIRINGS, DEFAULT_PAIRING_ID, pairingFor, typographyFor, pairingIdFromStack }
+import { FONT_PAIRINGS, DEFAULT_PAIRING_ID, pairingFor, typographyFor, pairingIdOf }
   from '../src/lib/fonts.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,16 +59,16 @@ test('the default pairing resolves and every id is unique', () => {
   assert.ok(FONT_PAIRINGS.some((p) => p.id === 'instrument'), 'Phase 12 names this id');
 });
 
-test('typographyFor round-trips through pairingIdFromStack', () => {
+test('typographyFor round-trips through pairingIdOf', () => {
   for (const p of FONT_PAIRINGS) {
     const t = typographyFor(p.id);
-    assert.equal(pairingIdFromStack(t.fontSans), p.id);
+    assert.equal(pairingIdOf(t), p.id);
     assert.equal(t.fontSans, p.stack);
     // Single-family: heading reuses the body stack. Two-family (e.g. 'oswald'): heading is the
     // separate display stack. Both cases: fontHeading === displayStack ?? stack.
     assert.equal(t.fontHeading, p.displayStack ?? p.stack);
   }
-  assert.equal(pairingIdFromStack('-apple-system, sans-serif'), null);
+  assert.equal(pairingIdOf({ fontSans: '-apple-system, sans-serif', fontHeading: null }), null);
 });
 
 test('both loaders declare a face at every weight each pairing uses', () => {
@@ -162,9 +162,10 @@ test('the authored presets all sit on a real pairing', () => {
   for (const rel of files) {
     const src = readFileSync(path.join(ROOT, rel), 'utf8');
     const m = src.match(/fontSans:\s*"([^"]*)"/);
-    assert.ok(m, `${rel}: fontSans did not parse`);
+    const h = src.match(/fontHeading:\s*"([^"]*)"/);
+    assert.ok(m && h, `${rel}: fontSans or fontHeading did not parse`);
     assert.ok(
-      pairingIdFromStack(m[1]),
+      pairingIdOf({ fontSans: m[1], fontHeading: h[1] }),
       `${rel}: fontSans "${m[1]}" matches no pairing; it would silently fall back to a system stack`,
     );
   }
