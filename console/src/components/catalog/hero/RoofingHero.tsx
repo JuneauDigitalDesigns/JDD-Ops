@@ -16,9 +16,14 @@
 //
 // Colours: every one is a palette token — the ground is ink-panel-2, the scrim mixes ink-panel,
 // the amber that used to be hardcoded is var(--accent-2) (the editable accent2 slot), greys on
-// dark are on-ink-soft. The only literal rgba is the card's shadow alpha, via shadow-brand-3.
+// dark are on-ink-soft.
+//
+// Own-proof restyle (Xander approved the canvas "Estimate template mockup: built on the business's own
+// proof", 2026-12-20, "Yes, as drawn"): the headline is one colour, the buttons have no lift, shadow or
+// arrow, the reassurances are plain sentence-case text, the card is square at 4px with no shadow or top
+// bar, and the owner line (hero.trust) shows under the reassurances. Everything else is kept.
 // ─────────────────────────────────────────────────────────────────────────────
-import { Phone, ArrowRight } from '@phosphor-icons/react';
+import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
@@ -39,25 +44,16 @@ export const meta = {
   category: 'hero',
   label: 'Roofing / Standard hero',
   consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote',
-    'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
+    'hero.headline', 'hero.sub', 'hero.trust', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
   sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Headline with the emphasised phrase in accent2 (editable), matching `.rf-hero h1 .em`. */
-function Headline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="inline-block text-[color:var(--accent-2)]">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline in one colour (own-proof restyle, 2026-12-20): no accent phrase. */
+function Headline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export default function RoofingHero({ content = CONTENT }: { content?: SiteContent }) {
@@ -92,7 +88,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
       <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-8 max-lg:pb-[76px] sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[88px]">
         <div className="min-w-0 max-w-[680px]">
           <h1 className="font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,100px)] lg:text-[clamp(52px,calc((min(100vw,1120px)_-_470px)/6.4),100px)]"><Fit>
-            <Headline text={hero.headline} emphasis={hero.headlineEmphasis} />
+            <Headline text={hero.headline} />
           </Fit></h1>
 
           {hero.sub && (
@@ -104,40 +100,42 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
           <div className="hero-rise mt-[30px] flex flex-wrap gap-3">
             <a
               href={brand.phoneHref}
-              className="inline-flex items-center gap-[10px] max-sm:w-full max-sm:justify-center rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
-              style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+              className="inline-flex items-center gap-[10px] max-sm:w-full max-sm:justify-center rounded-[4px] bg-accent px-[22px] py-[14px] font-heading text-[18px] font-extrabold tracking-[-0.01em] text-accentFg transition-[filter] hover:brightness-105"
             >
               <Phone size={20} weight="fill" aria-hidden="true" />
               <E p="brand.phone">{brand.phone}</E>
             </a>
             <a
               href="/contact"
-              className="inline-flex items-center gap-2 max-sm:w-full max-sm:justify-center rounded-[4px] border-2 border-[color:color-mix(in_srgb,var(--on-ink)_40%,transparent)] px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-[color,border-color,transform] hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-[0.98]"
+              className="inline-flex items-center gap-2 max-sm:w-full max-sm:justify-center rounded-[4px] border-2 border-[color:color-mix(in_srgb,var(--on-ink)_40%,transparent)] px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-[border-color] hover:border-onInk"
             >
               <E p="hero.cta">{hero.cta}</E>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </a>
           </div>
 
           <HeroRating extensions={extensions} tone="onInk" className="hero-rise mt-6" />
 
           {hero.frictionReducers.length > 0 && (
-            <div className="hero-rise mt-[26px] flex flex-wrap gap-2" style={{ animationDelay: '.08s' }}>
+            <div className="hero-rise mt-[22px] flex flex-wrap gap-x-[22px] gap-y-2" style={{ animationDelay: '.08s' }}>
               {hero.frictionReducers.map((f, i) => (
-                <span
-                  key={f}
-                  className="border border-[color:color-mix(in_srgb,var(--on-ink)_22%,transparent)] px-3 py-[7px] text-[12.5px] font-bold uppercase tracking-[0.08em] text-onInkSoft"
-                >
+                <span key={f} className="text-[15px] font-bold text-onInkSoft">
                   <E p={`hero.frictionReducers.${i}`}>{f}</E>
                 </span>
               ))}
             </div>
           )}
+
+          {/* The owner line the content already carries (hero.trust), in the client's words. */}
+          {hero.trust?.trim() && (
+            <p className="mt-3.5 max-w-[52ch] text-[15px] leading-[1.55] text-onInkSoft">
+              <E p="hero.trust">{hero.trust}</E>
+            </p>
+          )}
         </div>
 
         {/* Storm-damage card — the one urgent object on the page, and the hero's lead form. */}
         <div
-          className="shadow-brand-3 relative z-[1] rounded-b-[6px] border-t-4 border-[color:var(--accent-2)] bg-bg p-[22px] text-ink sm:p-[26px]"
+          className="relative z-[1] rounded-[4px] bg-bg p-[22px] text-ink sm:p-[26px]"
         >
           <div className="font-heading text-[20px] font-extrabold tracking-[-0.024em] text-ink sm:text-[22px]">{mode === 'email' || !own ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>Storm damage?</>}</div>
           <p className="mt-[9px] text-[14px] leading-[1.55] text-inkSoft">

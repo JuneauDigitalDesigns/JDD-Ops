@@ -156,7 +156,7 @@ const withHeadline = (vertical, headline, headlineEmphasis = null) => {
   return c;
 };
 
-test('Roofing Standard with the E2E headline: "and" stays with "AC repair", no width cap, the emphasis survives', async () => {
+test('Roofing Standard with the E2E headline: "and" stays with "AC repair", no width cap, one colour', async () => {
   const html = await renderHero('RoofingHero', withHeadline('roofing', E2E, 'in Orlando'));
   const fit = fitOf(html);
   assert.ok(fit, 'the h1 renders through <Fit>');
@@ -164,7 +164,8 @@ test('Roofing Standard with the E2E headline: "and" stays with "AC repair", no w
   // the form, so the heading has no ch cap of its own.
   assert.equal(fit.ch, null);
   assert.deepEqual(groupsOf(fit.text), [`AC${NBSP}repair${NBSP}and`, 'installation', `in${NBSP}Orlando`]);
-  assert.match(html, new RegExp(`<span class="inline-block text-\\[color:var\\(--accent-2\\)\\]">in${NBSP}Orlando</span>`), 'the emphasised phrase is still drawn in accent2');
+  // Estimate's headline is one colour since the own-proof restyle (Xander approved the mockup, 2026-12-20).
+  assert.doesNotMatch(html, /var\(--accent-2\)/, 'no accent phrase in the headline');
 });
 
 // The Studio preview is an EditProvider. Until 2026-12-15 <Fit> skipped the joining there, so the

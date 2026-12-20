@@ -20,8 +20,12 @@
 //
 // Colours are palette tokens: the resting numeral stroke and chevron are an ink-soft/bg mix
 // (the warm mid-grey the hardcoded #93847C was), hover is accent. Content schema-driven.
+//
+// Own-proof restyle (Xander approved the canvas "Estimate template mockup: built on the business's
+// own proof", 2026-12-20): no eyebrow above the heading, a plain numeral instead of the outlined one,
+// the tag in sentence case and ink-soft, "Details" underlined in the accent with no arrow, and no
+// hover indent or staggered arrival. The rows, photos, links, ids, home cap and See all are kept.
 // ─────────────────────────────────────────────────────────────────────────────
-import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { CoverImage } from '@/lib/CoverImage';
@@ -34,8 +38,8 @@ export const meta = {
   id: 'roofing-services',
   category: 'services',
   label: 'Roofing / Ruled-row services',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -52,13 +56,7 @@ export default function RoofingServices({ content = CONTENT, home = false }: { c
       <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-12">
           <div>
-            {services.eyebrow && (
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
-                <span className="h-[2px] w-[22px] bg-accent" aria-hidden="true" />
-                <E p="services.eyebrow">{services.eyebrow}</E>
-              </div>
-            )}
-            <h2 className="mt-4 font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={13}>
+            <h2 className="font-heading text-[clamp(34px,4.6vw,58px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={13}>
               <E p="services.title">{services.title}</E>
             </Fit></h2>
           </div>
@@ -67,7 +65,7 @@ export default function RoofingServices({ content = CONTENT, home = false }: { c
           </p>
         </div>
 
-        <div className="rv-stagger mt-10 border-t-2 border-ink lg:mt-12">
+        <div className="mt-10 border-t-2 border-ink lg:mt-12">
           {refs.map((ref, k) => {
             const i = ref.index;
             const item = services.items[i];
@@ -78,15 +76,14 @@ export default function RoofingServices({ content = CONTENT, home = false }: { c
                 key={ref.slug}
                 id={ref.slug}
                 {...(ref.href ? { href: ref.href } : {})}
-                className={`group scroll-mt-24 grid grid-cols-[56px_1fr] items-start [--rf-stroke:color-mix(in_srgb,var(--ink-soft)_70%,var(--bg))] hover:[--rf-stroke:var(--accent)] gap-x-4 border-b border-rule px-1 py-[22px] transition-[background-color,padding] duration-300 hover:bg-bgSoft md:gap-6 md:px-3 md:py-[30px] md:hover:pl-5 ${
+                className={`group scroll-mt-24 grid grid-cols-[56px_1fr] items-start gap-x-4 border-b border-rule px-1 py-[22px] transition-colors duration-200 hover:bg-bgSoft md:gap-6 md:px-3 md:py-[30px] ${
                   photo
                     ? ref.href ? 'md:grid-cols-[96px_168px_1fr_1.25fr_auto]' : 'md:grid-cols-[96px_168px_1fr_1.25fr_40px]'
                     : ref.href ? 'md:grid-cols-[96px_1fr_1.25fr_auto]' : 'md:grid-cols-[96px_1fr_1.25fr_40px]'
                 } md:items-center`}
               >
                 <div
-                  className="font-heading text-[32px] font-extrabold leading-[0.9] tracking-[-0.04em] text-transparent md:text-[44px]"
-                  style={{ WebkitTextStrokeWidth: '1.5px', WebkitTextStrokeColor: 'var(--rf-stroke)', transition: '-webkit-text-stroke-color .3s' }}
+                  className="pt-0.5 font-heading text-[20px] font-bold leading-none tabular-nums text-inkSoft md:text-[22px]"
                   aria-hidden="true"
                 >
                   {item.n ?? String(k + 1).padStart(2, '0')}
@@ -101,7 +98,7 @@ export default function RoofingServices({ content = CONTENT, home = false }: { c
                     <E p={`services.items.${i}.t`}>{item.t}</E>
                   </h3>
                   {item.tag && (
-                    <span className="mt-2 block text-[11.5px] font-bold uppercase tracking-[0.12em] text-accent">
+                    <span className="mt-2 block text-[14px] font-semibold text-inkSoft">
                       <E p={`services.items.${i}.tag`}>{item.tag}</E>
                     </span>
                   )}
@@ -112,9 +109,8 @@ export default function RoofingServices({ content = CONTENT, home = false }: { c
                   </p>
                 )}
                 {ref.href && (
-                  <span className="col-start-2 mt-3 flex items-center gap-1.5 text-[14px] font-bold text-inkSoft transition-colors duration-300 group-hover:text-accent md:col-start-auto md:mt-0 md:justify-self-end">
+                  <span className="col-start-2 mt-3 text-[14px] font-bold text-accent underline underline-offset-[3px] md:col-start-auto md:mt-0 md:justify-self-end">
                     Details
-                    <ArrowRight size={16} weight="bold" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1.5" />
                   </span>
                 )}
               </Row>

@@ -117,6 +117,10 @@ function roofingTemplate(): SiteComposition {
       page('home', 'roofing:home', [
         S('hero', 'RoofingHero'),
         S('stats', 'RoofingStats'),
+        // The business's own proof (canvas "Estimate template mockup", approved 2026-12-20): the owner,
+        // then its recent jobs. Each hides itself when the client has given nothing for it.
+        S('about', 'RoofingOwner'),
+        S('work', 'RoofingJobs'),
         S('services', 'RoofingServices'),
         S('trust', 'RoofingTrust'),
         S('faq', 'RoofingFaq'),

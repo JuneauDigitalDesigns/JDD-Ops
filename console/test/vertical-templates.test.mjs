@@ -143,6 +143,9 @@ test('the Roofing home section order exactly matches home-mockups.html #roofing 
   assert.deepEqual(home.sections.map((s) => s.name), [
     'RoofingHero',
     'RoofingStats',
+    // The owner and recent jobs (Estimate own-proof mockup, approved 2026-12-20).
+    'RoofingOwner',
+    'RoofingJobs',
     'RoofingServices',
     'RoofingTrust',
     'RoofingFaq',

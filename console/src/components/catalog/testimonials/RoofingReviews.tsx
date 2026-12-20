@@ -26,6 +26,10 @@
 // pair stacked in one place so the band never grows; square arrows and "1-2 of 12" under them, a
 // fade between pairs (lib/ReviewPager.tsx); each reviewer has the initial avatar. The link to every
 // review moved off the panel to a button beside the pager.
+//
+// Own-proof restyle (Xander approved the canvas "Estimate template mockup: built on the business's
+// own proof", 2026-12-20): the heading stands alone (no eyebrow), the panel's rating is plain on-ink,
+// and both quotes hang from the same quiet rule. The panel, pairs, pager, stars, avatars and links stay.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -42,7 +46,7 @@ export const meta = {
   id: 'roofing-reviews',
   category: 'testimonials',
   label: 'Roofing / Dark aggregate + pull-quotes',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  consumes: ['testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
   sharedDeps: ['@/lib/fitHeading', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager', '@phosphor-icons/react'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -74,27 +78,17 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
   return (
     <section className="py-16 lg:py-[104px]" style={{ background: 'color-mix(in srgb, var(--bg-soft) 70%, var(--rule))' }}>
       <PagerRegion pager={pager} from={from} to={to} of={items.length} className="mx-auto max-w-[1120px] px-5 sm:px-6">
-        {(testimonials.eyebrow?.trim() || testimonials.title?.trim()) && (
-          <div className="mb-10 lg:mb-14">
-            {testimonials.eyebrow?.trim() && (
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
-                <span className="h-[2px] w-[22px] bg-accent" aria-hidden="true" />
-                <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
-              </div>
-            )}
-            {testimonials.title?.trim() && (
-              <h2 className="mt-4 font-heading text-[clamp(32px,4.2vw,52px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink"><Fit ch={18}>
-                <E p="testimonials.title">{testimonials.title}</E>
-              </Fit></h2>
-            )}
-          </div>
+        {testimonials.title?.trim() && (
+          <h2 className="mb-10 font-heading text-[clamp(32px,4.2vw,52px)] font-extrabold leading-[0.98] tracking-[-0.024em] text-ink lg:mb-14"><Fit ch={18}>
+            <E p="testimonials.title">{testimonials.title}</E>
+          </Fit></h2>
         )}
         <div className={review ? 'grid gap-10 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-16' : ''}>
           {review && (
-            <div className="flex flex-col justify-center rounded-[4px_4px_6px_6px] bg-inkPanel2 p-7 text-onInk sm:p-9">
+            <div className="flex flex-col justify-center rounded-[4px] bg-inkPanel2 p-7 text-onInk sm:p-9">
               <div>
                 <div className="flex items-baseline gap-3">
-                  <span className="font-heading text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] text-[color:var(--accent-2)] tabular-nums lg:text-[80px]">
+                  <span className="font-heading text-[64px] font-extrabold leading-[0.9] tracking-[-0.04em] text-onInk tabular-nums lg:text-[80px]">
                     {review.rating}
                   </span>
                   {badgeStars && (
@@ -112,7 +106,7 @@ export default function RoofingReviews({ content = CONTENT }: { content?: SiteCo
               pages={pages.map((page) => (
                 <div className="flex h-full flex-col justify-center gap-10">
                   {page.map(({ t, i }, k) => (
-                    <figure key={i} className={`m-0 border-l-[3px] py-1 pl-5 sm:pl-7 ${k === 0 ? 'border-accent' : 'border-rule'} ${linkedCard(t)}`}>
+                    <figure key={i} className={`m-0 border-l-[3px] border-rule py-1 pl-5 sm:pl-7 ${linkedCard(t)}`}>
                       {reviewStars(t) && (
                         <div className="mb-3 text-[14px] tracking-[2px] text-[color:var(--star)]" aria-hidden="true">
                           {'★'.repeat(reviewStars(t)!)}

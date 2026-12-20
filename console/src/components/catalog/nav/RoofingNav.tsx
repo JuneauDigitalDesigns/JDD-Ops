@@ -17,6 +17,9 @@
 // and per-section overrides reach all of it. On a phone the number becomes an icon button, the
 // CTA a compact nowrap button and the brand name one line with an ellipsis, so nothing overflows
 // at 375px.
+//
+// Own-proof restyle (canvas "Estimate template mockup", approved 2026-12-20): the menus have no
+// shadow and 4px corners, and the button has no lift. Links, menus and the phone are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone, List, X, CaretDown } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -120,7 +123,7 @@ export default function RoofingNav({
                 </button>
                 <div
                   {...menu.d.panel}
-                  className="shadow-brand-3 absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[6px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
+                  className="absolute left-0 top-[calc(100%+12px)] z-40 min-w-[280px] rounded-[4px] border border-rule bg-bg p-2 before:absolute before:inset-x-0 before:-top-3.5 before:h-3.5 before:content-['']"
                 >
                   <ul>
                     {menu.items.map((s) => (
@@ -155,8 +158,7 @@ export default function RoofingNav({
           </a>
           <a
             href="/contact"
-            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-[4px] bg-accent px-3 py-[11px] text-[13.5px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] md:px-[22px] md:py-[13px] md:text-[15px]"
-            style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+            className="hidden items-center whitespace-nowrap sm:inline-flex rounded-[4px] bg-accent px-3 py-[11px] text-[13.5px] font-extrabold text-accentFg transition-[filter] hover:brightness-105 md:px-[22px] md:py-[13px] md:text-[15px]"
           >
             {isOwnTrade(content, 'Roofing') ? 'Book inspection' : 'Get a quote'}
           </a>
@@ -174,7 +176,7 @@ export default function RoofingNav({
       <div
         {...mm.panel}
         data-lenis-prevent=""
-        className="shadow-brand-3 absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-74px)] border-b border-rule bg-bg px-5 pb-[22px] pt-2 lg:hidden group-data-[fit~=menu]/bar:[&:not([hidden])]:block"
       >
         <ul>
           {nav.map((item, i) => (
