@@ -23,6 +23,8 @@ export function effectiveContent(
   imported: SiteContent | null,
   generated: Partial<SiteContent> | null,
   edits: Record<string, unknown>,
+  /** A demo site (lib/sampleShowcase.ts) keeps its sample jobs; every other site loses them. */
+  opts: { sample?: boolean } = {},
 ): SiteContent {
   // Sample reviews, placeholder canonicals and sample business identity (name, legal line,
   // phone, email, address, license, tagline, SEO title and description) fill every gap the client
@@ -40,12 +42,12 @@ export function effectiveContent(
   // would hide every later correction to the client's name, phone or address (copy-schema.ts).
   const beneath = deepMerge(deepMerge(presetFor(vertical), imported ?? {}), withCopywriterBrandOnly(generated ?? {}));
   const merged = withDisplayPhone(stripPresetIdentity(stripPlaceholderCanonical(
-    stripSampleProjects(stripSampleReviews(applyEdits(
+    keepOrStripSampleProjects(stripSampleReviews(applyEdits(
       beneath,
       // A services list saved by add or remove holds structure, not card copy: each service's copy
       // comes from the layers beneath, so a later run's text shows (lib/service-structure.ts).
       hydrateServiceItems(edits, beneath),
-    )).content).content,
+    )).content, opts.sample).content,
   ).content).content);
   // Copy that quotes the intake's number after the phone changed (an operator's edit, the
   // receptionist's number) quotes the number the site shows instead (lib/shippedPhone.ts). The
@@ -66,4 +68,9 @@ export function effectiveContent(
     return { ...quoted, work: { ...quoted.work, hidden: false } };
   }
   return quoted;
+}
+
+/** A demo site keeps its sample jobs (lib/sampleShowcase.ts); every other site loses them. */
+function keepOrStripSampleProjects<T>(content: T, sample?: boolean): { content: T } {
+  return sample ? { content } : stripSampleProjects(content);
 }

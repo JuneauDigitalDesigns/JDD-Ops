@@ -100,8 +100,10 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
  */
 export function photoState(
   effective: SiteContent, vertical: VerticalId, ownPages: ReadonlyArray<{ index: number; slug: string }>,
+  opts: { sample?: boolean } = {},
 ): PhotoState {
-  const { content: shown, filled } = fillImagePlaceholders(effective, vertical);
+  // A demo site (lib/sampleShowcase.ts) shows stock in more places, each marked as a stand-in.
+  const { content: shown, filled } = fillImagePlaceholders(effective, vertical, { sample: opts.sample });
   const stock = new Set(filled);
 
   const slides: HeroSlide[] = (shown.images?.hero?.slides ?? [])

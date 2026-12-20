@@ -27,6 +27,7 @@ import {
 } from './page-order';
 import { buildCategories } from './categories';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { showsSampleContent } from '@/lib/sampleShowcase';
 import { photoPlaces } from '@/lib/photo-places';
 import PageStudio from './PageStudio';
 import { defaultCompositionFor } from './page-templates';
@@ -428,8 +429,11 @@ export default function BuildWizard({
 
   // Effective = vertical preset ← imported ← generated ← user edits (top). Sample reviews and
   // placeholder canonicals are stripped there, so the preview shows what the export ships.
+  // A demo site (the HVAC trade mockup, the e2e test sites) keeps stock photos and sample jobs
+  // wherever nothing was given (lib/sampleShowcase.ts); the export asks the same question.
+  const sample = showsSampleContent(slug);
   const effective = useMemo(
-    () => effectiveContent(vertical, imported, generated, edits),
+    () => effectiveContent(vertical, imported, generated, edits, { sample }),
     [vertical, imported, generated, edits],
   );
   // What the copy brief told the copywriter is fact (the operator's promotion among it), so the
@@ -450,7 +454,7 @@ export default function BuildWizard({
   // catalog section, the nav included, so without `nav` here the Studio's nav showed the intake's
   // four links and never "Areas", although the export writes it (2026-11-19, _e2e_test_starter).
   const previewContent = useMemo(
-    () => studioPreviewContent(fillImagePlaceholders(effective, vertical).content, siteComposition),
+    () => studioPreviewContent(fillImagePlaceholders(effective, vertical, { sample }).content, siteComposition),
     [effective, vertical, siteComposition],
   );
   const categories = useMemo(() => buildCategories(previewContent), [previewContent]);
@@ -1143,6 +1147,7 @@ export default function BuildWizard({
             {step === 'intake' && (
               <div className="h-full overflow-hidden">
                 <IntakeStep
+                  slug={slug}
                   stage={intakeStage}
                   onStageChange={setIntakeStage}
                   vertical={vertical}
