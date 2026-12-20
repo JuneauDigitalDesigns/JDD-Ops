@@ -1,5 +1,6 @@
 'use client';
 
+import { showsSampleContent } from '@/lib/sampleShowcase';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BUILT_IN_VERTICALS, serviceSlugs } from '@jdd/schema';
 import type { CopyBrief } from '@jdd/schema';
@@ -64,7 +65,10 @@ export default function IntakeStep({
   saveStatus,
   onRetrySave,
   photoPlaces,
+  slug = '',
 }: {
+  /** This client's folder: a demo site (lib/sampleShowcase.ts) shows stock wherever nothing was given. */
+  slug?: string;
   stage: IntakeStageId;
   onStageChange: (s: IntakeStageId) => void;
   vertical: VerticalId;
@@ -246,8 +250,8 @@ export default function IntakeStep({
     const ownPages = (effective.services?.items ?? [])
       .map((_, index) => ({ index, slug: slugs[index] ?? '' }))
       .filter(({ index }) => SERVICE_GATE.qualifiesForServicePage(effective, index));
-    return { places: photoPlaces, state: photoState(effective, vertical, ownPages) };
-  }, [effective, vertical, photoPlaces]);
+    return { places: photoPlaces, state: photoState(effective, vertical, ownPages, { sample: showsSampleContent(slug) }) };
+  }, [effective, vertical, photoPlaces, slug]);
 
   // Still to do, the rail's counts and the summary's figures: one list, so they never disagree.
   const todo = useMemo(

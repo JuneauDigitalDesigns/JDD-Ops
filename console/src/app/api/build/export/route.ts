@@ -59,6 +59,7 @@ import { CONTENT as SEED_CONTENT, type SiteContent } from '@/data/site';
 import { buildPageSeo, businessNode, type PageSeo, type SeoPageRef } from '@/lib/pageSeo';
 import { scoreSite } from '@/lib/scorePage';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { showsSampleContent } from '@/lib/sampleShowcase';
 import { materializeImages } from '@/lib/image-pipeline';
 import { presetFor, type VerticalId } from '@/lib/verticals';
 import { resolveVerticalIds } from '@/lib/verticals-registry';
@@ -100,8 +101,10 @@ function withPlaceholders(
   content: SiteContent,
   vertical: VerticalId | null | undefined,
   step: (message: string) => void,
+  /** A demo site (lib/sampleShowcase.ts): stock wherever nothing was given, and sample jobs. */
+  sample = false,
 ): SiteContent {
-  const { content: filledContent, filled } = fillImagePlaceholders(content, vertical ?? 'hvac');
+  const { content: filledContent, filled } = fillImagePlaceholders(content, vertical ?? 'hvac', { sample });
   if (filled.length === 0) return filledContent;
   step(
     `Filled ${filled.length} empty image slot(s) with ${vertical ?? 'stock'} placeholder photography.`,
@@ -182,6 +185,9 @@ export async function POST(req: Request) {
   }
 
   const slug = (body.slug ?? '').trim();
+  // A demo site (the HVAC trade mockup, the e2e test sites) ships stock photos and sample jobs
+  // wherever nothing was given (lib/sampleShowcase.ts); every client keeps "Hero only, labelled".
+  const sample = showsSampleContent(slug);
   const overwriteRequested = Boolean(body.overwrite);
   const selections = Array.isArray(body.selections) ? body.selections : [];
   // Multi-page export path when a composition is supplied; else the legacy single-page path.
@@ -407,6 +413,8 @@ export async function POST(req: Request) {
         /** Drop any sample job a preset or the seed left in this client's work section
          *  (lib/sampleProjects.ts). The same gate as withoutSampleReviews, for the same reason. */
         const withoutSampleProjects = (c: SiteContent): SiteContent => {
+          // A demo site keeps its sample jobs (lib/sampleShowcase.ts); a client never does.
+          if (sample) return c;
           const { content: cleaned, removed } = stripSampleProjects(c);
           if (removed > 0) {
             step(`Removed ${removed} sample job${removed === 1 ? '' : 's'} left over from an industry preset. The client's own jobs are kept.`);
@@ -657,7 +665,7 @@ export async function POST(req: Request) {
               `Warning: ${missing.length} uploaded image(s) are no longer staged in console/.uploads (${missing.slice(0, 3).join(', ')}) — those slots fall back to placeholder photography.`,
             );
           }
-          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(resolved, vertical, step))))))));
+          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(resolved, vertical, step, sample))))))));
           // A staged photo the pipeline couldn't encode is never copied in raw (Xander 2026-11-12).
           const unprocessed = stagedRefsIn(shipped);
           if (unprocessed.length > 0) {
@@ -684,7 +692,7 @@ export async function POST(req: Request) {
            * `content` — so no shipped client site carried this. It is reachable by any direct
            * API call, which is exactly how the vertical-templates-v1 R6 acceptances drove it.
            */
-          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step))))))));
+          const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step, sample))))))));
           if (!passesSeo(shipped)) return;
           writeSiteContent(repoRoot, slug, shipped);
         } else {

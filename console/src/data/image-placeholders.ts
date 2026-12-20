@@ -14,6 +14,11 @@
 // distinguishable from a real client photo — and so a later re-export re-evaluates it instead of
 // mistaking it for one.
 //
+// The demo sites (lib/sampleShowcase.ts: the HVAC trade mockup and the e2e test sites, Xander,
+// 2026-12-20) pass `sample: true` and keep the old fill: stock in the About photo and every service
+// photo, and the sample jobs, wherever nothing was given. Those ship to the demo's repo, recorded in
+// `filled` like the hero, so a demo promoted into a client loses them at the client's first export.
+//
 // The hero, and review photos, as before (Xander, 2026-11-19, Intake › Photos):
 //   · the hero: once one slide is the client's, the rotation is the client's photos only, and a
 //     stand-in portrait gives way to the first of them;
@@ -217,6 +222,18 @@ export function placeholdersFor(vertical: VerticalId): PreviewImageSet {
   return PREVIEW_PLACEHOLDERS[vertical] ?? PREVIEW_PLACEHOLDERS.hvac;
 }
 
+/**
+ * The trade whose stock a site gets: the business's own industry (`_meta.industry`, an id such as
+ * "car-detailing" or a label such as "Car Detailing"), else the template's. Templates are
+ * industry-agnostic since 2026-12-16, so the template's trade says nothing about the business: an
+ * HVAC company on a template first drawn for car detailing got car photos until 2026-12-20.
+ */
+export function stockVerticalFor(content: { _meta?: { industry?: unknown } } | null | undefined, templateVertical: VerticalId): VerticalId {
+  const raw = content?._meta?.industry;
+  const id = typeof raw === 'string' ? raw.trim().toLowerCase().replace(/\s+/g, '-') : '';
+  return id && id in PREVIEW_PLACEHOLDERS ? (id as VerticalId) : templateVertical;
+}
+
 /** A slot needs a placeholder if it's empty or still holds a preset picsum seed. */
 function needsPlaceholder(v: unknown): boolean {
   if (typeof v === 'string' && v.includes('picsum.photos')) return true;
@@ -273,9 +290,9 @@ export type PlaceholderFill = {
 export function fillImagePlaceholders(
   effective: SiteContent,
   vertical: VerticalId,
-  opts: { includeWork?: boolean } = {},
+  opts: { includeWork?: boolean; sample?: boolean } = {},
 ): PlaceholderFill {
-  const set = placeholdersFor(vertical);
+  const set = placeholdersFor(stockVerticalFor(effective, vertical));
   const c: SiteContent =
     typeof structuredClone === 'function'
       ? structuredClone(effective)
@@ -363,12 +380,33 @@ export function fillImagePlaceholders(
     (/^https:\/\/images\.unsplash\.com\//.test(v) || unsplashOriginals.has(v));
   const stockOrPicsum = (path: string, v: unknown): boolean =>
     isOwnPlaceholder(v, localizedOwn) || (isPresent(v) && needsPlaceholder(v)) || recordedStock(path, v);
-  if (stockOrPicsum('images.about.feature', c.images.about.feature)) c.images.about.feature = '';
-  if (Array.isArray(c.services?.items)) {
-    c.services.items = c.services.items.map((it, i) =>
-      stockOrPicsum(`services.items.${i}.image`, it.image?.url) ? { ...it, image: null } : it);
+  if (opts.sample) {
+    // A demo site: stock wherever nothing was given (see the header).
+    if (needsFill('images.about.feature', c.images.about.feature)) {
+      c.images.about.feature = set.aboutFeature.url;
+      mark('images.about.feature');
+    }
+    if (Array.isArray(c.services?.items)) {
+      c.services.items = c.services.items.map((it, i) => {
+        const path = `services.items.${i}.image`;
+        if (!needsFill(path, it.image?.url)) return it;
+        const ph = set.serviceImages[i % set.serviceImages.length];
+        mark(path);
+        return { ...it, image: { url: ph.url, alt: it.image?.alt || ph.alt } };
+      });
+    }
+    // Sample jobs, when the demo has none of its own. Copy, not imagery, so not in `filled`;
+    // lib/sampleProjects.ts recognises them, so a client never keeps one.
+    if (!c.work?.projects?.length) {
+      c.work = { ...c.work, hidden: false, projects: set.workProjects.map((p) => ({ ...p })) };
+    }
+  } else {
+    if (stockOrPicsum('images.about.feature', c.images.about.feature)) c.images.about.feature = '';
+    if (Array.isArray(c.services?.items)) {
+      c.services.items = c.services.items.map((it, i) =>
+        stockOrPicsum(`services.items.${i}.image`, it.image?.url) ? { ...it, image: null } : it);
+    }
   }
-  void opts;
 
   // Review photos are never stock (Xander, 2026-11-19): without one, the review sections draw the
   // reviewer's initials. Stock a previous run wrote (a literal placeholder URL or its localized

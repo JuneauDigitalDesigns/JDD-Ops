@@ -30,6 +30,7 @@ import { renderSection } from './compose-page';
 import { pageNodes } from './page-nodes';
 import { studioPreviewContent } from './studio-preview';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
+import { showsSampleContent } from '@/lib/sampleShowcase';
 import PreviewFrame from './PreviewFrame';
 import StickyCallBar from '@template/lib/StickyCallBar';
 // The REAL customer review funnel that ships to every client repo. The template is the source of
@@ -160,8 +161,8 @@ export default function PageStudio({
     // ships, too: the hero's stand-in, and no stock anywhere else (fillImagePlaceholders, the same
     // transform the export runs; until 2026-12-20 only the thumbnails ran it, so a frame could show
     // stock the export removes, or miss the hero stand-in it adds).
-    () => studioPreviewContent(fillImagePlaceholders(effective, vertical).content, composition),
-    [effective, vertical, composition],
+    () => studioPreviewContent(fillImagePlaceholders(effective, vertical, { sample: showsSampleContent(slug) }).content, composition),
+    [effective, vertical, composition, slug],
   );
   // /review is Pro and above (2026-12-03): the export removes it from a website site, so the
   // Studio doesn't show it either.
