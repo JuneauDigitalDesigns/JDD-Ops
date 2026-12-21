@@ -117,8 +117,11 @@ test('the Lawn Care home section order exactly matches home-mockups.html #lawn (
   const home = applyVerticalTemplate('lawn-care').pages.find((p) => p.route === '');
   assert.deepEqual(home.sections.map((s) => s.name), [
     'LawnHero',
+    // Garden on its own proof (canvas approved 2026-12-20): the jobs first, the owner after the services.
+    'LawnJobs',
     'LawnStats',
     'LawnServices',
+    'LawnOwner',
     'LawnTrust',
     'LawnReviews',
     'LawnFaq',
@@ -167,8 +170,12 @@ test('the Plumbing home section order exactly matches home-mockups.html #plumbin
   const home = applyVerticalTemplate('plumbing').pages.find((p) => p.route === '');
   assert.deepEqual(home.sections.map((s) => s.name), [
     'PlumbingHero',
+    // Split panel on its own proof (canvas approved 2026-12-20): the owner as a second split, the jobs
+    // as a log after the services.
+    'PlumbingOwner',
     'PlumbingStats',
     'PlumbingServices',
+    'PlumbingJobs',
     'PlumbingTrust',
     'PlumbingReviews',
     'PlumbingFaq',
@@ -189,10 +196,14 @@ test('the Car Detailing home section order exactly matches home-mockups.html #de
   const home = applyVerticalTemplate('car-detailing').pages.find((p) => p.route === '');
   assert.deepEqual(home.sections.map((s) => s.name), [
     'DetailHero',
+    // Glass on its own proof (canvas approved 2026-12-20): a showcase of the jobs first, the owner card
+    // near the close.
+    'DetailJobs',
     'DetailStats',
     'DetailServices',
     'DetailTrust',
     'DetailReviews',
+    'DetailOwner',
     'DetailFaq',
     'DetailFinalCta',
   ]);

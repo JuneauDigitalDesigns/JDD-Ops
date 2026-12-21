@@ -12,17 +12,22 @@
 // accent (Q2), the heading is at the site's section size, and the phone sits under the towns.
 // Below 640px the separator dots hide and the run spaces itself (the mobile alignment pass,
 // 2026-11-26, kept word for word). Every colour is a palette token (bg-soft, ink, accent, rule).
+//
+// Own-proof restyle (Xander approved the canvas "Glass template mockup: built on the business's own
+// proof", 2026-12-20): no section label, the towns joined by quiet separators instead of gold
+// dots, a town with its own page links to it, and no icon beside the phone. The radius rule, the
+// headings and lines, the towns and the phone are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
-import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { areaRefs, areaHref } from '@/lib/townLinks';
 
 export const meta = {
   id: 'detail-trust',
   category: 'trust',
   label: 'Car Detailing / Mobile radius',
-  consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable'],
+  consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles', 'brand.phone', 'brand.phoneHref', 'areaPages'],
+  sharedDeps: ['@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -32,15 +37,13 @@ export default function DetailTrust({ content = CONTENT }: { content?: SiteConte
   const radius = content.extensions.serviceRadiusMiles?.trim();
   const { brand } = content;
   if (!towns.length) return null;
+  // A town with its own page links to it (2026-12-20); the rest stay plain.
+  const pages = new Map(areaRefs(content).map((a) => [a.town.toLowerCase(), a.slug]));
 
   return (
-    <section className="border-y border-rule bg-bgSoft py-16 text-center sm:py-[112px]">
+    <section id="areas" className="border-y border-rule bg-bgSoft py-16 text-center sm:py-[112px]">
       <div className="mx-auto max-w-[820px] px-5 sm:px-6">
-        <div className="flex items-center justify-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">
-          <span className="h-[3px] w-7 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
-          {radius ? 'Mobile radius' : 'Service area'}
-        </div>
-        <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
+        <h2 className="text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
           {radius ? (
             <>
               We come to you, <E p="extensions.serviceRadiusMiles">{radius}</E> miles out from the studio.
@@ -55,21 +58,26 @@ export default function DetailTrust({ content = CONTENT }: { content?: SiteConte
             : "Not on the list? Call and ask. We'll tell you straight whether we can get to you."}
         </p>
         <div className="mt-[30px] flex flex-wrap items-center justify-center gap-y-2.5 max-sm:gap-x-5">
-          {towns.map((town, i) => (
-            <span key={town} className="flex items-center">
-              {i > 0 && <span className="mx-4 h-[5px] w-[5px] shrink-0 rounded-full bg-accent max-sm:hidden" aria-hidden="true" />}
-              <span className="text-[15px] font-semibold leading-none text-inkSoft">
-                <E p={`extensions.serviceArea.${i}`}>{town}</E>
+          {towns.map((town, i) => {
+            const slug = pages.get(town.trim().toLowerCase());
+            const label = <E p={`extensions.serviceArea.${i}`}>{town}</E>;
+            return (
+              <span key={town} className="flex items-center">
+                {i > 0 && <span className="mx-4 h-[5px] w-[5px] shrink-0 rounded-full bg-rule max-sm:hidden" aria-hidden="true" />}
+                {slug ? (
+                  <a href={areaHref(slug)} className="text-[15px] font-semibold leading-none text-ink underline-offset-4 hover:underline">{label}</a>
+                ) : (
+                  <span className="text-[15px] font-semibold leading-none text-inkSoft">{label}</span>
+                )}
               </span>
-            </span>
-          ))}
+            );
+          })}
         </div>
         {brand.phoneHref && brand.phone && (
           <a
             href={brand.phoneHref}
-            className="mt-[30px] inline-flex items-center gap-2.5 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-accent transition-opacity hover:opacity-80 sm:text-[26px]"
+            className="mt-[30px] inline-block font-heading text-[24px] font-extrabold tracking-[-0.02em] text-accent hover:underline sm:text-[26px]"
           >
-            <Phone size={20} weight="fill" aria-hidden="true" />
             <E p="brand.phone">{brand.phone}</E>
           </a>
         )}

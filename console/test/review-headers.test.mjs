@@ -87,13 +87,14 @@ async function render(T, content) {
 }
 
 for (const [vertical, T] of TRADES) {
-  test(`${T}Reviews: the title (and the eyebrow, except Ledger and Estimate) heads the section, with or without a rating on record`, async () => {
+  test(`${T}Reviews: the title (and the eyebrow, except the Standards on their own proof) heads the section, with or without a rating on record`, async () => {
     for (const badge of [null, { rating: 4.7, count: 120, url: '' }]) {
       const h = await render(T, site(vertical, badge));
       const t = text(h);
       // Ledger (Hvac) and Estimate (Roofing) have no section labels since 2026-12-20 (Xander approved
-      // both mockups): the title alone heads it. Every other trade keeps its eyebrow.
-      if (T === 'Hvac' || T === 'Roofing') assert.ok(!t.includes(EYEBROW), `${T}: no section label`);
+      // both mockups), and Garden (Lawn), Split panel (Plumbing) and Glass (Detail) on their own proof
+      // canvases: the title alone heads it. Every other trade keeps its eyebrow.
+      if (['Hvac', 'Roofing', 'Lawn', 'Plumbing', 'Detail'].includes(T)) assert.ok(!t.includes(EYEBROW), `${T}: no section label`);
       else assert.ok(t.includes(EYEBROW), `${T} (${badge ? 'rated' : 'no rating'}): no eyebrow`);
       assert.match(h, /<h2\b[^>]*>[^]*?What[ \u00A0]drivers[ \u00A0]say[ \u00A0]after[ \u00A0]we[ \u00A0]hand[ \u00A0]back[ \u00A0]the[ \u00A0]keys[^]*?<\/h2>/, `${T} (${badge ? 'rated' : 'no rating'}): the title is not the section's heading`);
       // The header comes before the reviews.

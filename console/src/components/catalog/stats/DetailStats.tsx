@@ -5,6 +5,9 @@
 // tiles, no background band (unlike every other vertical's stat treatment). On a phone the four
 // cells fold into a 2×2 grid whose inner rules follow the fold (no stray left rule on cell 3).
 // Reads about.stats. Every colour is a palette token: the label is ink-soft pulled toward bg.
+//
+// Own-proof restyle (Xander approved the canvas "Glass template mockup: built on the business's own
+// proof", 2026-12-20): the numbers in ink, the labels in sentence case.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
@@ -38,11 +41,11 @@ export default function DetailStats({ content = CONTENT }: { content?: SiteConte
               i > 0 && i % 2 === 0 ? 'sm:border-l' : '',
             ].join(' ')}
           >
-            <div className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.016em] text-accent sm:text-[42px]">
+            <div className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.016em] text-ink sm:text-[42px]">
               <E p={`about.stats.${i}.n`}>{s.n}</E>
             </div>
             <div
-              className="mt-2.5 text-[11px] font-bold uppercase leading-[1.3] tracking-[0.19em]"
+              className="mt-2.5 text-[14px] font-semibold leading-[1.3] text-inkSoft"
               style={{ color: 'color-mix(in srgb, var(--ink-soft) 70%, var(--bg))' }}
             >
               <E p={`about.stats.${i}.l`}>{s.l}</E>

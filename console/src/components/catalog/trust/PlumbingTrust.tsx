@@ -10,23 +10,28 @@
 // Visual upgrade (Xander, 2026-11-21): the heading at the site's section size, the chips in one
 // wrapping row on every width, and the phone under them as the way to ask about a town not listed.
 // Every colour is a palette token. Fixed design, no skin.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): no "Coverage" label, "24/7" in ink, 12px town tiles that don't lift,
+// a town with its own page links to it, and no icon beside the phone. The 24/7 rule, the approved
+// headings and line, the towns and the phone are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
-import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { openAllHours } from '@/lib/openAllHours';
+import { areaRefs, areaHref } from '@/lib/townLinks';
 
 export const meta = {
   id: 'plumbing-trust',
   category: 'trust',
   label: 'Plumbing / Centred coverage',
-  consumes: ['extensions.serviceArea', 'extensions.hours', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/openAllHours'],
+  consumes: ['extensions.serviceArea', 'extensions.hours', 'brand.phone', 'brand.phoneHref', 'areaPages'],
+  sharedDeps: ['@/lib/editable', '@/lib/openAllHours', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-const HEADING = 'mt-[18px] font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink';
+const HEADING = 'font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink';
 
 export default function PlumbingTrust({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
@@ -34,20 +39,19 @@ export default function PlumbingTrust({ content = CONTENT }: { content?: SiteCon
   // Every plumbing site used to promise 24/7 here, whatever its hours.
   const allHours = openAllHours(content.extensions.hours);
   const { brand } = content;
+  // A town with its own page links to it (2026-12-20); the rest stay plain tiles.
+  const pages = new Map(areaRefs(content).map((a) => [a.town.toLowerCase(), a.slug]));
+  const tile = 'flex items-center justify-center rounded-[12px] border border-rule bg-bg px-[18px] py-2.5 text-[15px] font-bold text-ink';
 
   return (
-    <section className="bg-[color:var(--accent-2-soft)] py-16 text-center lg:py-[108px]">
+    <section id="areas" className="bg-[color:var(--accent-2-soft)] py-16 text-center lg:py-[108px]">
       <div className="mx-auto max-w-[920px] px-5 sm:px-6">
-        <div className="flex items-center justify-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
-          <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
-          Coverage
-        </div>
         {allHours ? (
           <>
             <h2 className={HEADING}>
               Someone answers, every hour of
             </h2>
-            <div className="mt-1.5 font-heading text-[clamp(56px,8vw,96px)] font-extrabold leading-none tracking-[-0.04em] text-accent">
+            <div className="mt-1.5 font-heading text-[clamp(56px,8vw,96px)] font-extrabold leading-none tracking-[-0.04em] text-ink">
               24/7
             </div>
           </>
@@ -59,18 +63,18 @@ export default function PlumbingTrust({ content = CONTENT }: { content?: SiteCon
           Not on the list? Call. We&apos;ll tell you straight whether we can get to you.
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-2.5">
-          {towns.map((town, i) => (
-            <span
-              key={town}
-              className="flex items-center justify-center rounded-full border border-rule bg-bg px-[18px] py-2.5 text-[15px] font-bold text-ink transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-[color:var(--accent-2)] hover:bg-[color:color-mix(in_srgb,var(--accent-2)_10%,var(--bg))]"
-            >
-              <E p={`extensions.serviceArea.${i}`}>{town}</E>
-            </span>
-          ))}
+          {towns.map((town, i) => {
+            const slug = pages.get(town.trim().toLowerCase());
+            const label = <E p={`extensions.serviceArea.${i}`}>{town}</E>;
+            return slug ? (
+              <a key={town} href={areaHref(slug)} className={`${tile} transition-colors hover:border-accent`}>{label}</a>
+            ) : (
+              <span key={town} className={tile}>{label}</span>
+            );
+          })}
         </div>
         {brand.phoneHref && brand.phone && (
-          <a href={brand.phoneHref} className="mt-[30px] inline-flex items-center gap-[9px] font-heading text-[24px] font-extrabold tracking-[-0.02em] text-accent transition-opacity hover:opacity-80">
-            <Phone size={20} weight="fill" aria-hidden="true" />
+          <a href={brand.phoneHref} className="mt-[30px] inline-block font-heading text-[24px] font-extrabold tracking-[-0.02em] text-accent hover:underline">
             <E p="brand.phone">{brand.phone}</E>
           </a>
         )}

@@ -24,6 +24,11 @@
 // Colours are palette tokens: forest panels = ink-panel-2, light text = on-ink / on-ink-soft,
 // the sun-gold emphasis and review pill = the editable accent2 slot (--accent-2), green tints =
 // accent mixed into bg. Literal rgba() values left are shadow alphas only. Fixed design, no skin.
+//
+// Own-proof restyle (Xander approved the canvas "Garden template mockup: built on the business's own
+// proof", 2026-12-20): the headline is one colour, the rating pill is plain white on the
+// photo, "How often?" is sentence case, and nothing casts a shadow or lifts on hover. Garden keeps its
+// soft round corners. The picker, the form, the plan in the message and the reassurances are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useState } from 'react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -47,7 +52,7 @@ export const meta = {
   category: 'hero',
   label: 'Lawn / Plan-picker hero',
   consumes: ['extensions.profiles', 'hero.formNote', 
-    'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.formLabel', 'hero.frictionReducers', 'hero.cta',
+    'hero.headline', 'hero.sub', 'hero.formLabel', 'hero.frictionReducers', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
   sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@phosphor-icons/react', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
@@ -63,18 +68,9 @@ const FREQUENCIES = [
   { key: 'onetime', label: 'One-time' },
 ] as const;
 
-/** Headline with the emphasised phrase in the editable accent2 slot (sun gold in the mockup). */
-function Headline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="text-[color:var(--accent-2)]">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline, in one colour (own-proof restyle, 2026-12-20). */
+function Headline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export default function LawnHero({ content = CONTENT }: { content?: SiteContent }) {
@@ -135,11 +131,8 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
           {rating && (
             <RatingLink
               extensions={extensions}
-              className="hero-rise inline-flex items-center gap-2 rounded-full border px-[15px] py-[7px] text-[13px] font-bold text-[color:var(--accent-2)] transition-[filter] hover:brightness-110"
-              style={{
-                borderColor: 'color-mix(in srgb, var(--accent-2) 42%, transparent)',
-                background: 'color-mix(in srgb, var(--accent-2) 18%, transparent)',
-              }}
+              className="hero-rise inline-flex items-center gap-2 rounded-full border px-[15px] py-[7px] text-[13px] font-bold text-onInk transition-colors hover:border-onInk"
+              style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 30%, transparent)' }}
             >
               {/* American spelling, as every other client-facing word (Xander's Q3, 2026-11-21). */}
               ★ {rating.rating}{rating.count !== null && <> from {rating.count}+ neighbors</>}
@@ -148,7 +141,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
 
           {/* Visual upgrade (2026-11-21): the headline set much larger, as the canvas. */}
           <h1 className="mt-6 text-balance font-heading text-[46px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(52px,6.4vw,92px)]">
-            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
+            <Fit><Headline text={hero.headline} /></Fit>
           </h1>
 
           {hero.sub && (
@@ -169,7 +162,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
               background: 'color-mix(in srgb, var(--on-ink) 10%, transparent)',
             }}
           >
-            <div className="text-[12px] font-bold uppercase tracking-[0.13em] text-onInkSoft">How often?</div>
+            <div className="text-[14px] font-bold text-onInkSoft">How often?</div>
             <div className="mt-[11px] grid grid-cols-3 gap-2">
               {FREQUENCIES.map((f) => {
                 const on = selected === f.key;
@@ -203,8 +196,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
               )}
               <a
                 href={`/contact?frequency=${selected}`}
-                className="inline-flex shrink-0 items-center whitespace-nowrap max-sm:flex-1 max-sm:justify-center rounded-[14px] bg-accent px-[18px] py-[11px] text-[14.5px] font-bold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98]"
-                style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+                className="inline-flex shrink-0 items-center whitespace-nowrap max-sm:flex-1 max-sm:justify-center rounded-[14px] bg-accent px-[18px] py-[11px] text-[14.5px] font-bold text-accentFg transition-[filter] hover:brightness-105"
               >
                 See my price →
               </a>
@@ -215,7 +207,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
 
         {formLabel && (
           <div
-            className="shadow-brand-3 relative z-[1] w-full rounded-[22px] bg-bg p-6 text-ink sm:p-7 lg:max-w-[460px] lg:justify-self-end"
+            className="relative z-[1] w-full rounded-[22px] bg-bg p-6 text-ink sm:p-7 lg:max-w-[460px] lg:justify-self-end"
           >
             <h2 className="font-heading text-[20px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[22px]">
               <E p="hero.formLabel">{formLabel}</E>

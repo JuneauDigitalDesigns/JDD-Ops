@@ -169,8 +169,13 @@ function lawnTemplate(): SiteComposition {
     pages: [
       page('home', 'lawn-care:home', [
         S('hero', 'LawnHero'),
+        // The business's own proof (canvas "Garden template mockup", 2026-12-20): Garden leads with the
+        // jobs, straight under the hero, and brings the owner in after the services. Each hides itself
+        // when the client has given nothing for it.
+        S('work', 'LawnJobs'),
         S('stats', 'LawnStats'),
         S('services', 'LawnServices'),
+        S('about', 'LawnOwner'),
         S('trust', 'LawnTrust'),
         S('testimonials', 'LawnReviews'),
         S('faq', 'LawnFaq'),
@@ -217,8 +222,13 @@ function plumbingTemplate(): SiteComposition {
     pages: [
       page('home', 'plumbing:home', [
         S('hero', 'PlumbingHero'),
+        // The business's own proof (canvas "Split panel template mockup", 2026-12-20): the owner straight
+        // under the hero as a second split, the jobs as a log after the services. Each hides itself when
+        // the client has given nothing for it.
+        S('about', 'PlumbingOwner'),
         S('stats', 'PlumbingStats'),
         S('services', 'PlumbingServices'),
+        S('work', 'PlumbingJobs'),
         S('trust', 'PlumbingTrust'),
         S('testimonials', 'PlumbingReviews'),
         S('faq', 'PlumbingFaq'),
@@ -318,10 +328,15 @@ function detailTemplate(): SiteComposition {
     pages: [
       page('home', 'car-detailing:home', [
         S('hero', 'DetailHero'),
+        // The business's own proof (canvas "Glass template mockup", 2026-12-20): Glass leads with a
+        // showcase of the jobs and brings the owner in near the close, after the reviews. Each hides
+        // itself when the client has given nothing for it.
+        S('work', 'DetailJobs'),
         S('stats', 'DetailStats'),
         S('services', 'DetailServices'),
         S('trust', 'DetailTrust'),
         S('testimonials', 'DetailReviews'),
+        S('about', 'DetailOwner'),
         S('faq', 'DetailFaq'),
         S('finalCta', 'DetailFinalCta'),
       ]),

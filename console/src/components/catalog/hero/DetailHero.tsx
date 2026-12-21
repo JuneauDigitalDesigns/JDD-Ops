@@ -23,8 +23,13 @@
 // hero-rise fade. Every colour is a palette token (ink-panel, on-ink, accent, rule). The glass
 // card is bg mixed toward ink, which is the slate the mockup draws: this palette's derived
 // --ink-panel-2 is accent-tinted (olive) and would swallow the rule around the card.
+//
+// Own-proof restyle (Xander approved the canvas "Glass template mockup: built on the business's own
+// proof", 2026-12-20): no gold bar over the headline, the headline in one colour, no lift or
+// shadow on the buttons, no arrow after See packages, the reassurances in sentence case, 8px corners on
+// the form card. The photos, See packages to /services, the rating and the form are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
-import { Phone, ArrowRight } from '@phosphor-icons/react';
+import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { HeroRating } from '@/lib/HeroRating';
@@ -42,24 +47,15 @@ export const meta = {
   id: 'detail-hero',
   category: 'hero',
   label: 'Car Detailing / Centred vignette hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.headline', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
   sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Headline with the emphasised phrase in the accent (champagne), matching `.hero h1 .em`. */
-function Headline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="text-accent">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline, in one colour (own-proof restyle, 2026-12-20). */
+function Headline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 /** The near-black panel at a given opacity, for the vignette scrim. */
@@ -91,10 +87,8 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
       />
 
       <div className="relative mx-auto w-full max-w-[900px] px-5 pb-12 pt-16 sm:px-6 sm:py-[104px] max-sm:pb-[80px]">
-        <div className="mx-auto h-[2px] w-[72px] bg-accent" aria-hidden="true" />
-
-        <h1 className="mt-[26px] text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.018em] text-onInk sm:text-[clamp(52px,6.8vw,98px)]">
-          <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
+        <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.018em] text-onInk sm:text-[clamp(52px,6.8vw,98px)]">
+          <Fit><Headline text={hero.headline} /></Fit>
         </h1>
 
         {hero.sub && (
@@ -106,18 +100,16 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
         <div className="hero-rise mt-8 flex flex-wrap justify-center gap-[13px]">
           <a
             href={brand.phoneHref}
-            className="inline-flex w-full items-center justify-center gap-[10px] rounded-[8px] bg-accent px-[22px] py-[14px] font-heading text-[16px] font-extrabold text-accentFg transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.98] sm:w-auto"
-            style={{ boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 55%, transparent)' }}
+            className="inline-flex w-full items-center justify-center gap-[10px] rounded-[8px] bg-accent px-[22px] py-[14px] font-heading text-[16px] font-extrabold text-accentFg transition-[filter] hover:brightness-105 sm:w-auto"
           >
             <Phone size={18} weight="fill" aria-hidden="true" />
             <E p="brand.phone">{brand.phone}</E>
           </a>
           <a
             href="/services"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] border-2 border-[color:color-mix(in_srgb,var(--on-ink)_22%,transparent)] px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-[color,border-color,transform] hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-[0.98] sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] border-2 border-[color:color-mix(in_srgb,var(--on-ink)_22%,transparent)] px-[22px] py-[14px] text-[16px] font-bold text-onInk transition-[color,border-color] hover:border-accent hover:text-accent sm:w-auto"
           >
             See packages
-            <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </a>
         </div>
         <HeroRating extensions={extensions} tone="onInk" className="hero-rise mt-6 justify-center" />
@@ -128,7 +120,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
             style={{ animationDelay: '.08s' }}
           >
             {hero.frictionReducers.map((f, i) => (
-              <span key={f} className="text-[12px] font-bold uppercase leading-none tracking-[0.17em] text-inkSoft">
+              <span key={f} className="text-[14px] font-semibold leading-none text-onInkSoft">
                 <E p={`hero.frictionReducers.${i}`}>{f}</E>
               </span>
             ))}
@@ -137,7 +129,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
 
         {formLabel && (
           <div
-            className="relative z-[1] mx-auto mt-10 max-w-[860px] rounded-[12px] border border-rule p-[18px] text-left sm:px-6 sm:py-[22px]"
+            className="relative z-[1] mx-auto mt-10 max-w-[860px] rounded-[8px] border border-rule p-[18px] text-left sm:px-6 sm:py-[22px]"
             style={{
               background: 'color-mix(in srgb, color-mix(in srgb, var(--bg) 93%, var(--ink)) 85%, transparent)',
               backdropFilter: 'blur(10px)',

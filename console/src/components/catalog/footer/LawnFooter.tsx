@@ -10,11 +10,13 @@
 // D11 (Xander 2026-11-10): a "Find us on" row of the client's own profiles (Google first, hidden
 // when there are none, rel="me"), the address as the site may show it (no street for a
 // service-area business) and the opening hours when intake supplied them.
+//
+// Own-proof restyle (Xander approved the canvas "Garden template mockup: built on the business's own
+// proof", 2026-12-20): no contact icons, column headings in sentence case on white. Every link
+// and line is kept: Find us on, the columns, contact, hours, copyright, Privacy Policy, Leave a review,
+// the agency credit, the license.
 // ─────────────────────────────────────────────────────────────────────────────
-import {
-  Phone, EnvelopeSimple, MapPin, Clock,
-  SealCheck, HouseLine, GlobeSimple,
-} from '@phosphor-icons/react';
+import { MapPin, SealCheck, HouseLine, GlobeSimple } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { hasReviewFunnel } from '@/lib/leadMode';
@@ -57,7 +59,7 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
   const isAllDays = (d: string) => /^all$/i.test(d.trim());
   // The common shape is { all: "Mon to Fri 8am to 5pm" }: "all" is a key, not a label, so it isn't shown.
   const col = 'block py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk';
-  const head = 'mb-3.5 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft';
+  const head = 'mb-3.5 font-sans text-[14px] font-bold text-onInk';
 
   return (
     <footer className="bg-inkPanel pb-8 pt-16 text-onInkSoft">
@@ -84,7 +86,7 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
             )}
             {profiles.length > 0 && (
               <div className="mt-6">
-                <h4 className="mb-3 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{FIND_US_ON}</h4>
+                <h4 className="mb-3 font-sans text-[14px] font-bold text-onInk">{FIND_US_ON}</h4>
                 <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
@@ -126,23 +128,21 @@ export default function LawnFooter({ content = CONTENT }: { content?: SiteConten
           {/* Derived contact column */}
           <div>
             <h4 className={head}>Contact</h4>
-            <a href={brand.phoneHref} className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
-              <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
+            <a href={brand.phoneHref} className="block py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
+              <E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
-              <a href={`mailto:${brand.email}`} className="flex min-w-0 items-start gap-[9px] [overflow-wrap:anywhere] py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
-                <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
+              <a href={`mailto:${brand.email}`} className="block min-w-0 [overflow-wrap:anywhere] py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk">
+                <E p="brand.email">{brand.email}</E>
               </a>
             )}
             {address && (
-              <span className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
-                <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <span className="block py-[5px] text-[14.5px] text-onInkSoft">
                 {address === brand.address ? <E p="brand.address">{brand.address}</E> : address}
               </span>
             )}
             {hours.length > 0 && (
-              <div className="flex items-start justify-center gap-[9px] md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
-                <Clock size={16} weight="fill" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <div className="flex justify-center md:justify-start py-[5px] text-[14.5px] text-onInkSoft">
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {hours.map(([d, h]) => (
                     <div key={d} className="contents">

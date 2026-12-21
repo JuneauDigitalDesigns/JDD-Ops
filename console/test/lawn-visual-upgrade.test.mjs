@@ -205,11 +205,12 @@ test('the About page draws the About photo the client gave, and nothing without 
   assert.doesNotMatch(await render('about/LawnAbout.tsx', { content: c }), /<img /);
 });
 
-test('home reviews: the town, source and date when given, and the big quote mark on the featured card only', async () => {
+test('home reviews: the town, source and date when given, and no decorative quote mark', async () => {
   const h = await render('testimonials/LawnReviews.tsx', { content: full() });
   assert.match(h, /<a [^>]*href="https:\/\/g\.page\/r\/abc"[^>]*>Google<\/a>/);
   assert.match(text(h), /January 2026/);
-  assert.equal((h.match(/[“”]|&[lr]dquo;/g) ?? []).length, 1, 'one quote mark');
+  // The big quote mark went with the own-proof restyle (Garden canvas, 2026-12-20).
+  assert.equal((h.match(/[“”]|&[lr]dquo;/g) ?? []).length, 0, 'no decorative quote mark');
   assert.doesNotMatch(h, /var\(--accent-bar\)/, 'no gradient initial disc');
 });
 

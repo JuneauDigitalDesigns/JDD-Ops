@@ -18,6 +18,11 @@
 // so the section never grows; large round arrows either side of the cards on a desktop (under them
 // on a phone), a fade between pairs (lib/ReviewPager.tsx). The link to every review is a button
 // under the cards.
+//
+// Own-proof restyle (Xander approved the canvas "Glass template mockup: built on the business's own
+// proof", 2026-12-20): no section label, the score in ink, the stars in the star colour, no card
+// lift, 8px corners, the count and See all in sentence case. The pager, photos, details and links are
+// unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -34,7 +39,7 @@ export const meta = {
   id: 'detail-reviews',
   category: 'testimonials',
   label: 'Car Detailing / Two large quotes',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
+  consumes: ['testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles', 'images.testimonials.avatars'],
   sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/sectionCaps', '@/lib/ReviewPager'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -69,27 +74,21 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
     <section className="bg-bg py-16 sm:py-[112px]">
       <PagerRegion pager={pager} from={from} to={to} of={items.length} className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="mx-auto max-w-[660px] text-center">
-          {testimonials.eyebrow && (
-            <div className="flex items-center justify-center gap-2.5 text-[11.5px] font-semibold uppercase leading-none tracking-[0.26em] text-accent">
-              <span className="h-[3px] w-7 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
-              <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
-            </div>
-          )}
           {testimonials.title?.trim() && (
-            <h2 className="mt-[18px] text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
+            <h2 className="text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
               <E p="testimonials.title">{testimonials.title}</E>
             </h2>
           )}
           {review && (
             <>
-              <div className="mt-6 font-heading text-[60px] font-extrabold leading-none tracking-[-0.016em] text-accent sm:text-[72px]">
+              <div className="mt-6 font-heading text-[60px] font-extrabold leading-none tracking-[-0.016em] text-ink sm:text-[72px]">
                 {review.rating}
               </div>
               {badgeStars && (
-                <div className="mt-1.5 text-[19px] tracking-[4px] text-accent" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></div>
+                <div className="mt-1.5 text-[19px] tracking-[4px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></div>
 )}
               <div
-                className="mt-3 text-[12px] font-bold uppercase leading-none tracking-[0.18em]"
+                className="mt-3 text-[13.5px] font-bold leading-none"
                 style={{ color: 'color-mix(in srgb, var(--ink-soft) 70%, var(--bg))' }}
               >
                 {review.count}+ verified reviews
@@ -108,10 +107,10 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
                 {page.map(({ t, i: at }) => (
                   <figure
                     key={at}
-                    className={`flex flex-col rounded-[12px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color,transform] duration-300 hover:-translate-y-[3px] hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7 ${linkedCard(t)}`}
+                    className={`flex flex-col rounded-[8px] border border-[color:color-mix(in_srgb,var(--ink)_9%,transparent)] bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] p-6 transition-[border-color,background-color] duration-300 hover:border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] sm:p-7 ${linkedCard(t)}`}
                   >
                     {reviewStars(t) && (
-                      <div className="mb-4 flex gap-0.5 text-accent" aria-hidden="true">
+                      <div className="mb-4 flex gap-0.5 text-[color:var(--star)]" aria-hidden="true">
                         {Array.from({ length: reviewStars(t)! }, (_, j) => (
                           <Star key={j} size={15} weight="fill" />
                         ))}
@@ -152,7 +151,7 @@ export default function DetailReviews({ content = CONTENT }: { content?: SiteCon
           extensions={extensions}
           button
           wrap="mt-9 flex justify-center"
-          className="rounded-[10px] border border-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] px-6 py-3 text-[13px] uppercase tracking-[0.12em] text-accent hover:bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)]"
+          className="rounded-[8px] border border-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] px-6 py-3 text-[14px] font-bold text-accent hover:bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)]"
         />
       </PagerRegion>
     </section>

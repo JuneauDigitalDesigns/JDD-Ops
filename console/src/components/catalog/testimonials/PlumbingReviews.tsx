@@ -17,6 +17,10 @@
 // reviewer tabs (each reviewer's initial avatar, the shown one ringed) picks whose review shows,
 // with arrows either side. Every review sits in one place so the section never grows; a fade between
 // them (lib/ReviewPager.tsx). The link to every review is a button beside the tabs.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): no section label, no decorative quote mark, no card shadows, 12px corners,
+// and the score in ink, not the accent. The pager, reviewer tabs, stars, details and links are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Star } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -34,7 +38,7 @@ export const meta = {
   id: 'plumbing-reviews',
   category: 'testimonials',
   label: 'Plumbing / Featured-quote reviews',
-  consumes: ['testimonials.eyebrow', 'testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
+  consumes: ['testimonials.title', 'testimonials.items', 'extensions.reviewBadge', 'extensions.profiles'],
   sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/TownPage', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/sectionCaps', '@/lib/ReviewPager'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
@@ -48,17 +52,12 @@ function Quote({ t, i, featured }: { t: Item; i: number; featured: boolean }) {
   const r = t.r?.trim();
   return (
     <figure
-      className={`shadow-brand-1 m-0 flex flex-col rounded-[20px] border border-rule bg-bg transition-[border-color,box-shadow] duration-300 hover:border-[color:var(--accent-2)] hover:shadow-[0_2px_6px_rgba(16,33,46,0.08),0_14px_30px_-12px_rgba(16,33,46,0.24)] ${
+      className={`m-0 flex flex-col rounded-[12px] border border-rule bg-bg transition-colors duration-300 hover:border-[color:var(--accent-2)] ${
         featured ? 'justify-center p-7 lg:p-11' : 'p-6 lg:px-7'
       } ${linkedCard(t)}`}
     >
-      {featured && (
-        <span className="block font-heading text-[96px] font-black leading-[0.6] text-[color:var(--accent-2-soft)]" aria-hidden="true">
-          &ldquo;
-        </span>
-      )}
       {stars && (
-        <div className={`flex ${featured ? 'mt-3' : ''}`} aria-hidden="true">
+        <div className="flex" aria-hidden="true">
           {Array.from({ length: stars }, (_, j) => (
             <Star key={j} size={featured ? 15 : 14} weight="fill" className="text-[color:var(--star)]" />
           ))}
@@ -96,26 +95,20 @@ export default function PlumbingReviews({ content = CONTENT }: { content?: SiteC
   // The badge's stars are its real rating, rounded, the rest faded; none without one.
   const badgeStars = ratingStars(review?.rating);
   const n = pager.index + 1;
-  const arrow = 'h-11 w-11 rounded-full border border-rule bg-bg text-ink hover:border-[color:var(--accent-2)] hover:text-accent';
+  const arrow = 'h-11 w-11 rounded-[12px] border border-rule bg-bg text-ink hover:border-[color:var(--accent-2)] hover:text-accent';
 
   return (
     <section className="bg-bg py-16 lg:py-[112px]">
       <PagerRegion pager={pager} from={n} to={n} of={items.length} className="mx-auto max-w-[1120px] px-5 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6 lg:gap-12">
           <div>
-            {testimonials.eyebrow && (
-              <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
-                <span className="h-[2px] w-[22px] rounded-full bg-accent" aria-hidden="true" />
-                <E p="testimonials.eyebrow">{testimonials.eyebrow}</E>
-              </div>
-            )}
-            <h2 className="mt-4 font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink"><Fit ch={16}>
+            <h2 className="font-heading text-[clamp(34px,4.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.022em] text-ink"><Fit ch={16}>
               <E p="testimonials.title">{testimonials.title}</E>
             </Fit></h2>
           </div>
           {review && (
-            <div className="flex items-center gap-[14px] rounded-full border border-rule bg-bg py-2.5 pl-3 pr-5">
-              <span className="grid h-[46px] min-w-[62px] place-items-center rounded-full bg-accent px-3 font-heading text-[22px] font-extrabold leading-none text-accentFg">{review.rating}</span>
+            <div className="flex items-center gap-[14px] rounded-[12px] border border-rule bg-bg py-2.5 pl-3 pr-5">
+              <span className="grid h-[46px] min-w-[62px] place-items-center rounded-[8px] bg-ink px-3 font-heading text-[22px] font-extrabold leading-none text-bg">{review.rating}</span>
               <span>
                 {badgeStars && (
                   <span className="block text-[14px] leading-none tracking-[2px] text-[color:var(--star)]" aria-hidden="true">{'★'.repeat(badgeStars.filled)}<span className="opacity-25">{'★'.repeat(badgeStars.empty)}</span></span>
@@ -150,8 +143,8 @@ export default function PlumbingReviews({ content = CONTENT }: { content?: SiteC
                       aria-label={PAGER_WORDS.show(t.a ?? '')}
                       aria-current={k === pager.index ? 'true' : undefined}
                       onClick={() => pager.go(k)}
-                      className={`cursor-pointer rounded-full p-[3px] transition-[box-shadow,opacity] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ${
-                        k === pager.index ? 'shadow-[0_0_0_2px_var(--accent)]' : 'opacity-70 hover:opacity-100'
+                      className={`cursor-pointer rounded-full p-[3px] transition-[outline-color,opacity] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ${
+                        k === pager.index ? 'outline outline-2 outline-[color:var(--accent)]' : 'opacity-70 hover:opacity-100'
                       }`}
                     >
                       <ReviewAvatar name={t.a} size={34} />
@@ -164,7 +157,7 @@ export default function PlumbingReviews({ content = CONTENT }: { content?: SiteC
             <ProfileReviewsLink
               extensions={extensions}
               button
-              className="rounded-full bg-accent px-6 py-3 text-[14.5px] font-bold text-accentFg hover:brightness-95"
+              className="rounded-[12px] bg-accent px-6 py-3 text-[14.5px] font-bold text-accentFg hover:brightness-95"
             />
           </div>
         )}

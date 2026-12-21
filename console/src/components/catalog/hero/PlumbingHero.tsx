@@ -24,6 +24,11 @@
 //
 // Visual upgrade (Xander, 2026-11-21, canvas "Plumbing template visual upgrade"): the headline and
 // sub set larger, the reducer pills outlined. The form, its fields and its words are unchanged.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): the headline in one colour, 12px corners on the reassurances and the
+// intake card, and no shadow under the card. The photos, the rating, the form, its heading and the
+// call link are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
@@ -44,24 +49,15 @@ export const meta = {
   id: 'plumbing-hero',
   category: 'hero',
   label: 'Plumbing / Split intake hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.headline', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
   sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-/** Headline with the emphasised phrase in the editable accent2 (light blue), matching `.pl-hero h1 .em`. */
-function Headline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="text-[color:var(--accent-2)]">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline, in one colour (own-proof restyle, 2026-12-20). */
+function Headline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export default function PlumbingHero({ content = CONTENT }: { content?: SiteContent }) {
@@ -77,7 +73,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
         <div className="w-full max-w-[560px] lg:ml-auto lg:pl-6">
           <HeroRating extensions={extensions} tone="onInk" className="hero-rise mb-5" />
           <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
-            <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
+            <Fit><Headline text={hero.headline} /></Fit>
           </h1>
 
           {hero.sub && (
@@ -91,7 +87,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
               {hero.frictionReducers.map((f, i) => (
                 <span
                   key={f}
-                  className="flex items-center gap-[7px] rounded-full border px-[14px] py-2 text-[13.5px] font-bold leading-[1.2] text-onInk"
+                  className="flex items-center gap-[7px] rounded-[12px] border px-[14px] py-2 text-[13.5px] font-bold leading-[1.2] text-onInk"
                   style={{ borderColor: 'color-mix(in srgb, var(--on-ink) 18%, transparent)' }}
                 >
                   <E p={`hero.frictionReducers.${i}`}>{f}</E>
@@ -125,11 +121,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
 
         {/* The intake card — the hero's lead form. */}
         <div
-          className="relative z-[3] w-full rounded-[20px] bg-bg p-[22px] text-ink sm:max-w-[560px] sm:p-[26px] lg:max-w-[440px]"
-          style={{
-            boxShadow:
-              '0 10px 24px color-mix(in srgb, var(--ink-panel) 14%, transparent), 0 40px 70px -30px color-mix(in srgb, var(--ink-panel) 50%, transparent)',
-          }}
+          className="relative z-[3] w-full rounded-[12px] bg-bg p-[22px] text-ink sm:max-w-[560px] sm:p-[26px] lg:max-w-[440px]"
         >
           <div className="font-heading text-[20px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">{mode === 'email' ? <E p="hero.formLabel">{starterFormHeading(content)}</E> : <>What&apos;s going on?</>}</div>
           <p className="mt-1.5 text-[13.5px] leading-[1.5] text-inkSoft"><E p="hero.formNote">{formNote(content)}</E></p>

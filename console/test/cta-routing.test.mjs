@@ -73,7 +73,8 @@ const isTownPageNav = (base, href) => (base === 'RoofingHorizonTownHeader.tsx' |
 
 /** Estimate's owner block links to the About page as navigation, under the menu's own label
  *  (Xander approved the Estimate own-proof mockup, 2026-12-20). Scoped to that file and that href. */
-const isOwnerAboutLink = (base, href) => base === 'RoofingOwner.tsx' && href === '/about';
+const isOwnerAboutLink = (base, href) =>
+  ['RoofingOwner.tsx', 'PlumbingOwner.tsx', 'DetailOwner.tsx', 'LawnOwner.tsx'].includes(base) && href === '/about';
 
 test('every <a> in the Roofing*/Plumbing*/Detail* catalog has an href (no dead CTA links)', () => {
   const bad = [];

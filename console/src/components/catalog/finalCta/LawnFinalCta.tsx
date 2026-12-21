@@ -18,8 +18,12 @@
 // On a service page (Xander 2026-11-10) wirePages passes `serviceSlug`: the form opens with
 // "Service: {service}" in its message box. The band is id="cta" so the service page's "Ask for a
 // quote" button lands on it.
+//
+// Own-proof restyle (Xander approved the canvas "Garden template mockup: built on the business's own
+// proof", 2026-12-20): no section label, the headline in one colour, the reassurances as
+// plain pills with no check icons, no shadows, and the offer ribbon in sentence case. The form, the
+// client's own offer ribbon and a service page's message are unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
-import { CheckCircle } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
 import { LeadForm } from '@/lib/LeadForm';
@@ -32,23 +36,15 @@ export const meta = {
   id: 'lawn-final-cta',
   category: 'finalCta',
   label: 'Lawn / Offer-ribbon final CTA',
-  consumes: ['hero.formNote', 'finalCta.eyebrow', 'finalCta.headline', 'finalCta.headlineEmphasis', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers', 'extensions.offerBadge'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
+  consumes: ['hero.formNote', 'finalCta.headline', 'finalCta.sub', 'finalCta.cta', 'finalCta.frictionReducers', 'extensions.offerBadge'],
+  sharedDeps: ['@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
 
-function CtaHeadline({ text, emphasis }: { text: string; emphasis: string | null }) {
-  if (!emphasis) return <>{text}</>;
-  const i = text.indexOf(emphasis);
-  if (i === -1) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="text-[color:var(--accent-2)]">{emphasis}</span>
-      {text.slice(i + emphasis.length)}
-    </>
-  );
+/** The headline, in one colour (own-proof restyle, 2026-12-20). */
+function CtaHeadline({ text }: { text: string }) {
+  return <>{text}</>;
 }
 
 export default function LawnFinalCta({
@@ -73,14 +69,8 @@ export default function LawnFinalCta({
     >
       <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <div>
-          {finalCta.eyebrow && (
-            <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-2)]">
-              <span className="h-[2px] w-[22px] rounded-full bg-current" aria-hidden="true" />
-              <E p="finalCta.eyebrow">{finalCta.eyebrow}</E>
-            </div>
-          )}
-          <h2 className="mt-[18px] text-balance font-heading text-[clamp(38px,5vw,66px)] font-extrabold leading-[1.0] tracking-[-0.025em] text-onInk">
-            <CtaHeadline text={finalCta.headline} emphasis={finalCta.headlineEmphasis} />
+          <h2 className="text-balance font-heading text-[clamp(38px,5vw,66px)] font-extrabold leading-[1.0] tracking-[-0.025em] text-onInk">
+            <CtaHeadline text={finalCta.headline} />
           </h2>
           <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.65] text-onInkSoft sm:text-[18px]">
             <E p="finalCta.sub">{finalCta.sub}</E>
@@ -90,10 +80,9 @@ export default function LawnFinalCta({
               {finalCta.frictionReducers.map((f, i) => (
                 <span
                   key={f}
-                  className="flex items-center gap-2 rounded-full px-[15px] py-[9px] text-[14px] font-bold text-onInk"
+                  className="rounded-full px-[15px] py-[9px] text-[14px] font-bold text-onInk"
                   style={{ background: 'color-mix(in srgb, var(--on-ink) 8%, transparent)' }}
                 >
-                  <CheckCircle size={18} weight="fill" className="shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" />
                   <E p={`finalCta.frictionReducers.${i}`}>{f}</E>
                 </span>
               ))}
@@ -101,10 +90,10 @@ export default function LawnFinalCta({
           )}
         </div>
 
-        <div className="relative rounded-[22px] bg-bg p-6 text-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.55)] sm:p-7">
+        <div className="relative rounded-[22px] bg-bg p-6 text-ink sm:p-7">
           {offerBadge && (
             <span
-              className="absolute -top-[14px] right-[22px] max-w-[calc(100%-44px)] rounded-full bg-[color:var(--accent-2)] px-[15px] py-[7px] text-[12px] font-extrabold uppercase leading-[1.15] tracking-[0.05em] text-[color:var(--accent-2-fg)] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)]"
+              className="absolute -top-[14px] right-[22px] max-w-[calc(100%-44px)] rounded-full bg-[color:var(--accent-2)] px-[15px] py-[7px] text-[12.5px] font-extrabold leading-[1.15] text-[color:var(--accent-2-fg)]"
             >
               <E p="extensions.offerBadge">{offerBadge}</E>
             </span>

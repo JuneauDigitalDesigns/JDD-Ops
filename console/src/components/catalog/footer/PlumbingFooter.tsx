@@ -6,11 +6,13 @@
 // license line. Contact icons are accent2 (the light blue). Two columns on a phone with the brand spanning both.
 // Every colour is a palette token (ink-panel, on-ink, on-ink-soft, rule-ink, accent-2), so the
 // Studio reaches it. Fixed design, no skin.
+//
+// Own-proof restyle (Xander approved the canvas "Split panel template mockup: built on the business's own
+// proof", 2026-12-20): no contact icons, column headings in sentence case on white. Every link
+// and line is kept: Find us on, the columns, contact, hours, copyright, Privacy Policy, Leave a review,
+// the agency credit, the license.
 // ─────────────────────────────────────────────────────────────────────────────
-import {
-  Phone, EnvelopeSimple, MapPin, Clock,
-  SealCheck, HouseLine, GlobeSimple,
-} from '@phosphor-icons/react';
+import { MapPin, SealCheck, HouseLine, GlobeSimple } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { hasReviewFunnel } from '@/lib/leadMode';
@@ -54,7 +56,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
   // The common shape is { all: "Mon to Fri 8am to 5pm" }: "all" is a key, not a label, so it isn't shown.
   const col = 'block py-[5px] text-[14.5px] text-onInkSoft transition-colors hover:text-onInk';
   const contact = 'flex items-start justify-center gap-[9px] py-[5px] text-[14.5px] text-onInkSoft sm:justify-start';
-  const head = 'mb-3.5 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft';
+  const head = 'mb-3.5 font-sans text-[14px] font-bold text-onInk';
 
   return (
     <footer className="bg-inkPanel pb-8 pt-16 text-onInkSoft">
@@ -72,7 +74,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
             {badges.length > 0 && (
               <div className="mt-[18px] flex flex-wrap justify-center gap-2 sm:justify-start">
                 {badges.map((b, i) => (
-                  <span key={b} className="rounded-full border border-ruleInk px-3 py-1.5 text-[12px]">
+                  <span key={b} className="rounded-[8px] border border-ruleInk px-3 py-1.5 text-[12px]">
                     <E p={`extensions.trustBadges.${i}`}>{b}</E>
                   </span>
                 ))}
@@ -80,7 +82,7 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
             )}
             {profiles.length > 0 && (
               <div className="mt-6">
-                <h4 className="mb-3 font-sans text-[12.5px] font-bold uppercase tracking-[0.12em] text-onInkSoft">{FIND_US_ON}</h4>
+                <h4 className="mb-3 font-sans text-[14px] font-bold text-onInk">{FIND_US_ON}</h4>
                 <ul className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                   {profiles.map((pr) => {
                     const mark = brandMarkFor(pr);
@@ -121,22 +123,20 @@ export default function PlumbingFooter({ content = CONTENT }: { content?: SiteCo
           <div className="min-w-0 max-sm:col-span-2">
             <h4 className={head}>Contact</h4>
             <a href={brand.phoneHref} className={`${contact} transition-colors hover:text-onInk`}>
-              <Phone size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" /><E p="brand.phone">{brand.phone}</E>
+              <E p="brand.phone">{brand.phone}</E>
             </a>
             {brand.email && (
               <a href={`mailto:${brand.email}`} className={`${contact} [overflow-wrap:anywhere] transition-colors hover:text-onInk`}>
-                <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" /><E p="brand.email">{brand.email}</E>
+                <E p="brand.email">{brand.email}</E>
               </a>
             )}
             {address && (
               <span className={contact}>
-                <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" />
                 {address === brand.address ? <E p="brand.address">{brand.address}</E> : address}
               </span>
             )}
             {hours.length > 0 && (
               <div className={contact}>
-                <Clock size={16} weight="fill" className="mt-0.5 shrink-0 text-[color:var(--accent-2)]" aria-hidden="true" />
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {hours.map(([d, h]) => (
                     <div key={d} className="contents">
