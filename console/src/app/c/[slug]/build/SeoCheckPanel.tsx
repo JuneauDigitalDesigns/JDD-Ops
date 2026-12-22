@@ -2,10 +2,12 @@
 
 /**
  * The SEO check in the Export and Deploy dialogs (SEO plan D13): what scorePage finds in the
- * Studio's content, before the button is pressed. Blocking findings are the ones the export route
- * refuses on (dashes, numbers not in the client's facts, duplicate titles, a wrong canonical,
- * "near me", a service page that doesn't earn its page); the rest are listed to look at. The
- * export runs the same check on what it ships, so this is a preview of that, never a substitute.
+ * Studio's content, before the button is pressed. Nothing here blocks the export (Xander,
+ * 2026-12-22: "warn heavily and allow everything to still export or deploy"). The serious
+ * findings (dashes, numbers not in the client's facts, duplicate titles, a wrong canonical,
+ * "near me", a service page that doesn't earn its page) are shown in red, always open; the rest
+ * are listed to look at. The export runs the same check on what it ships and logs each serious
+ * one as a warning step, so this is a preview of that.
  */
 import { useMemo, useState } from 'react';
 import type { SiteComposition } from '@/lib/pages';
@@ -29,18 +31,19 @@ export default function SeoCheckPanel({
 }) {
   const score = useMemo(() => seoFindings(content, composition, vertical, briefFacts, servicePicks), [content, composition, vertical, briefFacts, servicePicks]);
   const [showSoft, setShowSoft] = useState(false);
-  const blocking = score.hard.length > 0;
+  const serious = score.hard.length > 0;
 
   return (
     <section
       className="rounded-md border px-4 py-3"
-      style={blocking ? { borderColor: 'var(--danger)', background: 'var(--danger-glow)' } : undefined}
+      style={serious ? { borderColor: 'var(--danger)', background: 'var(--danger-glow)' } : undefined}
       aria-label="SEO check"
     >
-      <h3 className="kicker mb-1.5" style={blocking ? { color: 'var(--danger)' } : undefined}>
-        SEO check · {blocking ? `${score.hard.length} blocking` : 'nothing blocking'} · {score.soft.length} to look at
+      <h3 className="kicker mb-1.5" style={serious ? { color: 'var(--danger)' } : undefined}>
+        SEO check · {serious ? `${score.hard.length} serious` : 'nothing serious'} · {score.soft.length} to look at
       </h3>
-      {blocking && (
+      {serious && <p className="mb-1.5 text-xs text-fg2">These don’t stop the export. Fix them before the site goes live.</p>}
+      {serious && (
         <ul className="mb-2 list-disc space-y-1 pl-4 text-xs text-fg2">
           {score.hard.map((h) => (
             <li key={h}>{h}</li>

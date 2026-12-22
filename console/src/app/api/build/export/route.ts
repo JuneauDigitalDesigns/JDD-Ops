@@ -58,6 +58,7 @@ import { withShippedPhone, shippedPhoneStep } from '@/lib/shippedPhone';
 import { CONTENT as SEED_CONTENT, type SiteContent } from '@/data/site';
 import { buildPageSeo, businessNode, type PageSeo, type SeoPageRef } from '@/lib/pageSeo';
 import { scoreSite } from '@/lib/scorePage';
+import { seoWarnings } from '@/lib/seoWarnings';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
 import { showsSampleContent } from '@/lib/sampleShowcase';
 import { materializeImages } from '@/lib/image-pipeline';
@@ -475,11 +476,14 @@ export async function POST(req: Request) {
           return out;
         };
 
-        /** SEO plan D13: score the content this export is about to ship, and refuse on any hard
-         *  failure (dashes, numbers that aren't in the client's facts, duplicate titles, a wrong
-         *  canonical, "near me", a service page that doesn't earn its page). Findings are reported,
-         *  never refused, and preset copy and unsupported claims stay warnings (D2). On a pass it
-         *  keeps the per-page SEO for writePageSeo, so the scored titles are the shipped titles. */
+        /** SEO plan D13: score the content this export is about to ship. Nothing here refuses an
+         *  export any more (Xander, 2026-12-22: "Nothing should be blocking any kind of export,
+         *  but we should warn heavily and allow everything to still export or deploy"). The
+         *  serious findings (dashes, numbers that aren't in the client's facts, duplicate titles, a
+         *  wrong canonical, "near me", a service page that doesn't earn its page, a town or service
+         *  page not approved in Search) are each sent as their own warning step; the rest are
+         *  summed up in one. It always keeps the per-page SEO for writePageSeo, so the scored
+         *  titles are the shipped titles. */
         const seoPages: SeoPageRef[] = composition
           ? composition.pages.map((p) => ({ route: p.route, pageType: p.pageType, label: p.label, sections: p.sections }))
           : [{ route: '', pageType: 'home', label: 'Home', sections: entries.map((e) => ({ categoryId: e.categoryId })) }];
@@ -488,31 +492,11 @@ export async function POST(req: Request) {
         // with qualifiesForSpokePage(..., true), trusting that an approval exists, so the approved
         // list in this client's approved-spokes.json is checked here, before the score.
         const approvedSpokes = await readApprovedSpokesFor(slug);
-        const passesSeo = (c: SiteContent): boolean => {
-          const unapproved = unapprovedSpokeRoutes(seoPages, c, approvedSpokes);
-          if (unapproved.length) {
-            send({
-              type: 'error',
-              message: `This export includes ${unapproved.length} town and service page(s) that weren’t approved in Search. Nothing was committed or pushed.`,
-              detail: unapproved.map((r) => `/${r}`).join('\n'),
-              next: 'Approve them in Manage › Search, or remove them in the Studio, then export again.',
-            });
-            return false;
-          }
+        const scoreSeo = (c: SiteContent): void => {
           const pages = buildPageSeo(c, seoPages, vertical);
           const score = scoreSite(c, seoPages, pages, { preset: vertical ? presetFor(vertical) : {}, briefFacts, servicePicks });
-          if (score.soft.length) step(`SEO check: ${score.soft.length} finding(s) to look at, none blocking. First: ${score.soft[0]}`);
-          if (!score.ok) {
-            send({
-              type: 'error',
-              message: `This export would ship ${score.hard.length} SEO problem(s) that block a release. Nothing was committed or pushed.`,
-              detail: score.hard.join('\n'),
-              next: 'Fix each field listed in the Studio (or regenerate that section), then export again.',
-            });
-            return false;
-          }
+          for (const line of seoWarnings(score, unapprovedSpokeRoutes(seoPages, c, approvedSpokes))) step(line);
           shippedSeo = { pages, business: businessNode(c, vertical) };
-          return true;
         };
 
         // 0. Stage. From here until the swap after the checks, every write (template, components,
@@ -674,7 +658,7 @@ export async function POST(req: Request) {
                 'Replace them with a JPEG, PNG or WebP under 25 MB in the intake or the Brand drawer, then export again.',
             );
           }
-          if (!passesSeo(shipped)) return;
+          scoreSeo(shipped);
           writeSiteContent(repoRoot, slug, shipped);
         } else if (vertical) {
           /**
@@ -693,14 +677,14 @@ export async function POST(req: Request) {
            * API call, which is exactly how the vertical-templates-v1 R6 acceptances drove it.
            */
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step, sample))))))));
-          if (!passesSeo(shipped)) return;
+          scoreSeo(shipped);
           writeSiteContent(repoRoot, slug, shipped);
         } else {
           // Seeds the repo from the studio's preview CONTENT. Takes the same overlay as the
           // other two branches — a preset's placeholder phone would otherwise overwrite a
           // provisioned one just as readily as an edited payload's.
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(SEED_CONTENT))))));
-          if (!passesSeo(shipped)) return;
+          scoreSeo(shipped);
           copySiteData(repoRoot, slug, () => shipped);
         }
 
@@ -809,7 +793,7 @@ export async function POST(req: Request) {
           if (removed.length) step(`Removed the review funnel (/review is Pro and above): ${removed.join(', ')}`);
         }
         // 3b. Every page's title, description, canonical, OG and own JSON-LD, the business node,
-        //     and the sitemap (SEO plan D7, D9, D10): exactly what passesSeo scored.
+        //     and the sitemap (SEO plan D7, D9, D10): exactly what scoreSeo scored.
         if (shippedSeo) {
           const { pages, business } = shippedSeo as { pages: Record<string, PageSeo>; business: Record<string, unknown> };
           step(`Writing titles, canonicals and structured data for ${Object.keys(pages).length} page(s), and the sitemap…`);
