@@ -310,9 +310,8 @@ becomes the Twilio number — `/api/voice` then forwards to the number that invo
 1. Caller dials the Twilio number → Twilio POSTs to `/api/voice` on the client site
 2. `/api/voice` normalizes `CLIENT_FORWARD_PHONE` (brand's real phone) to E.164 and
    dials it with a timeout of `CLIENT_FORWARD_RING_SECONDS` (default 15s). The
-   forward leg sets `callerId=TWILIO_NUMBER` so it originates from the JDD-owned
-   number (arbitrary customer caller IDs get rejected by carriers/STIR-SHAKEN —
-   Twilio 13224). **Keep this below ~20s:** if the forward rings long enough for the
+   owner sees **the customer's own number** (Xander, 2026-12-22), or `TWILIO_NUMBER` when that
+   can't be shown safely (see the guards below). **Keep this below ~20s:** if the forward rings long enough for the
    owner's carrier voicemail to answer, Twilio scores that as answered
    (`DialCallStatus=completed`), the no-answer branch never fires, and the caller
    lands in voicemail instead of the Retell agent. Owners whose voicemail picks up
@@ -346,11 +345,20 @@ becomes the Twilio number — `/api/voice` then forwards to the number that invo
    connects the call to the Retell AI agent over SIP (no bridge server needed;
    the SIP leg must be dialed within 5 min of register-phone-call).
 
-**Three guards on that path (2026-12-22):**
-- **A call can't circle back.** A call whose `From` is our own `TWILIO_NUMBER` is the owner's line
-  forwarding our own ring back to us: it is refused as busy, so the first caller goes to the agent.
-  One forwarded from `CLIENT_FORWARD_PHONE` skips the ring and goes straight to the agent. This is
-  why the forward leg's `callerId` must stay `TWILIO_NUMBER`.
+**What holds on that path (2026-12-22):**
+- **A call can't circle back**, when the owner's line forwards our own ring back to us.
+  - Showing the customer's number means the returning call carries it too. So before ringing the
+    owner, the site tells the agency (`/api/ingest/owner-ring`, 25 seconds, the caller's number
+    hashed). The same caller on a second call in that time goes to the agent, never back to the
+    owner. A customer who really redials at once gets the agent as well.
+  - No answer from the agency within 2.5 s, or a hidden or foreign number: the owner sees
+    `TWILIO_NUMBER`, and a call `From` our own number is refused as busy. Deploy the agency before
+    re-exporting a site.
+  - If a phone company refuses the customer's number (`failed`), the owner is rung once more with
+    ours. The backup ring after the agent fails, and the Studio call backup, always show ours.
+  - One forwarded from `CLIENT_FORWARD_PHONE` skips the ring and goes straight to the agent.
+- **Texts to the number reach the Inbox.** Its texts go to the agency's `/api/webhooks/twilio-sms`
+  (`lib/text-address.js`): a customer's joins their thread, anyone else's is a new inquiry.
 - **Each number has a private key.** `VOICE_ROUTE_KEY` in `.env.local`, sent as `?k=` in the
   number's voiceUrl (`lib/voice-key.js`). With the variable set, the voice routes answer 403
   without it, and Twilio falls back to the call backup. Always change the number's address first

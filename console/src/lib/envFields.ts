@@ -122,7 +122,7 @@ export const ENV_FIELDS: EnvField[] = [
     key: 'TWILIO_NUMBER',
     group: 'routing',
     label: 'Twilio number',
-    help: 'JDD-owned number for this site. Used as the forward leg caller ID and callback origin.',
+    help: "JDD-owned number for this site. What customers dial, and what callbacks come from. The owner sees the customer's own number.",
     kind: 'phone',
     plans: ALL,
     receptionist: true,

@@ -20,6 +20,8 @@ const { NextRequest } = await import('next/server');
 const OWNER = '+14075550199';
 const realFetch = globalThis.fetch;
 let retell;
+/** The agency's note of who is ringing the owner. */
+let agency;
 
 beforeEach(() => {
   Object.assign(process.env, {
@@ -27,10 +29,17 @@ beforeEach(() => {
     RETELL_AGENT_ID: 'agent_test',
     CLIENT_FORWARD_PHONE: '(407) 555-0199',
     TWILIO_NUMBER: '+14075550100',
+    LEAD_INGEST_URL: 'https://www.jdd.example/api/ingest/lead',
+    LEAD_INGEST_TOKEN: 'site-token',
   });
+  agency = { asked: [], answer: () => Response.json({ returning: false }) };
   for (const k of ['RETELL_SIP_DOMAIN', 'VOICE_ROUTE_KEY', 'CLIENT_FORWARD_PRESS_1', 'CLIENT_FORWARD_RING_SECONDS']) delete process.env[k];
   retell = { calls: 0, signal: null, answer: () => Response.json({ call_id: 'call_abc' }, { status: 201 }) };
   globalThis.fetch = async (url, init) => {
+    if (String(url) === 'https://www.jdd.example/api/ingest/owner-ring') {
+      agency.asked.push({ auth: init.headers.Authorization, signal: init.signal, ...JSON.parse(init.body) });
+      return agency.answer();
+    }
     assert.equal(String(url), 'https://api.retellai.com/v2/register-phone-call');
     retell.calls++;
     retell.signal = init.signal;
@@ -117,19 +126,69 @@ test('no owner’s number either: the caller is told', async () => {
 
 const CALLER = '+12075550111';
 const JDD_NUMBER = '+14075550100';
+const CALL_SID = `CA${'a'.repeat(32)}`;
 
 async function ring(form = {}, query = '') {
-  const body = new URLSearchParams({ From: CALLER, To: JDD_NUMBER, ...form });
+  const body = new URLSearchParams({ From: CALLER, To: JDD_NUMBER, CallSid: CALL_SID, ...form });
   return voicePOST(new NextRequest(`https://acme.vercel.app/api/voice${query}`, { method: 'POST', body }));
 }
 const inside = (xml) => xml.replace(/<\?xml.*?\?>/, '');
 
-test('a call to the published number rings the owner first', async () => {
+test('the owner’s phone rings first, and shows the customer’s own number', async () => {
+  // Until 2026-12-22 it showed the JDD number for every call, so the owner couldn't see who it was.
   assert.equal(
     inside(await (await ring()).text()),
-    '<Response><Dial timeout="15" callerId="+14075550100" action="https://acme.vercel.app/api/voice/no-answer" method="POST">' +
+    `<Response><Dial timeout="15" callerId="${CALLER}" action="https://acme.vercel.app/api/voice/no-answer?show=caller" method="POST">` +
       '<Number>+14075550199</Number></Dial></Response>',
   );
+  const [{ auth, signal, ...asked }] = agency.asked;
+  assert.deepEqual([auth, asked], ['Bearer site-token', { from: CALLER, callSid: CALL_SID }]);
+  assert.ok(signal instanceof AbortSignal, 'a caller is waiting: the note needs a time limit');
+});
+
+const showsOurs = (xml) => {
+  assert.match(xml, /callerId="\+14075550100" action="https:\/\/acme\.vercel\.app\/api\/voice\/no-answer" /);
+  assert.match(xml, /<Number>\+14075550199<\/Number>/);
+};
+
+test('our own ring, sent back by the owner’s phone, goes to the AI and never rings them again', async () => {
+  agency.answer = () => Response.json({ returning: true });
+  const xml = await (await ring()).text();
+  assert.match(xml, /<Redirect method="POST">https:\/\/acme\.vercel\.app\/api\/voice\/no-answer<\/Redirect>/);
+  assert.doesNotMatch(xml, /<Dial/);
+});
+
+test('no note from the agency: our number shows instead, which is the older guard', async () => {
+  for (const answer of [
+    () => new Response('gone', { status: 404 }), // an agency from before this route
+    () => Response.json({ error: 'down' }, { status: 503 }),
+    () => Response.json({}),
+    () => { throw new Error('timed out'); },
+  ]) {
+    agency.answer = answer;
+    showsOurs(await (await ring()).text());
+  }
+  delete process.env.LEAD_INGEST_TOKEN;
+  showsOurs(await (await ring()).text());
+});
+
+test('a hidden number, a foreign one, or the owner’s own can’t be shown: ours', async () => {
+  for (const From of ['+266696687', 'anonymous', '', '+442071234567', '+14075550199']) showsOurs(await (await ring({ From })).text());
+  assert.equal(agency.asked.length, 0);
+});
+
+test('a phone company refusing the customer’s number: the owner still rings, once more, with ours', async () => {
+  const after = async (status, query) => {
+    const body = new URLSearchParams({ DialCallStatus: status, From: CALLER, To: JDD_NUMBER });
+    return (await POST(new NextRequest(`https://acme.vercel.app/api/voice/no-answer${query}`, { method: 'POST', body }))).text();
+  };
+  assert.match(await after('failed', '?show=caller'), /<Redirect method="POST">https:\/\/acme\.vercel\.app\/api\/voice\?show=ours<\/Redirect>/);
+  showsOurs(await (await ring({}, '?show=ours')).text());
+  assert.equal(agency.asked.length, 0);
+  // Only a call that never rang is tried again, and only once.
+  for (const [status, query] of [['no-answer', '?show=caller'], ['busy', '?show=caller'], ['failed', '']]) {
+    assert.match(await after(status, query), /<Sip>/);
+  }
 });
 
 test('our own call to the owner, forwarded back to us, is refused instead of dialed again', async () => {
