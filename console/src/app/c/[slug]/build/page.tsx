@@ -18,6 +18,7 @@ import { VERTICALS } from '@/lib/verticals';
 import type { MockupCloseData } from './BuildWizard';
 import { readStudioComposition, repoPagePath } from '@/lib/studio-readback';
 import { readCompositionManifest, manifestPath } from '@/lib/composition-manifest';
+import { readAgreedSite } from '@/lib/agreedSite';
 import { loadProvisionedFields } from '@/lib/provisionedFields';
 import BuildWizard from './BuildWizard';
 
@@ -95,6 +96,9 @@ export default async function BuildPage({ params }: { params: { slug: string } }
   // write home's page.tsx. A draft saved after this is newer work than the repo (startingBundle).
   const written = repoIsThisBuild ? [manifestPath(repoDir), repoPagePath(params.slug)].find((p) => existsSync(p)) : undefined;
   const exportedAt = written ? statSync(written).mtimeMs : null;
+  // The site.ts the last export agreed with: the Studio opens on the repo without a banner only while
+  // site.ts still has that fingerprint, or matches the repo by content (lib/repoSiteDrift.ts).
+  const agreedSiteFp = repoIsThisBuild ? readAgreedSite(repoDir) : null;
 
   return (
     <BuildWizard
@@ -106,6 +110,7 @@ export default async function BuildPage({ params }: { params: { slug: string } }
       hasRepo={hasRepo}
       exportedContent={exportedContent}
       exportedAt={exportedAt}
+      agreedSiteFp={agreedSiteFp}
       isMockup={isMockup}
       previewSession={previewSession}
       mockupClose={isMockup ? await readMockupClose(params.slug, seed) : null}

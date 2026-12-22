@@ -137,16 +137,32 @@ export function diffContent(before: unknown, after: unknown, base = ''): Content
  * client component then crashes mapping over. So whenever the leaf is absent from the baseline,
  * climb to the nearest array ancestor and restore that array wholesale instead. `widened` says
  * that happened, so the UI can warn that reverting this row also drops its siblings.
+ *
+ * The same hole opens from the other side: the live site HAS the item but the Studio's array is
+ * shorter or empty. On _e2e_test_starter (2026-12-22) the draft held `work.projects = []`, the
+ * revert of `work.projects.4` wrote `[ , , , , job]`, and buildPageSeo blanked the page on it.
+ * So an item the Studio's array lacks restores the outermost such array whole, from the baseline.
  */
 export function resolveRevert(
   baseline: unknown,
   effective: unknown,
   changePath: string,
 ): { path: string; value: unknown; widened: boolean } {
+  const segs = changePath.split('.');
+  for (let i = 1; i < segs.length; i++) {
+    if (!/^\d+$/.test(segs[i])) continue;
+    const ancestor = segs.slice(0, i).join('.');
+    const base = getPath(baseline, ancestor);
+    const mine = getPath(effective, ancestor);
+    if (!Array.isArray(base)) continue;
+    if (!Array.isArray(mine) || mine[Number(segs[i])] === undefined) {
+      return { path: ancestor, value: base, widened: true };
+    }
+  }
+
   const shipped = getPath(baseline, changePath);
   if (shipped !== undefined) return { path: changePath, value: shipped, widened: false };
 
-  const segs = changePath.split('.');
   for (let i = segs.length - 1; i > 0; i--) {
     const ancestor = segs.slice(0, i).join('.');
     const base = getPath(baseline, ancestor);

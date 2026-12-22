@@ -21,7 +21,9 @@ import { TRADE_LABELS } from '@/lib/townLinks';
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
-const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+// Array.from fills holes with undefined: map skips a hole and find does not, so a sparse list
+// (`[ , , , , job]`, from a revert on _e2e_test_starter, 2026-12-22) used to reach `p.town` as undefined.
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? Array.from(v) : []);
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 /** One page of the composition, as far as SEO cares. */

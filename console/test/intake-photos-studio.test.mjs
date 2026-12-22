@@ -71,8 +71,9 @@ test('the Studio decides with startingBundle, reading the server draft, before o
   const src = read('src/app/c/[slug]/build/BuildWizard.tsx');
   const hydration = src.slice(src.indexOf('const savedCopy = readBundle(slug);'), src.indexOf('applyBundle(start.bundle ?? freshBundle(seed));'));
   assert.match(hydration, /startingBundle\(\{\s*saved,\s*server: draftBundle/, 'the server draft is read');
-  assert.match(hydration, /if \(start\.from === 'disk'\) \{/, 'the repo (edits: {}) opens only when the rule says so');
-  assert.ok(hydration.indexOf('startingBundle(') < hydration.indexOf('edits: {}'));
+  assert.match(hydration, /if \(start\.from === 'disk'\) \{/, 'the repo opens only when the rule says so');
+  // Its edit layer is empty unless site.ts moved on since the export (lib/repoSiteDrift.ts diskStart).
+  assert.ok(hydration.indexOf('startingBundle(') < hydration.indexOf('edits: disk.edits'));
 });
 
 test('the restored draft\'s photos survive every strip pass into the Studio\'s content', () => {

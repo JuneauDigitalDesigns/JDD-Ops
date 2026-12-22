@@ -59,6 +59,7 @@ import { SITE_BUILD } from '@/lib/site-build-copy';
 import type { OperatorOrder, CloseStep } from '@jdd/schema';
 import type { A2pEnums } from '@/lib/a2pChain';
 import { draftLagsSite, draftOnRepoBaseline, hidingLayers, reloadedLayers, siteFingerprint } from '@/lib/siteDrift';
+import { diskStart } from '@/lib/repoSiteDrift';
 import SiteDriftBanner from './SiteDriftBanner';
 import { useHydrationGate } from '@/lib/hydrationGate';
 
@@ -221,6 +222,7 @@ export default function BuildWizard({
   hasRepo = false,
   exportedContent = null,
   exportedAt = null,
+  agreedSiteFp = null,
   isMockup = false,
   previewSession = null,
   mockupClose = null,
@@ -255,6 +257,8 @@ export default function BuildWizard({
   /** Epoch ms the repo was last written (its manifest, else home's page.tsx), or null. A draft
    *  saved after this is newer work and opens instead of the repo: see startingBundle. */
   exportedAt?: number | null;
+  /** The site.ts fingerprint the last export agreed with (lib/agreedSite.ts), or null. */
+  agreedSiteFp?: string | null;
   /** This folder is a trade mockup (lib/mockups.ts). */
   isMockup?: boolean;
   /** The mockup's current preview session: the lead it holds. Null at rest and on every client. */
@@ -967,6 +971,13 @@ export default function BuildWizard({
       // describes home only. compositionFromBundle then lifts it, and (critically) now falls
       // back to the 4-page default instead of producing an empty one-page site when the parse
       // yielded nothing. "Disk wins" must never mean "disk said nothing, so ship nothing".
+      //
+      // Disk wins, but not over a site.ts changed since the export (lib/repoSiteDrift.ts). On
+      // _e2e_test_starter (2026-12-22) site.ts gained a canonical, the licence, prices and a contact
+      // fix after the export; this open marked the repo as agreeing, and Deploy would have shipped the
+      // old content. diskStart compares them (or trusts the export's record); when site.ts has moved
+      // on, the banner shows, and the Studio's palette and type ride as edits so a reload keeps them.
+      const disk = diskStart({ exportedContent: exportedContent ?? null, seed, agreedFingerprint: agreedSiteFp ?? null });
       applyBundle({
         // The disk-wins branch must still honour the client's stated industry (an intake input,
         // carried across like the other inputs below) — hardcoding DEFAULT_VERTICAL ('hvac') here
@@ -975,7 +986,7 @@ export default function BuildWizard({
         // What was exported, palette and type included — not the intake, which never saw them.
         imported: exportedContent ?? seed,
         generated: null,
-        edits: {},
+        edits: disk.edits,
         siteComposition: manifest ?? undefined,
         selections: composition?.selections,
         skins: composition?.skins,
@@ -985,8 +996,9 @@ export default function BuildWizard({
         copyModel: saved?.copyModel ?? draftBundle?.copyModel as string | undefined,
         reviewDraft: saved?.reviewDraft ?? (draftBundle?.reviewDraft as ReviewDraft | null | undefined),
       });
-      // The repo is this client's baseline by design, so it agrees with today's site.ts as it opens.
-      setSiteFp(currentSiteFp);
+      // The repo agrees with today's site.ts unless diskStart found site.ts changes it lacks.
+      setSiteFp(disk.lags.length ? null : currentSiteFp);
+      setDriftOnRepo(disk.lags.length > 0);
     } else {
       // ── A saved draft (the newer of this browser's and the server's), else a fresh start. ──
       applyBundle(start.bundle ?? freshBundle(seed));
