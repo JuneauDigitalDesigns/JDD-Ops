@@ -103,8 +103,18 @@ test('the 2026-12-10 path: no readable snapshot of the repo still ships the Twil
 });
 
 test('an e2e test client keeps its placeholder: the export leaves it on the overlay', () => {
-  assert.equal(isE2eTestClient('_e2e_test_growth'), true);
-  assert.equal(isE2eTestClient('_e2e_test_starter'), true);
+  // All three ship a placeholder on purpose (2026-12-22): growth and starter (407) 555-5555, website
+  // (407) 555-0148. The overlay carries each one's repo number, whatever the Studio holds.
+  for (const [slug, shipped, href] of [
+    ['_e2e_test_growth', '(407) 555-5555', 'tel:+14075555555'],
+    ['_e2e_test_starter', '(407) 555-5555', 'tel:+14075555555'],
+    ['_e2e_test_website', '(407) 555-0148', 'tel:+14075550148'],
+  ]) {
+    assert.equal(isE2eTestClient(slug), true, slug);
+    const kept = overlayProvisionedFields({ brand: { phone: OWNER, phoneHref: 'tel:+12073181838' } }, { brand: { phone: shipped, phoneHref: href } });
+    assert.equal(kept.content.brand.phone, shipped, slug);
+    assert.equal(kept.content.brand.phoneHref, href, slug);
+  }
   assert.equal(isE2eTestClient('crestline_heating'), false);
   assert.equal(isE2eTestClient('_mockup_hvac'), false);
 
