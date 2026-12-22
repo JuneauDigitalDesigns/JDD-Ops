@@ -175,3 +175,12 @@ test('onboard.js removes a leftover review funnel from a web-only repo', () => {
   assert.match(src, /if \(!webOnly\) writeReviewPage\(repoDir\);\s*else removeReviewPage\(repoDir\);/);
   assert.match(src, /function removeReviewPage\(repoDir\) \{[\s\S]*?removeSiteReview\(repoDir\)/);
 });
+
+test("a 1–3★ customer is shown the Google link with the form, not after it (Xander, 2026-12-22)", () => {
+  const src = readFileSync(resolve(TEMPLATE, REVIEW_COPIED[0]), 'utf8').replace(/\r\n/g, '\n');
+  const at = src.indexOf("stage === 'feedback'");
+  assert.ok(at > 0, 'the feedback stage is found');
+  const beforeForm = src.slice(at, src.indexOf('<form', at));
+  assert.match(beforeForm, /\{googleReviewUrl && \(/, 'only when the site has a Google link');
+  assert.match(beforeForm, /className="gbtn" href=\{googleReviewUrl\}/, 'the same button 4–5★ gets, above the form');
+});

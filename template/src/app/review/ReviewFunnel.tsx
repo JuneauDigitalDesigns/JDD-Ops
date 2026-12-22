@@ -9,10 +9,10 @@
 // The funnel (mockup approved by Xander 2026-11-30):
 //   - 4–5★  → the client's Google review page (redirect, with a button as a fallback).
 //             No Google URL → a plain thank-you, never a broken redirect.
-//   - 1–3★  → a private feedback form that POSTs to /api/review-feedback (which forwards
-//             it to the agency, where it lands in the client's portal Reviews tab). On
-//             submit, a thank-you with a QUIET underlined "Leave a Google review" text
-//             link (never a button) — Xander's hybrid, so nobody is blocked from Google.
+//   - 1–3★  → the same Google button, at once, above a private feedback form that POSTs to
+//             /api/review-feedback (which forwards it to the agency, where it lands in the
+//             client's portal Reviews tab). Until 2026-12-22 the link came only after the form,
+//             and quietly; Xander: everyone is shown it right away.
 //
 // Copied verbatim into every client repo by jdd-ops/lib/site-review.js, so it imports
 // nothing but React and carries its own scoped styles (every selector under .jdd-rev,
@@ -176,6 +176,13 @@ export default function ReviewFunnel({
           <section className="card">
             <h1>Sorry to hear that.</h1>
             <p className="sub">Tell us what went wrong and we&rsquo;ll make it right. This goes straight to the owner.</p>
+            {googleReviewUrl && (
+              <p className="gline">
+                <a className="gbtn" href={googleReviewUrl}>
+                  <span className="gmark">G</span> Leave a Google review
+                </a>
+              </p>
+            )}
             <form className="row" onSubmit={submit} noValidate>
               <div>
                 <label htmlFor="jdd-rev-fb">What happened?</label>
@@ -295,6 +302,7 @@ const CSS = `
 .jdd-rev .gbtn{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:var(--accent-fg);
   text-decoration:none;font-weight:700;font-size:15px;border:0;border-radius:11px;padding:13px 20px;cursor:pointer;margin-top:6px}
 .jdd-rev .gmark{width:20px;height:20px;background:#fff;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#4285F4;font-size:13px}
+.jdd-rev .gline{margin:0 0 22px}
 .jdd-rev .golink{margin:14px 0 0;font-size:14px}
 .jdd-rev .golink a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .jdd-rev label{display:block;font-weight:600;font-size:13.5px;margin:0 0 6px}
