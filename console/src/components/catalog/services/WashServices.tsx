@@ -14,6 +14,7 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { ArrowRight } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -23,8 +24,8 @@ export const meta = {
   id: 'wash-services',
   category: 'services',
   label: 'Pressure Washing / Surface cards',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -116,6 +117,7 @@ export default function WashServices({ content = CONTENT, home = false }: { cont
           })}
         </div>
         <SeeAllServices more={more} wrap="mt-9 lg:mt-11" className="rounded-[10px] bg-accent px-5 py-3 text-[15px] font-bold text-accentFg hover:brightness-95" />
+        <SeasonList content={content} className="mt-12 lg:mt-14" />
       </div>
     </section>
   );

@@ -19,7 +19,7 @@
  * preserved — compileBriefPrompt is a thin join over the same segments this exposes.
  */
 import type { Section } from '@/lib/copy-schema';
-import { COPY_FACT_PATHS, FACT_KEY_FOR_PATH } from './facts';
+import { COPY_FACT_PATHS, COPY_GIVEN_FACT_PATHS, FACT_KEY_FOR_PATH, OWNER_STORY_RULE } from './facts';
 import { groundedAt, groundedFor, groundedString } from './grounded';
 import { clientFaq } from './client-faq';
 import { townPageFacts, townServicePageFacts } from '@/lib/townPages';
@@ -148,13 +148,17 @@ function factsSegment(ctx: BriefContext, blocks: ResolvedBlock[]): PromptSegment
     const present = Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim().length > 0 : v != null;
     if (present) out[key] = v;
   }
+  for (const path of COPY_GIVEN_FACT_PATHS) {
+    const v = groundedAt(ctx, path);
+    if (v === true || (Array.isArray(v) && v.some((x) => String(x ?? '').trim()))) out[FACT_KEY_FOR_PATH[path]] = v;
+  }
   for (const f of customFieldsFor(blocks, 'fact', [])) {
     if (f.label.trim() && f.value.trim()) out[f.label.trim()] = f.value.trim();
   }
   if (!Object.keys(out).length) return null;
   return {
     blockId: 'facts', label: 'Business facts',
-    text: `Business facts (from the client's onboarding intake and the operator):\n${JSON.stringify(out, null, 2)}`,
+    text: `Business facts (from the client's onboarding intake and the operator):\n${JSON.stringify(out, null, 2)}${out.ownerStory ? `\n${OWNER_STORY_RULE}` : ''}`,
   };
 }
 

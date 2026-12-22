@@ -14,7 +14,8 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { areasIndex } from '@/lib/townLinks';
+import { AREA_WORDS, areasIndex, isOwnTrade } from '@/lib/townLinks';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { Fit } from '@/lib/fitHeading';
 
 export const meta = {
@@ -22,7 +23,7 @@ export const meta = {
   category: 'trust',
   label: 'Car Detailing Lanes / Service area',
   consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles', 'areaPages', 'brand.address', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks', '@/lib/serviceLinks'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -30,6 +31,9 @@ export const meta = {
 export default function DetailLanesServiceArea({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
   const radius = content.extensions.serviceRadiusMiles?.trim();
+  // The studio and its ring are a detailer's words. Any other trade gets the plain heading and the
+  // distance every template shows (2026-12-22, when the miles question went to every trade).
+  const own = isOwnTrade(content, 'Car Detailing');
   const { brand } = content;
   if (!towns.length) return null;
   const links = areasIndex(content);
@@ -39,10 +43,10 @@ export default function DetailLanesServiceArea({ content = CONTENT }: { content?
     <section id="areas" className="bg-bgSoft py-16 sm:py-[112px]">
       <div className="mx-auto max-w-[1248px] px-5 sm:px-8 lg:px-12">
         <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[color:var(--accent-text)]">
-          {radius ? 'Mobile radius' : 'Service area'}
+          {own && radius ? 'Mobile radius' : 'Service area'}
         </p>
         <h2 className="mt-4 text-balance font-heading text-[clamp(32px,3.2vw,46px)] font-bold leading-[1.08] tracking-[-0.03em] text-ink"><Fit ch={22}>
-          {radius ? (
+          {!own ? AREA_WORDS.areasWeServe : radius ? (
             <>
               We come to you, <E p="extensions.serviceRadiusMiles">{radius}</E> miles out from the studio.
             </>
@@ -50,6 +54,7 @@ export default function DetailLanesServiceArea({ content = CONTENT }: { content?
             'Serving the whole area, studio or mobile.'
           )}
         </Fit></h2>
+        {!own && <TravelDistance content={content} className="mt-4" />}
         <ul className="mt-9 flex flex-wrap gap-x-10 gap-y-3 sm:mt-11">
           {towns.map((town, i) => {
             const href = hrefFor(town);
@@ -68,7 +73,7 @@ export default function DetailLanesServiceArea({ content = CONTENT }: { content?
         </ul>
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-rule pt-8 sm:mt-12">
           <p className="text-[18px] leading-[1.55] text-inkSoft sm:text-[19px]">
-            {radius
+            {own && radius
               ? 'Outside the ring? Call and ask.'
               : "Not on the list? Call and ask. We'll tell you straight whether we can get to you."}
           </p>

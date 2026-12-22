@@ -77,6 +77,8 @@ export const BUSINESS_GROUPS: ReadonlyArray<{ id: string; title: string; fields:
       { path: 'brand.license', label: 'License', hint: 'License number' },
       { path: 'extensions.hours.all', label: 'Hours', hint: 'Opening hours' },
       { path: 'extensions.responseTime', label: 'Response time', hint: "The client's own words" },
+      { path: 'extensions.serviceRadiusMiles', label: 'Travel distance', hint: 'Miles, a whole number', optional: true },
+      { path: 'extensions.offerBadge', label: 'Current offer', hint: 'Shown above the headline; hidden while empty', optional: true },
     ],
   },
   {

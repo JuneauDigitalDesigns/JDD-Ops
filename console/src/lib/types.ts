@@ -1,6 +1,6 @@
 // Shared types for the runbook console. Mirrors the shapes onboard.js reads/writes.
 
-import type { ReceptionistMode } from '@jdd/schema';
+import type { ReceptionistMode, WebAddressManager } from '@jdd/schema';
 
 import type { PortalPlan } from '@jdd/schema';
 
@@ -114,6 +114,8 @@ export interface ClientContext {
    * given a `--receptionist` mode because onboard.js refuses to guess (validateIntake fails).
    */
   receptionistModeVerified: boolean;
+  /** "Who looks after your web address today?", from the intake's envelope (@jdd/schema v1.52.0). */
+  webAddressManager?: WebAddressManager;
   /** Non-null when this client paid but hasn't submitted the wizard yet (KV-only, no disk). */
   pendingOnboarding?: PendingOnboardingMeta | null;
   /**

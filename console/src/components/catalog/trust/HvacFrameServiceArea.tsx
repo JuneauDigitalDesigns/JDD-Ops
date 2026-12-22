@@ -8,14 +8,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { AREA_WORDS, areasIndex } from '@/lib/townLinks';
 
 export const meta = {
   id: 'hvac-frame-service-area',
   category: 'trust',
   label: 'HVAC Full frame / Service area',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.address', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/editable', '@/lib/townLinks', '@/lib/serviceLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'areaPages', 'brand.address', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/editable', '@/lib/townLinks', '@/lib/serviceLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -53,6 +54,7 @@ export default function HvacFrameServiceArea({ content = CONTENT }: { content?: 
               );
             })}
           </ul>
+          <TravelDistance content={content} className="mt-6" />
           <p className="mt-5 text-[16px] text-inkSoft">
             {WORDS.notListed}{' '}
             <a href={brand.phoneHref} className="font-semibold text-accent"><E p="brand.phone">{brand.phone}</E></a>

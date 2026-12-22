@@ -16,7 +16,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { formatPhoneForDisplay, resolvePublishedPhone } from '../onboard.js';
-import { checkSitePublishesTwilioNumber, checkForwardPreserved } from '../lib/onboard-checks.js';
+import { buildClientEnvLines } from '../lib/client-env.js';
+import { checkSitePublishesTwilioNumber, checkForwardPreserved, envLinesToObject } from '../lib/onboard-checks.js';
 
 test('US numbers render in the punctuation the rest of the schema uses', () => {
   for (const raw of ['+14075551212', '4075551212', '(407) 555-1212', '14075551212']) {
@@ -93,4 +94,37 @@ test('a clobbered forward target is caught', () => {
     webOnly: false,
   });
   assert.equal(c.ok, false);
+});
+
+/* ── "Which phone should ring first?" (2026-12-22) ───────────────────────── */
+
+const RING = { siteSlug: 'f', plan: 'growth', webOnly: false, content: { brand: { phone: '(407) 555-0100' } } };
+const envOf = (over = {}) => envLinesToObject(buildClientEnvLines({ ...RING, ...over }).lines);
+
+test('the phone the client chose rings first, and the number customers know is kept beside it', () => {
+  const env = envOf({ ringFirstPhone: '(321) 555-0199' });
+  assert.equal(env.CLIENT_FORWARD_PHONE, '(321) 555-0199');
+  assert.equal(env.BUSINESS_PHONE, '(407) 555-0100', 'a downgrade or an exit puts THIS one back on the public site');
+});
+
+test('no answer, the same number, or an undialable one leaves the business number ringing', () => {
+  for (const ringFirstPhone of [undefined, '', '407-555-0100', 'my cell']) {
+    const env = envOf({ ringFirstPhone });
+    assert.match(env.CLIENT_FORWARD_PHONE, /407.*555.*0100/, String(ringFirstPhone));
+    assert.equal(env.BUSINESS_PHONE, undefined, String(ringFirstPhone));
+  }
+});
+
+test('a re-run keeps the number an operator corrected, and the business number', () => {
+  const env = envOf({ ringFirstPhone: '(321) 555-0199', prev: { CLIENT_FORWARD_PHONE: '(321) 555-0111', BUSINESS_PHONE: '(407) 555-0100' } });
+  assert.equal(env.CLIENT_FORWARD_PHONE, '(321) 555-0111');
+  assert.equal(env.BUSINESS_PHONE, '(407) 555-0100');
+});
+
+test('the forward check accepts the chosen phone and still catches the Twilio number', () => {
+  const check = (forward) => checkForwardPreserved({
+    lines: [`CLIENT_FORWARD_PHONE=${forward}`], previousPhone: '(407) 555-0100', ringFirstPhone: '(321) 555-0199', webOnly: false,
+  });
+  assert.equal(check('+13215550199').ok, true);
+  assert.equal(check('+14075551212').ok, false);
 });

@@ -33,6 +33,7 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -49,8 +50,8 @@ export const meta = {
   id: 'plumbing-hero',
   category: 'hero',
   label: 'Plumbing / Split intake hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.headline', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.headline', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -71,6 +72,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
     <header className="grid grid-cols-1 bg-inkPanel2 text-onInk lg:min-h-[640px] lg:grid-cols-[1.02fr_0.98fr]">
       <div className="flex items-center px-5 pb-10 pt-14 sm:px-6 lg:py-[88px] lg:pl-0 lg:pr-14">
         <div className="w-full max-w-[560px] lg:ml-auto lg:pl-6">
+          <OfferRibbon content={content} className="mb-5 rounded-[12px]" />
           <HeroRating extensions={extensions} tone="onInk" className="hero-rise mb-5" />
           <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.98] tracking-[-0.025em] text-onInk sm:text-[clamp(48px,6.4vw,92px)]">
             <Fit><Headline text={hero.headline} /></Fit>
@@ -130,6 +132,7 @@ export default function PlumbingHero({ content = CONTENT }: { content?: SiteCont
             <Phone size={14} weight="fill" className="text-accent" aria-hidden="true" />
             Or call <E p="brand.phone">{brand.phone}</E>
           </a>
+          <ResponseTime content={content} tone="onLight" className="mx-auto mt-2.5" />
         </div>
       </div>
     </header>

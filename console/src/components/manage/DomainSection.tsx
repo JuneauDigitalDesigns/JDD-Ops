@@ -29,6 +29,14 @@ import SectionHeader from './SectionHeader';
 const VERCEL_A_RECORD = '76.76.21.21';
 const VERCEL_CNAME = 'cname.vercel-dns.com';
 
+/** Who looks after the client's web address today, by their onboarding answer. */
+const ADDRESS_MANAGER: Record<string, string> = {
+  owner: 'the owner',
+  'someone-else': 'someone else',
+  'not-sure': 'not sure',
+  none: 'no web address yet',
+};
+
 const SOURCE_LABEL: Record<string, string> = {
   custom: 'your custom domain',
   'vercel-alias': 'the Vercel alias',
@@ -198,6 +206,9 @@ export default function DomainSection() {
             {domains.reason ?? 'No domain resolved — the Vercel project may not exist yet.'}
           </p>
         )}
+        {ctx.webAddressManager && ADDRESS_MANAGER[ctx.webAddressManager] ? (
+          <p className="text-xs text-fg3">Web address looked after by: {ADDRESS_MANAGER[ctx.webAddressManager]}</p>
+        ) : null}
       </section>
 
       {/* ── 2. Attached domains ────────────────────────────────────────────── */}

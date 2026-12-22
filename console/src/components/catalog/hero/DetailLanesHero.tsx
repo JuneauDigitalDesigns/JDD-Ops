@@ -18,6 +18,7 @@
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { CoverImage } from '@/lib/CoverImage';
 import { LeadForm } from '@/lib/LeadForm';
@@ -33,8 +34,8 @@ export const meta = {
   id: 'detail-lanes-hero',
   category: 'hero',
   label: 'Car Detailing Lanes / Hero with service photos',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/serviceLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -65,6 +66,7 @@ export default function DetailLanesHero({ content = CONTENT }: { content?: SiteC
     <section className="bg-bg pb-16 pt-10 sm:pb-[104px] sm:pt-[72px]">
       <div className="mx-auto grid max-w-[1248px] items-start gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-[72px] lg:px-12">
         <div className="min-w-0">
+          <OfferRibbon content={content} className="mb-5 rounded-[4px]" />
           {hero.eyebrow?.trim() && (
             <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[color:var(--accent-text)]">
               <E p="hero.eyebrow">{hero.eyebrow}</E>
@@ -94,6 +96,7 @@ export default function DetailLanesHero({ content = CONTENT }: { content?: SiteC
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </a>
           </div>
+          <ResponseTime content={content} tone="onLight" className="mt-4" />
           <HeroRating extensions={extensions} tone="onLight" className="mt-6" />
           {hero.frictionReducers.length > 0 && (
             <ul className="hero-rise mt-7 flex flex-wrap gap-x-7 gap-y-2" style={{ animationDelay: '.08s' }}>

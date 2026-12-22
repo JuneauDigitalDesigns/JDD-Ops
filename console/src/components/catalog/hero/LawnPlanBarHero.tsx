@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { RatingLink, heroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { FormReassurance } from '@/lib/FormReassurance';
@@ -34,9 +35,9 @@ export const meta = {
   id: 'lawn-planbar-hero',
   category: 'hero',
   label: 'Lawn / Plan bar hero',
-  consumes: ['extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote', 'hero.frictionReducers',
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.profiles', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote', 'hero.frictionReducers',
     'extensions.reviewBadge', 'services.items', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.hero.portrait'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -91,6 +92,7 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
         }`}
       >
         <div className="min-w-0">
+          <OfferRibbon content={content} className="mb-5" />
           {/* The rating (lib/HeroRating.tsx): only with a real rating, and the link to the business's
               reviews when there is one. */}
           {rating && (
@@ -116,6 +118,8 @@ export default function LawnPlanBarHero({ content = CONTENT }: { content?: SiteC
             <Phone size={24} weight="fill" aria-hidden="true" />
             <E p="brand.phone">{brand.phone}</E>
           </a>
+
+          <ResponseTime content={content} tone="onLight" className="mt-3" />
 
           {/* The plan bar: Lawn's picker (D8) set large. Real state, not chrome. Lawn care's alone. */}
           {own && (

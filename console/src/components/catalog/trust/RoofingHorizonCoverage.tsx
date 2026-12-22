@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { CoverImage } from '@/lib/CoverImage';
 import { areaRefs, areaHref } from '@/lib/townLinks';
 
@@ -15,8 +16,8 @@ export const meta = {
   id: 'roofing-horizon-coverage',
   category: 'trust',
   label: 'Roofing / Horizon coverage',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.about.feature', 'images.crew.photo'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'images.about.feature', 'images.crew.photo'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/CoverImage', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -50,6 +51,7 @@ export default function RoofingHorizonCoverage({ content = CONTENT }: { content?
           <h2 className="mt-4 font-heading text-[clamp(36px,4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.015em] text-ink">
             {COVERAGE_WORDS.title}
           </h2>
+          <TravelDistance content={content} className="mt-6" />
           <p className="mt-6 text-[17px] leading-[1.6] text-inkSoft sm:text-[18px]">{COVERAGE_WORDS.notListed}</p>
           {brand.phoneHref && (
             <a href={brand.phoneHref} className="mt-1 inline-block font-heading text-[30px] font-extrabold tracking-[-0.015em] text-[color:var(--accent-text)] lg:text-[34px]">

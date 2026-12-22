@@ -19,6 +19,7 @@
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
@@ -36,11 +37,11 @@ export const meta = {
   id: 'wash-hero',
   category: 'hero',
   label: 'Pressure Washing / Hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 
     'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -95,6 +96,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
         }`}
       >
         <div className="max-w-[640px]">
+          <OfferRibbon content={content} className="mb-5 rounded-[8px]" />
           {hero.eyebrow && (
             <p className="flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
               <span className="h-[3px] w-[26px] shrink-0 bg-[color:var(--accent-2)]" aria-hidden="true" />
@@ -129,6 +131,7 @@ export default function WashHero({ content = CONTENT }: { content?: SiteContent 
               Call <E p="brand.phone">{brand.phone}</E>
             </a>
           </div>
+          <ResponseTime content={content} tone="onInk" className="mt-4" />
           <HeroRating extensions={extensions} tone="onInk" className="mt-6" />
 
           {license && (

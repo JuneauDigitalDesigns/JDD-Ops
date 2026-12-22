@@ -33,6 +33,7 @@
 import { useState } from 'react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { RatingLink, heroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { FormReassurance } from '@/lib/FormReassurance';
@@ -51,11 +52,11 @@ export const meta = {
   id: 'lawn-hero',
   category: 'hero',
   label: 'Lawn / Plan-picker hero',
-  consumes: ['extensions.profiles', 'hero.formNote', 
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.profiles', 'hero.formNote', 
     'hero.headline', 'hero.sub', 'hero.formLabel', 'hero.frictionReducers', 'hero.cta',
     'extensions.reviewBadge', 'services.items', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@phosphor-icons/react', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@/lib/editable', '@/lib/LeadForm', '@/lib/FormReassurance', '@phosphor-icons/react', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -126,6 +127,7 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
         }`}
       >
         <div className="min-w-0 max-w-[620px]">
+          <OfferRibbon content={content} className="mb-4 rounded-full" />
           {/* The rating pill (lib/HeroRating.tsx): only with a real rating, and the link to the
               business's reviews when there is one. */}
           {rating && (
@@ -149,6 +151,8 @@ export default function LawnHero({ content = CONTENT }: { content?: SiteContent 
               <E p="hero.sub">{hero.sub}</E>
             </p>
           )}
+
+          <ResponseTime content={content} tone="onInk" className="mt-5" />
 
           {/* The plan picker — lawn care's signature hero device (D8). Real state, not chrome.
               Full 18px inner padding on every edge: nothing inside touches the panel's border.

@@ -31,6 +31,19 @@ export const COPY_FACT_PATHS: string[] = [
 ];
 
 /**
+ * Answers the copywriter gets when the client gave them, and that nobody is asked to fill in when
+ * they didn't (so they are not in the list above, which the Client intake step counts as gaps).
+ *
+ *  - `about.story`: "How did you get started?". The form promises "We tidy it up and add nothing",
+ *    so it goes with OWNER_STORY_RULE.
+ *  - `extensions.insured`: only a yes. "Insured" in the copy has to come from the client.
+ */
+export const COPY_GIVEN_FACT_PATHS: string[] = ['about.story', 'extensions.insured'];
+
+export const OWNER_STORY_RULE =
+  'ownerStory is how the owner says they got started, in their own words. When you write about.story, its FIRST paragraph is that story: keep it in the first person, fix only spelling, grammar and punctuation, and add nothing. Any later paragraphs are about the work and must not retell it or add to it.';
+
+/**
  * The key each fact path lands under in the compiled facts JSON — matches the old
  * buildCopyUserMessage's object literal exactly (`extensions.trustBadges` → `certifications`,
  * `trust.logos` → `notableClients`, etc.) so the shape the model has always seen doesn't
@@ -52,4 +65,6 @@ export const FACT_KEY_FOR_PATH: Record<string, string> = {
   'extensions.ownerName': 'ownerName',
   'extensions.brandsCarried': 'brandsCarried',
   'extensions.responseTime': 'responseTime',
+  'about.story': 'ownerStory',
+  'extensions.insured': 'insured',
 };

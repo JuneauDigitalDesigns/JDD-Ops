@@ -31,6 +31,7 @@
 import { CoverImage } from '@/lib/CoverImage';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E, Ico } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { serviceIcon } from '@/lib/icons';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -40,8 +41,8 @@ export const meta = {
   id: 'detail-services',
   category: 'services',
   label: 'Car Detailing / Priced package cards',
-  consumes: ['services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/CoverImage', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -136,6 +137,7 @@ export default function DetailServices({ content = CONTENT, home = false }: { co
           })}
         </div>
         <SeeAllServices more={more} wrap="mt-10 flex justify-center sm:mt-12" className="rounded-[8px] border border-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] px-6 py-3 text-[14px] font-bold text-accent hover:bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)]" />
+        <SeasonList content={content} className="mt-12 lg:mt-14" />
       </div>
     </section>
   );

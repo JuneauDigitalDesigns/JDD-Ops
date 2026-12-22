@@ -148,11 +148,40 @@ function to24h(raw: string): string {
   return `${String(h).padStart(2, '0')}:${min}`;
 }
 
-/** Per-day hours only. A single "all" string ("Mon-Fri 8am - 5pm") can't be mapped to days
- *  reliably, so it is left out rather than asserted wrongly; malformed hours can invalidate the
- *  whole entity. */
+const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const HOURS_LINE = /^((?:mon|tue|wed|thu|fri|sat|sun)(?:(?:, | to )(?:mon|tue|wed|thu|fri|sat|sun))*), (\d{1,2}(?::\d{2})?(?:am|pm)) to (\d{1,2}(?::\d{2})?(?:am|pm))$/i;
+
+/**
+ * The onboarding form's one line of hours, as days and times: "Mon to Fri, 8am to 5:30pm",
+ * "Mon, Wed to Sat, 8am to 5pm" or "Open 24/7" (juneau-digital-designs wizard/model.ts hoursLine;
+ * keep the two in step). Every client's hours arrive this way, so until 2026-12-22 no client's hours
+ * reached Google. "Emergency calls answered 24/7" is dropped: it is about the phone, not the opening
+ * hours. Any other wording returns null and stays out, as before: hours are read, never guessed.
+ */
+function readHoursLine(raw: string): { days: string[]; opens: string; closes: string } | null {
+  const line = raw.trim().replace(/\.?\s*Emergency calls answered 24\/7\.?$/i, '').trim();
+  if (/^open 24\/7$/i.test(line)) return { days: WEEK, opens: '00:00', closes: '23:59' };
+  const m = HOURS_LINE.exec(line);
+  if (!m) return null;
+  const days: string[] = [];
+  for (const part of m[1].toLowerCase().split(', ')) {
+    const ends = part.split(' to ').map((d) => WEEK.indexOf(d));
+    if (ends.length > 2 || (ends.length === 2 && ends[1] <= ends[0])) return null;
+    days.push(...WEEK.slice(ends[0], (ends[1] ?? ends[0]) + 1));
+  }
+  const opens = to24h(m[2]);
+  const closes = to24h(m[3]);
+  return opens && closes && opens !== closes ? { days, opens, closes } : null;
+}
+
+/** Hours per day, or the onboarding form's one line under `all`. Anything else is left out rather
+ *  than asserted wrongly; malformed hours can invalidate the whole entity. */
 function openingHours(hours: Json): Json[] {
   const out: Json[] = [];
+  const line = readHoursLine(str(hours.all));
+  if (line && !Object.keys(hours).some((k) => DAYS[k.trim().toLowerCase()])) {
+    return line.days.map((d) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: `https://schema.org/${DAYS[d]}`, opens: line.opens, closes: line.closes }));
+  }
   for (const [rawDay, rawVal] of Object.entries(hours)) {
     const day = DAYS[rawDay.trim().toLowerCase()];
     const val = str(rawVal);

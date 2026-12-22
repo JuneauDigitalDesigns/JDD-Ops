@@ -14,6 +14,7 @@
 import { CoverImage } from '@/lib/CoverImage';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
 import { SeeAllServices } from '@/lib/SeeAllServices';
@@ -22,8 +23,8 @@ export const meta = {
   id: 'detail-lanes-services',
   category: 'services',
   label: 'Car Detailing Lanes / Package rows',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -108,6 +109,7 @@ export default function DetailLanesServices({ content = CONTENT, home = false }:
           })}
         </div>
         <SeeAllServices more={more} wrap="mt-10" className="rounded-full border border-ink px-6 py-3 text-[15px] text-ink hover:bg-ink hover:text-bg" />
+        <SeasonList content={content} className="mt-12 lg:mt-14" />
       </div>
     </section>
   );

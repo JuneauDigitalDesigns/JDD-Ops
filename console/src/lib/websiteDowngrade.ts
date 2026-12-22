@@ -25,6 +25,7 @@ export const VOICE_KEYS = [
   'RETELL_SIP_DOMAIN',
   'CLIENT_FORWARD_PHONE',
   'CLIENT_FORWARD_RING_SECONDS',
+  'BUSINESS_PHONE',
 ] as const;
 
 /** Never cleared by a downgrade. */
@@ -45,11 +46,21 @@ export function callHistoryFor(
 }
 
 /**
+ * The number to put back on the public site. A client who chose a different phone to ring first has
+ * BUSINESS_PHONE, the number their customers know; CLIENT_FORWARD_PHONE is then the owner's cell and
+ * must never be published.
+ */
+export function publicPhoneOf(env: Record<string, string | undefined>): string | undefined {
+  return env.BUSINESS_PHONE?.trim() || env.CLIENT_FORWARD_PHONE;
+}
+
+/**
  * Put the owner's own line back on the site. A site with a receptionist advertises the JDD number
  * (`brand.phone`), and the owner's real line lives only in CLIENT_FORWARD_PHONE, so clearing that
  * key without restoring it would leave the site showing a number the downgrade is about to stop
  * answering. Returns null when there is no owner line to restore (the caller must then refuse).
  */
+
 export function restoreOwnerPhone<T extends { brand?: Record<string, unknown> }>(
   site: T,
   ownerPhone: string | undefined,

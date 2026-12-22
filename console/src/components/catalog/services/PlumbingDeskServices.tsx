@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -18,8 +19,8 @@ export const meta = {
   id: 'plumbing-desk-services',
   category: 'services',
   label: 'Plumbing / Front desk service rows',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/CoverImage', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -85,6 +86,7 @@ export default function PlumbingDeskServices({ content = CONTENT, home = false }
           })}
         </ul>
         <SeeAllServices more={more} wrap="mt-9 flex justify-center" className="rounded-full bg-accent px-6 py-3 text-[15px] font-bold text-accentFg hover:brightness-95" />
+        <SeasonList content={content} className="mt-12 lg:mt-14" />
       </div>
 
       {pics.length > 0 && (

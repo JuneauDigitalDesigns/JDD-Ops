@@ -27,6 +27,7 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { CoverImage } from '@/lib/CoverImage';
 import { E, Ico } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { serviceIcon } from '@/lib/icons';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -36,8 +37,8 @@ export const meta = {
   id: 'plumbing-services',
   category: 'services',
   label: 'Plumbing / Circular-badge services',
-  consumes: ['services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/CoverImage', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/CoverImage', '@/lib/editable', '@/lib/icons', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -107,6 +108,7 @@ export default function PlumbingServices({ content = CONTENT, home = false }: { 
           })}
         </div>
         <SeeAllServices more={more} wrap="mt-10 flex justify-center lg:mt-12" className="rounded-[12px] border-[1.5px] border-accent px-6 py-3 text-[15px] font-bold text-accent hover:bg-accent hover:text-accentFg" />
+        <SeasonList content={content} className="mt-12 lg:mt-14" />
       </div>
     </section>
   );

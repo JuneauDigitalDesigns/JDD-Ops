@@ -17,6 +17,7 @@ import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -30,11 +31,11 @@ export const meta = {
   id: 'roofing-horizon-hero',
   category: 'hero',
   label: 'Roofing / Horizon hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.formLabel', 'hero.eyebrow',
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.formLabel', 'hero.eyebrow',
     'brand.license', 'extensions.trustBadges',
     'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -73,6 +74,7 @@ export default function RoofingHorizonHero({ content = CONTENT }: { content?: Si
     <section id="top" data-horizon-top="" className="bg-bg">
       <div className="mx-auto grid max-w-[1280px] gap-7 px-5 pb-10 pt-10 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-16 lg:px-12 lg:pb-14 lg:pt-[72px]">
         <div className="min-w-0">
+          <OfferRibbon content={content} className="mb-5 rounded-[6px]" />
           {hero.eyebrow?.trim() && (
             <p className="mb-5 flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.16em] text-[color:var(--accent-text)] lg:mb-6">
               <span className="h-[2px] w-[22px] shrink-0 bg-accent" aria-hidden="true" />
@@ -106,6 +108,7 @@ export default function RoofingHorizonHero({ content = CONTENT }: { content?: Si
               <ArrowRight size={17} weight="bold" aria-hidden="true" />
             </a>
           </div>
+          <ResponseTime content={content} tone="onLight" className="mt-4" />
           <HeroRating extensions={extensions} tone="onLight" className="mt-6" />
           {(kicker.length > 0 || hero.frictionReducers.length > 0) && (
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-bold uppercase tracking-[0.12em] text-inkSoft">

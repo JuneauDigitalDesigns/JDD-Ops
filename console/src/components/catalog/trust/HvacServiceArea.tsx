@@ -10,14 +10,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { areaRefs, areaHref } from '@/lib/townLinks';
 
 export const meta = {
   id: 'hvac-service-area',
   category: 'trust',
   label: 'HVAC / Service area',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/editable', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -36,6 +37,7 @@ export default function HvacServiceArea({ content = CONTENT }: { content?: SiteC
           <h2 className="font-heading text-[32px] font-semibold leading-[1.02] text-ink lg:text-[46px]">
             Where we work
           </h2>
+          <TravelDistance content={content} className="mt-4" />
           <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
             Not on the list? Call and ask.
           </p>
