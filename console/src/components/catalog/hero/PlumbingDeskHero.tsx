@@ -15,6 +15,7 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -28,8 +29,8 @@ export const meta = {
   id: 'plumbing-desk-hero',
   category: 'hero',
   label: 'Plumbing / Front desk hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.formLabel', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 'hero.formNote', 'hero.formLabel', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -72,6 +73,7 @@ export default function PlumbingDeskHero({ content = CONTENT }: { content?: Site
           data-desk-panel=""
           className={`bg-bg px-5 pb-10 pt-8 sm:px-8 lg:ml-auto lg:max-w-[680px] lg:px-14 lg:pb-12 lg:pt-14 ${photos.length ? '-mt-[60px] lg:mt-0' : ''}`}
         >
+          <OfferRibbon content={content} className="mb-4 rounded-[6px]" />
           <HeroRating extensions={extensions} tone="onLight" className="mb-4" />
           <h1 className="text-balance font-heading text-[38px] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink sm:text-[clamp(44px,4.6vw,58px)]">
             <Fit><Headline text={hero.headline} emphasis={hero.headlineEmphasis} /></Fit>
@@ -108,6 +110,7 @@ export default function PlumbingDeskHero({ content = CONTENT }: { content?: Site
               <span>Or call <E p="brand.phone">{brand.phone}</E></span>
             </a>
           )}
+          <ResponseTime content={content} tone="onLight" className="mt-3" />
         </div>
       </div>
     </section>

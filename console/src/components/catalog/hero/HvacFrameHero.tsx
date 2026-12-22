@@ -17,6 +17,7 @@
 import { Phone, ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
@@ -37,11 +38,11 @@ export const meta = {
   category: 'hero',
   label: 'HVAC Full frame / Hero',
   consumes: [
-    'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote', 'hero.frictionReducers',
+    'extensions.offerBadge', 'extensions.responseTime', 'hero.eyebrow', 'hero.headline', 'hero.headlineEmphasis', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.formNote', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured', 'images.hero.slides',
     'services.items', 'about.pillars', 'extensions.reviewBadge', 'extensions.profiles', 'extensions.serviceArea',
   ],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/FrameRail', '@/lib/FormReassurance', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/FrameRail', '@/lib/FormReassurance', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/formNote', '@/lib/insured', '@/lib/ReviewCardLink', '@/lib/reviewLinks', '@/lib/HeroRating', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -94,6 +95,7 @@ export default function HvacFrameHero({ content = CONTENT }: { content?: SiteCon
       </div>
 
       <div className="relative z-[2] bg-inkPanel px-5 pb-12 pt-8 sm:px-6 lg:absolute lg:bottom-[88px] lg:right-[476px] lg:max-w-[calc(100%-540px)] lg:rounded-[6px] lg:p-11 xl:right-[calc(var(--frame-rail-right)+436px)] xl:max-w-[640px]">
+        <OfferRibbon content={content} className="mb-5 rounded-[6px]" />
         {hero.eyebrow && (
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[color:var(--accent-2)]">
             <E p="hero.eyebrow">{hero.eyebrow}</E>
@@ -123,6 +125,7 @@ export default function HvacFrameHero({ content = CONTENT }: { content?: SiteCon
             Call <E p="brand.phone">{brand.phone}</E>
           </a>
         </div>
+        <ResponseTime content={content} tone="onInk" className="mt-4" />
         <HeroRating extensions={content.extensions} tone="onInk" className="mt-6" />
         {license && (
           <p className="mt-5 text-[13px] font-medium text-onInkSoft">

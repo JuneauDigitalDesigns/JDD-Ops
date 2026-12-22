@@ -1,128 +1,76 @@
-// Client-sent facts in the console intake (Xander, 2026-11-14; boards W60 to W130, hand-over to
-// intake-wizard). A client sends photos, verbatim reviews and job descriptions from the portal
-// wizard for a JDD-approved town or town + service page. They reach the intake tagged "Client"
-// (W130) and never publish by themselves: the operator keeps or removes each one before any export.
-// Keeping imports it like the operator's own; the status written back ('accepted' / 'rejected',
-// with decidedAt, never a deletion) is what the Search Console job reads to update the client's
-// notice (W92).
+// The client's response time, current offer, travel distance and seasonal programs, on every template
+// (Xander, 2026-12-22, approving the shorter onboarding form). Before this the form asked for all
+// four and most templates drew none of them; the response time, which the form says "goes next to
+// your call button", was drawn by nothing at all.
+//
+// Held here on the home page of every template, for a client in the template's own trade and for one
+// in another trade:
+//   - given, each shows once in its place: the offer in the hero before the headline, the response
+//     time in the hero after it, the miles in the areas section, the programs after the services;
+//   - not given, nothing at all: no label, no "undefined", no sample.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areaPageFacts } from '@jdd/schema';
-import {
-  clientFactItems, photoToProject, reviewToTestimonial, keepWrites, decideItem, clientPhotoUrls,
-} from '../src/lib/client-facts.ts';
+import { readFileSync } from 'node:fs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { TEMPLATES } from '../src/app/c/[slug]/build/vertical-templates.tsx';
+import { presetFor } from '../src/lib/verticals.ts';
+import { TravelDistance } from '../src/lib/ClientFacts.tsx';
 
-const content = {
-  extensions: { serviceArea: ['Clermont', 'Minneola', 'Groveland'] },
-  services: { items: [{ t: 'AC Repair', slug: 'ac-repair', d: '', tag: '', n: '01' }] },
-  work: { projects: [] },
-  testimonials: { items: [{ q: '', a: '', r: '', company: null, stars: 5 }] },
-};
+globalThis.React = React;
+const FACTS = { responseTime: 'Within 2 hours', offerBadge: '$50 off your first repair', serviceRadiusMiles: '25' };
+const SEASONS = [{ key: 'spring', label: 'Spring', body: 'AC tune-ups' }, { key: 'fall', label: 'Fall', body: 'heating tune-ups' }];
 
-const record = {
-  v: 1, proposalId: 'spoke:minneola:ac-repair', siteSlug: 'acme-air', town: 'Minneola', service: 'ac-repair',
-  updatedAt: '2026-11-14T10:00:00Z', submittedAt: '2026-11-14T10:00:00Z',
-  photos: [
-    { id: 'p1', url: 'https://blob.example/onboarding/x/acme-air/coil.webp', filename: 'coil.webp', alt: 'New coil fitted', town: 'minneola', service: 'ac-repair', addedAt: '2026-11-14T09:00:00Z', status: 'pending' },
-    { id: 'p2', url: 'https://blob.example/onboarding/x/acme-air/old.webp', filename: 'old.webp', alt: '', town: 'Minneola', service: 'ac-repair', addedAt: '2026-11-14T09:01:00Z', status: 'rejected', decidedAt: '2026-11-14T11:00:00Z' },
-  ],
-  reviews: [
-    { id: 'r1', text: 'They had our AC running again the same afternoon.', name: 'Dana', town: 'Minneola', service: 'ac-repair', verbatim: true, addedAt: '2026-11-14T09:02:00Z', status: 'pending' },
-  ],
-  jobs: [
-    { id: 'j1', text: 'Compressor would not start; replaced the capacitor.', town: 'Minneola', service: 'ac-repair', addedAt: '2026-11-14T09:03:00Z', status: 'accepted', decidedAt: '2026-11-14T11:00:00Z' },
-  ],
-};
+function client(industry, { facts = true, plan = 'growth' } = {}) {
+  const c = structuredClone(presetFor(industry));
+  c._meta = { ...(c._meta ?? {}), selectedPlan: plan, industry };
+  c.extensions = { ...c.extensions, serviceArea: ['Oviedo', 'Winter Park'], responseTime: null, offerBadge: undefined, serviceRadiusMiles: undefined, ...(facts ? FACTS : {}) };
+  c.about = { ...c.about, seasons: facts ? SEASONS : [] };
+  return c;
+}
 
-test('every item is listed with its kind, page, town and service; pending first', () => {
-  const items = clientFactItems([record]);
-  assert.deepEqual(items.map((i) => [i.kind, i.id, i.status]), [
-    ['photo', 'p1', 'pending'], ['review', 'r1', 'pending'], ['photo', 'p2', 'rejected'], ['job', 'j1', 'accepted'],
-  ]);
-  assert.equal(items[0].proposalId, 'spoke:minneola:ac-repair');
-  assert.equal(items[0].service, 'ac-repair');
+async function home(t, content) {
+  const out = {};
+  for (const r of t.build().pages.find((p) => p.route === '').sections) {
+    const m = await import(`../src/components/catalog/${r.categoryId}/${r.name}.tsx`);
+    out[r.categoryId] = (out[r.categoryId] ?? '') + renderToStaticMarkup(React.createElement(m.default?.default ?? m.default, { content }));
+  }
+  return out;
+}
+const count = (s, x) => s.split(x).length - 1;
+const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('there are templates to check', () => assert.ok(TEMPLATES.length >= 11));
+
+for (const t of TEMPLATES) for (const industry of ['hvac', 'lawn-care', 'car-detailing', 'roofing', 'plumbing', 'pressure-washing']) {
+  test(`${t.name} (${t.id}), ${industry}: each fact shows once, in its place`, async () => {
+    const h = await home(t, client(industry));
+    const all = Object.values(h).join('');
+    const h1 = h.hero.indexOf('<h1');
+    assert.ok(h1 > 0);
+    assert.equal(count(h.hero, FACTS.offerBadge), 1, 'the offer, once in the hero');
+    assert.ok(h.hero.indexOf(FACTS.offerBadge) < h1, 'the offer is above the headline');
+    assert.equal(count(all, FACTS.responseTime), 1, 'the response time, once');
+    assert.ok(h.hero.indexOf(FACTS.responseTime) > h1, 'the response time is in the hero, under the headline');
+    assert.equal(count(text(all), '25 miles'), 1, 'the miles, once');
+    assert.equal(count(all, 'heating tune-ups'), 1, 'the programs, once');
+    if (industry !== 'car-detailing') assert.doesNotMatch(all, /the studio|studio or mobile|the ring/, "a detailer's words");
+  });
+
+  test(`${t.name} (${t.id}), ${industry}: nothing given, nothing drawn`, async () => {
+    const all = Object.values(await home(t, client(industry, { facts: false }))).join('');
+    assert.doesNotMatch(all, /data-client-/);
+    assert.doesNotMatch(text(all), /We travel up to|Seasonal programs|undefined|null/);
+  });
+}
+
+test('a distance that is not a whole number of miles is left off, not guessed at', () => {
+  const draw = (serviceRadiusMiles) => renderToStaticMarkup(React.createElement(TravelDistance, { content: { extensions: { serviceRadiusMiles } } }));
+  for (const bad of [undefined, '', '0', 'most of the county', '25 miles', '-3']) assert.equal(draw(bad), '', String(bad));
+  assert.match(text(draw(' 40 ')), /We travel up to 40 miles\./);
 });
 
-test('a kept photo is a job photo with its town (the client\'s spelling) and service', () => {
-  const p = photoToProject(record.photos[0], content);
-  assert.equal(p.town, 'Minneola');
-  assert.equal(p.loc, 'Minneola');
-  assert.equal(p.service, 'ac-repair');
-  assert.deepEqual(p.image, { url: record.photos[0].url, alt: 'New coil fitted' });
-  assert.equal(p.caption, 'New coil fitted');
-  assert.equal(p.t, 'AC Repair');
-  // No alt text from the client: the caption (the alt) falls back to the service in the town.
-  assert.equal(photoToProject({ ...record.photos[0], alt: '' }, content).caption, 'AC Repair in Minneola');
-  // A town no longer in the service area is never stored.
-  assert.ok(!('town' in photoToProject({ ...record.photos[0], town: 'Atlantis' }, content)));
-});
-
-test('a kept review keeps the client\'s words, invents no rating, and is marked from the client', () => {
-  const t = reviewToTestimonial(record.reviews[0], content);
-  assert.equal(t.q, 'They had our AC running again the same afternoon.');
-  assert.equal(t.a, 'Dana');
-  assert.equal(t.stars, 0, 'the client sent no rating, so none is stored');
-  assert.equal(t.source, 'client');
-  assert.equal(t.town, 'Minneola');
-  assert.equal(t.service, 'ac-repair');
-  assert.equal(reviewToTestimonial({ ...record.reviews[0], name: null }, content).a, '');
-});
-
-test('keeping writes the item into the intake, and it then counts toward the town page', () => {
-  const photo = keepWrites(content, clientFactItems([record])[0]);
-  assert.equal(photo['work.projects'].length, 1);
-  const review = keepWrites(content, clientFactItems([record])[1]);
-  assert.equal(review['testimonials.items'].length, 1, 'the blank slot is filled, not appended');
-  assert.equal(review['testimonials.items'][0].q, record.reviews[0].text);
-  const after = { ...content, 'work': { projects: photo['work.projects'] }, testimonials: { items: review['testimonials.items'] } };
-  const f = areaPageFacts(after, 'Minneola');
-  assert.equal(f.jobs, 1);
-  assert.equal(f.reviews, 1);
-  // A job description writes nothing to content (no field holds it yet).
-  assert.deepEqual(keepWrites(content, clientFactItems([record])[3]), {});
-});
-
-test('a decision sets only status and decidedAt on that one item, and never deletes', () => {
-  const next = decideItem(record, 'photo', 'p1', 'accepted', '2026-11-14T12:00:00Z');
-  assert.equal(next.photos[0].status, 'accepted');
-  assert.equal(next.photos[0].decidedAt, '2026-11-14T12:00:00Z');
-  assert.deepEqual({ ...next.photos[0], status: 'pending', decidedAt: undefined }, { ...record.photos[0], decidedAt: undefined });
-  assert.equal(next.photos.length, 2);
-  assert.deepEqual(next.reviews, record.reviews);
-  assert.equal(decideItem(record, 'review', 'nope', 'rejected', 'x'), null, 'an unknown id changes nothing');
-  assert.equal(decideItem(record, 'review', 'r1', 'deleted', 'x'), null, 'only accepted or rejected');
-});
-
-test('a kept photo still shows as the client\'s in the intake', () => {
-  assert.deepEqual([...clientPhotoUrls([decideItem(record, 'photo', 'p1', 'accepted', 'x')])], [record.photos[0].url]);
-});
-
-test('each step shows its client facts, tagged Client, with Keep and Remove', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { fileURLToPath } = await import('node:url');
-  const path = await import('node:path');
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const read = (p) => readFileSync(path.join(root, p), 'utf8');
-  const ui = read('src/components/wizard/intake/ClientFacts.tsx');
-  assert.match(ui, /CLIENT_TAG = 'Client'/);
-  assert.match(ui, /KEEP_LABEL = 'Keep'/);
-  assert.match(ui, /REMOVE_LABEL = 'Remove'/);
-  // Keep tells the agency first, and writes into the intake only once that succeeded.
-  assert.match(ui, /const err = await decide\(item, status\);\s*if \(err\) setError\(err\);\s*else if \(status === 'accepted'\) for \(const \[p, v\] of Object\.entries\(keepWrites\(content, item\)\)\) setField\(p, v\);/);
-  assert.match(read('src/components/wizard/intake/ServicesStep.tsx'), /f\.kind !== 'review' && f\.service === slug/);
-  assert.match(read('src/components/wizard/intake/AreaStep.tsx'), /f\.kind !== 'review' && !f\.service/);
-  assert.match(read('src/components/wizard/intake/ReviewsStep.tsx'), /f\.kind === 'review'/);
-  // The store writes back only status and decidedAt, and checks the record didn't change first.
-  const store = read('src/lib/clientFactsStore.ts');
-  assert.match(store, /if \(JSON\.stringify\(again\) !== JSON\.stringify\(current\)\) continue;/);
-  assert.doesNotMatch(store, /\.del\(/);
-});
-
-test('a kept job description stays in view, tagged Client, with nothing written to content', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { fileURLToPath } = await import('node:url');
-  const path = await import('node:path');
-  const ui = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src/components/wizard/intake/ClientFacts.tsx'), 'utf8');
-  assert.match(ui, /i\.kind === 'job' && i\.status === 'accepted'/);
-  assert.deepEqual(keepWrites(content, clientFactItems([record])[3]), {});
+test('lib/ClientFacts.tsx ships to client repos byte for byte', () => {
+  const at = (p) => readFileSync(new URL(p, import.meta.url));
+  assert.ok(at('../src/lib/ClientFacts.tsx').equals(at('../../template/src/lib/ClientFacts.tsx')));
 });

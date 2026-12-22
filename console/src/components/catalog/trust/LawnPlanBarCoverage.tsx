@@ -8,6 +8,7 @@
 import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
 import { Fit } from '@/lib/fitHeading';
 
@@ -15,8 +16,8 @@ export const meta = {
   id: 'lawn-planbar-coverage',
   category: 'trust',
   label: 'Lawn / Plan bar coverage',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@phosphor-icons/react', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -39,6 +40,7 @@ export default function LawnPlanBarCoverage({ content = CONTENT }: { content?: S
           <h2 className="mt-4 font-heading text-[clamp(34px,3.6vw,52px)] font-extrabold leading-[1] tracking-[-0.025em] text-ink"><Fit ch={14}>
             {isOwnTrade(content, 'Lawn Care') ? COVERAGE_WORDS.title : COVERAGE_WORDS.anyTrade}
           </Fit></h2>
+          <TravelDistance content={content} className="mt-5" />
           {brand.phoneHref && brand.phone && (
             <a href={brand.phoneHref} className="mt-7 inline-block font-heading text-[26px] font-extrabold tracking-[-0.015em] text-[color:var(--accent-text)] lg:text-[28px]">
               <E p="brand.phone">{brand.phone}</E>

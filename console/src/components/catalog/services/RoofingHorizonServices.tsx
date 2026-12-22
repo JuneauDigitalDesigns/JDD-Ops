@@ -9,6 +9,7 @@
 import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -19,8 +20,8 @@ export const meta = {
   id: 'roofing-horizon-services',
   category: 'services',
   label: 'Roofing / Horizon photo columns',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -88,6 +89,7 @@ export default function RoofingHorizonServices({ content = CONTENT, home = false
           })}
         </ul>
         <SeeAllServices more={more} wrap="mt-12 lg:mt-16" className="rounded-[4px] border-2 border-ink px-5 py-3 text-[15px] font-bold text-ink hover:bg-ink hover:text-bg" />
+        <SeasonList content={content} className="mt-12 lg:mt-14" />
       </div>
     </section>
   );

@@ -77,7 +77,7 @@ export default function LawnStats({ content = CONTENT }: { content?: SiteContent
                   <div className="text-[14px] font-bold leading-none text-ink">
                     <E p={`about.seasons.${i}.label`}>{s.label}</E>
                   </div>
-                  <div className="mt-1.5 text-[14px] leading-[1.5] text-inkSoft">
+                  <div className="mt-1.5 first-letter:uppercase text-[14px] leading-[1.5] text-inkSoft">
                     <E p={`about.seasons.${i}.body`}>{s.body}</E>
                   </div>
                 </div>

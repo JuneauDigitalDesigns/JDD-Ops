@@ -11,6 +11,7 @@
 import { CONTENT, type SiteContent } from '@/data/site';
 import { ArrowRight } from '@phosphor-icons/react';
 import { E } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -21,8 +22,8 @@ export const meta = {
   id: 'hvac-frame-services',
   category: 'services',
   label: 'HVAC Full frame / Services',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -122,6 +123,7 @@ export default function HvacFrameServices({ content = CONTENT, home = false }: {
             </ul>
           )}
           <SeeAllServices more={more} wrap="mt-8" className="rounded-[10px] border-[1.5px] border-ink px-5 py-3 text-[15px] text-ink hover:bg-ink hover:text-bg" />
+          <SeasonList content={content} className="mt-12 lg:mt-14" />
         </div>
       </div>
     </section>

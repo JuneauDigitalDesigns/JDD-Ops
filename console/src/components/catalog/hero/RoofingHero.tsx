@@ -27,6 +27,7 @@ import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { isOwnTrade } from '@/lib/townLinks';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -43,10 +44,10 @@ export const meta = {
   id: 'roofing-hero',
   category: 'hero',
   label: 'Roofing / Standard hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.formNote',
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 'hero.formNote',
     'hero.headline', 'hero.sub', 'hero.trust', 'hero.cta', 'hero.frictionReducers',
     'brand.phone', 'brand.phoneHref', 'images.hero.slides', 'finalCta.cta'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/townLinks', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -87,6 +88,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
 
       <div className="relative mx-auto grid w-full max-w-[1120px] grid-cols-1 gap-8 px-5 pb-12 pt-8 max-lg:pb-[76px] sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end lg:gap-12 lg:pb-[88px] lg:pt-[88px]">
         <div className="min-w-0 max-w-[680px]">
+          <OfferRibbon content={content} className="mb-5 rounded-[4px]" />
           <h1 className="font-heading text-[46px] font-extrabold leading-[0.94] tracking-[-0.026em] text-onInk sm:text-[clamp(52px,7.6vw,100px)] lg:text-[clamp(52px,calc((min(100vw,1120px)_-_470px)/6.4),100px)]"><Fit>
             <Headline text={hero.headline} />
           </Fit></h1>
@@ -113,6 +115,7 @@ export default function RoofingHero({ content = CONTENT }: { content?: SiteConte
             </a>
           </div>
 
+          <ResponseTime content={content} tone="onInk" className="mt-4" />
           <HeroRating extensions={extensions} tone="onInk" className="hero-rise mt-6" />
 
           {hero.frictionReducers.length > 0 && (

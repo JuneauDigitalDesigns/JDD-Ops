@@ -8,6 +8,7 @@
 import { ArrowRight } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { SeasonList } from '@/lib/ClientFacts';
 import { CoverImage } from '@/lib/CoverImage';
 import { serviceRefs } from '@/lib/serviceLinks';
 import { HOME_SERVICES, homeServices } from '@/lib/sectionCaps';
@@ -18,8 +19,8 @@ export const meta = {
   id: 'lawn-planbar-services',
   category: 'services',
   label: 'Lawn / Plan bar service columns',
-  consumes: ['services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
+  consumes: ['about.seasons', 'services.eyebrow', 'services.title', 'services.sub', 'services.items', 'servicePages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/serviceLinks', '@/lib/sectionCaps', '@/lib/SeeAllServices'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -103,6 +104,7 @@ export default function LawnPlanBarServices({ content = CONTENT, home = false }:
           })}
         </ul>
         <SeeAllServices more={more} wrap="mx-auto max-w-[1280px] px-5 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-[88px]" className="rounded-none border-2 border-ink px-5 py-3 text-[15px] font-bold text-ink hover:bg-ink hover:text-bg" />
+        <SeasonList content={content} wrap="mx-auto max-w-[1280px] px-5 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-[88px]" />
       </div>
     </section>
   );

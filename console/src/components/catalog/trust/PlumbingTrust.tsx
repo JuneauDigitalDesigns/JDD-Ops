@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { openAllHours } from '@/lib/openAllHours';
 import { areaRefs, areaHref } from '@/lib/townLinks';
 
@@ -25,8 +26,8 @@ export const meta = {
   id: 'plumbing-trust',
   category: 'trust',
   label: 'Plumbing / Centred coverage',
-  consumes: ['extensions.serviceArea', 'extensions.hours', 'brand.phone', 'brand.phoneHref', 'areaPages'],
-  sharedDeps: ['@/lib/editable', '@/lib/openAllHours', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'extensions.hours', 'brand.phone', 'brand.phoneHref', 'areaPages'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/editable', '@/lib/openAllHours', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -59,6 +60,7 @@ export default function PlumbingTrust({ content = CONTENT }: { content?: SiteCon
           // Xander's approved heading (2026-11-14): the section keeps one h2 without the 24/7 line.
           <h2 className={HEADING}>Areas we serve</h2>
         )}
+        <TravelDistance content={content} className="mt-[18px]" />
         <p className="mx-auto mt-[18px] max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
           Not on the list? Call. We&apos;ll tell you straight whether we can get to you.
         </p>

@@ -32,6 +32,7 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { HeroRating } from '@/lib/HeroRating';
 import { LeadForm } from '@/lib/LeadForm';
 import { leadModeFor } from '@/lib/leadMode';
@@ -47,8 +48,8 @@ export const meta = {
   id: 'detail-hero',
   category: 'hero',
   label: 'Car Detailing / Centred vignette hero',
-  consumes: ['extensions.reviewBadge', 'extensions.profiles', 'hero.headline', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.reviewBadge', 'extensions.profiles', 'hero.headline', 'hero.sub', 'hero.cta', 'hero.formLabel', 'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'images.hero.slides'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/starterForm', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -87,6 +88,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
       />
 
       <div className="relative mx-auto w-full max-w-[900px] px-5 pb-12 pt-16 sm:px-6 sm:py-[104px] max-sm:pb-[80px]">
+        <OfferRibbon content={content} className="mx-auto mb-6 rounded-[8px]" />
         <h1 className="text-balance font-heading text-[44px] font-extrabold leading-[0.96] tracking-[-0.018em] text-onInk sm:text-[clamp(52px,6.8vw,98px)]">
           <Fit><Headline text={hero.headline} /></Fit>
         </h1>
@@ -112,6 +114,7 @@ export default function DetailHero({ content = CONTENT }: { content?: SiteConten
             See packages
           </a>
         </div>
+        <ResponseTime content={content} tone="onInk" className="mx-auto mt-5" />
         <HeroRating extensions={extensions} tone="onInk" className="hero-rise mt-6 justify-center" />
 
         {hero.frictionReducers.length > 0 && (

@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { isOwnTrade, areaRefs, areaHref } from '@/lib/townLinks';
 import { Fit } from '@/lib/fitHeading';
 
@@ -25,8 +26,8 @@ export const meta = {
   id: 'lawn-trust',
   category: 'trust',
   label: 'Lawn / Green-band coverage',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/editable', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -47,6 +48,7 @@ export default function LawnTrust({ content = CONTENT }: { content?: SiteContent
             {/* Lawn care's own heading; another trade's client gets LawnPlanBarCoverage's anyTrade words (approved 2026-12-04). */}
             {isOwnTrade(content, 'Lawn Care') ? 'Neighborhoods we mow every week.' : 'Neighborhoods we serve.'}
           </Fit></h2>
+          <TravelDistance content={content} className="mt-5" />
           {brand.phoneHref && brand.phone && (
             <a
               href={brand.phoneHref}

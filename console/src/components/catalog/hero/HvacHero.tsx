@@ -32,6 +32,7 @@
 import { PhoneCall } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { OfferRibbon, ResponseTime } from '@/lib/ClientFacts';
 import { RatingLink, RatingStars, heroRating } from '@/lib/HeroRating';
 import { isInsured } from '@/lib/insured';
 import { LeadForm } from '@/lib/LeadForm';
@@ -49,12 +50,12 @@ export const meta = {
   id: 'hvac-hero',
   category: 'hero',
   label: 'HVAC / Standard hero',
-  consumes: ['extensions.profiles', 'hero.formNote', 
+  consumes: ['extensions.offerBadge', 'extensions.responseTime', 'extensions.profiles', 'hero.formNote', 
     'hero.headline', 'hero.sub', 'hero.trust', 'hero.cta', 'hero.formLabel',
     'hero.frictionReducers', 'brand.phone', 'brand.phoneHref', 'brand.license', 'extensions.insured',
     'extensions.reviewBadge', 'images.hero.slides',
   ],
-  sharedDeps: ['@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/fitHeading', '@/lib/PhotoCarousel', '@/lib/CoverImage', '@phosphor-icons/react', '@/lib/editable', '@/lib/LeadForm', '@/lib/formNote', '@/lib/starterForm', '@/lib/insured', '@/lib/HeroRating', '@/lib/reviewLinks', '@/lib/reviewStars'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -110,6 +111,7 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
         }`}
       >
         <div className="max-w-[640px]">
+          <OfferRibbon content={content} className="mb-4 rounded-[4px]" />
           {/* The rating box (lib/HeroRating.tsx): only with a real rating, and the link to the
               business's reviews when there is one. */}
           {rating && (
@@ -148,6 +150,8 @@ export default function HvacHero({ content = CONTENT }: { content?: SiteContent 
               <E p="hero.cta">{hero.cta}</E>
             </a>
           </div>
+
+          <ResponseTime content={content} tone="onInk" className="mt-4" />
 
           {hero.frictionReducers.length > 0 && (
             <div

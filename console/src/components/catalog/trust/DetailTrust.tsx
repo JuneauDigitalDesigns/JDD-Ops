@@ -20,14 +20,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
-import { areaRefs, areaHref } from '@/lib/townLinks';
+import { AREA_WORDS, areaRefs, areaHref, isOwnTrade } from '@/lib/townLinks';
+import { TravelDistance } from '@/lib/ClientFacts';
 
 export const meta = {
   id: 'detail-trust',
   category: 'trust',
   label: 'Car Detailing / Mobile radius',
   consumes: ['extensions.serviceArea', 'extensions.serviceRadiusMiles', 'brand.phone', 'brand.phoneHref', 'areaPages'],
-  sharedDeps: ['@/lib/editable', '@/lib/townLinks'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -35,6 +36,9 @@ export const meta = {
 export default function DetailTrust({ content = CONTENT }: { content?: SiteContent }) {
   const towns = content.extensions.serviceArea ?? [];
   const radius = content.extensions.serviceRadiusMiles?.trim();
+  // The studio and its ring are a detailer's words. Any other trade gets the plain heading and the
+  // distance every template shows (2026-12-22, when the miles question went to every trade).
+  const own = isOwnTrade(content, 'Car Detailing');
   const { brand } = content;
   if (!towns.length) return null;
   // A town with its own page links to it (2026-12-20); the rest stay plain.
@@ -44,7 +48,7 @@ export default function DetailTrust({ content = CONTENT }: { content?: SiteConte
     <section id="areas" className="border-y border-rule bg-bgSoft py-16 text-center sm:py-[112px]">
       <div className="mx-auto max-w-[820px] px-5 sm:px-6">
         <h2 className="text-balance font-heading text-[clamp(34px,4.4vw,56px)] font-extrabold leading-[1.02] tracking-[-0.018em] text-ink">
-          {radius ? (
+          {!own ? AREA_WORDS.areasWeServe : radius ? (
             <>
               We come to you, <E p="extensions.serviceRadiusMiles">{radius}</E> miles out from the studio.
             </>
@@ -52,8 +56,9 @@ export default function DetailTrust({ content = CONTENT }: { content?: SiteConte
             'Serving the whole area, studio or mobile.'
           )}
         </h2>
+        {!own && <TravelDistance content={content} className="mt-4" />}
         <p className="mx-auto mt-4 max-w-[52ch] text-[17px] leading-[1.65] text-inkSoft">
-          {radius
+          {own && radius
             ? 'Outside the ring? Call and ask.'
             : "Not on the list? Call and ask. We'll tell you straight whether we can get to you."}
         </p>

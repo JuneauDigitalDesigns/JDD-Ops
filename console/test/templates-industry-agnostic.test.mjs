@@ -53,8 +53,10 @@ function hvacClient(plan) {
     ownerName: 'Pat Rivera', brandsCarried: ['Carrier', 'Trane'],
     hours: { 'Mon–Fri': '7am – 6pm', Sat: '8am – 2pm' },
     insured: true,
+    responseTime: 'Within 2 hours', offerBadge: '$50 off your first repair', serviceRadiusMiles: '25',
     townNotes: [{ town: 'Maitland', text: 'Maitland asks for a permit for a new condenser.', sourceUrl: 'https://example.org/permits' }],
   };
+  c.about = { ...c.about, seasons: [{ key: 'spring', label: 'Spring', body: 'AC tune-ups' }, { key: 'fall', label: 'Fall', body: 'heating tune-ups' }] };
   c.testimonials.items = [
     { q: 'They came the same afternoon and had the AC running.', a: 'Dana P.', r: '', stars: 5, town: 'Maitland', service: 'svc-1', source: 'google', sourceUrl: 'https://g.page/r/abc/review', date: '2026-03-14' },
     { q: 'On time and the price was the price.', a: 'Lee R.', r: '', stars: 4, town: 'Oviedo', service: 'svc-1', source: 'yelp', date: '2026-01' },
@@ -145,6 +147,7 @@ for (const t of TEMPLATES) {
       stat: c.about.stats[0].n,
       ...Object.fromEntries(c.hero.frictionReducers.map((f, i) => [`heroReassurance${i}`, f])),
       ...Object.fromEntries(c.finalCta.frictionReducers.map((f, i) => [`closingReassurance${i}`, f])), work: 'New condenser and line set',
+      responseTime: 'Within 2 hours', offer: '$50 off your first repair', travel: '25 miles', season: 'heating tune-ups',
       serviceDetail: 'We size the system', serviceFaq: 'How long does an install take?',
     };
     for (const [k, v] of Object.entries(facts)) assert.ok(String(v ?? '').trim(), `the fixture gives ${k}: an empty fact would pass on any page`);

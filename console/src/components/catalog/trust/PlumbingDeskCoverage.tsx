@@ -10,6 +10,7 @@
 import { Phone } from '@phosphor-icons/react';
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { openAllHours } from '@/lib/openAllHours';
 import { areaRefs, areaHref } from '@/lib/townLinks';
 
@@ -17,8 +18,8 @@ export const meta = {
   id: 'plumbing-desk-coverage',
   category: 'trust',
   label: 'Plumbing / Front desk coverage',
-  consumes: ['extensions.serviceArea', 'extensions.hours', 'areaPages', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@phosphor-icons/react', '@/lib/editable', '@/lib/openAllHours', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'extensions.hours', 'areaPages', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/ClientFacts', '@phosphor-icons/react', '@/lib/editable', '@/lib/openAllHours', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -56,6 +57,7 @@ export default function PlumbingDeskCoverage({ content = CONTENT }: { content?: 
         ) : (
           <h2 className={heading}>{COVERAGE_WORDS.areas}</h2>
         )}
+        <TravelDistance content={content} className="mt-2" />
         <p className="mt-2 max-w-[46ch] text-[17px] leading-[1.55] text-inkSoft sm:text-[19px]">{COVERAGE_WORDS.notListed}</p>
 
         <ul className="mt-7 grid w-full border-b border-rule sm:grid-cols-2 sm:gap-x-11 sm:border-b-0">

@@ -17,14 +17,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONTENT, type SiteContent } from '@/data/site';
 import { E } from '@/lib/editable';
+import { TravelDistance } from '@/lib/ClientFacts';
 import { areaRefs, areaHref } from '@/lib/townLinks';
 
 export const meta = {
   id: 'roofing-trust',
   category: 'trust',
   label: 'Roofing / Coverage index',
-  consumes: ['extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
-  sharedDeps: ['@/lib/editable', '@/lib/townLinks'],
+  consumes: ['extensions.serviceRadiusMiles', 'extensions.serviceArea', 'areaPages', 'brand.phone', 'brand.phoneHref'],
+  sharedDeps: ['@/lib/ClientFacts', '@/lib/editable', '@/lib/townLinks'],
   signature: false,
   verticalTemplate: true, // bespoke vertical-template component; exempt from anti-slop heuristics
 } as const;
@@ -45,6 +46,7 @@ export default function RoofingTrust({ content = CONTENT }: { content?: SiteCont
             Where our crews work.
           </h2>
           <div className="lg:justify-self-end">
+            <TravelDistance content={content} className="mb-1" />
             <p className="text-[17px] leading-[1.65] text-inkSoft">Outside the list? Call and ask.</p>
             {brand.phoneHref && (
               <a href={brand.phoneHref} className="mt-1.5 inline-block font-heading text-[26px] font-extrabold tracking-[-0.02em] text-accent lg:text-[28px]">
