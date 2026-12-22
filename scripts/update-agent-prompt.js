@@ -64,7 +64,9 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { buildPostCallAnalysisData, inboundOpeningLine, smsConsentAsk, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
+import { readEnvLocal } from '../onboard.js';
 import { applyStoredAiStatement } from '../lib/ai-statement.js';
+import { applyIntakeBlock, readTrade } from '../lib/trade-intake.js';
 import { setRetellAgentConfig } from '../lib/repair-ops.js';
 import { checkPromptHasConsentAsk } from '../lib/onboard-checks.js';
 
@@ -178,7 +180,22 @@ async function main() {
   } catch (err) {
     fail(err.message);
   }
-  const prompt = carried.prompt;
+  // The approved safety lines and problem questions, for an agent made before they existed. The
+  // folder says the trade and whether this agent places callbacks, as verify-agents reads them.
+  const folder = dirname(promptPath);
+  let prompt;
+  try {
+    prompt = applyIntakeBlock(carried.prompt, {
+      trade: readTrade(folder),
+      callbacks: readEnvLocal(folder).LEAD_CALLBACK === 'on',
+    });
+  } catch (err) {
+    fail(err.message);
+  }
+  if (prompt !== carried.prompt) {
+    writeFileSync(promptPath, prompt, 'utf8');
+    console.log(`Safety lines and problem questions brought up to date in ${promptPath}.`);
+  }
   if (carried.change) {
     writeFileSync(promptPath, prompt, 'utf8');
     console.log(`AI statement ${carried.change} in ${promptPath}, per this client's stored choice (${carried.setting.enabled ? 'on' : 'off'}).`);

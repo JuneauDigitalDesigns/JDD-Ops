@@ -34,6 +34,7 @@ import {
 import { checkAiStatement, checkLiveAgentSetup, checkPromptParity } from '../lib/onboard-checks.js';
 import { aiStatementSentence, buildPostCallAnalysisData, inboundOpeningLine, PROMPT_SECTIONS, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
 import { generateRetellPrompt } from '../onboard.js';
+import { applyIntakeBlock } from '../lib/trade-intake.js';
 import { loadFixture } from './helpers/fixtures.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -303,6 +304,9 @@ test('verify-agents runs the check on each agent from its own folder', () => {
 
 /* ── The writers ───────────────────────────────────────────────────────── */
 
+/** What onboard.js adds to every freshly written callback prompt (lib/trade-intake.js). */
+const withIntake = (prompt) => applyIntakeBlock(prompt, { trade: null, callbacks: true });
+
 const intakeSite = { brand: { name: growth.business }, services: { items: [] } };
 
 /**
@@ -340,13 +344,13 @@ test('regenerate-prompt: a freshly generated prompt keeps the statement', async 
   const out = await withAnthropic(growth.prompt, () => generateRetellPrompt(intakeSite, dir, 'x', { regenerate: true, callbacks: true }));
   assert.equal(inspectAiStatement(out, growth.business), 'intact');
   assert.equal(readFileSync(join(dir, 'agent-prompt.txt'), 'utf8'), out);
-  assert.equal(removeAiStatement(out), growth.prompt);
+  assert.equal(removeAiStatement(out), withIntake(growth.prompt));
 });
 
-test('regenerate-prompt: a client who never asked gets the generator output untouched', async () => {
+test('regenerate-prompt: a client who never asked gets the generator output and no statement', async () => {
   const dir = tempDir();
   const out = await withAnthropic(growth.prompt, () => generateRetellPrompt(intakeSite, dir, 'x', { regenerate: true, callbacks: true }));
-  assert.equal(out, growth.prompt);
+  assert.equal(out, withIntake(growth.prompt));
 });
 
 test('an onboard.js re-run keeps the statement on the prompt it reuses', async () => {
