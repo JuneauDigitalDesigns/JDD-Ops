@@ -658,6 +658,8 @@ only tier difference here is `LEAD_CALLBACK`:
    failure, the call goes out without the message). A real request gives the agent a topic from a
    closed list and a short note, never the visitor's words. A clear prank, abuse, sales pitch or
    orders to the AI gets no call and stays in the inbox marked "Not called" (Xander, 2026-12-22).
+   On Pro there is no call to hold: the same check runs after the lead is stored and marks a clear
+   prank "Possible spam" in the inbox (`app/lib/inbox-message-check.ts`). The website plan has none.
    The privacy policy must name Anthropic before that key is set.
 2. **If that callback was placed, the submission is NOT recorded.** The lead reaches the portal
    only through the completed call.
