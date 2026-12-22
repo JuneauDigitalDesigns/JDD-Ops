@@ -13,12 +13,13 @@
  * consent it can verify, after the proof is saved outside the client's inbox.
  *
  * The real route, the real NextResponse. The network is the only double: one `fetch` stub
- * records what reached Retell, the agency's lead ingest and the agency's consent log.
+ * records what reached the agency's callback, lead ingest and consent log.
  */
 
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 
 register('./helpers/next-from-console.mjs', import.meta.url);
@@ -26,10 +27,11 @@ const { POST } = await import('../../lib/site-routes/contact.route.ts');
 
 const INGEST = 'https://www.juneaudigitaldesigns.com/api/ingest/lead';
 const CONSENT_LOG = 'https://www.juneaudigitaldesigns.com/api/ingest/call-consent';
+const CALLBACK = 'https://www.juneaudigitaldesigns.com/api/ingest/callback';
 const ADMIT = 'https://www.juneaudigitaldesigns.com/api/ingest/admit';
 const TOKEN = 'a'.repeat(64);
 let calls;
-let retellStatus;
+let callbackStatus;
 let consentLogStatus;
 /** The agency's human check. Default: passed, callback allowed whenever the route asks for one. */
 let admitAnswer;
@@ -37,10 +39,10 @@ const order = [];
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
-  calls = { retell: [], ingest: [], consent: [], admit: [] };
+  calls = { callback: [], ingest: [], consent: [], admit: [] };
   admitAnswer = (body, n) =>
     Response.json({ ok: true, admissionId: `adm_${n}`, callback: body.wantsCallback ? 'allowed' : 'held', verification: 'passed' });
-  retellStatus = 201;
+  callbackStatus = 201;
   consentLogStatus = 200;
   order.length = 0;
   Object.assign(process.env, {
@@ -53,10 +55,10 @@ beforeEach(() => {
   });
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
-    if (url.startsWith('https://api.retellai.com/')) {
-      order.push('retell');
-      calls.retell.push(JSON.parse(init.body));
-      return new Response('{}', { status: retellStatus });
+    if (url === CALLBACK) {
+      order.push('callback');
+      calls.callback.push({ ...JSON.parse(init.body), auth: init.headers.authorization, signal: init.signal });
+      return new Response('{}', { status: callbackStatus });
     }
     if (url === ADMIT) {
       order.push('admit');
@@ -109,13 +111,13 @@ test('a placed callback does NOT record the submission — the completed call is
   process.env.LEAD_CALLBACK = 'on';
   const res = await submit({ name: 'Santa Juno', phone: '(207) 318-1838', callConsent: validConsent() });
   assert.equal(res.status, 200);
-  assert.equal(calls.retell.length, 1, 'the callback is placed');
+  assert.equal(calls.callback.length, 1, 'the callback is placed');
   assert.equal(calls.ingest.length, 0, 'an unanswered callback must not leave a lead in the portal');
 });
 
 test('a callback Retell refuses is a system failure: the lead is recorded, with callbackPlaced false', async () => {
   process.env.LEAD_CALLBACK = 'on';
-  retellStatus = 500;
+  callbackStatus = 500;
   const res = await submit({ name: 'Santa Juno', phone: '(207) 318-1838', callConsent: validConsent() });
   assert.equal(res.status, 200);
   assert.equal(calls.ingest.length, 1);
@@ -125,14 +127,14 @@ test('a callback Retell refuses is a system failure: the lead is recorded, with 
 test('callback on but no dialable number: recorded, no call attempted', async () => {
   process.env.LEAD_CALLBACK = 'on';
   await submit({ name: 'Dana', email: 'dana@example.com' });
-  assert.equal(calls.retell.length, 0);
+  assert.equal(calls.callback.length, 0);
   assert.equal(calls.ingest.length, 1);
 });
 
 test('Starter (callback off) records every lead and never dials — unchanged', async () => {
   process.env.LEAD_CALLBACK = 'off';
   await submit({ name: 'Dana', phone: '4075550188' });
-  assert.equal(calls.retell.length, 0);
+  assert.equal(calls.callback.length, 0);
   assert.equal(calls.consent.length, 0, 'a Starter site keeps no call-consent record');
   assert.equal(calls.ingest.length, 1);
 });
@@ -148,16 +150,32 @@ test('the placed callback opens with the approved outbound line, naming the lead
   process.env.LEAD_CALLBACK = 'on';
   await submit({ name: 'Santa Juno', phone: '2073181838', callConsent: validConsent() });
   assert.equal(
-    calls.retell[0].agent_override.retell_llm.begin_message,
+    calls.callback[0].openingLine,
     'This call is on a recorded line. Hi, this is Acme Plumbing, calling about the request you sent on our website. Am I speaking with Santa Juno?',
   );
   // The number goes to the agent already in words. Read as raw digits on live calls, 207 came
   // out "four oh seven" and then "seven oh seven" (2026-11-04) — so never digits here.
-  assert.deepEqual(calls.retell[0].retell_llm_dynamic_variables, {
-    lead_name: 'Santa Juno',
-    callback_number_spoken: 'two zero seven, three one eight, one eight three eight',
-  });
-  assert.doesNotMatch(calls.retell[0].retell_llm_dynamic_variables.callback_number_spoken, /\d/);
+  assert.equal(calls.callback[0].leadName, 'Santa Juno');
+  assert.equal(calls.callback[0].callbackNumberSpoken, 'two zero seven, three one eight, one eight three eight');
+});
+
+// The bug (audit, 2026-12-22): this route asked Retell to dial from a number Retell doesn't hold, so
+// a new client's callbacks would all have been refused. Only JDD's Twilio login can dial from it, and
+// that must never be on a client's site.
+test('the agency places the call: this route never dials, and names no number or agent', async () => {
+  process.env.LEAD_CALLBACK = 'on';
+  await submit({ name: 'Santa Juno', phone: '2073181838', callConsent: validConsent() });
+  const [sent] = calls.callback;
+  assert.equal(sent.auth, `Bearer ${TOKEN}`);
+  assert.equal(sent.phone, '+12073181838');
+  assert.equal(sent.admissionId, 'adm_1');
+  assert.ok(sent.signal instanceof AbortSignal);
+  assert.deepEqual(
+    Object.keys(sent).filter((k) => !['auth', 'signal'].includes(k)).sort(),
+    ['admissionId', 'callbackNumberSpoken', 'leadName', 'openingLine', 'phone'],
+  );
+  const src = readFileSync(new URL('../../lib/site-routes/contact.route.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /api\.retellai\.com|api\.twilio\.com|TWILIO_AUTH_TOKEN/);
 });
 
 /* ── the AI call couldn't go out: the form offers a message box ─────────────── */
@@ -167,7 +185,7 @@ const MESSAGE_URL = 'https://www.juneaudigitaldesigns.com/api/ingest/lead/messag
 
 test('a call that could not go out tells the form, with the lead to attach a message to', async () => {
   process.env.LEAD_CALLBACK = 'on';
-  retellStatus = 500;
+  callbackStatus = 500;
   const stub = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     if (String(input) === INGEST) {
@@ -217,7 +235,7 @@ test('a follow-up message goes to the existing lead, not a new one, and places n
     { body: { leadId: LEAD_ID, message: 'Leak under the sink' }, auth: `Bearer ${TOKEN}` },
   ]);
   assert.equal(calls.ingest.length, 0, 'no second lead');
-  assert.equal(calls.retell.length, 0);
+  assert.equal(calls.callback.length, 0);
 });
 
 test('a follow-up that fails to save tells the form', async () => {
@@ -259,7 +277,7 @@ for (const [label, callConsent] of Object.entries(notConsent)) {
   test(`${label}: no call, and the lead still reaches the inbox`, async () => {
     process.env.LEAD_CALLBACK = 'on';
     const res = await submit({ name: 'Dana', phone: '4075550188', callConsent });
-    assert.equal(calls.retell.length, 0, 'never dial without valid consent');
+    assert.equal(calls.callback.length, 0, 'never dial without valid consent');
     assert.equal(calls.consent.length, 0, 'nothing to keep as proof');
     assert.equal(calls.ingest.length, 1, 'a submission without consent must not be dropped');
     assert.equal(calls.ingest[0].callbackPlaced, false);
@@ -275,7 +293,7 @@ test('a site with no business name cannot call: the approved words name the busi
   const blank = APPROVED.replace('Acme Plumbing ', '');
   const textHash = createHash('sha256').update(blank).digest('hex');
   await submit({ name: 'Dana', phone: '4075550188', callConsent: validConsent({ textHash }) });
-  assert.equal(calls.retell.length, 0);
+  assert.equal(calls.callback.length, 0);
   assert.equal(calls.ingest.length, 1);
 });
 
@@ -286,7 +304,7 @@ test('the proof is saved before the call, and survives an unanswered one', async
     { 'x-forwarded-for': '203.0.113.9, 10.0.0.1', 'user-agent': 'TestBrowser/1.0' },
   );
 
-  assert.deepEqual(order, ['admit', 'consent', 'retell'], 'no proof may be written after a call is made');
+  assert.deepEqual(order, ['admit', 'consent', 'callback'], 'no proof may be written after a call is made');
   assert.equal(calls.ingest.length, 0, 'the proof is not a lead');
   assert.equal(calls.consent[0].auth, `Bearer ${TOKEN}`, "authenticated with this site's own token");
   assert.deepEqual(calls.consent[0].body, {
@@ -308,7 +326,7 @@ test('no proof saved means no call: the lead goes to the inbox instead', async (
   process.env.LEAD_CALLBACK = 'on';
   consentLogStatus = 503;
   const res = await submit({ name: 'Dana', phone: '4075550188', callConsent: validConsent() });
-  assert.equal(calls.retell.length, 0, 'a call nobody can later prove consent for');
+  assert.equal(calls.callback.length, 0, 'a call nobody can later prove consent for');
   assert.equal(calls.ingest.length, 1);
   assert.equal(calls.ingest[0].callbackPlaced, false);
   assert.equal(res.status, 200);
@@ -321,7 +339,7 @@ test('no proof saved means no call: the lead goes to the inbox instead', async (
  */
 
 const nothingHappened = () => {
-  assert.equal(calls.retell.length, 0, 'no call');
+  assert.equal(calls.callback.length, 0, 'no call');
   assert.equal(calls.consent.length, 0, 'no consent saved');
   assert.equal(calls.ingest.length, 0, 'no lead');
 };
@@ -375,14 +393,14 @@ test('a callback is asked for only with a consent the route can verify', async (
   process.env.LEAD_CALLBACK = 'on';
   await submit({ name: 'Dana', phone: '4075550188', callConsent: validConsent({ textHash: 'f'.repeat(64) }) });
   assert.equal(calls.admit[0].body.wantsCallback, false);
-  assert.equal(calls.retell.length, 0);
+  assert.equal(calls.callback.length, 0);
 });
 
 test('the agency holds the call (this number was called today): no call, the lead is recorded', async () => {
   process.env.LEAD_CALLBACK = 'on';
   admitAnswer = () => Response.json({ ok: true, admissionId: 'adm_held', callback: 'held', verification: 'passed' });
   const res = await submit({ name: 'Dana', phone: '4075550188', callConsent: validConsent() });
-  assert.equal(calls.retell.length, 0, 'the route never dials on its own say-so');
+  assert.equal(calls.callback.length, 0, 'the route never dials on its own say-so');
   assert.equal(calls.consent.length, 0);
   assert.equal(calls.ingest[0].admissionId, 'adm_held');
   assert.deepEqual(await res.json(), { ok: true, callback: 'unavailable', followUpId: 'lead_1' });
@@ -397,7 +415,7 @@ for (const [label, answer] of [
     process.env.LEAD_CALLBACK = 'on';
     admitAnswer = answer;
     const res = await submit({ name: 'Dana', phone: '4075550188', callConsent: validConsent() });
-    assert.equal(calls.retell.length, 0, 'a call nobody counted is a call not made');
+    assert.equal(calls.callback.length, 0, 'a call nobody counted is a call not made');
     assert.equal(calls.ingest.length, 1);
     assert.equal(calls.ingest[0].admissionId, undefined);
     assert.equal(res.status, 200);

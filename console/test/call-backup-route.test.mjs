@@ -14,6 +14,7 @@ import { register } from 'node:module';
 
 register('./helpers/next-from-console.mjs', import.meta.url);
 const { POST } = await import('../../lib/site-routes/no-answer.route.ts');
+const { POST: voicePOST } = await import('../../lib/site-routes/voice.route.ts');
 const { NextRequest } = await import('next/server');
 
 const OWNER = '+14075550199';
@@ -27,7 +28,7 @@ beforeEach(() => {
     CLIENT_FORWARD_PHONE: '(407) 555-0199',
     TWILIO_NUMBER: '+14075550100',
   });
-  delete process.env.RETELL_SIP_DOMAIN;
+  for (const k of ['RETELL_SIP_DOMAIN', 'VOICE_ROUTE_KEY', 'CLIENT_FORWARD_PRESS_1', 'CLIENT_FORWARD_RING_SECONDS']) delete process.env[k];
   retell = { calls: 0, signal: null, answer: () => Response.json({ call_id: 'call_abc' }, { status: 201 }) };
   globalThis.fetch = async (url, init) => {
     assert.equal(String(url), 'https://api.retellai.com/v2/register-phone-call');
@@ -110,4 +111,120 @@ test('no owner’s number either: the caller is told', async () => {
   delete process.env.CLIENT_FORWARD_PHONE;
   retell.answer = () => new Response(null, { status: 500 });
   assert.match(await hop('no-answer'), /<Say>We are unable to connect your call at this time\.<\/Say>/);
+});
+
+/* ── the front door, /api/voice (audit, 2026-12-22) ─────────────────────────── */
+
+const CALLER = '+12075550111';
+const JDD_NUMBER = '+14075550100';
+
+async function ring(form = {}, query = '') {
+  const body = new URLSearchParams({ From: CALLER, To: JDD_NUMBER, ...form });
+  return voicePOST(new NextRequest(`https://acme.vercel.app/api/voice${query}`, { method: 'POST', body }));
+}
+const inside = (xml) => xml.replace(/<\?xml.*?\?>/, '');
+
+test('a call to the published number rings the owner first', async () => {
+  assert.equal(
+    inside(await (await ring()).text()),
+    '<Response><Dial timeout="15" callerId="+14075550100" action="https://acme.vercel.app/api/voice/no-answer" method="POST">' +
+      '<Number>+14075550199</Number></Dial></Response>',
+  );
+});
+
+test('our own call to the owner, forwarded back to us, is refused instead of dialed again', async () => {
+  // An owner who forwards their phone to the JDD number (what "keep my own number" clients do) made
+  // the site dial the owner, whose phone sent the call back, which dialed the owner…
+  assert.equal(inside(await (await ring({ From: JDD_NUMBER })).text()), '<Response><Reject reason="busy"/></Response>');
+  // Busy ends that leg, and the caller goes on to the AI.
+  assert.match(await hop('busy'), /<Sip>sip:call_abc@/);
+});
+
+test("a call the owner's line already rang for goes straight to the AI", async () => {
+  for (const from of ['+14075550199', '4075550199']) {
+    const xml = inside(await (await ring({ ForwardedFrom: from })).text());
+    assert.equal(xml, '<Response><Redirect method="POST">https://acme.vercel.app/api/voice/no-answer</Redirect></Response>');
+  }
+  // Twilio re-posts the call without a dial result; that still means the AI.
+  const res = await POST(
+    new NextRequest('https://acme.vercel.app/api/voice/no-answer', { method: 'POST', body: new URLSearchParams({ From: CALLER, To: JDD_NUMBER }) }),
+  );
+  assert.match(await res.text(), /<Sip>sip:call_abc@/);
+  // Forwarded from some other line: the owner's phone hasn't rung yet.
+  assert.match(await (await ring({ ForwardedFrom: '+14075550177' })).text(), /<Number>/);
+});
+
+/* ── the key in the number's address ────────────────────────────────────────── */
+
+const KEY = 'a1'.repeat(24);
+
+test('with a key set, a request without it learns nothing and starts nothing', async () => {
+  process.env.VOICE_ROUTE_KEY = KEY;
+  for (const query of ['', '?k=', '?k=wrong', `?k=${KEY}x`]) {
+    const res = await ring({}, query);
+    assert.equal(res.status, 403);
+    assert.doesNotMatch(await res.text(), /555/, "never the owner's number");
+    const second = await POST(
+      new NextRequest(`https://acme.vercel.app/api/voice/no-answer${query}`, { method: 'POST', body: new URLSearchParams({ DialCallStatus: 'busy' }) }),
+    );
+    assert.equal(second.status, 403);
+  }
+  assert.equal(retell.calls, 0, 'no AI call was opened');
+});
+
+test('every next step carries the key, so a real call never locks itself out', async () => {
+  process.env.VOICE_ROUTE_KEY = KEY;
+  process.env.CLIENT_FORWARD_PRESS_1 = 'on';
+  const addresses = (xml) => [...xml.matchAll(/https:\/\/acme[^"<]+/g)].map((m) => new URL(m[0].replace(/&amp;/g, '&')));
+  const no = async (form, extra = '') =>
+    (
+      await POST(
+        new NextRequest(`https://acme.vercel.app/api/voice/no-answer?k=${KEY}${extra}`, { method: 'POST', body: new URLSearchParams(form) }),
+      )
+    ).text();
+  const answers = [
+    await (await ring({}, `?k=${KEY}`)).text(),
+    await (await ring({ ForwardedFrom: OWNER }, `?k=${KEY}`)).text(),
+    await (await ring({}, `?screen=ask&k=${KEY}`)).text(),
+    await no({ DialCallStatus: 'no-answer' }),
+    await no({ DialCallStatus: 'failed' }, '&leg=ai'),
+  ];
+  for (const xml of answers) {
+    const urls = addresses(xml);
+    assert.ok(urls.length > 0, xml);
+    for (const u of urls) assert.equal(u.searchParams.get('k'), KEY, u.toString());
+    assert.doesNotMatch(xml, /&(?!amp;)/, 'a bare & is not valid XML and Twilio drops the call');
+  }
+});
+
+/* ── press 1 to take the call ───────────────────────────────────────────────── */
+
+test('press 1 is off unless switched on', async () => {
+  assert.doesNotMatch(await (await ring()).text(), /screen=/);
+});
+
+test('press 1: only a person who presses it is connected', async () => {
+  process.env.CLIENT_FORWARD_PRESS_1 = 'on';
+  assert.match(await (await ring()).text(), /<Number url="https:\/\/acme\.vercel\.app\/api\/voice\?screen=ask" method="POST">\+14075550199<\/Number>/);
+  assert.match(await (await ring({}, '?screen=ask')).text(), /<Gather numDigits="1".*<\/Gather><Hangup\/>/s, 'silence hangs up: voicemail');
+  assert.equal(inside(await (await ring({ Digits: '1' }, '?screen=pressed')).text()), '<Response></Response>');
+  for (const Digits of ['2', '']) {
+    assert.equal(inside(await (await ring({ Digits }, '?screen=pressed')).text()), '<Response><Hangup/></Response>');
+  }
+});
+
+test('press 1: picked up but never taken goes to the AI, not to a hang-up', async () => {
+  const after = async (DialBridged) =>
+    (
+      await POST(
+        new NextRequest('https://acme.vercel.app/api/voice/no-answer', {
+          method: 'POST',
+          body: new URLSearchParams({ DialCallStatus: 'completed', DialBridged, From: CALLER, To: JDD_NUMBER }),
+        }),
+      )
+    ).text();
+  assert.equal(inside(await after('false')), '<Response></Response>', 'off: exactly as before');
+  process.env.CLIENT_FORWARD_PRESS_1 = 'on';
+  assert.match(await after('false'), /<Sip>/);
+  assert.equal(inside(await after('true')), '<Response></Response>', 'a call the owner took is over');
 });

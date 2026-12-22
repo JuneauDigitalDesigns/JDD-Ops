@@ -97,6 +97,18 @@ export const ENV_FIELDS: EnvField[] = [
     placeholder: '15',
   },
   {
+    key: 'CLIENT_FORWARD_PRESS_1',
+    group: 'routing',
+    label: 'Press 1 to take the call',
+    help:
+      'On: the owner picks up, hears a short message and presses 1 to be connected. Voicemail can’t ' +
+      'press 1, so the call goes to the AI instead. Off unless set. Test it on a real call first.',
+    kind: 'select',
+    plans: ALL,
+    receptionist: true,
+    options: ['on', 'off'],
+  },
+  {
     key: 'AIRTABLE_BASE_ID',
     group: 'integrations',
     label: 'Airtable base ID',
@@ -314,6 +326,9 @@ export const LOCKED_KEYS = new Set([
   // Minted by onboard.js and registered in KV as token → {account, slug}. Editing it here would
   // leave the two out of sync and 401 every lead the site captures, with no error on this side.
   'LEAD_INGEST_TOKEN',
+  // The key in the number's Twilio address (lib/voice-key.js). Changed on one side only, the site
+  // refuses its own callers.
+  'VOICE_ROUTE_KEY',
   // The client's OWN Messaging Service, carrying their CUSTOMER_CARE A2P campaign. Written only
   // once their carrier registration verifies. Not to be confused with the master
   // TWILIO_MESSAGING_SERVICE_SID, which carries JDD's owner-alert campaign.

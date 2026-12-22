@@ -224,7 +224,10 @@ test('the callback route sends the approved outbound opening line, word for word
   assert.ok(src.includes(`\`${template}\``), `contact.route.ts lost the approved line:\n${template}`);
   assert.ok(src.includes('`Am I speaking with ${name}?`'));
   assert.ok(src.includes("'Is now a good time?'"));
-  assert.match(src, /agent_override:\s*\{\s*retell_llm:\s*\{\s*begin_message:\s*outboundOpeningLine\(/);
+  // The agency sends it to Retell as the call's begin_message, and refuses one that doesn't open with
+  // the recording notice.
+  assert.match(src, /openingLine:\s*outboundOpeningLine\(/);
+  assert.ok(outboundOpeningLine('Acme', '').startsWith('This call is on a recorded line.'));
 });
 
 /* ── voicemail: hang up, leave nothing (2026-11-03) ──────────────────────── */
