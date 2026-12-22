@@ -57,6 +57,21 @@ export const BUSINESS_TYPES: Record<string, string> = {
 /** What the business does, for titles ("HVAC Services in Clermont"): the town pages' own list. */
 export { TRADE_LABELS };
 
+/**
+ * The vertical a page's title and business type speak for: the business's own industry
+ * (`_meta.industry`, an id such as "hvac" or a label such as "Car Detailing"), else the Studio's.
+ * Templates are industry-agnostic (2026-12-16), so the Studio's vertical is only the template's
+ * trade: until 2026-12-22 an HVAC business on Estimate shipped "Roofing in Winter Park" titles and
+ * a RoofingContractor node. Same rule as stockVerticalFor and townLinks' tradeFor.
+ */
+export function seoVertical(content: unknown, vertical: string | null): string | null {
+  const industry = str(obj(obj(content)._meta).industry).toLowerCase();
+  if (!industry) return vertical;
+  if (industry in TRADE_LABELS) return industry;
+  const byLabel = Object.entries(TRADE_LABELS).find(([, label]) => label.toLowerCase() === industry);
+  return byLabel ? byLabel[0] : vertical;
+}
+
 function compact(o: Json): Json {
   const out: Json = {};
   for (const [k, v] of Object.entries(o)) {
@@ -183,7 +198,8 @@ function baseUrl(content: unknown): string {
 
 const places = (towns: unknown) => arr(towns).map(str).filter(Boolean).map((name) => ({ '@type': 'Place', name }));
 
-export function businessNode(content: unknown, vertical: string | null): Json {
+export function businessNode(content: unknown, studioVertical: string | null): Json {
+  const vertical = seoVertical(content, studioVertical);
   const c = obj(content);
   const brand = obj(c.brand);
   const ext = obj(c.extensions);
@@ -233,7 +249,8 @@ function priceNumber(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function buildPageSeo(content: unknown, pages: SeoPageRef[], vertical: string | null): Record<string, PageSeo> {
+export function buildPageSeo(content: unknown, pages: SeoPageRef[], studioVertical: string | null): Record<string, PageSeo> {
+  const vertical = seoVertical(content, studioVertical);
   const c = obj(content);
   const base = baseUrl(content);
   const trade = TRADE_LABELS[vertical ?? ''] ?? '';

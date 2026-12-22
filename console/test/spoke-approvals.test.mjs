@@ -45,10 +45,15 @@ test('the Studio never strips a spoke on a guess: until the approved list loads,
   assert.doesNotMatch(load, /setApprovedSpokes\(\[\]\)/);
 });
 
-test('the export refuses a spoke that was not approved, before anything is written', () => {
+// Since 2026-12-22 nothing SEO refuses an export (Xander: "warn heavily and allow everything to
+// still export or deploy"): an unapproved spoke ships with a warning step naming it.
+test('the export warns about a spoke that was not approved, and still ships it', () => {
   const route = readFileSync(new URL('../src/app/api/build/export/route.ts', import.meta.url), 'utf8');
-  const seo = route.indexOf('const passesSeo = (c: SiteContent): boolean => {');
-  const check = route.indexOf('unapprovedSpokeRoutes(', seo);
-  assert.ok(seo > 0 && check > seo && check < route.indexOf('scoreSite(', seo), 'checked inside passesSeo, before the score');
+  const seo = route.indexOf('const scoreSeo = (c: SiteContent): void => {');
+  const end = route.indexOf('\n        };', seo);
+  const body = route.slice(seo, end);
+  assert.ok(seo > 0, 'the SEO scoring step exists');
+  assert.match(body, /seoWarnings\(score, unapprovedSpokeRoutes\(seoPages, c, approvedSpokes\)\)/, 'the unapproved routes become warnings');
+  assert.doesNotMatch(body, /type: 'error'/, 'never an error');
   assert.ok(route.indexOf('readApprovedSpokesFor(slug)') > 0, 'from this client\'s own approved list');
 });

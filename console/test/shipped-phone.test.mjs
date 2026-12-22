@@ -136,7 +136,7 @@ test('the export rewrites in every branch, after the overlay and identity strip,
     assert.match(b, /withRealCanonical\(withShippedPhoneInCopy\(withoutPresetIdentity\(preserveProvisioned\(/, b);
   }
   // Each branch scores `shipped`, the rewritten content, before writing it.
-  assert.equal((s.match(/if \(!passesSeo\(shipped\)\) return;/g) ?? []).length, 3);
+  assert.equal((s.match(/scoreSeo\(shipped\);/g) ?? []).length, 3);
   // The old numbers: the Studio's before the overlay, the intake's, and the forward line.
   assert.match(s, /const forwardPhone = readEnvLocal\(resolve\(repoRoot, 'clients', slug\)\)\.CLIENT_FORWARD_PHONE \?\? '';/);
   assert.match(s, /const oldPhones = \[content\?\.brand\?\.phone, content\?\.brand\?\.phoneHref, intakeBrand\?\.phone, forwardPhone\];/);

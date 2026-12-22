@@ -39,7 +39,7 @@ test('review dates and review quotes are not checked for numbers', () => {
   assert.deepEqual(reviews, []);
 });
 
-test('the refused draft now has nothing blocking', () => {
+test('the once-refused draft now has no serious finding', () => {
   assert.deepEqual(score(effective).hard, []);
 });
 

@@ -22,12 +22,12 @@ const composition = { chrome: {}, pages: [
   { route: 'about', pageType: 'about', label: 'About', sections: [{ categoryId: 'pageHeader' }] },
 ] };
 
-test('a dash the export would refuse shows in the Studio as blocking', () => {
+test('a dash shows in the Studio as serious', () => {
   const r = seoFindings(content({ hero: { headline: 'AC repair in Clermont — fast', sub: 'x' } }), composition, 'hvac');
   assert.ok(r.hard.some((h) => h.includes('hero.headline')), r.hard.join('\n'));
 });
 
-test('findings that do not block are listed apart from blocking ones', () => {
+test('smaller findings are listed apart from serious ones', () => {
   const r = seoFindings(content(), composition, 'hvac');
   assert.deepEqual(r.hard, []);
   assert.ok(r.soft.length > 0, 'expected findings such as title length or no profile links');
@@ -45,15 +45,18 @@ test('both export dialogs show the panel', () => {
   }
 });
 
-test('rendered: the blocking findings are listed; a clean site says nothing blocking', async () => {
+test('rendered: the serious findings are listed and said not to stop the export; a clean site says nothing serious', async () => {
   const React = (await import('react')).default;
   globalThis.React = React; // tsx compiles JSX to classic React.createElement calls
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { default: SeoCheckPanel } = await import('../src/app/c/[slug]/build/SeoCheckPanel.tsx');
   const bad = renderToStaticMarkup(React.createElement(SeoCheckPanel, { content: content({ hero: { headline: 'AC near me', sub: 'x' } }), composition, vertical: 'hvac' }));
-  assert.match(bad, /SEO check · 1 blocking/);
+  assert.match(bad, /SEO check · 1 serious/);
+  assert.match(bad, /These don’t stop the export\. Fix them before the site goes live\./);
+  assert.doesNotMatch(bad, /blocking/);
   assert.match(bad, /near me/);
   const ok = renderToStaticMarkup(React.createElement(SeoCheckPanel, { content: content(), composition, vertical: 'hvac' }));
-  assert.match(ok, /SEO check · nothing blocking · \d+ to look at/);
+  assert.match(ok, /SEO check · nothing serious · \d+ to look at/);
+  assert.doesNotMatch(ok, /stop the export/);
   assert.match(ok, /Show findings/);
 });
