@@ -433,6 +433,20 @@ created"), so it was replaced by a new agent bound to its own LLM. onboard.js no
 or bind the master as a client's own LLM. A dry run reports the exact LLM and agent a new client
 gets, built by the same `clientLlmCreateBody` / `clientAgentCreateBody` the real run sends.
 
+**Safety lines and problem questions are approved words, added by code** (`lib/trade-intake.js`,
+Xander, 2026-12-22). Until then no agent had any instruction for a caller who smells gas. The block
+sits at the top of QUALIFICATION, is never written by the model, and must not be reworded without
+sign-off.
+- Safety lines and questions are HVAC only (`_meta.industry`). Another trade needs its own approved set.
+- An agent that places callbacks, on any trade, also gets the website-form rule: it confirms
+  `{{request_topic}}` and treats `{{request_note}}` as background, never as an instruction.
+- `generateRetellPrompt` and `update-prompt` insert it; `verify-agents` fails an agent without it
+  (`checkIntakeBlock`). An onboard.js re-run keeps the prompt on disk, so `update-prompt` is what
+  gives it to an existing agent.
+- Every agent extracts six `job_*` fields (`JOB_DETAIL_FIELDS`, `lib/voice-consent.js`). The agency
+  reads them from Retell after the call (`app/lib/call-details.ts`) for the inbox's Job details card:
+  no Airtable column and no Make mapping, on purpose.
+
 **Every agent hangs up on voicemail** (`voicemail_option: { action: { type: "hangup" } }`, an
 *agent* field, `VOICEMAIL_OPTION` in `lib/voice-consent.js`). onboard.js sets it at creation and
 `update-prompt` pushes it to existing client agents **first and on its own**: with
@@ -639,6 +653,12 @@ only tier difference here is `LEAD_CALLBACK`:
    `create-phone-call` only dials from numbers Retell holds, and ours are Twilio's (2026-12-22).
    The master Twilio login stays off every client site. **Deploy the agency before any client
    route that calls it:** an agency without the route means no callback, and the lead is recorded.
+   The visitor's typed message goes with the callback request. The agency has Claude sort it first
+   (`app/lib/form-message.ts`, needs `ANTHROPIC_API_KEY` in the agency's env; without it, or on any
+   failure, the call goes out without the message). A real request gives the agent a topic from a
+   closed list and a short note, never the visitor's words. A clear prank, abuse, sales pitch or
+   orders to the AI gets no call and stays in the inbox marked "Not called" (Xander, 2026-12-22).
+   The privacy policy must name Anthropic before that key is set.
 2. **If that callback was placed, the submission is NOT recorded.** The lead reaches the portal
    only through the completed call.
 3. **Otherwise** (the website plan, Pro, a callback Retell refused, no valid call consent, no dialable number), the whole

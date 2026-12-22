@@ -43,7 +43,7 @@
   [dry-run]   opening line (begin_message): "This call is recorded. Hi, this is Fixture Plumbing Co. — how can I help you today?"
   [dry-run]   prompt: the generator's — refused unless it carries the approved SMS consent ask word for word
   [dry-run] would POST https://api.retellai.com/create-agent for "Fixture Plumbing Co.", bound to that LLM
-  [dry-run]   voicemail: hangup; call data kept 365 days; analysis fields: caller_name, callback_number, caller_email, caller_address, caller_priority, sms_consent
+  [dry-run]   voicemail: hangup; call data kept 365 days; analysis fields: caller_name, callback_number, caller_email, caller_address, caller_priority, sms_consent, job_problem, job_happening, job_started, job_system, job_property, job_at_home
   [dry-run] would record the new LLM id and agent id in <ROOT>/clients/fixture-growth/.env.local
 
 [step 9] Provision JDD Twilio number (human-first routing → Retell fallback)

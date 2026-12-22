@@ -91,6 +91,8 @@ const NOT_FORWARDED = new Set([
   'callbackPlaced',
   // Only this route writes the checked proof. One posted by the visitor is never passed on.
   'textBackRequest',
+  // Only the agency says a lead wasn't called because of what its message said.
+  'notCalled',
 ]);
 
 /**
@@ -443,7 +445,12 @@ const CALLBACK_TIMEOUT_MS = 20_000;
  * every callback would have been refused. Dialing from it needs JDD's Twilio login, which must
  * never be on a client's site, so the agency dials (/api/ingest/callback).
  */
-async function placeCallback(toNumber: string, leadName: unknown, admissionId: string): Promise<boolean> {
+async function placeCallback(
+  toNumber: string,
+  leadName: unknown,
+  admissionId: string,
+  message: string,
+): Promise<boolean> {
   const token = process.env.LEAD_INGEST_TOKEN;
   const businessName = process.env.NEXT_PUBLIC_BRAND_NAME?.trim();
   if (!process.env.LEAD_INGEST_URL || !token || !businessName) {
@@ -463,6 +470,9 @@ async function placeCallback(toNumber: string, leadName: unknown, admissionId: s
         // So the prompt can use both after the opening line.
         leadName: name,
         callbackNumberSpoken: spokenPhoneDigits(toNumber),
+        // What they typed. The agency checks it, tells the receptionist what it's about, and keeps
+        // it with the call. Until 2026-12-22 it was dropped whenever a callback went out.
+        ...(message ? { message } : {}),
       }),
     });
     if (!res.ok) {
@@ -565,7 +575,7 @@ export async function POST(req: Request) {
   let callbackPlaced = false;
   if (proof && toNumber && admission.kind === 'admitted' && admission.callback) {
     if (await saveCallConsentProof(req, proof, toNumber, name, admission.admissionId)) {
-      callbackPlaced = await placeCallback(toNumber, name, admission.admissionId);
+      callbackPlaced = await placeCallback(toNumber, name, admission.admissionId, shortString(data.message, 2000));
     }
   }
 

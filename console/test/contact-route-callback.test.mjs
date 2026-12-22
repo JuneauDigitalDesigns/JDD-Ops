@@ -479,3 +479,23 @@ test('a token wins over a claimed error: the check runs', async () => {
   }
   assert.equal(calls.admit[0].body.humanCheck, 'on');
 });
+
+// The bug (receptionist review, 2026-12-22): the message was dropped whenever a callback went out, so
+// the receptionist asked someone who had just written "my AC is out" what they needed.
+test('what the visitor typed goes to the agency with the callback, capped, and never says who was called', async () => {
+  process.env.LEAD_CALLBACK = 'on';
+  await submit({ name: 'Santa Juno', phone: '2073181838', message: ' my AC is out ', callConsent: validConsent() });
+  assert.equal(calls.callback[0].message, 'my AC is out');
+  await submit({ name: 'Santa Juno', phone: '2073181838', message: 'x'.repeat(9000), callConsent: validConsent() });
+  assert.equal(calls.callback[1].message.length, 2000);
+});
+
+test('a held prank is recorded for the inbox, and the visitor cannot set the mark themselves', async () => {
+  process.env.LEAD_CALLBACK = 'on';
+  callbackStatus = 409;
+  const res = await submit({ name: 'Bart', phone: '2073181838', message: 'is your refrigerator running', notCalled: 'message', callConsent: validConsent() });
+  assert.equal(res.status, 200);
+  assert.equal(calls.ingest.length, 1);
+  assert.equal(calls.ingest[0].message, 'is your refrigerator running');
+  assert.equal('notCalled' in calls.ingest[0], false);
+});

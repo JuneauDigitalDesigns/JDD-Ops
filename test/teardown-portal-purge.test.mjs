@@ -71,6 +71,9 @@ const OWN = [
   `portal:crm:v2:archived:${ACCT}:acme`,
   `portal:crm:v2:archived-at:${ACCT}:acme:recAAAAAAAAAAAAAA`,
   `portal:inbox:v1:read:${ACCT}:acme`,
+  // What callers told the receptionist, and a typed message waiting for its callback (2026-12-22).
+  `portal:call-details:v1:${ACCT}:acme:recAbCdEfGhIjKlMn`,
+  `portal:call-form:v1:${ACCT}:acme:call_1`,
 ];
 /** Everything that must survive. */
 const SURVIVORS = [
@@ -82,6 +85,7 @@ const SURVIVORS = [
   `portal:crm:v2:archived:${ACCT}:acme-2`,
   `portal:crm:v2:archived-at:${ACCT}:acme-2:recBBBBBBBBBBBBBB`,
   `portal:inbox:v1:read:${ACCT}:acme-2`,
+  `portal:call-details:v1:${ACCT}:acme-2:recAbCdEfGhIjKlMn`,
   // Account-scoped: shared by every site on the account.
   `portal:review:sent:v1:${ACCT}:+14075550100`,
   `portal:crm:v2:owner-email:${ACCT}`,

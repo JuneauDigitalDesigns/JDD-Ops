@@ -27,9 +27,10 @@ import { readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { readEnvLocal } from '../onboard.js';
-import { checkAiStatement, checkLiveAgentSetup, checkPromptParity, formatCheckLines } from '../lib/onboard-checks.js';
+import { checkAiStatement, checkIntakeBlock, checkLiveAgentSetup, checkPromptParity, formatCheckLines } from '../lib/onboard-checks.js';
 import { recoverBusinessName } from '../lib/voice-consent.js';
 import { readAiStatementSetting } from '../lib/ai-statement.js';
+import { readTrade } from '../lib/trade-intake.js';
 
 const apiKey = process.env.RETELL_API_KEY;
 const masterLlmId = process.env.RETELL_LLM_ID || null; // in the ROOT .env this is the master template
@@ -90,9 +91,10 @@ for (const { dir, label, agentId, leadCallback } of dirs) {
     setting: readAiStatementSetting(dir),
     disclosedBusiness: recoverBusinessName(llm?.begin_message),
   });
-  if (c.ok !== true || parity.ok !== true || aiStatement.ok !== true) failed++;
+  const intake = checkIntakeBlock({ prompt: llm?.general_prompt, trade: readTrade(dir), callbacks: leadCallback === 'on' });
+  if (c.ok !== true || parity.ok !== true || aiStatement.ok !== true || intake.ok !== true) failed++;
   console.log(`${label} (${agentId}, LLM ${llmId ?? '?'})`);
-  for (const line of formatCheckLines([c, parity, aiStatement])) console.log(`  ${line}`);
+  for (const line of formatCheckLines([c, parity, aiStatement, intake])) console.log(`  ${line}`);
 }
 console.log(failed ? `\n✗ ${failed} of ${dirs.length} agent(s) need attention.` : `\n✓ All ${dirs.length} agent(s) carry the consent setup.`);
 process.exit(failed ? 1 : 0);

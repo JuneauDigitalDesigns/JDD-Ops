@@ -147,6 +147,7 @@ import {
   SPELLING_RULE,
   PROMPT_SECTIONS,
 } from './lib/voice-consent.js';
+import { applyIntakeBlock, generatorNote, tradeFor } from './lib/trade-intake.js';
 import { applyStoredAiStatement } from './lib/ai-statement.js';
 import { CALL_LOG_FIELDS } from './lib/call-log-fields.js';
 import { remapEditorFields } from './lib/make-editor-fields.js';
@@ -1153,7 +1154,7 @@ ${callbacks
 ${voiceConsentInstructions(content.brand.name, { callbacks })}
 
 QUALIFICATION: let the caller describe the problem first, then fill gaps ONE question at a time — what they need (map to the provided services), timeline/urgency, and location. Define a short list of URGENT triggers appropriate to THIS business's trade (infer from the services/industry — e.g. for HVAC: no heat/AC in dangerous weather, burning smells, sparking or electrical issues, heavy water leaks, vulnerable people in the home). For urgent calls, tell the agent to stay calm, reassure the caller the team prioritizes emergencies, and collect details quickly — but STILL never promise an arrival time.
-
+${generatorNote({ trade: tradeFor(content._meta?.industry), callbacks })}
 SERVICE AREA (part of the QUALIFICATION section, not a section of its own): if a serviceArea list is provided, use those town names; otherwise refer to the business's city (from its address) and "the surrounding area." If a caller is outside it, be gracious and say the team will confirm whether they can help.
 
 NO SCHEDULING (its own section): state plainly that the agent collects details and hands off to a human for scheduling; it never offers, holds, or confirms a time. Give one or two example lines of redirecting a caller who wants to book right now.
@@ -1249,8 +1250,15 @@ async function generateRetellPrompt(content, clientDir, siteSlug, { regenerate =
     messages: [{ role: 'user', content: user }],
   });
 
-  const prompt = msg.content[0]?.text?.trim();
-  if (!prompt) fail(6, 'Claude returned an empty prompt');
+  const written = msg.content[0]?.text?.trim();
+  if (!written) fail(6, 'Claude returned an empty prompt');
+  // The safety lines and problem questions are approved words, so code adds them, not the model.
+  let prompt = written;
+  try {
+    prompt = applyIntakeBlock(written, { trade: tradeFor(content._meta?.industry), callbacks });
+  } catch (err) {
+    fail(6, `${err.message}. Re-run to regenerate.`);
+  }
 
   const promptPath = resolve(clientDir, 'agent-prompt.txt');
   writeFileSync(promptPath, prompt, 'utf8');
