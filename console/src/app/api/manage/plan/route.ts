@@ -136,6 +136,7 @@ export async function POST(req: Request) {
       // The existing file wins for anything already provisioned, exactly as a re-run would.
       prev: site.env as Record<string, string>,
       env: { RETELL_API_KEY: retellKey ?? '' },
+      ringFirstPhone: intake.ringFirstPhone,
     }).lines,
   );
 

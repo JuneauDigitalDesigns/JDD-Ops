@@ -168,7 +168,8 @@ test('LawnHero shows its price anchor only when the primary service carries one'
 test('DetailTrust drops its radius claim when no mileage was supplied, keeping the town run', () => {
   const s = src('trust/DetailTrust.tsx');
   assert.ok(has(s, 'const radius = content.extensions.serviceRadiusMiles?.trim();'), 'radius not read defensively');
-  assert.ok(/\{radius\s*\?/.test(s), 'the radius statement is not behind a radius guard');
+  assert.ok(/: radius \? \(\s*<>\s*We come to you,/.test(s), 'the radius statement is not behind a radius guard');
+  assert.ok(/\{own && radius\s*\?/.test(s), 'the lede that names the distance is not behind a radius guard');
   // The towns must not be gated on the radius — a detailer with no mobile service still has a
   // service area, and "We come to you, undefined miles out" is the failure this prevents.
   const earlyReturns = s.match(/if \([^)]*\) return null;/g) ?? [];

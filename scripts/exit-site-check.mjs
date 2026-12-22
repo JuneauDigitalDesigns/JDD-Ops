@@ -63,7 +63,7 @@ const report = prepareExitSite({
   businessName: arg('name', slug),
   paid,
   holdImages: flag('hold-images'),
-  phone: { published: env.TWILIO_NUMBER ?? null, owner: env.CLIENT_FORWARD_PHONE ?? null },
+  phone: { published: env.TWILIO_NUMBER ?? null, owner: env.BUSINESS_PHONE || env.CLIENT_FORWARD_PHONE || null },
   secrets,
   // --ui-src: @jdd/ui's src/ at the version the checkout pins, when the checkout has no node_modules
   // (e.g. `git -C jdd-ui archive v1.5.0 src | tar -x`). Defaults to the checkout's node_modules.

@@ -97,6 +97,8 @@ import {
 // too heavy for a Next server route — so the console previously kept its own copy, and that
 // copy had already drifted to an unsafe ring window. See lib/client-env.js.
 import { buildClientEnvLines, placesCallbacks } from './lib/client-env.js';
+import { agentContextFor } from './lib/agent-context.js';
+import { googleProfileUrl } from './lib/google-profile.js';
 import { REGISTERING_PLANS } from './lib/a2p-register.js';
 import {
   extractContentObject,
@@ -821,7 +823,7 @@ function resolvePublishedPhone(twilioNumber) {
   return { e164, display: formatPhoneForDisplay(e164), href: `tel:${e164}` };
 }
 
-function applyTwilioNumberToSite(repoDir, content, twilioNumber) {
+function applyTwilioNumberToSite(repoDir, content, twilioNumber, forwardsTo = content.brand.phone) {
   const previous = content.brand.phone;
   const published = resolvePublishedPhone(twilioNumber);
 
@@ -833,7 +835,7 @@ function applyTwilioNumberToSite(repoDir, content, twilioNumber) {
     log(3, `Publish number on the site (was ${previous})`);
     const preview = published ?? resolvePublishedPhone('+14075551212');
     dryLog(`would rewrite brand.phone → ${preview.display} / phoneHref → ${preview.href}${published ? '' : ' (illustrative — no number provisioned yet)'}`);
-    dryLog(`would leave CLIENT_FORWARD_PHONE=${previous} untouched as the forward target`);
+    dryLog(`would leave CLIENT_FORWARD_PHONE=${forwardsTo} untouched as the forward target`);
     return { written: false, published, previous };
   }
 
@@ -870,7 +872,7 @@ function applyTwilioNumberToSite(repoDir, content, twilioNumber) {
     'brand.phoneHref': published.href,
   });
   if (!patched) writeClientSchema(repoDir, content);
-  console.log(`  Published number ${published.display}; forwards to ${previous}`);
+  console.log(`  Published number ${published.display}; forwards to ${forwardsTo}`);
   return { written: true, published, previous };
 }
 
@@ -1052,14 +1054,14 @@ function readEnvLocal(clientDir) {
   return out;
 }
 
-function writeClientEnvLocal(clientDir, siteSlug, plan, content, webOnly) {
+function writeClientEnvLocal(clientDir, siteSlug, plan, content, webOnly, ringFirstPhone = '') {
   log(4, `Write .env.local (plan=${plan}${webOnly ? ', website-only' : ''})`);
   // Preserve already-provisioned values so re-runs are idempotent and don't
   // wipe RETELL_AGENT_ID / TWILIO_NUMBER / AIRTABLE_BASE_ID.
   const prev = readEnvLocal(clientDir);
   // `env` is passed explicitly rather than defaulted, so the builder stays pure and a test can
   // drive it without touching the real environment.
-  const { lines, carried } = buildClientEnvLines({ siteSlug, plan, content, webOnly, prev, env: process.env });
+  const { lines, carried } = buildClientEnvLines({ siteSlug, plan, content, webOnly, prev, env: process.env, ringFirstPhone });
 
   // Computed above even in dry mode, and returned either way, so the correctness checks can
   // inspect what WOULD be written without anything touching disk.
@@ -1161,7 +1163,7 @@ NO SCHEDULING (its own section): state plainly that the agent collects details a
 
 ${callerDetailsInstructions({ callbacks })}
 
-ANSWERING QUESTIONS: answer only from provided data; for unknowns, offer to have the team follow up. SERVICES: list from the provided services. FAQ: derive from the provided FAQ data and answer in natural words, not verbatim. WHY CHOOSE: include only verifiable points grounded in the provided data (about/pillars/trust badges) — no invented awards, review counts, or guarantees. PRICING: never quote; defer to the team.
+ANSWERING QUESTIONS: answer only from provided data; for unknowns, offer to have the team follow up. SERVICES: list from the provided services. Use each service's included, typicalJobs, typicalVisit, usualLength, brands and towns to answer what a service covers. whatAffectsPrice is only for explaining what makes a job cost more or less: never a number, a range or "about". usualResponse is the business's own words for how quickly it usually gets back to people: say it only if the caller asks, as what usually happens and never as a promise, an arrival time or an ETA for this call. travelMiles is how far the team usually travels. FAQ: derive from the provided FAQ data and answer in natural words, not verbatim. WHY CHOOSE: include only verifiable points grounded in the provided data (about/pillars/trust badges) — no invented awards, review counts, or guarantees. PRICING: never quote; defer to the team.
 
 NO SQUARE BRACKETS: the voice model speaks the prompt's lines word for word and imitates its examples, so the prompt must contain NO square brackets anywhere — no bracketed placeholders, stage directions or fill-ins, not even as an example of what not to say. Where a line needs a value, put the instruction outside the quote in plain words — e.g. read the number back, then ask: "Is that a good number to reach you?"
 
@@ -1212,32 +1214,7 @@ async function generateRetellPrompt(content, clientDir, siteSlug, { regenerate =
   requireEnv('ANTHROPIC_API_KEY');
   const anthropic = new Anthropic();
 
-  const agentContext = {
-    business: {
-      name: content.brand.name,
-      short: content.brand.short,
-      phone: content.brand.phone,
-      email: content.brand.email,
-      address: content.brand.address,
-      license: content.brand.license,
-      tagline: content.brand.tagline,
-    },
-    // Optional persona name; if null the generator picks one and uses it consistently.
-    agentName: content.extensions?.agentName ?? null,
-    // Optional list of towns served; if null the generator falls back to the city + "surrounding area".
-    serviceArea: content.extensions?.serviceArea ?? null,
-    services: (content.services?.items ?? []).map((s) => ({
-      name: s.t,
-      description: s.d,
-      tag: s.tag,
-    })),
-    faq: content.faq?.items ?? [],
-    about: content.about?.body ?? '',
-    pillars: (content.about?.pillars ?? []).map((p) => ({ title: p.t, detail: p.d })),
-    trustBadges: content.extensions?.trustBadges ?? [],
-    // Hours are for answering "what are your hours?" ONLY — never for offering appointments.
-    hours: content.extensions?.hours ?? null,
-  };
+  const agentContext = agentContextFor(content);
 
   const system = promptGeneratorSystem(content, { callbacks });
 
@@ -2414,14 +2391,14 @@ async function previewPostCallBlueprint({ baseId, siteTag, clientDir }) {
  * we already know is misconfigured) but only reported on a dry run, whose job is to list
  * everything wrong rather than stop at the first thing.
  */
-async function runCorrectnessChecks({ envLines, plan, webOnly, twilioNumber, phoneSwap, baseId, siteTag, clientDir }) {
+async function runCorrectnessChecks({ envLines, plan, webOnly, twilioNumber, phoneSwap, ringFirstPhone = null, baseId, siteTag, clientDir }) {
   log(8, `Correctness checks`);
 
   const checks = [
     checkEnvTierMatrix({ lines: envLines, plan, webOnly }),
     checkForwardNotSelf({ lines: envLines, twilioNumber }),
     checkSitePublishesTwilioNumber({ published: phoneSwap?.published ?? null, twilioNumber, webOnly }),
-    checkForwardPreserved({ lines: envLines, previousPhone: phoneSwap?.previous ?? null, webOnly }),
+    checkForwardPreserved({ lines: envLines, previousPhone: phoneSwap?.previous ?? null, ringFirstPhone, webOnly }),
   ];
 
   // Vendor-facing checks. Skipped wholesale for a web-only client, which has no call log.
@@ -2837,6 +2814,10 @@ async function attachSiteToPortal({ email, plan, receptionistMode, webOnly = fal
   // client whose campaign has since VERIFIED back to 'none' — re-locking a working feature with
   // no error anywhere. Carry the existing value forward; only seed it when there isn't one.
   const priorSite = (await getAccountRecord(email))?.sites?.find((s) => s.slug === siteSlug);
+  // The portal's review requests send customers here. Seeded from the Google profile the client gave
+  // at onboarding, and only when the record has none: a link already there was set on purpose.
+  const reviewUrl = priorSite?.googleReviewUrl ? null : googleProfileUrl(content?.extensions);
+  if (reviewUrl) entry.googleReviewUrl = reviewUrl;
   const priorA2p = priorSite?.a2pStatus;
   if (priorA2p) {
     entry.a2pStatus = priorA2p;
@@ -3679,7 +3660,9 @@ async function main() {
     refreshUiPin(repoDir);
     // The env lines are returned (and computed even in dry mode) so the correctness checks can
     // assert the tier matrix and the forward target without re-reading the file.
-    const { lines: envLines } = writeClientEnvLocal(clientDir, siteSlug, intake.plan, site, webOnly);
+    // "Which phone should ring first?" is one answer, about the client's first business.
+    const ringFirstPhone = i === 0 && toE164(intake.ringFirstPhone ?? '') ? intake.ringFirstPhone : '';
+    const { lines: envLines } = writeClientEnvLocal(clientDir, siteSlug, intake.plan, site, webOnly, ringFirstPhone);
     buildClientRepo(repoDir);
 
     let agentId = null;
@@ -3726,7 +3709,7 @@ async function main() {
       // after writeClientEnvLocal (which captured the owner's real line as the forward
       // target) and after the purchase (which has no number to publish until it succeeds).
       if (twilioNumber) {
-        phoneSwap = applyTwilioNumberToSite(repoDir, site, twilioNumber);
+        phoneSwap = applyTwilioNumberToSite(repoDir, site, twilioNumber, ringFirstPhone || site.brand.phone);
         if (phoneSwap.written) {
           // The early build at step 5 is the fail-cheap gate — it runs before we spend money
           // on a number, an agent or a base. This second one is narrower: it type-checks the
@@ -3745,6 +3728,7 @@ async function main() {
       webOnly,
       twilioNumber,
       phoneSwap,
+      ringFirstPhone,
       baseId: sharedBaseId || readEnvLocal(clientDir).AIRTABLE_BASE_ID || null,
       siteTag,
       clientDir,

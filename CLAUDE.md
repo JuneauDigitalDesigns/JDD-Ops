@@ -294,6 +294,12 @@ one clone up to the current master:
 | `brand.phone` / `brand.phoneHref` in `src/data/site.ts` | the JDD Twilio number | what the website shows and what customers dial |
 | `CLIENT_FORWARD_PHONE` in `.env.local` | the owner's real line | where `/api/voice` forwards on hop 1 |
 
+**A client may choose a different phone to ring first** (the onboarding form, 2026-12-22;
+`ringFirstPhone` on the intake envelope, never in a site's own content). It becomes the initial
+`CLIENT_FORWARD_PHONE`, and `BUSINESS_PHONE` then keeps the number their customers know. Anything that
+puts a number back on the public site (the website downgrade, the exit copy) uses `BUSINESS_PHONE`
+first, so the owner's cell is never published.
+
 `applyTwilioNumberToSite` performs the swap after the number is purchased and before the
 commit, gated on `!isWebOnly` — **not on plan.** A Pro client owns a
 number and must publish it exactly like Growth; a `website` client has none, and its site keeps

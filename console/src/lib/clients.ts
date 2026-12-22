@@ -122,6 +122,7 @@ export async function getClientContext(baseSlug: string): Promise<ClientContext 
     hasIntake,
     sites,
     receptionistMode: mode,
+    ...(intake.webAddressManager ? { webAddressManager: intake.webAddressManager } : {}),
     isWebOnly: webOnly,
     // The website plan states the receptionist by being the plan, so it is never "unverified".
     receptionistModeVerified: mode != null || plan === 'website',

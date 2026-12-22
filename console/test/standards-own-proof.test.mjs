@@ -268,7 +268,7 @@ test('style: no section labels, accent ticks, shadows, hover lift, staggered arr
       assert.doesNotMatch(s, /shadow-brand|boxShadow|shadow-\[/, `${name} ${f}: a shadow`);
       assert.doesNotMatch(s, /hover-lift|hover:-translate-y|active:scale/, `${name} ${f}: a hover lift`);
       assert.doesNotMatch(s, /rv-stagger/, `${name} ${f}: a staggered arrival`);
-      assert.doesNotMatch(s, /\buppercase\b/, `${name} ${f}: forced capitals`);
+      assert.doesNotMatch(s, /(?<!first-letter:)\buppercase\b/, `${name} ${f}: forced capitals`); // a capital first letter is a sentence
     }
   }
 });

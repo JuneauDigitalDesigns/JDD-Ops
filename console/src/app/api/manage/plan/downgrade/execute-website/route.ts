@@ -12,6 +12,7 @@ import { planEditError } from '@/lib/planChangeShared';
 import {
   callHistoryFor,
   numberReleaseDate,
+  publicPhoneOf,
   restoreOwnerPhone,
   VOICE_KEYS,
 } from '@/lib/websiteDowngrade';
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
 
   // The owner's line must exist before anything is torn down, or the site would be left advertising
   // a number nothing answers.
-  const restored = restoreOwnerPhone(intake.sites[0] as { brand?: Record<string, unknown> }, env.CLIENT_FORWARD_PHONE);
+  const restored = restoreOwnerPhone(intake.sites[0] as { brand?: Record<string, unknown> }, publicPhoneOf(env as Record<string, string | undefined>));
   if (!restored) {
     return NextResponse.json(
       { error: 'CLIENT_FORWARD_PHONE is missing or is not a US number, so the owner’s own line cannot be put back on the site. Fix it in Environment first.' },

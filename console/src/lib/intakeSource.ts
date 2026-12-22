@@ -3,7 +3,7 @@
  * `server-only` marker: the mockup code, the export and the tests share one parser and one
  * splice). No file access here: callers read and write the file.
  */
-import type { ReceptionistMode } from '@jdd/schema';
+import type { ReceptionistMode, WebAddressManager } from '@jdd/schema';
 import type { Plan } from './types';
 
 // Mirrors onboard.js loadIntake: strip TS-only syntax and import the schema as a
@@ -63,6 +63,10 @@ export interface RawIntake {
    * stated" — never "declined" — so a pre-feature client keeps the full stack they paid for.
    */
   receptionistMode?: ReceptionistMode;
+  /** The client's "Which phone should ring first?" (@jdd/schema v1.52.0). The first site's only. */
+  ringFirstPhone?: string;
+  /** Who looks after the client's web address today, for connecting it at go-live. */
+  webAddressManager?: WebAddressManager;
   sites: RawSite[];
 }
 

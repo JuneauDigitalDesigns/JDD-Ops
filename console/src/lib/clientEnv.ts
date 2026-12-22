@@ -31,6 +31,8 @@ export interface ClientEnvModule {
     webOnly: boolean;
     prev?: Record<string, string>;
     env?: Record<string, string | undefined>;
+    /** The client's "Which phone should ring first?" (the intake's `ringFirstPhone`). */
+    ringFirstPhone?: string;
   }): { lines: string[]; carried: string[] };
   clampRingSeconds(raw: unknown): number;
   RING_SECONDS_DEFAULT: number;
