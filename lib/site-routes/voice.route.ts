@@ -58,6 +58,34 @@ function screenOwner(req: NextRequest, step: string, digits: string) {
   );
 }
 
+/** A plain US or Canadian number. A withheld caller ID isn't one, and Twilio refuses to show it. */
+const SHOWABLE = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
+const RING_NOTE_TIMEOUT_MS = 2_500;
+
+/**
+ * Tells the agency this caller is about to ring the owner, so a call that comes straight back can be
+ * recognised. 'new' = go ahead. 'returning' = this is our own ring, sent back by the owner's phone.
+ * 'unknown' = nobody could say, so the owner is shown our number, which the check below recognises.
+ */
+async function noteOwnerRing(from: string, callSid: string): Promise<'new' | 'returning' | 'unknown'> {
+  const token = process.env.LEAD_INGEST_TOKEN;
+  if (!process.env.LEAD_INGEST_URL || !token || !callSid) return 'unknown';
+  try {
+    const res = await fetch(new URL('/api/ingest/owner-ring', process.env.LEAD_INGEST_URL), {
+      method: 'POST',
+      signal: AbortSignal.timeout(RING_NOTE_TIMEOUT_MS),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, callSid }),
+    });
+    const data = (await res.json()) as { returning?: unknown };
+    if (!res.ok || typeof data.returning !== 'boolean') throw new Error(`HTTP ${res.status}`);
+    return data.returning ? 'returning' : 'new';
+  } catch (e) {
+    console.error('[voice] could not note the ring; showing our own number', e);
+    return 'unknown';
+  }
+}
+
 // Twilio inbound voice webhook.
 // Dials the client's real phone first; if they don't answer within
 // CLIENT_FORWARD_RING_SECONDS (default 15), Twilio POSTs to /api/voice/no-answer
@@ -133,18 +161,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Originate the forward leg from the JDD-owned Twilio number, not the inbound
-  // caller's number. Passing an arbitrary customer caller ID through gets rejected
-  // by some carriers / STIR-SHAKEN (Twilio 13224). Falls back to pass-through if
-  // TWILIO_NUMBER is unset.
-  const callerIdAttr = ownNumber ? ` callerId="${ownNumber}"` : '';
+  // The owner sees who is calling (Xander, 2026-12-22): the customer's own number, which Twilio
+  // allows on a forwarded call. It costs the check above its signal, because a call the owner's phone
+  // sends back then carries the customer's number too, so the agency keeps note of each ring. Without
+  // that note, or when the number can't be shown, the owner sees ours. `show=ours` is the second try
+  // after a phone company refused the first (/api/voice/no-answer).
+  const caller = toE164(posted('From')) ?? '';
+  let showCaller = false;
+  if (SHOWABLE.test(caller) && caller !== forwardPhone && req.nextUrl.searchParams.get('show') !== 'ours') {
+    const ring = await noteOwnerRing(caller, posted('CallSid'));
+    if (ring === 'returning') return twiml(`<Redirect method="POST">${nextStep(req, '/api/voice/no-answer')}</Redirect>`);
+    showCaller = ring === 'new';
+  }
+  const shownNumber = showCaller ? caller : ownNumber;
+  const callerIdAttr = shownNumber ? ` callerId="${shownNumber}"` : '';
   const screenAttr =
     process.env.CLIENT_FORWARD_PRESS_1?.trim() === 'on'
       ? ` url="${nextStep(req, '/api/voice', { screen: 'ask' })}" method="POST"`
       : '';
 
   return twiml(
-    `<Dial timeout="${ringSeconds}"${callerIdAttr} action="${nextStep(req, '/api/voice/no-answer')}" method="POST">` +
+    `<Dial timeout="${ringSeconds}"${callerIdAttr} action="${nextStep(req, '/api/voice/no-answer', showCaller ? { show: 'caller' } : {})}" method="POST">` +
       `<Number${screenAttr}>${forwardPhone}</Number></Dial>`,
   );
 }

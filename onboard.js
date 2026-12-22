@@ -154,6 +154,7 @@ import { remapEditorFields } from './lib/make-editor-fields.js';
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
 import { ensureCallBackup } from './lib/call-backup.js';
 import { lockVoiceAddress, newVoiceKey, withVoiceKey } from './lib/voice-key.js';
+import { ensureTextAddress, TEXT_ADDRESS } from './lib/text-address.js';
 import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
 import { intakeProvisioningRefusal, withoutConsoleOnlyMeta } from './lib/mockup-guard.js';
 
@@ -1509,12 +1510,27 @@ async function lockReusedNumber(clientDir, phoneNumber) {
   console.log('  Phone routes locked: only this number can reach them');
 }
 
+/** A number bought before 2026-12-22 has nowhere to send a customer's text (lib/text-address.js). */
+async function setTextAddress(phoneNumber) {
+  try {
+    const client = twilio(requireEnv('TWILIO_ACCOUNT_SID'), requireEnv('TWILIO_AUTH_TOKEN'));
+    const { ok, changed, reason } = await ensureTextAddress({ client, phoneNumber });
+    if (!ok) console.warn(`  ⚠ Texts to this number do not reach the portal: ${reason}.`);
+    else if (changed) console.log('  Texts to this number now reach the portal Inbox');
+  } catch (err) {
+    console.warn(`  ⚠ Texts to this number do not reach the portal: ${err?.message ?? err}.`);
+  }
+}
+
 async function provisionTwilioNumber(content, siteSlug, clientDir) {
   log(8, `Provision JDD Twilio number (human-first routing → Retell fallback)`);
   const existingNumber = readEnvLocal(clientDir).TWILIO_NUMBER;
   if (existingNumber) {
     console.log(`  Reusing existing number ${existingNumber} (skipping purchase)`);
-    if (!DRY_RUN) await lockReusedNumber(clientDir, existingNumber);
+    if (!DRY_RUN) {
+      await lockReusedNumber(clientDir, existingNumber);
+      await setTextAddress(existingNumber);
+    }
     return existingNumber;
   }
   if (DRY_RUN) {
@@ -1593,6 +1609,8 @@ async function provisionTwilioNumber(content, siteSlug, clientDir) {
         phoneNumber: results[0].phoneNumber,
         voiceUrl,
         voiceMethod: 'POST',
+        smsUrl: TEXT_ADDRESS,
+        smsMethod: 'POST',
       });
       console.log(`  Purchased local number ${numberRecord.phoneNumber} (${label})`);
       break;

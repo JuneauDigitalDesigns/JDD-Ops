@@ -86,7 +86,11 @@ const twiml = (body: string) =>
 
 const unableToConnect = () => twiml('<Say>We are unable to connect your call at this time.</Say>');
 
-/** Leg 3. Without an owner's number there is nobody left to ring. */
+/**
+ * Leg 3. Without an owner's number there is nobody left to ring. Shows our number, not the
+ * customer's: there is nothing after this leg, so a call the owner's phone sends back has to be
+ * recognised for certain, and /api/voice refuses one from our own number.
+ */
 function ringOwnerAgain(req: NextRequest) {
   const owner = toE164(process.env.CLIENT_FORWARD_PHONE ?? '');
   if (!owner) return unableToConnect();
@@ -111,6 +115,12 @@ export async function POST(req: NextRequest) {
   const pickedUpNotTaken =
     !leg && process.env.CLIENT_FORWARD_PRESS_1?.trim() === 'on' && formData.get('DialBridged') === 'false';
   if (dialStatus === 'completed' && !pickedUpNotTaken) return twiml('');
+
+  // The owner's phone never rang: a phone company may refuse a call that shows someone else's
+  // number. Ring once more showing ours before giving the call to the AI.
+  if (!leg && dialStatus === 'failed' && req.nextUrl.searchParams.get('show') === 'caller') {
+    return twiml(`<Redirect method="POST">${nextStep(req, '/api/voice', { show: 'ours' })}</Redirect>`);
+  }
 
   if (leg === 'owner') return unableToConnect();
   if (leg === 'ai') {
