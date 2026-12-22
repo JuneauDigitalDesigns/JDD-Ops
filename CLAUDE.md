@@ -306,6 +306,16 @@ Order is load-bearing: `writeClientEnvLocal` runs *before* the swap so it captur
 number as the forward target. Mutate `brand.phone` any earlier and `CLIENT_FORWARD_PHONE`
 becomes the Twilio number — `/api/voice` then forwards to the number that invoked it.
 
+**The console export decides a real client's number from the source of truth, not the repo**
+(`console/src/lib/shippedNumber.ts`, 2026-12-22). With a receptionist: `TWILIO_NUMBER` from
+`.env.local`. Web-only: the intake's own number. A 555 number (area code or exchange) never counts.
+When the env and the repo disagree, the env ships and the export says so in a step line. A real
+client's export refuses to write a site that still shows a 555 number anywhere. It used to carry
+whatever `brand.phone` the repo held, so an unreadable snapshot let the Studio's number through and
+a placeholder in the repo stayed forever (`_e2e_test_growth`, 2026-12-10). **The e2e test clients
+(`_e2e_test_*`) and the trade mockups are exempt**: their placeholder numbers are deliberate
+(Xander, 2026-12-22), and the export keeps carrying their repo's number as before.
+
 **Inbound call routing (two-hop):**
 1. Caller dials the Twilio number → Twilio POSTs to `/api/voice` on the client site
 2. `/api/voice` normalizes `CLIENT_FORWARD_PHONE` (brand's real phone) to E.164 and

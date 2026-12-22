@@ -60,7 +60,8 @@ import { buildPageSeo, businessNode, type PageSeo, type SeoPageRef } from '@/lib
 import { scoreSite } from '@/lib/scorePage';
 import { seoWarnings } from '@/lib/seoWarnings';
 import { fillImagePlaceholders } from '@/data/image-placeholders';
-import { showsSampleContent } from '@/lib/sampleShowcase';
+import { showsSampleContent, isE2eTestClient } from '@/lib/sampleShowcase';
+import { applyShippedNumber, placeholderPhonesIn } from '@/lib/shippedNumber';
 import { materializeImages } from '@/lib/image-pipeline';
 import { presetFor, type VerticalId } from '@/lib/verticals';
 import { resolveVerticalIds } from '@/lib/verticals-registry';
@@ -391,8 +392,36 @@ export async function POST(req: Request) {
         const pf = await loadProvisionedFields();
         const provisioned = readRepoSiteContent(repoRoot, slug, pf.extractContentObject);
 
+        /**
+         * A real client's number comes from the source of truth, not the repo (lib/shippedNumber.ts):
+         * on 2026-12-10 an export shipped a placeholder in place of the Twilio number, and a repo
+         * holding a placeholder kept it on every export after. The e2e test clients and the trade
+         * mockups keep the overlay: their numbers are shown on purpose.
+         */
+        const realClient = mockupSession === undefined && !isE2eTestClient(slug);
+        const { readEnvLocal: readClientEnv } = await import('@/lib/intake');
+        const clientEnv = readClientEnv(resolve(repoRoot, 'clients', slug));
+        const numberReceptionist = privacyFlagsForExport(
+          (await loadSitePrivacy()).privacyFlagsFromEnvFile(resolve(repoRoot, 'clients', slug, '.env.local')),
+          content?._meta?.selectedPlan,
+        ).receptionist;
+        const repoBrand = (provisioned as { brand?: { phone?: unknown; phoneHref?: unknown } } | null)?.brand;
+
         /** Carry the provisioned fields onto outgoing content, reporting any override made. */
         const preserveProvisioned = (c: SiteContent): SiteContent => {
+          if (realClient) {
+            const shipped = applyShippedNumber(c, {
+              receptionist: numberReceptionist,
+              twilioNumber: clientEnv.TWILIO_NUMBER,
+              intakePhone: intakeBrand?.phone,
+              repoPhone: repoBrand?.phone,
+              repoPhoneHref: repoBrand?.phoneHref,
+            });
+            for (const line of shipped.steps) step(line);
+            // Copy quoting the repo's old number or a refused placeholder takes the shipped one.
+            oldPhones.push(...shipped.oldPhones);
+            return shipped.content;
+          }
           const { content: merged, applied } = pf.overlayProvisionedFields(c, provisioned);
           for (const { path, value } of applied) {
             step(`Keeping the provisioned ${path} (${String(value)}) rather than the value from the studio.`);
@@ -474,6 +503,21 @@ export async function POST(req: Request) {
           const line = shippedPhoneStep(replaced, out.brand?.phone ?? '');
           if (line) step(line);
           return out;
+        };
+
+        /** The last guard for a real client: nothing on the site shows a placeholder number. The
+         *  number itself is decided by preserveProvisioned and copy quoting an old one is rewritten
+         *  by withShippedPhoneInCopy, so anything left is a placeholder no rule knew to replace. A
+         *  caller who dials it reaches nobody, and nothing reports an error, so this refuses. */
+        const noPlaceholderNumber = (c: SiteContent): void => {
+          if (!realClient) return;
+          const left = placeholderPhonesIn(c);
+          if (left.length === 0) return;
+          throw new Error(
+            `This site would still show a placeholder phone number in ${left.length} place${left.length === 1 ? '' : 's'}:\n` +
+              left.slice(0, 10).map((l) => `  • ${l}`).join('\n') +
+              '\n\nReplace it with the client’s real number in the Studio, then export again. Nothing was changed.',
+          );
         };
 
         /** SEO plan D13: score the content this export is about to ship. Nothing here refuses an
@@ -650,6 +694,7 @@ export async function POST(req: Request) {
             );
           }
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(resolved, vertical, step, sample))))))));
+          noPlaceholderNumber(shipped);
           // A staged photo the pipeline couldn't encode is never copied in raw (Xander 2026-11-12).
           const unprocessed = stagedRefsIn(shipped);
           if (unprocessed.length > 0) {
@@ -677,6 +722,7 @@ export async function POST(req: Request) {
            * API call, which is exactly how the vertical-templates-v1 R6 acceptances drove it.
            */
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step, sample))))))));
+          noPlaceholderNumber(shipped);
           scoreSeo(shipped);
           writeSiteContent(repoRoot, slug, shipped);
         } else {
@@ -684,6 +730,7 @@ export async function POST(req: Request) {
           // other two branches — a preset's placeholder phone would otherwise overwrite a
           // provisioned one just as readily as an edited payload's.
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(SEED_CONTENT))))));
+          noPlaceholderNumber(shipped);
           scoreSeo(shipped);
           copySiteData(repoRoot, slug, () => shipped);
         }

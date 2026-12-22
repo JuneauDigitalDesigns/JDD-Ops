@@ -17,6 +17,11 @@ import { loadIntake, readEnvLocal } from '@/lib/intake';
 import { loadProvisionedFields } from '@/lib/provisionedFields';
 import { getPath } from '@/lib/merge';
 import { shipsAs, type ShipsAsInputs } from '@/lib/shipsAs';
+import { isE2eTestClient } from '@/lib/sampleShowcase';
+import { isMockupSlug, mockupOf } from '@/lib/mockups';
+import { decideShippedNumber, sourceOrder } from '@/lib/shippedNumber';
+import { privacyFlagsForExport } from '@/lib/privacyPlanFlags';
+import { loadSitePrivacy } from '@/lib/sitePrivacy';
 
 /**
  * What would change on the LIVE site if this studio state were deployed.
@@ -98,6 +103,31 @@ async function readShipsAsInputs(slug: string): Promise<ShipsAsInputs> {
     forwardPhone = readEnvLocal(resolve(repoRoot, 'clients', slug)).CLIENT_FORWARD_PHONE ?? '';
   } catch {
     // No .env.local: nothing to add.
+  }
+  // A real client ships the number from its source of truth (lib/shippedNumber.ts), the same
+  // decision the export makes. The Studio's own number is only asked when nothing before it is
+  // real, and the dialog applies that part itself, so it is left out here.
+  const mockup = isMockupSlug(slug) && mockupOf(intake?.sites?.[0]);
+  if (!mockup && !isE2eTestClient(slug)) {
+    try {
+      const dir = resolve(repoRoot, 'clients', slug);
+      const receptionist = privacyFlagsForExport(
+        (await loadSitePrivacy()).privacyFlagsFromEnvFile(resolve(dir, '.env.local')),
+        intake?.sites?.[0]?._meta?.selectedPlan,
+      ).receptionist;
+      const repoPhone = provisioned.find((p) => p.path === 'brand.phone')?.value;
+      const repoHref = provisioned.find((p) => p.path === 'brand.phoneHref')?.value;
+      const d = decideShippedNumber({ receptionist, twilioNumber: readEnvLocal(dir).TWILIO_NUMBER, intakePhone, repoPhone });
+      const order = sourceOrder(receptionist);
+      if (d.source && order.indexOf(d.source) < order.indexOf('studio')) {
+        return {
+          provisioned: [{ path: 'brand.phone', value: d.phone }, { path: 'brand.phoneHref', value: d.phoneHref }],
+          oldPhones: [intakePhone, forwardPhone, repoPhone, repoHref, ...d.placeholders],
+        };
+      }
+    } catch {
+      // Fall through to the repo's values, as before.
+    }
   }
   return { provisioned, oldPhones: [intakePhone, forwardPhone] };
 }
