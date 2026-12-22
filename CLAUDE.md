@@ -346,6 +346,18 @@ becomes the Twilio number — `/api/voice` then forwards to the number that invo
    connects the call to the Retell AI agent over SIP (no bridge server needed;
    the SIP leg must be dialed within 5 min of register-phone-call).
 
+**Three guards on that path (2026-12-22):**
+- **A call can't circle back.** A call whose `From` is our own `TWILIO_NUMBER` is the owner's line
+  forwarding our own ring back to us: it is refused as busy, so the first caller goes to the agent.
+  One forwarded from `CLIENT_FORWARD_PHONE` skips the ring and goes straight to the agent. This is
+  why the forward leg's `callerId` must stay `TWILIO_NUMBER`.
+- **Each number has a private key.** `VOICE_ROUTE_KEY` in `.env.local`, sent as `?k=` in the
+  number's voiceUrl (`lib/voice-key.js`). With the variable set, the voice routes answer 403
+  without it, and Twilio falls back to the call backup. Always change the number's address first
+  and the site's variable second. It is a credential: show the address without it.
+- **"Press 1 to take it"** is `CLIENT_FORWARD_PRESS_1=on`, off by default. Voicemail can't press 1,
+  so an unanswered call reaches the agent even when voicemail picks up early.
+
 The `voiceUrl` is set at number-purchase time to `https://{vercelHost}.vercel.app/api/voice`,
 where `vercelHost` is `vercelAppHost(siteSlug)` from `@jdd/schema`.
 
@@ -611,12 +623,14 @@ The final-CTA form POSTs to `/api/contact`. `LEAD_DELIVERY_MODE` is `portal` on 
 only tier difference here is `LEAD_CALLBACK`:
 
 1. **If `LEAD_CALLBACK=on`** (Growth/Enterprise) **and the visitor's consent to an AI call is valid
-   and saved** (see below), the route normalizes the phone to E.164 and calls
-   `POST https://api.retellai.com/v2/create-phone-call` (Bearer `RETELL_API_KEY`, body
-   `{ from_number: TWILIO_NUMBER, to_number, override_agent_id: RETELL_AGENT_ID,
-   agent_override: { retell_llm: { begin_message: <outbound opening line> } },
-   retell_llm_dynamic_variables: { lead_name } }`) so the agent dials the lead back, opening with
-   the approved recording disclosure and identity check.
+   and saved** (see below), the route asks the agency to place the call
+   (`POST /api/ingest/callback`, same token, spending the admission), opening with the approved
+   recording disclosure and identity check. The agency registers the call with Retell, then has
+   Twilio ring the lead from the client's own number and join the agent over SIP. It takes the
+   number and the agent from the account record, never from the request. Retell's own
+   `create-phone-call` only dials from numbers Retell holds, and ours are Twilio's (2026-12-22).
+   The master Twilio login stays off every client site. **Deploy the agency before any client
+   route that calls it:** an agency without the route means no callback, and the lead is recorded.
 2. **If that callback was placed, the submission is NOT recorded.** The lead reaches the portal
    only through the completed call.
 3. **Otherwise** (the website plan, Pro, a callback Retell refused, no valid call consent, no dialable number), the whole

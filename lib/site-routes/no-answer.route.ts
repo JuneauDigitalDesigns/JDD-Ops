@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Twilio action callback after <Dial> completes. Three legs, each tried when the one before it
@@ -53,6 +54,31 @@ const RETELL_TIMEOUT_MS = 6_000;
 const AI_RING_SECONDS = 20;
 const BACKUP_RING_SECONDS = 45;
 
+/**
+ * The private key in this number's Twilio address (`?k=`), written by onboard.js. Without it anyone
+ * could post here and read the owner's own phone number out of the answer, or open AI calls JDD
+ * pays for. Checked only when the site has a key, so a site set up before keys keeps working.
+ *
+ * Refused with an error, never with TwiML: if the key and the number's address ever disagree,
+ * Twilio treats the error as the site being down and rings the owner (lib/call-backup.js).
+ */
+function refusedKey(req: NextRequest): NextResponse | null {
+  const want = process.env.VOICE_ROUTE_KEY?.trim();
+  if (!want) return null;
+  const given = Buffer.from(req.nextUrl.searchParams.get('k') ?? '');
+  const expected = Buffer.from(want);
+  if (given.length === expected.length && timingSafeEqual(given, expected)) return null;
+  console.error('[voice] refused: the address has no valid key');
+  return new NextResponse('Forbidden', { status: 403 });
+}
+
+/** An address on this site for Twilio to call next, carrying the key along. */
+function nextStep(req: NextRequest, path: string, params: Record<string, string> = {}): string {
+  const key = process.env.VOICE_ROUTE_KEY?.trim();
+  const query = new URLSearchParams({ ...params, ...(key ? { k: key } : {}) }).toString();
+  return `${req.nextUrl.origin}${path}${query ? `?${query.replace(/&/g, '&amp;')}` : ''}`;
+}
+
 const twiml = (body: string) =>
   new NextResponse(`<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`, {
     headers: { 'Content-Type': 'text/xml' },
@@ -67,18 +93,25 @@ function ringOwnerAgain(req: NextRequest) {
   const callerId = toE164(process.env.TWILIO_NUMBER ?? '');
   return twiml(
     `<Dial timeout="${BACKUP_RING_SECONDS}"${callerId ? ` callerId="${callerId}"` : ''}` +
-      ` action="${req.nextUrl.origin}/api/voice/no-answer?leg=owner" method="POST">` +
+      ` action="${nextStep(req, '/api/voice/no-answer', { leg: 'owner' })}" method="POST">` +
       `<Number>${owner}</Number></Dial>`,
   );
 }
 
 export async function POST(req: NextRequest) {
+  const refused = refusedKey(req);
+  if (refused) return refused;
+
   const formData   = await req.formData();
   const dialStatus = formData.get('DialCallStatus') as string | null;
-
-  if (dialStatus === 'completed') return twiml('');
-
   const leg = req.nextUrl.searchParams.get('leg');
+
+  // With "press 1" on (see /api/voice), somebody or something can pick up the owner's phone and
+  // never take the call: usually voicemail. DialBridged says whether the two were ever connected.
+  const pickedUpNotTaken =
+    !leg && process.env.CLIENT_FORWARD_PRESS_1?.trim() === 'on' && formData.get('DialBridged') === 'false';
+  if (dialStatus === 'completed' && !pickedUpNotTaken) return twiml('');
+
   if (leg === 'owner') return unableToConnect();
   if (leg === 'ai') {
     // Visible in the Vercel function log: the AI was registered but never picked up.
@@ -123,7 +156,7 @@ export async function POST(req: NextRequest) {
 
   const sipDomain = process.env.RETELL_SIP_DOMAIN || 'sip.retellai.com';
   return twiml(
-    `<Dial timeout="${AI_RING_SECONDS}" action="${req.nextUrl.origin}/api/voice/no-answer?leg=ai" method="POST">` +
+    `<Dial timeout="${AI_RING_SECONDS}" action="${nextStep(req, '/api/voice/no-answer', { leg: 'ai' })}" method="POST">` +
       `<Sip>sip:${callId}@${sipDomain}</Sip></Dial>`,
   );
 }

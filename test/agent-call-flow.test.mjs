@@ -177,7 +177,8 @@ test('both routes pass callback_number_spoken, computed by a copy equal to the l
     for (const c of cases) assert.equal(fn(c), spokenPhoneDigits(c), `${file}: ${c}`);
   }
   const contact = readFileSync(resolve(ROOT, 'lib/site-routes/contact.route.ts'), 'utf8');
-  assert.match(contact, /retell_llm_dynamic_variables: \{ lead_name: name, callback_number_spoken: spokenPhoneDigits\(toNumber\) \}/);
+  // The agency hands these to Retell as lead_name and callback_number_spoken (test/lead-callback there).
+  assert.match(contact, /leadName: name,\s+callbackNumberSpoken: spokenPhoneDigits\(toNumber\)/);
   const noAnswer = readFileSync(resolve(ROOT, 'lib/site-routes/no-answer.route.ts'), 'utf8');
   assert.match(noAnswer, /retell_llm_dynamic_variables: \{ callback_number_spoken: spokenPhoneDigits\(fromNumber\) \}/);
 });

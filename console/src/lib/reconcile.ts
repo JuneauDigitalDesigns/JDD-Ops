@@ -679,6 +679,7 @@ async function reconcileVoice(
       phoneNumber: number,
       liveHost,
       messagingServiceSid: a.twilioMessagingServiceSid,
+      voiceKey: site.env.VOICE_ROUTE_KEY,
     });
 
     if (!tw.checked) {
@@ -711,7 +712,7 @@ async function reconcileVoice(
               'Inbound calls hit this URL first; if it is wrong the human-first ring never happens and the ' +
               'caller gets nothing. This is set once at purchase and never re-checked, so a project rename breaks it silently.',
             expected: tw.expected ?? undefined,
-            actual: tw.voiceUrl ?? '(none)',
+            actual: tw.voiceUrl === tw.expected ? `${tw.voiceUrl} (without this site’s private key)` : (tw.voiceUrl ?? '(none)'),
             fix: {
               route: '/api/manage/repair',
               body: { slug: a.ctx.slug, siteSlug, action: 'twilio.voiceUrl' },

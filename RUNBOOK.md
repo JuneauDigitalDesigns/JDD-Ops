@@ -98,9 +98,9 @@ auto-deploy on push. Without this, project creation/link will 403.
 
 ### A3. Build the outbound lead-callback master Make scenario
 
-> **DEPRECATED (no longer needed).** The lead callback is now placed **directly** by
-> the site's `/api/contact` route (Retell `create-phone-call`), owned by onboard.js
-> (`lib/site-routes/contact.route.ts`). There is no Make webhook, no per-client clone
+> **DEPRECATED (no longer needed).** The site's `/api/contact` route now asks the agency
+> to place the lead callback (`/api/ingest/callback`), which registers it with Retell and
+> dials it through Twilio. There is no Make webhook, no per-client clone
 > (Part D), and no `MAKE_WEBHOOK_URL`. Skip A3 and Part D. The shared **post-call
 > logging** scenario + Data Store (A4) and inbound voice routing are unaffected.
 

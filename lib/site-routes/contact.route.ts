@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-// Normalize a US phone number to E.164 (+1XXXXXXXXXX). Retell's create-phone-call
-// requires E.164. Returns null if it can't be parsed.
+// Normalize a US phone number to E.164 (+1XXXXXXXXXX), which the callback
+// requires. Returns null if it can't be parsed.
 function toE164(raw: string): string | null {
   const trimmed = raw.trim();
   if (/^\+\d{8,15}$/.test(trimmed)) return trimmed;
@@ -17,7 +17,8 @@ function toE164(raw: string): string | null {
 //   - LEAD_INGEST_URL, LEAD_INGEST_TOKEN  — where the lead is recorded, and the bearer
 //     token that identifies this site. The token is per-client; it is NOT a shared secret.
 //   - LEAD_CALLBACK = "on" | "off"   — Growth/Enterprise also dial the lead back
-//   - callback mode also needs: RETELL_API_KEY, TWILIO_NUMBER, RETELL_AGENT_ID
+//   - callback mode also needs NEXT_PUBLIC_BRAND_NAME. The agency places the call, from the
+//     number and with the AI agent on this site's account record.
 // Read ONLY these names — never invent new env vars, never expose master secrets.
 //
 // ── When the submission is recorded, and when it deliberately is not ─────────────────────────
@@ -415,7 +416,6 @@ function outboundOpeningLine(businessName: string, name: string): string {
   return `This call is on a recorded line. Hi, this is ${businessName}, calling about the request you sent on our website. ${question}`;
 }
 
-/** Place the Retell callback. Returns true when Retell accepted the call. */
 /**
  * The callback number in words for the agent to repeat: "+12073181838" → "two zero seven, three one
  * eight, one eight three eight". The model misread raw digits on live calls (207 → "four oh seven",
@@ -432,41 +432,46 @@ function spokenPhoneDigits(raw: unknown): string {
   return `${say(ten.slice(0, 3))}, ${say(ten.slice(3, 6))}, ${say(ten.slice(6))}`;
 }
 
-async function placeCallback(toNumber: string, leadName: unknown): Promise<boolean> {
-  const apiKey = process.env.RETELL_API_KEY;
-  const fromNumber = process.env.TWILIO_NUMBER;
-  const agentId = process.env.RETELL_AGENT_ID;
-  if (!apiKey || !fromNumber || !agentId) {
-    console.error('[contact] callback env not set — skipping callback');
+/** Past the agency's own limits (Retell 6 s, Twilio 6 s), so its answer is the one that counts. */
+const CALLBACK_TIMEOUT_MS = 20_000;
+
+/**
+ * Ask the agency to place the callback. True only when the lead's phone is being dialed.
+ *
+ * It used to call Retell's `create-phone-call` from here. Retell only dials from a number bought
+ * from or imported into Retell, and a client's number is bought from Twilio, so on a new client
+ * every callback would have been refused. Dialing from it needs JDD's Twilio login, which must
+ * never be on a client's site, so the agency dials (/api/ingest/callback).
+ */
+async function placeCallback(toNumber: string, leadName: unknown, admissionId: string): Promise<boolean> {
+  const token = process.env.LEAD_INGEST_TOKEN;
+  const businessName = process.env.NEXT_PUBLIC_BRAND_NAME?.trim();
+  if (!process.env.LEAD_INGEST_URL || !token || !businessName) {
+    console.error('[contact] LEAD_INGEST_URL/LEAD_INGEST_TOKEN/NEXT_PUBLIC_BRAND_NAME not set — skipping callback');
     return false;
   }
-  // Synced to Vercel by onboard.js step 9. Without it the callback still goes out, opening with
-  // the LLM's inbound line — wrong words, but a lead who is called beats one who is not.
-  const businessName = process.env.NEXT_PUBLIC_BRAND_NAME?.trim();
-  if (!businessName) console.error('[contact] NEXT_PUBLIC_BRAND_NAME not set — callback opens with the inbound line');
   const name = spokenLeadName(leadName);
   try {
-    const res = await fetch('https://api.retellai.com/v2/create-phone-call', {
+    const res = await fetch(new URL('/api/ingest/callback', process.env.LEAD_INGEST_URL), {
       method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(CALLBACK_TIMEOUT_MS),
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        from_number: fromNumber,
-        to_number: toNumber,
-        override_agent_id: agentId,
-        ...(businessName
-          ? { agent_override: { retell_llm: { begin_message: outboundOpeningLine(businessName, name) } } }
-          : {}),
-        // So the prompt can use the name after the opening line. Values must be strings.
-        retell_llm_dynamic_variables: { lead_name: name, callback_number_spoken: spokenPhoneDigits(toNumber) },
+        admissionId,
+        phone: toNumber,
+        openingLine: outboundOpeningLine(businessName, name),
+        // So the prompt can use both after the opening line.
+        leadName: name,
+        callbackNumberSpoken: spokenPhoneDigits(toNumber),
       }),
     });
     if (!res.ok) {
-      console.error('[contact] Retell create-phone-call failed:', res.status, await res.text());
+      console.error('[contact] callback not placed:', res.status);
       return false;
     }
     return true;
   } catch (e) {
-    console.error('[contact] Retell create-phone-call threw:', e);
+    console.error('[contact] asking for the callback threw:', e);
     return false;
   }
 }
@@ -555,12 +560,12 @@ export async function POST(req: Request) {
   const admissionId = admission.kind === 'admitted' ? admission.admissionId : null;
 
   // Dial first: whether the callback went out decides whether the submission is recorded at all.
-  // The caller is waiting on this response, and `create-phone-call` only queues the call, so
-  // the added latency is one API round trip rather than the length of a conversation.
+  // The visitor is waiting on this response. The agency answers once the phone is being dialed,
+  // so the added wait is a few API round trips rather than the length of a conversation.
   let callbackPlaced = false;
   if (proof && toNumber && admission.kind === 'admitted' && admission.callback) {
     if (await saveCallConsentProof(req, proof, toNumber, name, admission.admissionId)) {
-      callbackPlaced = await placeCallback(toNumber, name);
+      callbackPlaced = await placeCallback(toNumber, name, admission.admissionId);
     }
   }
 

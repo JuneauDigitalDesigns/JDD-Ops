@@ -153,6 +153,7 @@ import { remapEditorFields } from './lib/make-editor-fields.js';
 // Which finished calls get logged and briefed: connected ones only (operator rule, 2026-11-03).
 import { CALL_OUTCOME_CASES, shouldLog } from './lib/call-outcomes.js';
 import { ensureCallBackup } from './lib/call-backup.js';
+import { lockVoiceAddress, newVoiceKey, withVoiceKey } from './lib/voice-key.js';
 import { buildCallProfile, describeCallProfile, publishCallProfile, removeCallProfile } from './lib/call-profile.js';
 import { intakeProvisioningRefusal, withoutConsoleOnlyMeta } from './lib/mockup-guard.js';
 
@@ -1480,16 +1481,40 @@ async function backUpTwilioNumber(siteSlug, clientDir, phoneNumber) {
 // Step 8a: Provision a JDD-owned Twilio number with custom call routing.
 //
 // Inbound calls → /api/voice on the client site → tries CLIENT_FORWARD_PHONE
-// first (25s), then falls back to the Retell AI agent. The number is stored as
-// TWILIO_NUMBER and used by /api/contact as the from_number for the outbound
-// lead callback (create-phone-call). voiceUrl uses the permanent .vercel.app URL.
+// first (15s), then falls back to the Retell AI agent. The number is stored as
+// TWILIO_NUMBER, and on the portal record, where the agency reads it to place the
+// outbound lead callback. voiceUrl uses the permanent .vercel.app URL.
 // ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * A number set up before 2026-12-22 has no key in its address, so its site answers anyone. The key
+ * goes on the number first and into .env.local only once Twilio holds it (lib/voice-key.js). A
+ * failure warns and carries on: the site works exactly as it did, unlocked.
+ */
+async function lockReusedNumber(clientDir, phoneNumber) {
+  if (readEnvLocal(clientDir).VOICE_ROUTE_KEY) return;
+  const key = newVoiceKey();
+  let result;
+  try {
+    const client = twilio(requireEnv('TWILIO_ACCOUNT_SID'), requireEnv('TWILIO_AUTH_TOKEN'));
+    result = await lockVoiceAddress({ client, phoneNumber, key });
+  } catch (err) {
+    result = { ok: false, reason: err?.message ?? String(err) };
+  }
+  if (!result.ok) {
+    console.warn(`  ⚠ Phone routes not locked: ${result.reason}. Calls work as before.`);
+    return;
+  }
+  patchEnvLocal(clientDir, 'VOICE_ROUTE_KEY', key);
+  console.log('  Phone routes locked: only this number can reach them');
+}
 
 async function provisionTwilioNumber(content, siteSlug, clientDir) {
   log(8, `Provision JDD Twilio number (human-first routing → Retell fallback)`);
   const existingNumber = readEnvLocal(clientDir).TWILIO_NUMBER;
   if (existingNumber) {
     console.log(`  Reusing existing number ${existingNumber} (skipping purchase)`);
+    if (!DRY_RUN) await lockReusedNumber(clientDir, existingNumber);
     return existingNumber;
   }
   if (DRY_RUN) {
@@ -1508,7 +1533,10 @@ async function provisionTwilioNumber(content, siteSlug, clientDir) {
   // bought before the project exists, so this is derived; step 9 re-checks it against the
   // real host once Vercel can answer.
   const vercelHost = vercelAppHost(siteSlug);
-  const voiceUrl = `https://${vercelHost}.vercel.app/api/voice`;
+  // The key is recorded before the number is bought, so a number never exists whose key was lost.
+  const voiceKey = readEnvLocal(clientDir).VOICE_ROUTE_KEY || newVoiceKey();
+  patchEnvLocal(clientDir, 'VOICE_ROUTE_KEY', voiceKey);
+  const voiceUrl = withVoiceKey(`https://${vercelHost}.vercel.app/api/voice`, voiceKey);
 
   // We buy LOCAL numbers only, never toll-free. A toll-free number cannot join the A2P 10DLC
   // Messaging Service, so its texts fail with 30034 until a separate Toll-Free Verification
@@ -3203,7 +3231,7 @@ async function printHandoff({ intake, provisioned, sharedBaseId, baseSlug, porta
       console.log(`       (Pro records form leads without a callback; the callback is a Growth feature).`);
     } else {
       console.log(`    4. Submit a test lead per site; confirm the Retell callback fires`);
-      console.log(`       (/api/contact → create-phone-call).`);
+      console.log(`       (/api/contact → the agency → Twilio + Retell).`);
     }
     analyticsLines(analytics, 5).forEach((l) => console.log(l));
   }

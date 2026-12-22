@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Normalize a US phone number to E.164 (+1XXXXXXXXXX). Twilio's <Dial><Number>
@@ -12,6 +13,51 @@ function toE164(raw: string): string | null {
   return null;
 }
 
+/**
+ * The private key in this number's Twilio address (`?k=`), written by onboard.js. Without it anyone
+ * could post here and read the owner's own phone number out of the answer, or open AI calls JDD
+ * pays for. Checked only when the site has a key, so a site set up before keys keeps working.
+ *
+ * Refused with an error, never with TwiML: if the key and the number's address ever disagree,
+ * Twilio treats the error as the site being down and rings the owner (lib/call-backup.js).
+ */
+function refusedKey(req: NextRequest): NextResponse | null {
+  const want = process.env.VOICE_ROUTE_KEY?.trim();
+  if (!want) return null;
+  const given = Buffer.from(req.nextUrl.searchParams.get('k') ?? '');
+  const expected = Buffer.from(want);
+  if (given.length === expected.length && timingSafeEqual(given, expected)) return null;
+  console.error('[voice] refused: the address has no valid key');
+  return new NextResponse('Forbidden', { status: 403 });
+}
+
+/** An address on this site for Twilio to call next, carrying the key along. */
+function nextStep(req: NextRequest, path: string, params: Record<string, string> = {}): string {
+  const key = process.env.VOICE_ROUTE_KEY?.trim();
+  const query = new URLSearchParams({ ...params, ...(key ? { k: key } : {}) }).toString();
+  return `${req.nextUrl.origin}${path}${query ? `?${query.replace(/&/g, '&amp;')}` : ''}`;
+}
+
+const twiml = (body: string) =>
+  new NextResponse(`<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`, {
+    headers: { 'Content-Type': 'text/xml' },
+  });
+
+/** How long the owner has to press 1 once they have picked up. */
+const PRESS_1_SECONDS = 8;
+
+/**
+ * "Press 1 to take the call", off unless CLIENT_FORWARD_PRESS_1=on. Only the owner hears it, before
+ * they are connected. A voicemail box can't press 1, so it can't take the call from the AI.
+ */
+function screenOwner(req: NextRequest, step: string, digits: string) {
+  if (step === 'pressed') return twiml(digits === '1' ? '' : '<Hangup/>');
+  return twiml(
+    `<Gather numDigits="1" timeout="${PRESS_1_SECONDS}" action="${nextStep(req, '/api/voice', { screen: 'pressed' })}" method="POST">` +
+      '<Say>Business call. Press 1 to take it.</Say></Gather><Hangup/>',
+  );
+}
+
 // Twilio inbound voice webhook.
 // Dials the client's real phone first; if they don't answer within
 // CLIENT_FORWARD_RING_SECONDS (default 15), Twilio POSTs to /api/voice/no-answer
@@ -23,12 +69,36 @@ function toE164(raw: string): string | null {
 // runs, and the caller lands in voicemail instead of the Retell agent. Owners whose voicemail
 // answers earlier than ~15s can still race it — that's the one case this can't cover.
 export async function POST(req: NextRequest) {
+  const refused = refusedKey(req);
+  if (refused) return refused;
+
+  // An unreadable body only costs the checks below, never the call.
+  const form = await req.formData().catch(() => null);
+  const posted = (name: string) => String(form?.get(name) ?? '');
+
+  const screen = req.nextUrl.searchParams.get('screen');
+  if (screen) return screenOwner(req, screen, posted('Digits'));
+
+  const ownNumber = toE164(process.env.TWILIO_NUMBER ?? '');
+
+  // Our own call to the owner, sent back here because the owner's phone forwards to this number.
+  // Dialing the owner again would go round in circles. Busy ends that leg, and the caller, still
+  // waiting on the first one, goes to the AI (/api/voice/no-answer). Rejected calls aren't billed.
+  if (ownNumber && toE164(posted('From')) === ownNumber) return twiml('<Reject reason="busy"/>');
+
   const forwardPhone = toE164(process.env.CLIENT_FORWARD_PHONE ?? '');
   if (!forwardPhone) {
     return new NextResponse(
       '<?xml version="1.0" encoding="UTF-8"?><Response><Say>This number is not configured.</Say></Response>',
       { headers: { 'Content-Type': 'text/xml' } },
     );
+  }
+
+  // The caller rang the owner's own line first and nobody picked up, so the carrier sent the call
+  // here. Ringing that phone a second time only makes the caller wait: straight to the AI. Not
+  // every carrier says where a call was forwarded from; without it the owner's phone rings again.
+  if (toE164(posted('ForwardedFrom')) === forwardPhone) {
+    return twiml(`<Redirect method="POST">${nextStep(req, '/api/voice/no-answer')}</Redirect>`);
   }
 
   // Ring window is env-tunable per client, but CLAMPED to 5–20s rather than applied verbatim.
@@ -67,16 +137,14 @@ export async function POST(req: NextRequest) {
   // caller's number. Passing an arbitrary customer caller ID through gets rejected
   // by some carriers / STIR-SHAKEN (Twilio 13224). Falls back to pass-through if
   // TWILIO_NUMBER is unset.
-  const callerId = toE164(process.env.TWILIO_NUMBER ?? '');
-  const callerIdAttr = callerId ? ` callerId="${callerId}"` : '';
+  const callerIdAttr = ownNumber ? ` callerId="${ownNumber}"` : '';
+  const screenAttr =
+    process.env.CLIENT_FORWARD_PRESS_1?.trim() === 'on'
+      ? ` url="${nextStep(req, '/api/voice', { screen: 'ask' })}" method="POST"`
+      : '';
 
-  const baseUrl = req.nextUrl.origin;
-  const twiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Dial timeout="${ringSeconds}"${callerIdAttr} action="${baseUrl}/api/voice/no-answer" method="POST">
-    <Number>${forwardPhone}</Number>
-  </Dial>
-</Response>`;
-
-  return new NextResponse(twiml, { headers: { 'Content-Type': 'text/xml' } });
+  return twiml(
+    `<Dial timeout="${ringSeconds}"${callerIdAttr} action="${nextStep(req, '/api/voice/no-answer')}" method="POST">` +
+      `<Number${screenAttr}>${forwardPhone}</Number></Dial>`,
+  );
 }

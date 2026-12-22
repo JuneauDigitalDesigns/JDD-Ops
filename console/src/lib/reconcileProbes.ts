@@ -73,6 +73,8 @@ export interface ReconcileProbesModule {
     liveHost: string | null;
     /** A2P Messaging Service SID to check pool membership against. Absent ⇒ inA2pPool stays null. */
     messagingServiceSid?: string | null;
+    /** The site's VOICE_ROUTE_KEY: the number's address must carry it. */
+    voiceKey?: string | null;
   }): Promise<TwilioNumberProbe>;
   probeRetellAgent(args: {
     apiKey: string | null;

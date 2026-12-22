@@ -240,7 +240,7 @@
     3. Checkpoint 3 — make a test call; confirm the post-call text brief arrives and
        the call logs an Airtable row.
     4. Submit a test lead per site; confirm the Retell callback fires
-       (/api/contact → create-phone-call).
+       (/api/contact → the agency → Twilio + Retell).
     5. ? Couldn't check Web Analytics — verify manually:
          fixture-enterprise-1 (dry run — not checked)
          fixture-enterprise-2 (dry run — not checked)

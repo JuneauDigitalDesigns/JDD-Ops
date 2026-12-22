@@ -204,7 +204,10 @@ async function repairVoiceUrl(ops: Awaited<ReturnType<typeof loadRepairOps>>, sl
     );
   }
 
-  const url = `${resolved.url.replace(/\/$/, '')}/api/voice`;
+  // The site refuses calls from an address without its key (lib/voice-key.js in jdd-ops).
+  const address = `${resolved.url.replace(/\/$/, '')}/api/voice`;
+  const key = site.env.VOICE_ROUTE_KEY;
+  const url = key ? `${address}?k=${encodeURIComponent(key)}` : address;
   const { twilioAccountSid, twilioAuthToken } = loadTeardownCredentials();
   const result = await ops.setTwilioWebhook({
     accountSid: twilioAccountSid,
@@ -219,7 +222,7 @@ async function repairVoiceUrl(ops: Awaited<ReturnType<typeof loadRepairOps>>, sl
     siteSlug: site.slug,
     kind: 'twilio.voiceUrl',
     action: 'twilio.repair',
-    summary: `Re-pointed ${site.env.TWILIO_NUMBER ?? 'the number'} voiceUrl to ${url}`,
+    summary: `Re-pointed ${site.env.TWILIO_NUMBER ?? 'the number'} voiceUrl to ${address}`,
     result,
   });
 }
