@@ -273,7 +273,8 @@ async function repairRetellWebhook(ops: Awaited<ReturnType<typeof loadRepairOps>
   const result = await ops.setRetellAgentConfig({
     apiKey: loadRetellApiKey(),
     agentId: site.env.RETELL_AGENT_ID,
-    patch: { webhook_url: webhookUrl },
+    // With the address goes the one event anything reads (lib/voice-consent.js).
+    patch: { webhook_url: webhookUrl, webhook_events: ['call_analyzed'] },
   });
 
   return settle({

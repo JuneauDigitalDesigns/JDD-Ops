@@ -506,6 +506,13 @@ Unset, Retell keeps the recording, transcript and logs forever. onboard.js sets 
 nothing else. Normal `update-prompt` runs push it too. The portal streams recordings from Retell, so
 it can no longer play a recording older than a year; the Airtable row stays.
 
+**Every agent sends one notification per call** (`WEBHOOK_EVENT_SETTINGS` in `lib/voice-consent.js`:
+`webhook_events: ['call_analyzed']`, 2026-12-23). Unset, Retell sends three, and Make counts a run for
+each while the clone's filter drops two. onboard.js sets it at creation and again when it wires the
+clone, `verify-agents` fails an agent without it, and `npm run update-prompt -- --slug <slug>
+--one-event-only` gives it to an existing agent and changes nothing else. Normal `update-prompt` runs
+push it too. The clone keeps its own `event = call_analyzed` filter.
+
 **Live calls use the agent's latest draft.** The fixture agent is `is_published: false` at
 version 9, and its calls ran on version 9. So `update-agent` / `update-retell-llm` take effect
 with no publish step.
@@ -1102,7 +1109,7 @@ decide the payload shape every `{{1.call.…}}` mapping reads from.
 **Legacy hooks to be aware of.** The team holds five webhooks with no scenario attached, from
 the superseded shared-scenario design. One is still referenced: `retell-post-call` (hook
 `2333518`) appears in the root `.env.local` as a global `RETELL_POST_CALL_WEBHOOK_URL` — which
-Next.js auto-loads for the console — and in `RUNBOOK.md`'s manual setup steps. Nothing is
+Next.js auto-loads for the console. Nothing is
 listening on it, so anything posting there goes nowhere. Per-client webhooks come from the
 clone now; that global is dead config, not a fallback.
 

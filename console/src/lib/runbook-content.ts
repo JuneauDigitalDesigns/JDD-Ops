@@ -206,7 +206,7 @@ function provisionPhase(ctx: ClientContext, config: OpsConfig): Phase {
 
 // ── Onboarding: check the cloned post-call scenario (per site, non-web-only) ────
 // onboard.js clones the master and patches the copy (patchPostCallBlueprint): Airtable base,
-// table and field ids remapped by column name, Twilio From/To stamped. This step confirms the
+// table and field ids remapped by column name, the agency's owner-brief module stamped. This step confirms the
 // patch landed, and is where you repair it by hand if the run warned it could not.
 function callLoggingSetupStepsForSite(ctx: ClientContext, s: SiteInfo): Step[] {
   const label = ctx.isEnterprise ? ` (${s.brandName})` : '';
@@ -551,13 +551,13 @@ export function buildPartA(config: OpsConfig = {}): Phase[] {
     steps: [
       {
         id: 'a-make-post-build',
-        title: 'Prepare the post-call master (Webhook → filter → Airtable → Twilio SMS)',
-        why: 'onboard.js clones this master per client and patches the copy: the Airtable base, table and field ids, and the Twilio From/To. The master itself never runs, and onboard.js never writes to it — any change to the master is a deliberate, operator-approved edit (re-record its fixtures afterwards) that only clones made later inherit.',
+        title: 'Prepare the post-call master (Webhook → filter → Airtable → agency)',
+        why: 'onboard.js clones this master per client and patches the copy: the Airtable base, table and field ids, and this site’s token for the owner’s brief. The master itself never runs, and onboard.js never writes to it — any change to the master is a deliberate, operator-approved edit (re-record its fixtures afterwards) that only clones made later inherit.',
         blocks: [
           {
             t: 'substeps',
             items: [
-              { text: 'Open your post-call scenario. Module 1: Custom webhook (Retell posts call_ended/call_analyzed here).' },
+              { text: 'Open your post-call scenario. Module 1: Custom webhook (Retell posts call_analyzed here, once per call).' },
               { text: 'Add a Filter immediately after the webhook that only passes AI-handled leads (e.g. event = call_analyzed AND custom_analysis_data.caller_name exists) — so client-answered calls never log or text.' },
               {
                 text: 'Module: Airtable → Create a Record, table Call Log. Leave the Base as a PLACEHOLDER — onboard.js overwrites it per clone and remaps every field by column name.',
@@ -636,13 +636,13 @@ export function buildPartA(config: OpsConfig = {}): Phase[] {
       {
         id: 'a-twilio-notification-number',
         title: 'The JDD notification number (owner-alert sender)',
-        why: 'Every owner alert sends from this one JDD number, for every client: the post-call brief (Make clone) and the “New lead from …” web-form alert (agency site, every tier including web-only). It already sits in JDD’s approved campaign pool, so a new client needs no SMS registration for the owner to get texts. Agency-wide, bought once.',
+        why: 'Every owner alert sends from this one JDD number, for every client: the post-call brief and the “New lead from …” web-form alert (every tier including web-only), both sent by the agency site. It already sits in JDD’s approved campaign pool, so a new client needs no SMS registration for the owner to get texts. Agency-wide, bought once.',
         blocks: [
           {
             t: 'context',
             label: 'Notification number',
             from: 'Twilio → Phone Numbers → Active numbers (the one named as the JDD notification sender)',
-            to: 'jdd-ops/.env → TWILIO_NOTIFICATION_NUMBER (onboard.js stamps it as From on every post-call clone)',
+            to: 'jdd-ops/.env → TWILIO_NOTIFICATION_NUMBER, and the same on the agency’s Vercel project, which does the sending',
             value: config.twilioNotificationNumber,
             example: '+14075550123',
             pending: !config.twilioNotificationNumber,

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { applyIntakeBlock, inspectIntakeBlock, intakeBlock, readTrade, SAFETY_LINES, tradeFor } from '../lib/trade-intake.js';
 import { checkIntakeBlock, checkLiveAgentSetup, checkPromptParity } from '../lib/onboard-checks.js';
-import { buildPostCallAnalysisData, inboundOpeningLine, JOB_DETAIL_FIELDS, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
+import { buildPostCallAnalysisData, inboundOpeningLine, JOB_DETAIL_FIELDS, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, VOICEMAIL_OPTION, WEBHOOK_EVENT_SETTINGS } from '../lib/voice-consent.js';
 import { loadFixture } from './helpers/fixtures.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,7 +85,7 @@ test('a prompt with nowhere to put the safety lines is refused, never shipped wi
 test('an agent that records no job details is flagged', () => {
   const { business, prompt } = prompts.live_growth;
   const llm = { llm_id: 'llm_own', begin_message: inboundOpeningLine(business), general_prompt: prompt };
-  const agent = { post_call_analysis_data: buildPostCallAnalysisData(business), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS, ...RECORDING_RETENTION_SETTINGS };
+  const agent = { post_call_analysis_data: buildPostCallAnalysisData(business), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS, ...RECORDING_RETENTION_SETTINGS, ...WEBHOOK_EVENT_SETTINGS };
   assert.equal(checkLiveAgentSetup({ agent, llm, masterLlmId: 'm' }).ok, true);
   const names = new Set(JOB_DETAIL_FIELDS.map((f) => f.name));
   agent.post_call_analysis_data = agent.post_call_analysis_data.filter((f) => !names.has(f.name));

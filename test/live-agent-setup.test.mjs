@@ -18,7 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkLiveAgentSetup } from '../lib/onboard-checks.js';
-import { buildPostCallAnalysisData, inboundOpeningLine, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, SIGNED_URL_EXPIRATION_MS, smsConsentAsk, VOICEMAIL_OPTION } from '../lib/voice-consent.js';
+import { buildPostCallAnalysisData, inboundOpeningLine, RECORDING_RETENTION_SETTINGS, SIGNED_RECORDING_SETTINGS, SIGNED_URL_EXPIRATION_MS, smsConsentAsk, VOICEMAIL_OPTION, WEBHOOK_EVENT_SETTINGS } from '../lib/voice-consent.js';
 import { loadFixture } from './helpers/fixtures.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,7 +47,7 @@ test('the starter fixture as found: its own LLM, but no disclosure, no ask, no s
 /** What update-prompt + onboard.js produce for a client: built from the real wording functions. */
 function correct(business = 'Your HVAC Co.') {
   return {
-    agent: { agent_name: 'Master Agent', post_call_analysis_data: buildPostCallAnalysisData(business), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS, ...RECORDING_RETENTION_SETTINGS },
+    agent: { agent_name: 'Master Agent', post_call_analysis_data: buildPostCallAnalysisData(business), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS, ...RECORDING_RETENTION_SETTINGS, ...WEBHOOK_EVENT_SETTINGS },
     llm: { llm_id: 'llm_client_own_000000000000', begin_message: inboundOpeningLine(business), general_prompt: `## CLOSING\nAsk exactly: "${smsConsentAsk(business)}"` },
   };
 }
@@ -75,6 +75,9 @@ test('each missing piece is caught on its own', () => {
     [(x) => { delete x.agent.data_storage_retention_days; }, /kept forever/],
     // Retell's maximum is 730; the privacy policy promises one year.
     [(x) => { x.agent.data_storage_retention_days = 730; }, /kept 730 days, not 365/],
+    // Unset, Retell sends three notifications a call; without call_analyzed no call is logged at all.
+    [(x) => { delete x.agent.webhook_events; }, /more than one notification per call/],
+    [(x) => { x.agent.webhook_events = ['call_ended']; }, /no call is logged/],
     // Said aloud to a caller on 2026-11-04: "That's [spell the name letter by letter] at G as in golf…"
     [(x) => { x.llm.general_prompt += '\nThen say: "That\'s [spell the name letter by letter]."'; }, /square brackets/],
   ];
