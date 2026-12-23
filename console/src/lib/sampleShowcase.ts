@@ -22,3 +22,13 @@ export function showsSampleContent(slug: string | null | undefined): boolean {
   if (!s) return false;
   return s.startsWith(E2E_TEST_PREFIX) || SAMPLE_SHOWCASE_MOCKUPS.includes(s);
 }
+
+/**
+ * An e2e test client (`_e2e_test_*`). Their sites show placeholder numbers on purpose (Xander,
+ * 2026-12-22): he reaches their receptionists by calling the Twilio numbers and through the forms,
+ * so the export keeps whatever number each one already ships (lib/shippedNumber.ts is for real
+ * clients only).
+ */
+export function isE2eTestClient(slug: string | null | undefined): boolean {
+  return typeof slug === 'string' && slug.trim().startsWith(E2E_TEST_PREFIX);
+}
