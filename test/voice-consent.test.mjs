@@ -249,11 +249,11 @@ test('the voicemail hang-up is pushed whatever happens to the prompt', async () 
   // It used to ride inside the consent push, so --prompt-only skipped it and a prompt without the
   // consent ask refused the run before it — i.e. every pre-consent agent, the ones that lacked it.
   const { planAgentUpdate } = await import('../scripts/update-agent-prompt.js');
-  assert.deepEqual(planAgentUpdate({ slug: 'acme' }), { voicemail: true, signedRecordings: true, retention: true, prompt: true, consent: true });
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', promptOnly: true }), { voicemail: true, signedRecordings: true, retention: true, prompt: true, consent: false });
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', voicemailOnly: true }), { voicemail: true, signedRecordings: false, retention: false, prompt: false, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme' }), { voicemail: true, signedRecordings: true, retention: true, oneEvent: true, prompt: true, consent: true });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', promptOnly: true }), { voicemail: true, signedRecordings: true, retention: true, oneEvent: true, prompt: true, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', voicemailOnly: true }), { voicemail: true, signedRecordings: false, retention: false, oneEvent: false, prompt: false, consent: false });
   // The way to give an existing agent signed links and touch nothing else on it.
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', signedRecordingsOnly: true }), { voicemail: false, signedRecordings: true, retention: false, prompt: false, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', signedRecordingsOnly: true }), { voicemail: false, signedRecordings: true, retention: false, oneEvent: false, prompt: false, consent: false });
   // JDD's own demo line is not a client callback agent.
   assert.equal(planAgentUpdate({ file: 'demo/agent-prompt.txt' }).voicemail, false);
   // The demo line's recordings play in the operator console from the stored link, so it stays out.
@@ -294,7 +294,7 @@ test('every new agent deletes its recordings, transcripts and logs 365 days afte
 test('update-prompt pushes the retention on normal runs, and alone with --retention-only', async () => {
   const { planAgentUpdate } = await import('../scripts/update-agent-prompt.js');
   // The way to give an existing agent the retention and touch nothing else on it.
-  assert.deepEqual(planAgentUpdate({ slug: 'acme', retentionOnly: true }), { voicemail: false, signedRecordings: false, retention: true, prompt: false, consent: false });
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', retentionOnly: true }), { voicemail: false, signedRecordings: false, retention: true, oneEvent: false, prompt: false, consent: false });
   // The demo line is not a client; its data is not covered by the client privacy policy.
   assert.equal(planAgentUpdate({ file: 'demo/agent-prompt.txt' }).retention, false);
   // The flag is parsed, not just planned for.
@@ -331,6 +331,24 @@ test('the repair allow-list accepts the retention setting', async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+/* ── one notification per call (2026-12-23) ───────────────────────────────── */
+
+test('every new agent sends one notification per call, and update-prompt can give it to an old one', async () => {
+  // Retell's default is three events, and Make counted a run for each: a third of the allowance.
+  const { WEBHOOK_EVENT_SETTINGS } = await import('../lib/voice-consent.js');
+  assert.deepEqual(WEBHOOK_EVENT_SETTINGS, { webhook_events: ['call_analyzed'] });
+  const { clientAgentCreateBody } = await import('../onboard.js');
+  assert.deepEqual(clientAgentCreateBody({ businessName: 'Acme', llmId: 'llm_x', voiceId: 'v' }).webhook_events, ['call_analyzed']);
+  const { agencyAgentCreateBody } = await import('../lib/agency-agent/index.js');
+  assert.deepEqual(agencyAgentCreateBody({ llmId: 'llm_x', voiceId: 'v' }).webhook_events, ['call_analyzed']);
+  // Set again with the address, for an agent made before this and wired now.
+  assert.match(readFileSync(resolve(ROOT, 'onboard.js'), 'utf8'), /webhook_url: webhookUrl, \.\.\.WEBHOOK_EVENT_SETTINGS/);
+  const { planAgentUpdate } = await import('../scripts/update-agent-prompt.js');
+  assert.deepEqual(planAgentUpdate({ slug: 'acme', oneEventOnly: true }), { voicemail: false, signedRecordings: false, retention: false, oneEvent: true, prompt: false, consent: false });
+  assert.equal(planAgentUpdate({ slug: 'acme' }).oneEvent, true);
+  assert.equal(planAgentUpdate({ file: 'demo/agent-prompt.txt' }).oneEvent, false);
 });
 
 test('CLAUDE.md documents the retention and the command that pushes it', () => {

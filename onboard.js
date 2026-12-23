@@ -144,6 +144,7 @@ import {
   VOICEMAIL_OPTION,
   SIGNED_RECORDING_SETTINGS,
   RECORDING_RETENTION_SETTINGS,
+  WEBHOOK_EVENT_SETTINGS,
   voiceConsentInstructions,
   callerDetailsInstructions,
   SPELLING_RULE,
@@ -1321,6 +1322,8 @@ export function clientAgentCreateBody({ businessName, llmId, voiceId }) {
     // Retell deletes the recording, transcript and logs one year after the call, as the privacy
     // policy says. Unset, it keeps them forever. See lib/voice-consent.js.
     ...RECORDING_RETENTION_SETTINGS,
+    // One event per call, not Retell's default three. See lib/voice-consent.js.
+    ...WEBHOOK_EVENT_SETTINGS,
   };
 }
 
@@ -2095,7 +2098,7 @@ async function cloneAndWirePostCall(agentId, content, clientDir, baseId, siteTag
   const retell = await fetch(`https://api.retellai.com/update-agent/${agentId}`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${process.env.RETELL_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ webhook_url: webhookUrl }),
+    body: JSON.stringify({ webhook_url: webhookUrl, ...WEBHOOK_EVENT_SETTINGS }),
   });
   if (!retell.ok) fail(8, `Retell update-agent (webhook_url) returned ${retell.status}: ${await retell.text()}`);
 
