@@ -1,7 +1,8 @@
 // The privacy policy every client site publishes at /privacy, and the link to it on every footer.
 //
 // The text was approved word for word by Xander on 2026-11-16, with his answers to the 17 review
-// points (client-privacy-policy Artifact). This file holds it to that: each approved sentence is
+// points (client-privacy-policy Artifact), and updated on 2026-12-23 for the missed-call list, texts,
+// review feedback, customer records, text-back and the form message check. This file holds it to that: each approved sentence is
 // asserted verbatim, so a reworded sentence fails here before it ships on a client's site. The
 // sections a site shows depend on what the client really has (an AI receptionist, AI callbacks);
 // a policy describing calls a web-only site never records, or hiding callbacks a Growth site
@@ -45,7 +46,7 @@ const lacks = (t, s) => assert.ok(!t.includes(s), `should not show: ${s}`);
 // Every sentence every site shows, word for word.
 const ALWAYS = [
   'Privacy Policy',
-  'Last updated: November 16, 2026',
+  'Last updated: December 23, 2026',
   `This policy explains what ${BUSINESS} collects through this website and our phone line, why we collect it, who handles it for us, and how long we keep it.`,
   `${BUSINESS} runs this website and decides how the information you give us is used.`,
   'It handles your information only on our behalf, to provide those services.',
@@ -60,23 +61,34 @@ const ALWAYS = [
   'We do not sell your personal information, and we do not share it for advertising.',
   'If you give us your mobile number and agree to texts, on our form or on a call, we may text you about your inquiry. These texts are about your inquiry only, never marketing. Agreeing is optional. Message frequency varies, and message and data rates may apply. Reply STOP to stop the texts, or HELP for help.',
   'No mobile information is sold, rented or shared with third parties or affiliates for marketing or promotional purposes. Your number is shared only with our messaging provider, to deliver the texts. Text messaging opt-in data and consent records are not shared with any third party.',
-  'Vercel: website hosting and visit counts',
   'Cloudflare: form protection',
-  'Upstash: storage of inquiries',
+  'Resend: emails to our team',
   'Twilio: phone calls and text messages',
   'Google: Search Console',
   'We may also share information when the law requires it, or to protect someone\'s safety or our rights.',
-  'Inquiries sent through our form: deleted automatically about 13 months after they were last updated, or sooner if we delete them.',
   'Records used to limit repeated submissions: deleted within one day.',
-  'You can ask us what information we hold about you, or ask us to correct or delete it, by contacting us below. We will respond within 30 days. We may need to keep some records where the law requires it, such as proof that you agreed to a call. To stop texts, reply STOP.',
+  'You can ask us what information we hold about you, or ask us to correct or delete it, by contacting us below. We will respond within 30 days. We may need to keep some records where the law requires it, such as proof that you agreed to a call or a text. To stop texts, reply STOP.',
   'This site is not meant for children under 13, and we don\'t knowingly collect their information.',
   'We and Juneau Digital Designs use reasonable safeguards, including encryption whenever information travels between your browser and this site. No system is perfectly secure.',
   'We may update this policy. The date at the top shows when it last changed.',
 ];
 const RECEPTIONIST = [
-  'Juneau Digital Designs builds and hosts this website and runs our inquiry form, phone answering and call log for us.',
-  'When you call us. Calls ring our team first. If nobody answers, our AI receptionist answers for us, and it tells you at the start of the call that the call is recorded. On those calls we collect the number you call from, what you tell us (such as your name, a number to call you back on, your address, your email address and what you need), a recording of the call, a written transcript and a summary. Calls our team answers are not recorded.',
-  'To let our team know about your call, with a short text to our own phone that includes your name, your number and what you called about.',
+  'Juneau Digital Designs builds and hosts this website and runs our inquiry form, phone answering, call log and customer records for us.',
+  'When you call us. Calls ring our team first. If nobody answers, our AI receptionist answers for us, and it tells you at the start of the call that the call is recorded. On those calls we collect the number you call from, what you tell us (such as your name, a number to call you back on, your address, your email address and what you need), a recording of the call, a written transcript and a summary. Calls our team answers are not recorded. If you hang up before we can help you, we keep your number and the time you called, so we can call you back.',
+  'When you text us. The number you text from and what you write.',
+  'When you send us feedback on our review page. Your star rating, what you write, and your name and contact details if you add them.',
+  'When we work for you. Your contact details, your appointments and jobs, our notes, our messages with you, details of your equipment, and photos of your equipment and our work.',
+  'We also use your IP address, phone number and email address to limit repeated submissions. An AI model may read the message you write, to check that it is a genuine request.',
+  'To let our team know about your inquiry, call or text, with a text, email or notification to our own devices that may include your name, your number and what you need.',
+  'To keep track of the work we do for you, and to remind us when your equipment is due for service.',
+  'Vercel: website hosting, visit counts and photo storage',
+  'Upstash: storage of inquiries, messages, missed calls and customer records',
+  'Anthropic: the AI model that checks messages sent through the contact form',
+  'Inquiries sent through our form or by text: deleted automatically about 13 months after they were last updated, or sooner if we delete them.',
+  'Feedback from our review page: deleted automatically about 13 months after it was last updated.',
+  'Missed calls, where you hung up before we could help you: deleted from our missed call list 30 days after the call.',
+  'Customer records, including messages, job notes, equipment details and photos: kept for as long as we need them while we use Juneau Digital Designs, and deleted within 60 days after we stop.',
+  'Numbers that texted STOP, or that we have asked for a review: kept, so that we don\'t text them again.',
   'Call recording',
   'Florida law requires everyone on a call to consent before it is recorded. Our AI receptionist says at the start of every call it handles that the call is recorded. If you don\'t want to be recorded, you can end the call and contact us by email instead.',
   'Juneau Digital Designs, and the providers it uses to run this site and our phone line for us:',
@@ -88,11 +100,12 @@ const RECEPTIONIST = [
   'Call recordings and transcripts: deleted automatically one year after the call.',
 ];
 const CALLBACK = [
-  'If you tick the box agreeing to a call back, we also keep a record of that agreement: the words you agreed to, the page you were on, the time, your IP address and your browser type.',
-  'To call you back, if you ticked the box asking us to.',
+  'If you tick the box agreeing to a call back or a text, we also keep a record of that agreement: the words you agreed to, the page you were on, the time, your IP address and your browser type.',
+  'To call or text you back, if you ticked the box asking us to.',
+  'To tell our AI receptionist what your request is about before it calls you.',
   'Calls back from our AI receptionist',
   'If you tick the box on our form agreeing to a call back, our AI receptionist may call you at the number you entered, about your request, using an AI-generated voice. The call is recorded, and it starts by saying so. We call only people who ticked the box. You don\'t have to agree in order to buy anything, and you can phone us instead.',
-  'Your agreement to a call back: kept for five years, as proof of that agreement.',
+  'Your agreement to a call back or a text: kept for five years, as proof of that agreement.',
 ];
 
 test('Growth and Enterprise: every approved sentence, callbacks included', async () => {
@@ -112,12 +125,17 @@ test('web-only: no receptionist, no recording, no callbacks', async () => {
   for (const s of [...RECEPTIONIST, ...CALLBACK]) lacks(t, s);
   has(t, 'Juneau Digital Designs builds and hosts this website and runs our inquiry form for us.');
   has(t, 'Juneau Digital Designs, and the providers it uses to run this site for us:');
-  for (const vendor of ['Retell', 'OpenAI', 'Make.com', 'Airtable']) lacks(t, vendor);
+  has(t, 'To let our team know about your inquiry, with a text, email or notification to our own devices that may include your name, your number and what you need.');
+  has(t, 'Vercel: website hosting and visit counts\n');
+  has(t, 'Upstash: storage of inquiries\n');
+  has(t, 'Inquiries sent through our form: deleted automatically about 13 months after they were last updated, or sooner if we delete them.');
+  // The review page, the Customers board, the Missed list and the message check start at Pro.
+  for (const vendor of ['Retell', 'OpenAI', 'Make.com', 'Airtable', 'Anthropic']) lacks(t, vendor);
+  for (const s of ['review page', 'Missed calls', 'Customer records', 'equipment', 'AI model']) lacks(t, s);
 });
 
-test('no provider that never touches a visitor or caller, and no Google Analytics claim reversed', async () => {
+test('house style: "inquiry", and no dashes in copy', async () => {
   const t = await policy(content(), true, true);
-  lacks(t, 'Anthropic');
   for (const s of ['enquir', '—', '–']) lacks(t, s); // "inquiry" only; no dashes in copy
 });
 

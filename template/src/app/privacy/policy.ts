@@ -2,7 +2,9 @@
 // it, so the client doesn't have to supply one).
 //
 // WORD FOR WORD as Xander approved it on 2026-11-16, with his answers to the 17 review points
-// (the client-privacy-policy Artifact). Don't reword a sentence without his sign-off:
+// (the client-privacy-policy Artifact), and updated on 2026-12-23 for what sites have gained since:
+// missed calls, texts, review feedback, customer records, text-back and the form message check.
+// Don't reword a sentence without his sign-off:
 // console/test/privacy-policy.test.mjs asserts every one verbatim. Several sentences are only true
 // of some sites, so they show only when the facts say so:
 //
@@ -12,7 +14,7 @@
 // jdd-ops/lib/site-privacy.js copies this file into every client repo on every export and every
 // onboard.js run, and decides the two facts there. It must stay self-contained: no imports.
 
-export const PRIVACY_POLICY_DATE = 'November 16, 2026';
+export const PRIVACY_POLICY_DATE = 'December 23, 2026';
 
 /** JDD's privacy address: the contact when the client's site.ts has no email (review point 3). */
 export const JDD_PRIVACY_EMAIL = 'privacy@juneaudigitaldesigns.com';
@@ -78,7 +80,7 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
           {
             text:
               `${business} runs this website and decides how the information you give us is used. ` +
-              `Juneau Digital Designs builds and hosts this website and runs our inquiry form${r ? ', phone answering and call log' : ''} for us. ` +
+              `Juneau Digital Designs builds and hosts this website and runs our inquiry form${r ? ', phone answering, call log and customer records' : ''} for us. ` +
               'It handles your information only on our behalf, to provide those services.',
           },
         ],
@@ -92,14 +94,29 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
           },
           ...when<Paragraph>(c, {
             text:
-              'If you tick the box agreeing to a call back, we also keep a record of that agreement: the words you agreed to, the page you were on, the time, your IP address and your browser type.',
+              'If you tick the box agreeing to a call back or a text, we also keep a record of that agreement: the words you agreed to, the page you were on, the time, your IP address and your browser type.',
           }),
           ...when<Paragraph>(r, {
             lead: 'When you call us.',
             text:
               'Calls ring our team first. If nobody answers, our AI receptionist answers for us, and it tells you at the start of the call that the call is recorded. ' +
               'On those calls we collect the number you call from, what you tell us (such as your name, a number to call you back on, your address, your email address and what you need), a recording of the call, a written transcript and a summary. ' +
-              'Calls our team answers are not recorded.',
+              'Calls our team answers are not recorded. ' +
+              'If you hang up before we can help you, we keep your number and the time you called, so we can call you back.',
+          }),
+          ...when<Paragraph>(r, {
+            lead: 'When you text us.',
+            text: 'The number you text from and what you write.',
+          }),
+          ...when<Paragraph>(r, {
+            lead: 'When you send us feedback on our review page.',
+            text: 'Your star rating, what you write, and your name and contact details if you add them.',
+          }),
+          ...when<Paragraph>(r, {
+            lead: 'When we work for you.',
+            text:
+              'Your contact details, your appointments and jobs, our notes, our messages with you, details of your equipment, ' +
+              'and photos of your equipment and our work.',
           }),
           {
             lead: 'When you visit the site.',
@@ -115,7 +132,8 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
               'To do that, Cloudflare looks at your IP address and technical details about your browser and device. ' +
               'It does not read what you type into the form. ' +
               'Cloudflare also uses these details to improve its bot detection. ' +
-              'We also use your IP address, phone number and email address to limit repeated submissions.',
+              'We also use your IP address, phone number and email address to limit repeated submissions.' +
+              (r ? ' An AI model may read the message you write, to check that it is a genuine request.' : ''),
           },
         ],
       },
@@ -123,8 +141,10 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
         heading: 'How we use it',
         list: [
           'To answer your inquiry and provide the service you asked about.',
-          ...when(c, 'To call you back, if you ticked the box asking us to.'),
-          ...when(r, 'To let our team know about your call, with a short text to our own phone that includes your name, your number and what you called about.'),
+          ...when(c, 'To call or text you back, if you ticked the box asking us to.'),
+          ...when(c, 'To tell our AI receptionist what your request is about before it calls you.'),
+          `To let our team know about your inquiry${r ? ', call or text' : ''}, with a text, email or notification to our own devices that may include your name, your number and what you need.`,
+          ...when(r, 'To keep track of the work we do for you, and to remind us when your equipment is due for service.'),
           'To keep a record of our calls and inquiries.',
           'To keep our form free of spam and abuse.',
           'To understand how many people visit the site and which pages they use.',
@@ -175,9 +195,10 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
         heading: 'Who handles your information',
         paragraphs: [{ text: `Juneau Digital Designs, and the providers it uses to run this site${r ? ' and our phone line' : ''} for us:` }],
         list: [
-          'Vercel: website hosting and visit counts',
+          `Vercel: website hosting${r ? ', visit counts and photo storage' : ' and visit counts'}`,
           'Cloudflare: form protection',
-          'Upstash: storage of inquiries',
+          `Upstash: storage of inquiries${r ? ', messages, missed calls and customer records' : ''}`,
+          'Resend: emails to our team',
           'Twilio: phone calls and text messages',
           ...when(
             r,
@@ -185,6 +206,7 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
             'OpenAI: the AI model the receptionist uses, through Retell AI',
             'Make.com: moving call details into our call log',
             'Airtable: our call log',
+            'Anthropic: the AI model that checks messages sent through the contact form',
           ),
           'Google: Search Console',
         ],
@@ -193,13 +215,17 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
       {
         heading: 'How long we keep it',
         list: [
-          'Inquiries sent through our form: deleted automatically about 13 months after they were last updated, or sooner if we delete them.',
+          `Inquiries sent through our form${r ? ' or by text' : ''}: deleted automatically about 13 months after they were last updated, or sooner if we delete them.`,
+          ...when(r, 'Feedback from our review page: deleted automatically about 13 months after it was last updated.'),
           ...when(
             r,
             'Call details and summaries: kept in our call log while we use Juneau Digital Designs, and deleted within 60 days after we stop.',
             'Call recordings and transcripts: deleted automatically one year after the call.',
+            'Missed calls, where you hung up before we could help you: deleted from our missed call list 30 days after the call.',
+            'Customer records, including messages, job notes, equipment details and photos: kept for as long as we need them while we use Juneau Digital Designs, and deleted within 60 days after we stop.',
+            'Numbers that texted STOP, or that we have asked for a review: kept, so that we don\'t text them again.',
           ),
-          ...when(c, 'Your agreement to a call back: kept for five years, as proof of that agreement.'),
+          ...when(c, 'Your agreement to a call back or a text: kept for five years, as proof of that agreement.'),
           'Records used to limit repeated submissions: deleted within one day.',
         ],
       },
@@ -210,7 +236,7 @@ export function privacyPolicy(content: PolicyContent, { receptionist, callback }
             text:
               'You can ask us what information we hold about you, or ask us to correct or delete it, by contacting us below. ' +
               'We will respond within 30 days. ' +
-              'We may need to keep some records where the law requires it, such as proof that you agreed to a call. ' +
+              'We may need to keep some records where the law requires it, such as proof that you agreed to a call or a text. ' +
               'To stop texts, reply STOP.',
           },
         ],

@@ -866,7 +866,7 @@ so the exporter marks each section that needs it (`console/src/lib/revealPolicy.
 `template/src/styles/globals.css` runs a CSS scroll-driven reveal: no JavaScript, never hidden in a
 browser without support or under reduced motion.
 
-## Privacy policy (every client site, approved 2026-11-16)
+## Privacy policy (every client site, approved 2026-11-16, updated 2026-12-23)
 
 JDD publishes a privacy policy at `/privacy` on every client site (Terms of Service 7.2), so the
 client never supplies one. Its words are `template/src/app/privacy/policy.ts`, approved word for
@@ -893,8 +893,14 @@ asserts every sentence. Don't reword one without his sign-off.
   - recordings deleted after one year: the Retell retention setting on every agent;
   - callback consent kept five years: the TTL on `call:consent:log:*` at the agency;
   - inquiries gone about 13 months after their last update: `LEAD_TTL`;
-  - only OpenAI processes call content: every client LLM's model.
+  - only OpenAI processes call content: every client LLM's model;
+  - missed calls gone after 30 days: `MISSED_DAYS` at the agency;
+  - review feedback and texted inquiries gone about 13 months after their last update: `FEEDBACK_TTL`, `LEAD_TTL`;
+  - customer records and photos gone within 60 days of a client leaving: teardown's purge, then the
+    agency's daily photo sweep (`photosToDelete`).
   Change any of them and the policy has to change with it.
+- A new kind of visitor or customer data, or a new provider, needs a line here in the same change.
+  Between 2026-11-16 and 2026-12-23 seven were added without one.
 - Every footer links to it, and the sitemap lists it.
 
 ## Google Search Console (L11, decided 2026-11-12)
