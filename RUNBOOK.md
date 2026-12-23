@@ -192,9 +192,26 @@ do. The ones that need you the same day:
 | An owner's text didn't arrive | The reason in the email. Wrong or blocked numbers are the usual one |
 | The form's human check isn't running | `/manage` → the client's finding has an **Add** button |
 | Two clients share one call log | Stop. Neither can see it until each has its own base |
+| Last night's backup needs a look | The reason in the email. Earlier nights are still there |
 | Anything from Stripe | The Stripe reference in the email |
 
-The site-down check runs on the agency site, so it can't tell you when the agency site itself is down.
+**The agency site can't tell you when it is down itself.** Point an outside uptime monitor at
+`https://www.juneaudigitaldesigns.com/api/health`, every 5 minutes, alerting on anything but a 200. It
+also fails when the 15-minute checks or the nightly backup stop running.
+
+**Something was deleted or overwritten.** Every night at 7:30 UTC the agency saves every record (leads,
+customers, consent, accounts) and every client's call log to its private file store, and keeps 14 days.
+In the agency repo, with a settings file holding the store and private-file keys:
+
+```
+node --env-file=<file> scripts/restore-backup.mjs                          # which nights exist
+node --env-file=<file> scripts/restore-backup.mjs --date YYYY-MM-DD        # what is missing now
+node --env-file=<file> scripts/restore-backup.mjs --date YYYY-MM-DD --write
+```
+
+It only puts back what is missing. `--match "portal:crm:*"` narrows it. `--calls <folder>` saves the call
+logs as spreadsheets to import into Airtable by hand. Don't put back a client who has left. Signed
+agreements, photos and recordings are not in the backup.
 
 **Someone says a call never reached them.** Work backwards:
 1. Twilio → the number's call log. Not there: the caller never reached us, so check their forwarding.
@@ -229,6 +246,8 @@ Put the `whsec_…` it prints in the agency repo's `.env.local` as `STRIPE_WEBHO
 2. They get their site, content and call log through a private link that expires. Content is held back
    while money is owed. Their domain is theirs either way.
 3. They can move the number to another company within 30 days, for $50.
+4. Finish the removal within 46 days of them leaving. Backups hold their records for 14 more, and the
+   privacy policy says they are gone within 60.
 
 **Test clients only:** `npm run teardown -- --slug _e2e-{name}`. It refuses anything else.
 
