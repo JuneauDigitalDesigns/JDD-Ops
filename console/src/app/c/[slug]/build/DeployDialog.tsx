@@ -980,7 +980,7 @@ function DiffGroups({
                       onClick={() => reverts.field(plan.path, plan.value)}
                       title={
                         plan.widened
-                          ? `${c.path} doesn't exist on the live site — reverting restores the whole ${plan.path} list.`
+                          ? `Reverting ${c.path} restores the whole ${plan.path} list as it is live.`
                           : `Put ${c.path} back to what's live`
                       }
                     />

@@ -72,7 +72,8 @@ import { isMockupSlug, mockupOf, noindexWhileHeld, previewOf, sessionMismatch } 
 import { writeExportSession } from '@/lib/mockupStore';
 import { beginStagedExport, type StagedExport } from '@/lib/stagedExport';
 import { lockedReason } from '@/lib/onboardingGate';
-import { exportDriftRefusal } from '@/lib/siteDrift';
+import { exportDriftRefusal, siteFingerprint } from '@/lib/siteDrift';
+import { writeAgreedSite } from '@/lib/agreedSite';
 import { loadProvisionedFields } from '@/lib/provisionedFields';
 import { stripSampleReviews } from '@/lib/sampleReviews';
 import { stripSampleProjects } from '@/lib/sampleProjects';
@@ -236,6 +237,9 @@ export async function POST(req: Request) {
       let mockupSession: string | null | undefined;
       /** A trade mockup holding a lead: its pages ship noindexed (lib/mockups.ts noindexWhileHeld). */
       let noindex = false;
+      /** The fingerprint of the site.ts this export agrees with (the drift check below passed on it),
+       *  recorded in the repo for the Build page's next open (lib/agreedSite.ts). */
+      let agreedFp: string | null = null;
 
       try {
         if (!slug) throw new Error('Choose or name a client first.');
@@ -255,6 +259,7 @@ export async function POST(req: Request) {
           const current = await loadIntake(resolve(resolveRepoRoot(), 'clients', slug, 'site.ts')).catch(() => null);
           const drift = exportDriftRefusal(body.siteFingerprint, current?.sites?.[0] ?? null, slug);
           if (drift) throw new Error(drift);
+          agreedFp = current?.sites?.[0] ? siteFingerprint(current.sites[0]) : null;
           if (sessionMismatch(current?.sites?.[0] ?? null, body.previewSession)) throw new Error(DRAFT_CONFLICT_TEXT.message);
           mockupSession = isMockupSlug(slug) && mockupOf(current?.sites?.[0]) ? previewOf(current?.sites?.[0])?.session ?? null : undefined;
           noindex = noindexWhileHeld(slug, current?.sites?.[0] ?? null);
@@ -660,6 +665,7 @@ export async function POST(req: Request) {
           }
           scoreSeo(shipped);
           writeSiteContent(repoRoot, slug, shipped);
+          writeAgreedSite(repoDirFor(repoRoot, slug), agreedFp);
         } else if (vertical) {
           /**
            * `presetFor`, NOT the raw `VERTICAL_PRESETS[vertical]`.
@@ -679,6 +685,8 @@ export async function POST(req: Request) {
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(await materialize(withPlaceholders(presetFor(vertical), vertical, step, sample))))))));
           scoreSeo(shipped);
           writeSiteContent(repoRoot, slug, shipped);
+          // A preset, not the client's site.ts: no record, so the next open compares content.
+          writeAgreedSite(repoDirFor(repoRoot, slug), null);
         } else {
           // Seeds the repo from the studio's preview CONTENT. Takes the same overlay as the
           // other two branches — a preset's placeholder phone would otherwise overwrite a
@@ -686,6 +694,7 @@ export async function POST(req: Request) {
           const shipped = withoutSampleReviews(withoutSampleProjects(withRealCanonical(withShippedPhoneInCopy(withoutPresetIdentity(preserveProvisioned(SEED_CONTENT))))));
           scoreSeo(shipped);
           copySiteData(repoRoot, slug, () => shipped);
+          writeAgreedSite(repoDirFor(repoRoot, slug), null);
         }
 
         // 2. Place each selected component.
