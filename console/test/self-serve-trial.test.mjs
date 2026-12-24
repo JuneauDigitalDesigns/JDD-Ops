@@ -6,14 +6,12 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { register } from 'node:module';
+import { stubLibs } from './helpers/stub-libs.mjs';
 
-register('./helpers/stub-libs.mjs', import.meta.url, {
-  data: {
-    salesOrders: ['agencyOrders', 'agencyOps'],
-    opsSecrets: ['loadStripeKey'],
-    cancelKv: ['cancelKvConfigured', 'getCancelRequestRecord', 'getFeaturedRequestRecord'],
-  },
+stubLibs({
+  salesOrders: ['agencyOrders', 'agencyOps'],
+  opsSecrets: ['loadStripeKey'],
+  cancelKv: ['cancelKvConfigured', 'getCancelRequestRecord', 'getFeaturedRequestRecord'],
 });
 
 const NOT_STARTED = "Free trial billing hasn't started yet. It retries every hour. Provision once it has started.";

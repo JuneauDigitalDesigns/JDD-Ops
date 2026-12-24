@@ -8,7 +8,7 @@
  */
 import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
+import { stubLibs } from './helpers/stub-libs.mjs';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -21,23 +21,21 @@ after(() => {
   rmSync(work, { recursive: true, force: true });
 });
 
-register('./helpers/stub-libs.mjs', import.meta.url, {
-  data: {
-    paths: ['opsRoot', 'clientsDir', 'clientDir'],
-    clients: ['getClientContext', 'getClientCached', 'siteDirFor'],
-    intake: ['readEnvLocal'],
-    opsSecrets: ['loadVercelCredentials', 'loadRetellApiKey', 'loadGithubToken', 'loadMakeApiKey', 'loadTeardownCredentials', 'loadKvCredentials'],
-    teardownOps: ['loadTeardownOps'],
-    accountStore: ['detachSiteFromAccount', 'getAccount'],
-    clientRecord: ['deleteClientRecord', 'getClientRecordBySlug'],
-    leadFiles: ['purgeLeadFiles'],
-    reconcileStore: ['clearReconcileState'],
-    state: ['deleteClientState'],
-    audit: ['appendAudit'],
-    teardownPlan: ['buildTeardownPlan', 'readAllEnvLocalVerbatim'],
-    a2pTeardown: ['a2pTeardownCreds', 'loadA2pTeardown'],
-    searchConsole: ['leaveSearchConsoleProperty'],
-  },
+stubLibs({
+  paths: ['opsRoot', 'clientsDir', 'clientDir'],
+  clients: ['getClientContext', 'getClientCached', 'siteDirFor'],
+  intake: ['readEnvLocal'],
+  opsSecrets: ['loadVercelCredentials', 'loadRetellApiKey', 'loadGithubToken', 'loadMakeApiKey', 'loadTeardownCredentials', 'loadKvCredentials'],
+  teardownOps: ['loadTeardownOps'],
+  accountStore: ['detachSiteFromAccount', 'getAccount'],
+  clientRecord: ['deleteClientRecord', 'getClientRecordBySlug'],
+  leadFiles: ['purgeLeadFiles'],
+  reconcileStore: ['clearReconcileState'],
+  state: ['deleteClientState'],
+  audit: ['appendAudit'],
+  teardownPlan: ['buildTeardownPlan', 'readAllEnvLocalVerbatim'],
+  a2pTeardown: ['a2pTeardownCreds', 'loadA2pTeardown'],
+  searchConsole: ['leaveSearchConsoleProperty'],
 });
 
 const SLUG = 'acme-air';
