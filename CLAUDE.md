@@ -449,6 +449,8 @@ sign-off.
 - `generateRetellPrompt` and `update-prompt` insert it; `verify-agents` fails an agent without it
   (`checkIntakeBlock`). An onboard.js re-run keeps the prompt on disk, so `update-prompt` is what
   gives it to an existing agent.
+- Every agent also extracts `caller_type` (`CALLER_TYPE_FIELD`, 2026-12-23). Only a plain `spam` puts
+  "Possible spam" on the call in the portal. It is a label: the call is still logged, alerted and listed.
 - Every agent extracts six `job_*` fields (`JOB_DETAIL_FIELDS`, `lib/voice-consent.js`). The agency
   reads them from Retell after the call (`app/lib/call-details.ts`) for the inbox's Job details card:
   no Airtable column and no Make mapping, on purpose.
@@ -899,6 +901,9 @@ asserts every sentence. Don't reword one without his sign-off.
   - customer records and photos gone within 60 days of a client leaving: teardown's purge, then the
     agency's daily photo sweep (`photosToDelete`).
   Change any of them and the policy has to change with it.
+- **Backups never outlive a promise.** The agency's nightly backup (`app/lib/store-backup.ts`, 2026-12-23)
+  is kept 14 days and leaves out any record due to expire sooner. A departed client's teardown has to
+  run by day 46, or the last backup passes the 60 days. Raising `KEEP_DAYS` changes that.
 - A new kind of visitor or customer data, or a new provider, needs a line here in the same change.
   Between 2026-11-16 and 2026-12-23 seven were added without one.
 - Every footer links to it, and the sitemap lists it.
