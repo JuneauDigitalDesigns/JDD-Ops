@@ -113,3 +113,13 @@ test('the generator is told the block is added, so it writes no danger lines of 
   assert.match(sys, /ADDED FOR YOU: a fixed block is put at the top of QUALIFICATION/);
   assert.doesNotMatch(sys, /[[\]]/);
 });
+
+test('spam is only ever claimed when it is plain, and an agent that never asks is flagged', () => {
+  const { business, prompt } = prompts.live_growth;
+  const f = buildPostCallAnalysisData(business).find((x) => x.name === 'caller_type');
+  assert.deepEqual([f.type, f.choices], ['enum', ['customer', 'spam', 'unsure']]);
+  assert.match(f.description, /"spam" ONLY if/);
+  const llm = { llm_id: 'llm_own', begin_message: inboundOpeningLine(business), general_prompt: prompt };
+  const agent = { post_call_analysis_data: buildPostCallAnalysisData(business).filter((x) => x.name !== 'caller_type'), voicemail_option: VOICEMAIL_OPTION, ...SIGNED_RECORDING_SETTINGS, ...RECORDING_RETENTION_SETTINGS, ...WEBHOOK_EVENT_SETTINGS };
+  assert.match(checkLiveAgentSetup({ agent, llm, masterLlmId: 'm' }).detail, /possible spam/);
+});
