@@ -36,18 +36,24 @@ export interface AgencyResult {
   body: Record<string, unknown>;
 }
 
+/** Call an agency `/api/ops/orders` endpoint. */
+export function agencyOrders(path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<AgencyResult> {
+  return agencyOps(`/orders${path}`, init);
+}
+
 /**
- * Call an agency `/api/ops/orders` endpoint. Never throws: a missing secret or an unreachable
- * agency comes back as a status + `{ error }`, so routes can pass it straight through.
+ * Call an agency `/api/ops` endpoint that takes the orders secret. Never throws: a missing secret
+ * or an unreachable agency comes back as a status + `{ error }`, so routes can pass it straight
+ * through.
  */
-export async function agencyOrders(path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<AgencyResult> {
+export async function agencyOps(path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<AgencyResult> {
   const { baseUrl, ordersSecret } = loadPortalOpsConfig();
   if (!ordersSecret) {
     return { status: 500, body: { error: 'No OPS_ORDERS_SECRET in jdd-ops/.env. Set the same value there and in the agency app.' } };
   }
   if (!baseUrl) return { status: 500, body: { error: 'No PORTAL_BASE_URL configured.' } };
   try {
-    const res = await fetch(`${baseUrl}/api/ops/orders${path}`, {
+    const res = await fetch(`${baseUrl}/api/ops${path}`, {
       method: init.method ?? 'GET',
       headers: { 'x-ops-secret': ordersSecret, ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}) },
       ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),

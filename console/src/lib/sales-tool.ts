@@ -429,7 +429,7 @@ export const OBJECTIONS: Objection[] = [
     id: 'locked-in',
     category: 'cost',
     says: "I don't want to be locked in",
-    answer: "No minimum term, no commitment period, and no cancellation fee. It's month to month, and if you cancel in your first 30 days, we refund that first month's fee.",
+    answer: "No minimum term, no commitment period, and no cancellation fee. It's month to month, and if you cancel in your first 30 days, we refund your first month and your onboarding fee, and you don't keep the website.",
     answeredBy: 'k8',
     keywords: 'contract locked commitment cancel term',
   },

@@ -52,6 +52,20 @@ export default function DomainSection() {
     ok: false,
   });
 
+  // On a free trial JDD buys no domain until the first payment.
+  const [unpaidTrial, setUnpaidTrial] = useState(false);
+  useEffect(() => {
+    let current = true;
+    setUnpaidTrial(false);
+    fetch(`/api/manage/trial?${new URLSearchParams({ slug: ctx.slug, site: site.slug })}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((b: { unpaidTrial?: boolean }) => current && setUnpaidTrial(b.unpaidTrial === true))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [ctx.slug, site.slug]);
+
   const [input, setInput] = useState('');
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
@@ -221,6 +235,11 @@ export default function DomainSection() {
             Every project keeps its <code className="codechip">.vercel.app</code> alias. A custom
             domain also needs DNS pointed at Vercel before it will serve.
           </p>
+          {unpaidTrial && (
+            <p className="text-xs text-fg">
+              Free trial: don&rsquo;t buy a domain until the first payment. One the client already owns can be connected.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-end gap-2">

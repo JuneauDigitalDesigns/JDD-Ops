@@ -39,6 +39,7 @@ export default function DangerSection() {
 
   const [plan, setPlan] = useState<TeardownPlan | null>(null);
   const [unfinished, setUnfinished] = useState<ArchiveRecord | null>(null);
+  const [leaver, setLeaver] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -60,10 +61,11 @@ export default function DangerSection() {
     setLoadError(null);
     try {
       const res = await fetch(`/api/manage/teardown/preview?slug=${encodeURIComponent(ctx.slug)}`, { cache: 'no-store' });
-      const body = (await res.json()) as { plan?: TeardownPlan; unfinished?: ArchiveRecord | null; error?: string };
+      const body = (await res.json()) as { plan?: TeardownPlan; unfinished?: ArchiveRecord | null; leaver?: string | null; error?: string };
       if (body.error) setLoadError(body.error);
       setPlan(body.plan ?? null);
       setUnfinished(body.unfinished ?? null);
+      setLeaver(body.leaver ?? null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Failed to load the teardown preview.');
     } finally {
@@ -145,7 +147,7 @@ export default function DangerSection() {
           )}
           {run.steps.map((s, i) => (
             <div key={i} className="flex items-center gap-2 border-b border-rule py-2 text-xs last:border-b-0">
-              {s.outcome === 'deleted' || s.outcome === 'already-gone' ? (
+              {s.outcome === 'deleted' || s.outcome === 'already-gone' || s.outcome === 'saved' ? (
                 <CheckCircle size={14} weight="fill" style={{ color: 'var(--ok)' }} />
               ) : s.outcome === 'skipped' ? (
                 <Circle size={14} style={{ color: 'var(--fg-3)' }} />
@@ -202,6 +204,8 @@ export default function DangerSection() {
           re-attempted.
         </div>
       )}
+
+      {leaver && <p className="mb-4 text-xs font-medium text-fg">{leaver}</p>}
 
       {plan.warnings.length > 0 && (
         <div className="mb-4 flex flex-col gap-1">

@@ -55,6 +55,8 @@ export interface CancelRequestRecord {
   requestedAt: number;
   effectiveAt: number;
   stripeSubscriptionId: string;
+  /** How they leave (Terms v9). Absent on older records, and on those `leaverNote` says nothing. */
+  exit?: 'trial' | 'refund' | 'period-end';
 }
 
 export const getCancelRequestRecord = cache(

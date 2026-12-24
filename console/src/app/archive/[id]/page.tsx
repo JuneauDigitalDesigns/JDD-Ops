@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { readArchiveRecord, type ArchiveStatus, type StepOutcome } from '@/lib/archive';
+import { readArchiveRecord, readCallsPdf, type ArchiveStatus, type StepOutcome } from '@/lib/archive';
 import { isSecretKey, maskSecret } from '@/lib/envFields';
 import { PLAN_LABEL } from '@/lib/runbook-content';
 import PageHeader from '@/components/shell/PageHeader';
 import DepartureNotes from '@/components/manage/DepartureNotes';
+import CallsPdf from '@/components/manage/CallsPdf';
+import { callsPdfOverdue } from '@/lib/leaverNote';
 
 /**
  * One archive record — everything captured before a teardown destroyed it, plus the
@@ -29,6 +31,7 @@ const OUTCOME_COLOR: Record<StepOutcome, string> = {
   'already-gone': 'var(--ok)',
   skipped: 'var(--fg-3)',
   failed: 'var(--danger)',
+  saved: 'var(--ok)',
 };
 
 /** Mask any line whose key looks like a secret, leaving the rest of the file readable. */
@@ -88,6 +91,10 @@ export default function ArchiveRecordPage({ params }: { params: { id: string } }
           <h2 className="kicker mb-1">Reason</h2>
           <p className="text-xs text-fg2">{record.reason}</p>
         </section>
+      )}
+
+      {record.callsPdf && readCallsPdf(record) && (
+        <CallsPdf id={record.id} calls={record.callsPdf.calls} inquiries={record.callsPdf.inquiries} overdue={callsPdfOverdue(record.callsPdf.savedAt)} />
       )}
 
       {/* ── Identifiers, as they were ─────────────────────────────────────── */}

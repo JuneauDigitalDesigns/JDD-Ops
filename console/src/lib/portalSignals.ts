@@ -7,6 +7,7 @@ import {
   getCancelRequestRecord,
   getFeaturedRequestRecord,
 } from './cancelKv';
+import { leaverNote } from './leaverNote';
 
 /**
  * Everything a client can change about themselves, brought back to the operator.
@@ -144,6 +145,7 @@ export async function portalSignalFindings({
   if (cancel) {
     const effective = cancel.effectiveAt;
     const gone = effective > 0 && effective < Date.now();
+    const leaver = leaverNote(cancel.exit);
     const days = Math.max(0, Math.ceil((effective - Date.now()) / 86_400_000));
     findings.push({
       id: 'portal.cancelRequested',
@@ -153,11 +155,11 @@ export async function portalSignalFindings({
       title: gone
         ? `Cancellation took effect — ${cancel.siteName}`
         : `Cancellation requested — ${days} day${days === 1 ? '' : 's'} of notice left`,
-      detail: gone
+      detail: (leaver ? `${leaver}. ` : '') + (gone
         ? `${cancel.accountEmail} cancelled their ${cancel.plan} plan and the notice period has ended. ` +
           'The infrastructure is still provisioned and still costing you money until it is torn down.'
         : `${cancel.accountEmail} asked to cancel their ${cancel.plan} plan. It ends ` +
-          `${new Date(effective).toISOString().slice(0, 10)}. This is the window to talk to them.`,
+          `${new Date(effective).toISOString().slice(0, 10)}. This is the window to talk to them.`),
       actual: new Date(cancel.requestedAt).toISOString().slice(0, 10),
     });
   }

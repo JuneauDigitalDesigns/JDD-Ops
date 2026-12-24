@@ -10,6 +10,7 @@
  */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 
 register('./helpers/next-from-console.mjs', import.meta.url);
@@ -18,10 +19,13 @@ const { POST: voicePOST } = await import('../../lib/site-routes/voice.route.ts')
 const { NextRequest } = await import('next/server');
 
 const OWNER = '+14075550199';
+const CALL_SID = `CA${'a'.repeat(32)}`;
 const realFetch = globalThis.fetch;
 let retell;
 /** The agency's note of who is ringing the owner. */
 let agency;
+/** The agency's answer about a free trial's call minutes. */
+let minutes;
 
 beforeEach(() => {
   Object.assign(process.env, {
@@ -32,15 +36,21 @@ beforeEach(() => {
     LEAD_INGEST_URL: 'https://www.jdd.example/api/ingest/lead',
     LEAD_INGEST_TOKEN: 'site-token',
   });
+  minutes = { asked: [], answer: () => Response.json({ allow: true, maxSeconds: null }) };
   agency = { asked: [], answer: () => Response.json({ returning: false }) };
   for (const k of ['RETELL_SIP_DOMAIN', 'VOICE_ROUTE_KEY', 'CLIENT_FORWARD_PRESS_1', 'CLIENT_FORWARD_RING_SECONDS']) delete process.env[k];
-  retell = { calls: 0, signal: null, answer: () => Response.json({ call_id: 'call_abc' }, { status: 201 }) };
+  retell = { calls: 0, signal: null, body: null, answer: () => Response.json({ call_id: 'call_abc' }, { status: 201 }) };
   globalThis.fetch = async (url, init) => {
     if (String(url) === 'https://www.jdd.example/api/ingest/owner-ring') {
       agency.asked.push({ auth: init.headers.Authorization, signal: init.signal, ...JSON.parse(init.body) });
       return agency.answer();
     }
+    if (String(url) === 'https://www.jdd.example/api/ingest/ai-call') {
+      minutes.asked.push({ auth: init.headers.Authorization, signal: init.signal, ...JSON.parse(init.body) });
+      return minutes.answer();
+    }
     assert.equal(String(url), 'https://api.retellai.com/v2/register-phone-call');
+    retell.body = JSON.parse(init.body);
     retell.calls++;
     retell.signal = init.signal;
     return retell.answer();
@@ -52,7 +62,7 @@ afterEach(() => {
 
 async function hop(status, leg) {
   const url = `https://acme.vercel.app/api/voice/no-answer${leg ? `?leg=${leg}` : ''}`;
-  const body = new URLSearchParams({ DialCallStatus: status, From: '+12075550111', To: '+14075550100' });
+  const body = new URLSearchParams({ DialCallStatus: status, From: '+12075550111', To: '+14075550100', CallSid: CALL_SID });
   const res = await POST(new NextRequest(url, { method: 'POST', body }));
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/xml/);
@@ -122,11 +132,58 @@ test('no owner’s number either: the caller is told', async () => {
   assert.match(await hop('no-answer'), /<Say>We are unable to connect your call at this time\.<\/Say>/);
 });
 
+/* ── a free trial's 100 minutes (2026-12-23) ────────────────────────────────── */
+
+test('the agency is asked about this call before the AI is, and not for long', async () => {
+  await hop('no-answer');
+  assert.deepEqual(minutes.asked.map(({ auth, callSid }) => [auth, callSid]), [['Bearer site-token', CALL_SID]]);
+  assert.ok(minutes.asked[0].signal instanceof AbortSignal, 'a caller is waiting: it needs a time limit');
+});
+
+test("a paid client's call is exactly as it was", async () => {
+  await hop('no-answer');
+  assert.deepEqual(Object.keys(retell.body).sort(), ['agent_id', 'direction', 'from_number', 'retell_llm_dynamic_variables', 'to_number']);
+});
+
+test('on a trial the call ends when the minutes do, never later than the agent’s own limit', async () => {
+  for (const [left, limit] of [[180, 180_000], [599, 599_000], [5400, 600_000]]) {
+    minutes.answer = () => Response.json({ allow: true, maxSeconds: left });
+    await hop('no-answer');
+    assert.equal(retell.body.agent_override.agent.max_call_duration_ms, limit);
+    assert.deepEqual(retell.body.metadata, { trial_hold: CALL_SID }, 'the tag the agency settles the call by');
+  }
+  const own = /const MAX_CALL_DURATION_MS = ([\d_]+);/.exec(readFileSync(new URL('../../onboard.js', import.meta.url), 'utf8'))[1];
+  assert.equal(Number(own.replaceAll('_', '')), 600_000, 'the route’s copy of the agent’s limit');
+});
+
+test('out of minutes, or a cancelled trial: the owner’s phone, and Retell is never asked', async () => {
+  minutes.answer = () => Response.json({ allow: false, maxSeconds: 0 });
+  ringsOwner(await hop('no-answer'));
+  assert.equal(retell.calls, 0);
+});
+
+test('an agency that is down, old or talking nonsense never costs a client a call', async () => {
+  for (const answer of [
+    () => { throw new Error('network'); },
+    () => new Response('down', { status: 503 }),
+    () => new Response('<html>', { status: 404 }),
+    () => Response.json({ error: 'Unauthorized' }, { status: 401 }),
+    () => Response.json({}),
+  ]) {
+    minutes.answer = answer;
+    assert.match(await hop('no-answer'), /<Sip>sip:call_abc@/);
+    assert.equal('agent_override' in retell.body, false);
+  }
+  delete process.env.LEAD_INGEST_TOKEN;
+  minutes.asked = [];
+  assert.match(await hop('no-answer'), /<Sip>/);
+  assert.equal(minutes.asked.length, 0);
+});
+
 /* ── the front door, /api/voice (audit, 2026-12-22) ─────────────────────────── */
 
 const CALLER = '+12075550111';
 const JDD_NUMBER = '+14075550100';
-const CALL_SID = `CA${'a'.repeat(32)}`;
 
 async function ring(form = {}, query = '') {
   const body = new URLSearchParams({ From: CALLER, To: JDD_NUMBER, CallSid: CALL_SID, ...form });
