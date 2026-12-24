@@ -13,6 +13,7 @@ import {
   loadKvCredentials,
 } from '@/lib/opsSecrets';
 import { loadTeardownOps, type Outcome } from '@/lib/teardownOps';
+import { buildLeaverPdfFor } from '@/lib/leaverPdf';
 import { detachSiteFromAccount, getAccount } from '@/lib/accountStore';
 import { deleteClientRecord, getClientRecordBySlug } from '@/lib/clientRecord';
 import { purgeLeadFiles } from '@/lib/leadFiles';
@@ -29,6 +30,8 @@ import {
   writeArchiveFile,
   appendArchiveRunLog,
   readArchiveRecord,
+  readCallsPdf,
+  saveCallsPdf,
   appendArchiveIndex,
   updateArchiveIndex,
   acquireTeardownLock,
@@ -48,7 +51,8 @@ import {
  *
  * Order of destruction (see lib/teardown-ops.js and the module doc for why): capture the
  * archive record first, since clients/{slug} — including site.ts — is deleted last and is
- * unrecoverable after that point. Then revoke access (KV, Clerk), stop traffic (Twilio,
+ * unrecoverable after that point. Then save the client's calls and inquiries as a PDF, which the
+ * terms promise every leaver; if that fails, NOTHING is deleted. Then revoke access (KV, Clerk), stop traffic (Twilio,
  * Make), destroy compute (Retell, Vercel, GitHub), destroy data (Airtable), and only once
  * everything above has been attempted, remove the local folder — and ONLY if nothing failed.
  * A failed step anywhere in phases 1-7 skips phase 8 entirely, which is what keeps a
@@ -139,19 +143,37 @@ export async function POST(req: Request) {
       const runStep = async (
         record: ArchiveRecord,
         label: string,
-        fn: () => Promise<{ resource: string; target: string; outcome: Outcome; httpStatus?: number; message?: string; durationMs: number }>,
+        fn: () => Promise<{ resource: string; target: string; outcome: Outcome | 'saved'; httpStatus?: number; message?: string; durationMs: number }>,
       ): Promise<void> => {
         send({ type: 'log', line: `— ${label} —` });
         const result = await fn();
         const archiveStep: ArchiveStep = { order: order++, at: new Date().toISOString(), ...result };
         record.receipt.steps.push(archiveStep);
         writeArchiveRecord(record);
-        const glyph = result.outcome === 'deleted' || result.outcome === 'already-gone' ? '✓' : result.outcome === 'skipped' ? '·' : '✗';
+        const glyph = result.outcome === 'deleted' || result.outcome === 'already-gone' || result.outcome === 'saved' ? '✓' : result.outcome === 'skipped' ? '·' : '✗';
         const line = `${glyph} ${label}${result.target && result.target !== '—' ? ` (${result.target})` : ''}${result.message ? ` — ${result.message}` : ''}`;
         send({ type: 'log', line });
         appendArchiveRunLog(archiveId, line);
         send({ type: 'step', step: archiveStep });
         if (result.outcome === 'failed') failed = true;
+      };
+
+      /** Close the receipt, the index and the audit line, however far the run got. */
+      const finish = (record: ArchiveRecord) => {
+        record.receipt.finishedAt = new Date().toISOString();
+        writeArchiveRecord(record);
+        updateArchiveIndex({ id: archiveId, slug, brandName: record.brandName, plan: record.plan, archivedAt: record.archivedAt, status: record.status });
+        appendArchiveRunLog(archiveId, `=== Teardown ${record.status} ${record.receipt.finishedAt} ===`);
+
+        appendAudit({
+          slug,
+          action: record.status === 'complete' ? 'client.teardown' : 'client.teardown.start',
+          ok: record.status === 'complete',
+          summary: `Teardown ${record.status} for ${record.brandName} — ${record.receipt.steps.filter((s) => s.outcome === 'deleted').length} deleted, ${record.receipt.steps.filter((s) => s.outcome === 'failed').length} failed`,
+          detail: { archiveId, status: record.status },
+        });
+
+        send({ type: 'exit', code: record.status === 'complete' ? 0 : 1, archiveId, status: record.status });
       };
 
       try {
@@ -245,6 +267,41 @@ export async function POST(req: Request) {
         // Copies KV_* from the ops root into process.env. releaseTwilioNumber refuses to
         // release a number it cannot first un-index, so without this every release is skipped.
         loadKvCredentials();
+
+        // ── Phase 0b: the calls PDF, before the first deletion ──────────────
+        // A resumed run keeps the one already saved: by now the calls it was built from may be
+        // gone. One the operator has since deleted isn't rebuilt either.
+        if (record.callsPdf && (record.callsPdf.deletedAt || readCallsPdf(record))) {
+          send({ type: 'log', line: '· Calls PDF already saved by the earlier run.' });
+        } else {
+          await runStep(record, 'Save the calls PDF', async () => {
+            const started = Date.now();
+            try {
+              const pdf = await buildLeaverPdfFor(ctx, plan, airtableApiKey);
+              saveCallsPdf(record, pdf);
+              for (const note of pdf.notes) {
+                send({ type: 'log', line: `· ${note}` });
+                appendArchiveRunLog(archiveId, `· ${note}`);
+              }
+              return { resource: 'calls.pdf', target: `${pdf.calls} calls, ${pdf.inquiries} inquiries`, outcome: 'saved' as const, durationMs: Date.now() - started };
+            } catch (err) {
+              return {
+                resource: 'calls.pdf',
+                target: slug,
+                outcome: 'failed' as const,
+                durationMs: Date.now() - started,
+                message: err instanceof Error ? err.message : String(err),
+              };
+            }
+          });
+          if (failed) {
+            send({ type: 'log', line: '· Stopped. Nothing was deleted, because the calls PDF could not be saved.' });
+            record.status = 'partial';
+            record.resumable = true;
+            finish(record);
+            return;
+          }
+        }
 
         // ── Phase 1: revoke access ──────────────────────────────────────────
         if (plan.portal.configured && plan.portal.email) {
@@ -469,20 +526,7 @@ export async function POST(req: Request) {
           record.resumable = true;
         }
 
-        record.receipt.finishedAt = new Date().toISOString();
-        writeArchiveRecord(record);
-        updateArchiveIndex({ id: archiveId, slug, brandName: record.brandName, plan: record.plan, archivedAt: record.archivedAt, status: record.status });
-        appendArchiveRunLog(archiveId, `=== Teardown ${record.status} ${record.receipt.finishedAt} ===`);
-
-        appendAudit({
-          slug,
-          action: record.status === 'complete' ? 'client.teardown' : 'client.teardown.start',
-          ok: record.status === 'complete',
-          summary: `Teardown ${record.status} for ${record.brandName} — ${record.receipt.steps.filter((s) => s.outcome === 'deleted').length} deleted, ${record.receipt.steps.filter((s) => s.outcome === 'failed').length} failed`,
-          detail: { archiveId, status: record.status },
-        });
-
-        send({ type: 'exit', code: record.status === 'complete' ? 0 : 1, archiveId, status: record.status });
+        finish(record);
       } catch (err) {
         send({ type: 'error', message: err instanceof Error ? err.message : 'Unhandled teardown error.' });
         send({ type: 'exit', code: 1, archiveId, status: 'partial' });

@@ -52,6 +52,7 @@ export type AuditAction =
   | 'client.welcome'
   | 'client.teardown.start'
   | 'client.teardown'
+  | 'client.calls-pdf.delete'
   | 'featured.publish'
   | 'featured.unpublish'
   | 'go-live.stripe-prices'

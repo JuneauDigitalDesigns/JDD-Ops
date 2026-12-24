@@ -32,6 +32,7 @@ import type { Plan } from './types';
  *       agent-prompt.txt                 if the client had one
  *       env.local.txt                    verbatim, one section per site
  *       run.log                          the full streamed log
+ *       calls.pdf                        their calls and inquiries, until the operator deletes it
  */
 
 function archiveRoot(): string {
@@ -78,7 +79,7 @@ export interface ArchiveIntake {
   agentPrompt: string | null;
 }
 
-export type StepOutcome = 'deleted' | 'already-gone' | 'skipped' | 'failed';
+export type StepOutcome = 'deleted' | 'already-gone' | 'skipped' | 'failed' | 'saved';
 
 export interface ArchiveStep {
   order: number;
@@ -114,6 +115,8 @@ export interface ArchiveRecord {
   intake: ArchiveIntake;
   receipt: { startedAt: string; finishedAt: string | null; steps: ArchiveStep[] };
   orphans: ArchiveOrphan[];
+  /** Saved before the first deletion. Absent on records written before 2026-12-23. */
+  callsPdf?: { savedAt: string; calls: number; inquiries: number; deletedAt?: string };
 }
 
 /** One line of the index — enough to list without opening every record. */
@@ -201,6 +204,37 @@ export function writeArchiveFile(id: string, filename: string, content: string):
   const dir = recordDir(parsed.slug, parsed.timestamp);
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, filename), content, 'utf8');
+}
+
+const CALLS_PDF = 'calls.pdf';
+
+function callsPdfPath(record: ArchiveRecord): string {
+  const parsed = parseArchiveId(record.id);
+  if (!parsed) throw new Error(`Invalid archive id: ${record.id}`);
+  return resolve(recordDir(parsed.slug, parsed.timestamp), CALLS_PDF);
+}
+
+/** The file lands whole before the record says it exists, so a record never points at half a PDF. */
+export function saveCallsPdf(record: ArchiveRecord, pdf: { bytes: Uint8Array; calls: number; inquiries: number }): void {
+  const path = callsPdfPath(record);
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, pdf.bytes);
+  renameSync(tmp, path);
+  record.callsPdf = { savedAt: new Date().toISOString(), calls: pdf.calls, inquiries: pdf.inquiries };
+  writeArchiveRecord(record);
+}
+
+export function readCallsPdf(record: ArchiveRecord): Buffer | null {
+  if (!record.callsPdf || record.callsPdf.deletedAt) return null;
+  const path = callsPdfPath(record);
+  return existsSync(path) ? readFileSync(path) : null;
+}
+
+export function deleteCallsPdf(record: ArchiveRecord): void {
+  if (!record.callsPdf) return;
+  unlinkSync(callsPdfPath(record));
+  record.callsPdf.deletedAt = new Date().toISOString();
+  writeArchiveRecord(record);
 }
 
 export function appendArchiveRunLog(id: string, line: string): void {

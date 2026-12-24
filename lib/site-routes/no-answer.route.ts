@@ -52,6 +52,9 @@ function toE164(raw: string): string | null {
 const RETELL_TIMEOUT_MS = 6_000;
 /** How long the AI may take to pick up before the caller is sent on. */
 const AI_RING_SECONDS = 20;
+/** The agent's own limit on a call (onboard.js). A trial's remaining minutes may only shorten it. */
+const MAX_CALL_MS = 600_000;
+const MINUTES_TIMEOUT_MS = 2_500;
 const BACKUP_RING_SECONDS = 45;
 
 /**
@@ -102,6 +105,31 @@ function ringOwnerAgain(req: NextRequest) {
   );
 }
 
+/**
+ * A free trial has 100 AI minutes, and the agency counts them. It answers whether the AI may take
+ * this call and, on a trial only, for how long. The caller is waiting, so on any trouble, or a site
+ * set up without the agency, the AI answers as usual.
+ */
+async function aiAllowance(callSid: string): Promise<{ allow: boolean; maxSeconds: number | null }> {
+  const usual = { allow: true, maxSeconds: null };
+  const token = process.env.LEAD_INGEST_TOKEN;
+  if (!process.env.LEAD_INGEST_URL || !token || !callSid) return usual;
+  try {
+    const res = await fetch(new URL('/api/ingest/ai-call', process.env.LEAD_INGEST_URL), {
+      method: 'POST',
+      signal: AbortSignal.timeout(MINUTES_TIMEOUT_MS),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callSid }),
+    });
+    const data = (await res.json()) as { allow?: unknown; maxSeconds?: unknown };
+    if (!res.ok || typeof data.allow !== 'boolean') throw new Error(`HTTP ${res.status}`);
+    return { allow: data.allow, maxSeconds: typeof data.maxSeconds === 'number' ? data.maxSeconds : null };
+  } catch (e) {
+    console.error('[no-answer] could not ask about call minutes; the AI answers', e);
+    return usual;
+  }
+}
+
 export async function POST(req: NextRequest) {
   const refused = refusedKey(req);
   if (refused) return refused;
@@ -137,6 +165,10 @@ export async function POST(req: NextRequest) {
   const fromNumber = (formData.get('From') as string | null) ?? undefined;
   const toNumber   = (formData.get('To') as string | null) ?? undefined;
 
+  const callSid = (formData.get('CallSid') as string | null) ?? '';
+  const { allow, maxSeconds } = await aiAllowance(callSid);
+  if (!allow) return ringOwnerAgain(req);
+
   let callId: string;
   try {
     const res = await fetch('https://api.retellai.com/v2/register-phone-call', {
@@ -151,6 +183,14 @@ export async function POST(req: NextRequest) {
         direction: 'inbound',
         ...(fromNumber ? { from_number: fromNumber } : {}),
         ...(toNumber ? { to_number: toNumber } : {}),
+        // On a free trial the call ends when the minutes do, and carries the tag the agency
+        // finds it by to settle the minutes it set aside.
+        ...(maxSeconds === null
+          ? {}
+          : {
+              agent_override: { agent: { max_call_duration_ms: Math.min(MAX_CALL_MS, maxSeconds * 1000) } },
+              metadata: { trial_hold: callSid },
+            }),
         // So the agent repeats the caller's number in words instead of reading digits. Strings only.
         retell_llm_dynamic_variables: { callback_number_spoken: spokenPhoneDigits(fromNumber) },
       }),

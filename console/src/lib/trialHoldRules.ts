@@ -8,6 +8,9 @@ export const PAID_FILINGS = new Set(['brand.register', 'campaign.create']);
 export const TRIAL_FILING_HOLD = 'Free trial: this filing waits for the first payment.';
 export const TRIAL_PROVISIONING_HOLD = "Free trial billing hasn't started. Use Start trial billing on the close, then provision.";
 
+/** For a trial started on the website: no close wizard to press a button in, and the agency retries. */
+export const SITE_TRIAL_PROVISIONING_HOLD = "Free trial billing hasn't started yet. It retries every hour. Provision once it has started.";
+
 /** The agency's `trial` on `GET /api/ops/orders/:id` (`app/lib/trial-billing.ts` there). */
 export interface OrderTrialView {
   days: number;
@@ -32,7 +35,6 @@ export function trialFilingDecision(input: { step: string; trial: boolean; subsc
  * Real provisioning for a trial client waits for the trial's subscription: without it, nothing
  * would ever charge them. A view that couldn't be read holds too, since this is a trial client.
  */
-export function trialProvisioningDecision(view: OrderTrialView | null): string | null {
-  if (!view) return TRIAL_PROVISIONING_HOLD;
-  return view.subscriptionId ? null : TRIAL_PROVISIONING_HOLD;
+export function trialProvisioningDecision(view: OrderTrialView | null, hold: string = TRIAL_PROVISIONING_HOLD): string | null {
+  return view?.subscriptionId ? null : hold;
 }

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { SLUG_RE } from '@/lib/manageSites';
 import { buildTeardownPlan } from '@/lib/teardownPlan';
 import { findUnfinishedArchive } from '@/lib/archive';
+import { cancelKvConfigured, getCancelRequestRecord } from '@/lib/cancelKv';
+import { leaverNote } from '@/lib/leaverNote';
 
 /**
  * What a teardown of this client would actually destroy — existence-verified, not assumed.
@@ -25,7 +27,8 @@ export async function GET(req: Request) {
     const plan = await buildTeardownPlan(slug);
     // A previous run that didn't finish — the section offers Resume instead of a fresh start.
     const unfinished = findUnfinishedArchive(slug);
-    return NextResponse.json({ plan, unfinished });
+    const cancel = cancelKvConfigured() ? await getCancelRequestRecord(slug).catch(() => null) : null;
+    return NextResponse.json({ plan, unfinished, leaver: leaverNote(cancel?.exit) });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to build the teardown preview.' },
